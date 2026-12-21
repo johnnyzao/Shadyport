@@ -1,13 +1,13 @@
 # Shadyport · Warden: espingarda de assalto tipo carabina M4 (Blender 4.5, Cycles).
 #
-# Reutiliza a geometria, os materiais e o estúdio de build_icon_models.py. Cinco propostas da
-# mesma arma (configurações de peças e acabamento), renderizadas no acabamento aprovado
-# «Desgaste" e exportadas em GLB para a loja 3D.
+# Reuses the geometry, materials and studio of build_icon_models.py. Five proposals of the
+# same weapon (part and finish configurations), rendered in the approved finish
+# «Desgaste» and exported as GLB for the 3D shop.
 #
 #   blender -b --factory-startup -P build_warden.py -- --renders DIR [--glb DIR] [--blend F]
 #           [--props standard,desert,...] [--samples 96] [--largura 2000] [--vistas]
 #
-# Coordenadas em mm: o cano aponta para -X, o eixo do cano fica em z=0 e o lado visível é o -Y.
+# Coordinates in mm: the barrel points to -X, the barrel axis sits at z=0 and the visible side is -Y.
 import os, sys, math, time, json, importlib.util
 from mathutils import Vector, Matrix
 
@@ -20,26 +20,26 @@ import bpy
 Arma, fillet, bm_extrude, bm_lathe, MAP_XZ, MAP_YZ = M.Arma, M.fillet, M.bm_extrude, M.bm_lathe, M.MAP_XZ, M.MAP_YZ
 srgb = M.srgb
 
-# Acabamentos próprios do Warden (fora do Sal & Cobalto, a pedido do jogador).
+# Warden's own finishes (outside Sal & Cobalto, at the player's request).
 M.FINISH.update({
     'ar_black': (srgb(28, 29, 31), .7, .36, 'metal'),          # anodizado preto tipo III
-    'ar_parkerized': (srgb(38, 39, 37), .55, .5, 'metal'),     # fosfatado das peças de aço
-    'fde_poly': (srgb(156, 128, 92), 0.0, .58, 'poly'),        # polímero terra escura
+    'ar_parkerized': (srgb(38, 39, 37), .55, .5, 'metal'),     # parkerised phosphate finish of the steel parts
+    'fde_poly': (srgb(156, 128, 92), 0.0, .58, 'poly'),        # dark earth polymer
     'fde_cerakote': (srgb(146, 118, 84), .1, .5, 'paint'),
     'od_poly': (srgb(84, 88, 62), 0.0, .58, 'poly'),           # verde-oliva
-    'mag_alu': (srgb(52, 53, 50), .6, .46, 'metal'),           # carregador de alumínio fosfatado
+    'mag_alu': (srgb(52, 53, 50), .6, .46, 'metal'),           # phosphated aluminium magazine
     'grey_poly': (srgb(62, 64, 66), 0.0, .55, 'poly'),
 })
 
 
 # ---------------------------------------------------------------------------------------------
-# Peças
+# Parts
 # ---------------------------------------------------------------------------------------------
-RAIL_TOP = 30.4  # topo dos dentes do trilho do recetor (22 + 8.4)
+RAIL_TOP = 30.4  # top of the receiver rail teeth (22 + 8.4)
 
 
 def side_rail(A, name, x0, x1, y, mat, s=-1, half=10.6, pitch=10.0):
-    """Trilho picatinny lateral, com os dentes virados para s*Y (s=-1: lado visível)."""
+    """Side Picatinny rail, with the teeth facing s*Y (s=-1: visible side)."""
     base = [(0, -8), (0, 8), (2.6 * s, 8), (4.2 * s, half), (5.6 * s, half), (5.6 * s, -half), (4.2 * s, -half),
             (2.6 * s, -8)]
     base = [(y + u, v) for u, v in base]
@@ -61,19 +61,19 @@ def upper(A, mat, flat_top=True):
     A.box('tampa_porta', 42, 104, -14.5, -9.5, -14, -12, mat, r=1, bevel=.4)
     for x in range(48, 100, 8):
         A.box('tampa_nervura', x, x + 3, -13.6, -10.4, -14.6, -13.6, mat, r=.6, bevel=.3)
-    # deflector de cápsulas
+    # case deflector
     A.side('deflector', [(104, -6), (122, -6), (124, 16), (108, 14)], 4, mat, r=3, y=-15, bevel=1.0)
-    # assistente de fecho clássico, em lágrima
+    # classic closure assist, teardrop-shaped
     A.side('assist_caixa', [(112, 2), (152, 2), (152, 20), (122, 21)], 4.5, mat, r=4, y=-14.5, bevel=1.0)
     A.lathe('assist', [(150, 0), (150, 6.8), (157, 6.8), (158.5, 6), (159, 0)], 'ar_parkerized',
             loc=(0, -17, 11), segs=32)
-    # manípulo de armar em T
+    # T-shaped charging handle
     A.box('manipulo', 170, 190, 15, 21.5, -9, 9, mat, r=1.5)
     A.box('manipulo_asa', 182, 192, 13, 22, -19, 19, mat, r=2)
     A.box('manipulo_trinco', 184, 192, 14, 21, -22, -19, mat, r=1.2)
     if flat_top:
         A.rail('trilho', -22, 168, top, mat)
-    # anel do cano (barrel nut) visível entre recetor e guarda-mão
+    # barrel nut visible between receiver and handguard
     A.lathe('porca_cano', [(-22, 17), (-34, 17)], mat, segs=40, bevel=.6)
 
 
@@ -96,7 +96,7 @@ def lower(A, mat, grip_mat, mag_mat, mag='stanag'):
     M.guard(A, [(62, -28), (64, -50), (72, -54), (122, -54), (128, -36), (128, -28)],
             [(70, -26), (71, -45), (75, -48), (118, -48), (121, -38), (121, -26)], t=5, mat=mat)
     M.trigger(A, 92, -29, mat='ar_parkerized')
-    # punho A2 com apoio de dedo e escamas
+    # A2 grip with finger rest and scales
     A.side('punho', [(118, -32), (164, -32), (168, -44), (190, -104), (188, -112), (160, -116), (151, -108),
                      (146, -94), (141, -88), (142, -80), (136, -70), (127, -54), (121, -44)],
            13, grip_mat, r=4, bevel=3.0, seg=4)
@@ -110,7 +110,7 @@ def lower(A, mat, grip_mat, mag_mat, mag='stanag'):
             back.append((54 - 20 * t ** 1.35, z))
         body = front + [(front[-1][0] - 1, front[-1][1] - 6), (back[-1][0] + 2, back[-1][1] - 6)] + back[::-1]
         A.side('carregador', body, 11, mag_mat, r=1.5, bevel=1.0)
-        # painéis estampados e base
+        # stamped panels and base
         t0, t1 = .18, .86
         pan = []
         for i in range(9):
@@ -123,7 +123,7 @@ def lower(A, mat, grip_mat, mag_mat, mag='stanag'):
         fx, bx = front[-1][0], back[-1][0]
         A.side('carregador_base', [(fx - 3, -184), (bx + 4, -184), (bx + 4, -194), (fx - 3, -194)], 13.5,
                'polymer', r=2.5, bevel=1.0)
-    else:  # carregador de polímero com janela e nervuras (PMAG)
+    else:  # polymer magazine with window and ribs (PMAG)
         front, back = [], []
         for i in range(11):
             t = i / 10
@@ -145,7 +145,7 @@ def lower(A, mat, grip_mat, mag_mat, mag='stanag'):
 
 
 def barrel_m4(A, muzzle, fsp_x=None):
-    """Cano com perfil de governo: grosso até ao bloco de gás, rebaixe e fino até à boca."""
+    """Barrel with government profile: thick up to the gas block, step-down and thin to the muzzle."""
     prof = [(-30, 9.2)]
     if fsp_x is not None:
         prof += [(fsp_x + 8, 9.2), (fsp_x + 6, 7.6)]
@@ -154,7 +154,7 @@ def barrel_m4(A, muzzle, fsp_x=None):
 
 
 def fsp(A, x, height=58):
-    """Mira frontal em A com bloco de gás, orelhas de proteção e poste."""
+    """A-frame front sight with gas block, guard ears and post."""
     A.lathe('bloco_gas', [(x + 14, 12.5), (x - 14, 12.5)], 'ar_parkerized', segs=36, bevel=.8)
     hole = A.hole_cut([(x - 9, 18), (x + 9, 18), (x + 4, height - 26), (x - 4, height - 26)], r=3)
     A.side('mira_a', [(x - 18, 8), (x + 18, 8), (x + 9, height - 18), (x + 6, height - 10), (x - 6, height - 10),
@@ -166,7 +166,7 @@ def fsp(A, x, height=58):
            bevel=.6)
     A.lathe('mira_poste', [(0, 1.6), (height - 4 - (height - 14), 1.6), (height - 4 - (height - 14) + 1, 0)],
             'ar_parkerized', loc=(x, 0, height - 14), axis='Z', segs=12, bevel=.2)
-    # bucha de fixação da bandoleira
+    # sling attachment bushing
     A.lathe('olhal', [(0, 4.5), (3, 4.5)], 'ar_parkerized', loc=(x, 0, -12), axis='-Z', segs=20, bevel=.4)
     A.box('olhal_anel', x - 7, x + 7, -26, -15, -2, 2, 'ar_parkerized', r=4, bevel=.5,
           cut=(A.hole_cut([(x - 4, -23), (x + 4, -23), (x + 4, -18), (x - 4, -18)], r=2),))
@@ -192,7 +192,7 @@ def compensator(A, x):
 
 
 def quad_rail(A, x0, x1, mat, covers=None, cover_sides=('side', 'bottom')):
-    """Guarda-mão de quatro trilhos (RIS), com coberturas opcionais."""
+    """Four-rail handguard (RIS), with optional covers."""
     sq = [(-19, -19), (19, -19), (19, 19), (-19, 19)]
     vent = A.slot_cuts(x1 + 16, 0, -40, 40, 18, 7, int((x0 - x1 - 26) // 26), 26)
     A.sect('guarda_mao', [(u, v) for u, v in sq], x1, x0, mat, r=4, cut=(vent,), bevel=1.0)
@@ -229,7 +229,7 @@ def mlok_long(A, x0, x1, mat):
 
 
 def round_handguard(A, x0, x1, mat):
-    """Guarda-mãos redondos de duas metades com nervuras longitudinais e furos de ventilação."""
+    """Two-half round handguards with longitudinal ribs and ventilation holes."""
     vents = A.slot_cuts(x1 + 18, 6, -40, 40, 6, 6, int((x0 - x1 - 30) // 14), 14)
     A.lathe('gm_redondo', [(x0 - 2, 21), (x0 - 6, 23), (x1 + 6, 22), (x1 + 2, 20)], mat, segs=12, bevel=1.4,
             cut=(vents,))
@@ -261,12 +261,12 @@ def front_flip(A, x, z):
 
 
 def carry_handle(A):
-    """Recetor A2 com alça de transporte integrada e mira traseira de tambor."""
+    """A2 receiver with integrated carrying handle and drum rear sight."""
     hole = A.hole_cut([(24, 34), (118, 34), (118, 58), (24, 58)], r=8)
     A.side('alca_transporte', [(-4, 20), (162, 20), (162, 50), (150, 66), (8, 66), (-4, 56)], 9, 'ar_black', r=5,
            cut=(hole,), bevel=1.6, seg=4)
     A.box('alca_parafuso', 70, 84, 64, 70, -8, 8, 'ar_black', r=2)
-    # tambor de elevação e torre da alça
+    # elevation drum and handle tower
     A.lathe('alca_tambor', [(-9, 10), (9, 10)], 'ar_parkerized', loc=(140, 0, 60), axis='-Y', segs=28, bevel=.6)
     aperture = A.hole_cut([(146, 74), (154, 74), (154, 82), (146, 82)], y0=-5, y1=5, r=3.5)
     A.side('alca_ocular', [(138, 64), (162, 64), (160, 88), (140, 88)], 6, 'ar_black', r=4, cut=(aperture,),
@@ -276,7 +276,7 @@ def carry_handle(A):
 
 
 def m4_stock(A, mat, collapse=0.0):
-    """Coronha telescópica de seis posições sobre o tubo do amortecedor."""
+    """Six-position telescopic stock on the buffer tube."""
     dx = -collapse
     A.lathe('tubo', [(164, 13), (172, 15.5), (340, 15.5), (342, 14)], 'ar_black', loc=(0, 0, 7), segs=40)
     A.lathe('tubo_porca', [(166, 18), (180, 18)], 'ar_black', loc=(0, 0, 7), segs=10, bevel=.8)
@@ -316,7 +316,7 @@ def angled_grip(A, x, z0, mat):
 # As cinco propostas
 # ---------------------------------------------------------------------------------------------
 def build_standard():
-    """Padrão: a M4 clássica. Trilho quádruplo descoberto, mira em A, alça rebatível, tapa-chamas."""
+    """Standard (Padrão): the classic M4. Uncovered quad rail, A-frame sight, flip-up handle, flash hider."""
     A = Arma('standard')
     upper(A, 'ar_black')
     lower(A, 'ar_black', 'polymer_grip', 'mag_alu')
@@ -330,7 +330,7 @@ def build_standard():
 
 
 def build_desert():
-    """Deserto: corpo preto, móveis em terra escura, coberturas de trilho, ponto vermelho e punho vertical."""
+    """Desert (Deserto): black body, dark earth furniture, rail covers, red dot and vertical grip."""
     A = Arma('desert')
     upper(A, 'ar_black')
     lower(A, 'ar_black', 'fde_poly', 'fde_poly', mag='pmag')
@@ -345,7 +345,7 @@ def build_desert():
 
 
 def build_patrol():
-    """Patrulha: guarda-mão M-LOK longo, sem mira em A, miras rebatíveis, holográfica e compensador oliva."""
+    """Patrol (Patrulha): long M-LOK handguard, no A-frame sight, flip-up sights, holographic and olive compensator."""
     A = Arma('patrol')
     upper(A, 'ar_black')
     lower(A, 'ar_black', 'od_poly', 'od_poly', mag='pmag')
@@ -361,7 +361,7 @@ def build_patrol():
 
 
 def build_cqb():
-    """Curta: cano de 10,5", supressor, holográfica, punho angulado e coronha recolhida."""
+    """Short (Curta): 10.5" barrel, suppressor, holographic, angled grip and retracted stock."""
     A = Arma('cqb')
     upper(A, 'ar_black')
     lower(A, 'ar_black', 'polymer_grip', 'mag_alu')
@@ -376,7 +376,7 @@ def build_cqb():
 
 
 def build_veteran():
-    """Veterana: recetor de alça de transporte, guarda-mãos redondos e anel delta. Muito usada."""
+    """Veteran (Veterana): carrying-handle receiver, round handguards and delta ring. Heavily used."""
     A = Arma('veteran')
     upper(A, 'ar_black', flat_top=False)
     carry_handle(A)
@@ -393,14 +393,14 @@ BUILDERS = {'standard': build_standard, 'desert': build_desert, 'patrol': build_
             'veteran': build_veteran}
 M.BUILDERS = BUILDERS
 
-# Acabamento aprovado «Desgaste» para o ícone; rim_low (ressalto colorido) desligado: a cor vem da carta.
+# Approved «Desgaste» finish for the icon; rim_low (coloured accent) turned off: the colour comes from the card.
 DESGASTE = dict(M.BASE_CFG)
 DESGASTE.update(M.PROPOSTAS['desgaste'])
 DESGASTE['rim_low'] = .0
 
 
 def turntable(A, folder, frames=36, width=900):
-    """Sequência de rotação de 360° para a loja (PNG transparentes)."""
+    """360° rotation sequence for the shop (transparent PNGs)."""
     c, L = M.camera_for(A, pitch=8, yaw=0)
     cam = bpy.context.scene.camera
     lo, hi = M.bbox(A)
@@ -437,7 +437,7 @@ def main():
         bpy.data.objects.remove(o)
     M.build_materials(DESGASTE)
     armas = {k: BUILDERS[k]() for k in wanted}
-    print('[warden] modelação %.1fs' % (time.time() - t0))
+    print('[warden] modelling %.1fs' % (time.time() - t0))
     M.setup_scene(samples, width)
     if glb:
         os.makedirs(glb, exist_ok=True)
@@ -460,10 +460,10 @@ def main():
         bpy.context.scene.render.filepath = os.path.join(renders, 'icone', k + '.png')
         bpy.ops.render.render(write_still=True)
         M.crop_png(bpy.context.scene.render.filepath)
-        print('[warden] ícone %s %.1fs' % (k, time.time() - t0))
+        print('[warden] icon %s %.1fs' % (k, time.time() - t0))
         if '--vistas' in M.ARGV:
             turntable(A, os.path.join(renders, 'rodar', k), frames=int(a('--frames', '36')))
-            print('[warden] rotação %s %.1fs' % (k, time.time() - t0))
+            print('[warden] rotation %s %.1fs' % (k, time.time() - t0))
 
 
 if __name__ == '__main__':

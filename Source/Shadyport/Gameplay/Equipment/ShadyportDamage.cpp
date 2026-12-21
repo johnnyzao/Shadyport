@@ -303,7 +303,7 @@ void AShadyportCar::UpdateBodyDamage(float Dt)
         auto* Puff=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane"));
         auto* Mask=PlumeMap();
         auto* Soft=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineMaterials/Widget3DPassThrough_Translucent"));
-        auto* Chip=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Art/Barro/SM_Bevel"));
+        auto* Chip=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Art/Clay/SM_Bevel"));
         auto* Bright=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Palette/M_light"));
         auto* Ember=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Palette/M_amber"));
         auto* Light=NewObject<UPointLightComponent>(this);

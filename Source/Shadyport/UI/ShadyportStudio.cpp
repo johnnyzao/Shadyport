@@ -72,7 +72,7 @@ namespace ShadyportStudio
             {
                 if (!Print.Read.IsValid())
                 {
-                    const FString Path=FPaths::ProjectContentDir()/TEXT("Shadyport/Frota/Studio")/FString::Printf(TEXT("car%d.bgra"),Index);
+                    const FString Path=FPaths::ProjectContentDir()/TEXT("Shadyport/Fleet/Studio")/FString::Printf(TEXT("car%d.bgra"),Index);
                     Print.Read=Async(EAsyncExecution::ThreadPool,[Path]()
                     {
                         TArray<uint8> Bytes;
@@ -276,7 +276,7 @@ namespace ShadyportStudio
                 if (Subject.Kind==FSubject::Car) return 38;
                 if (Subject.Path.Contains(TEXT("/Shipyard/"))) return -62;
                 // Printed or dished on one side only, modelled facing away from the camera.
-                if (Subject.Path.Contains(TEXT("Nota"))) return 118;
+                if (Subject.Path.Contains(TEXT("Note"))) return 118;
                 if (Cast<USkeletalMesh>(FSoftObjectPath(Subject.Path).ResolveObject())) return 66;
                 if (Extent.X>Extent.Y*2.2f) return -62;
                 if (Extent.Y>Extent.X*2.2f) return 28;
@@ -293,7 +293,7 @@ namespace ShadyportStudio
                 });
                 if (!Box.IsValid || Box.GetExtent().GetMax()<.01) return false;
                 // The flash of the intro is pure light and only shows while it is animated.
-                if (Subject.Path.Contains(TEXT("SM_Clarao"))) return false;
+                if (Subject.Path.Contains(TEXT("SM_Flash"))) return false;
                 const float Scale=Size/Box.GetExtent().Size();
                 const FVector Extent=Box.GetExtent()*Scale;
                 // Centre the subject over the floor and turn it, so that light and camera never move.
@@ -485,17 +485,17 @@ namespace ShadyportStudio
         if (Id>=Duffel1 && Id<=Duffel5)
         {
             const int32 Rarity=ShadyportFieldGrid::Describe(uint8(Id)).Rarity;
-            return Card(FString::Printf(TEXT("/Game/Shadyport/Equipamento/Saco/T_Duffel_%d.T_Duffel_%d"),Rarity,Rarity));
+            return Card(FString::Printf(TEXT("/Game/Shadyport/Equipment/Duffel/T_Duffel_%d.T_Duffel_%d"),Rarity,Rarity));
         }
         if (Id>=Harbor && Id<=Riverside)
         {
             const int32 Rarity=ShadyportFieldGrid::Describe(uint8(Id)).Rarity;
-            return Card(FString::Printf(TEXT("/Game/Shadyport/Equipamento/Colete/T_Vest_%d.T_Vest_%d"),Rarity,Rarity));
+            return Card(FString::Printf(TEXT("/Game/Shadyport/Equipment/Vest/T_Vest_%d.T_Vest_%d"),Rarity,Rarity));
         }
-        constexpr const TCHAR* Models[]={TEXT(""),TEXT(""),TEXT("Macaco"),TEXT(""),TEXT(""),TEXT(""),TEXT("Socorro"),TEXT("Bule")};
+        constexpr const TCHAR* Models[]={TEXT(""),TEXT(""),TEXT("Jack"),TEXT(""),TEXT(""),TEXT(""),TEXT("Rescue"),TEXT("Teapot")};
         const int32 At=Id-FirstStock;
         if (!Valid(Id) || At<0 || At>=UE_ARRAY_COUNT(Models) || !*Models[At]) return {};
-        return Mesh(FString::Printf(TEXT("/Game/Shadyport/Equipamento/SM_%s.SM_%s"),Models[At],Models[At]));
+        return Mesh(FString::Printf(TEXT("/Game/Shadyport/Equipment/SM_%s.SM_%s"),Models[At],Models[At]));
     }
 
     EState Photo(const FSubject& Subject,UTexture*& Out)

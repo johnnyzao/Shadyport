@@ -1,4 +1,4 @@
-"""Blender background only. Bake a fixed Humanoit appearance onto the Rua rig."""
+"""Blender background only. Bake a fixed Humanoit appearance onto the Street rig."""
 
 import json
 import re
@@ -17,7 +17,7 @@ if not job.is_relative_to((root / "output").resolve()):
 config = json.loads((job / "job.json").read_text(encoding="utf-8-sig"))
 name = config["id"]
 rig_id = config["rig"]
-if not re.fullmatch("[A-Za-z][A-Za-z0-9_]{0,47}", name) or rig_id not in ("F", "M"):
+if not re.fullmatch("[A-Za-z][A-Za-z0-9_]{0,47}", name) or rig_id != "M":
     raise ValueError("Invalid id or rig")
 target = job / ("SK_" + name + ".fbx")
 if target.exists():
@@ -26,7 +26,7 @@ bpy.context.scene.frame_set(1)
 src = bpy.data.objects["Skeleton"]
 before = set(bpy.data.objects)
 bpy.ops.import_scene.fbx(
-    filepath=str(root / f"Assets/Characters/Models/Street/fbx/SK_Rua_{rig_id}.fbx")
+    filepath=str(root / f"Assets/Characters/Models/Street/fbx/SK_Street_{rig_id}.fbx")
 )
 (rig,) = [o for o in bpy.data.objects if o not in before and o.type == "ARMATURE"]
 if rig.name != "root" or "head" not in rig.data.bones or "head" not in src.data.bones:

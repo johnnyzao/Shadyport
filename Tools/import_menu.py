@@ -7,7 +7,7 @@ import unreal as ue
 def import_menu():
     folder = Path(__file__).resolve().parents[1] / "Assets/Interface/Menu"
     directory = "/Game/Shadyport/Art/Menu"
-    for name in ("T_Baia.png", "T_Lookout.png"):
+    for name in ("T_Bay.png", "T_Lookout.png"):
         source = folder / name
         if not source.is_file():
             raise FileNotFoundError(source)

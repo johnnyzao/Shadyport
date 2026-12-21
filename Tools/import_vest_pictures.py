@@ -3,7 +3,7 @@
 From Assets/Equipment/Vest/Icons2D (made by build_cards.py), at 256x256:
   recortes/quadrado -> T_Vest           transparent cutout, for the inventory tiles, which paint their own box
   cartoes/sombra    -> T_Vest_<Rarity>  card in the rarity colour (1 Uncommon, 2 Rare, 3 Epic, 5 Legendary), for the administrator menu
-Both land in /Game/Shadyport/Equipamento/Colete.
+Both land in /Game/Shadyport/Equipment/Vest.
 """
 
 from pathlib import Path
@@ -11,7 +11,7 @@ from pathlib import Path
 import unreal as ue
 
 source = Path(__file__).resolve().parents[1] / 'Assets/Equipment/Vest/Icons2D'
-destination = '/Game/Shadyport/Equipamento/Colete'
+destination = '/Game/Shadyport/Equipment/Vest'
 icons = [(source / 'cutouts/square/vest_q256.png', 'T_Vest')]
 icons += [(source / f'cards/shadow/vest_{key}_q256.png', f'T_Vest_{rarity}')
           for rarity, key in ((1, 'uncommon'), (2, 'rare'), (3, 'epic'), (5, 'legendary'))]

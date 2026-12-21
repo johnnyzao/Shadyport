@@ -98,7 +98,7 @@ def bag():
         box("Latches", "slate", (.019,y,.224), (.062,.054,.024), .009)
     curve("Carry handle", "rubber", [(0,-.137,.227),(0,-.121,.279),(0,-.065,.283),
                                     (0,.065,.283),(0,.121,.279),(0,.137,.227)], .017)
-    export("SM_MareBag")
+    export("SM_TideBag")
 
 
 OUT.mkdir(parents=True, exist_ok=True)

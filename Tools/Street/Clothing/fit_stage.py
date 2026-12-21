@@ -18,14 +18,14 @@ def verify_inputs(folder):
     expected = json.loads((SOURCE / "manifest.json").read_text())
     required = {
         s + label
-        for s in "FM"
-        for label in ("Rua.npz", "Reduced.npz", "Mask.npz", "driver.json")
+        for s in "M"
+        for label in ("Street.npz", "Reduced.npz", "Mask.npz", "driver.json")
     }
     required.update(
-        "SK_" + piece + "_" + s + ".fbx" for piece in ("Mask", "Jacket") for s in "FM"
+        "SK_" + piece + "_" + s + ".fbx" for piece in ("Mask", "Jacket") for s in "M"
     )
     if set(expected) != required:
-        raise ValueError("Incomplete Rua clothing manifest")
+        raise ValueError("Incomplete Street clothing manifest")
     for name, digest in expected.items():
         if (
             Path(name).name != name
@@ -50,9 +50,9 @@ def main():
     args = parser.parse_args()
     files = verify_inputs(SOURCE)
     if args.check_only:
-        print("Rua clothing inputs verified", len(files))
+        print("Street clothing inputs verified", len(files))
         return
-    local = ROOT / "Intermediate/RuaFit/Scripts/python.exe"
+    local = ROOT / "Intermediate/StreetFit/Scripts/python.exe"
     python = str(local) if local.is_file() else sys.executable
     if args.verify_run:
         folder = args.verify_run.resolve()

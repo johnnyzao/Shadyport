@@ -1,4 +1,4 @@
-"""Auditoria complementar de mapas GLB PNG/JPEG/WebP com Pillow."""
+"""Complementary audit of GLB PNG/JPEG/WebP maps with Pillow."""
 import argparse
 import base64
 import io
@@ -43,7 +43,7 @@ def audit(path):
         links = [pbr.get("baseColorTexture"), mat.get("normalTexture"),
                  pbr.get("metallicRoughnessTexture")]
         if not all(links):
-            print(name, "REVER: mapas parciais ou parâmetros constantes")
+            print(name, "REVIEW: partial maps or constant parameters")
             continue
         color, normal, rm = map(inspect_map, links)
         print(name, "cor RGB, normal XY, RM GB:", color, (normal[0], normal[1][:2]),
@@ -56,9 +56,9 @@ def audit(path):
         if any(hi > lo for lo, hi in detail):
             varied = True
         else:
-            print(name, "REVER: sem variação ativa de relevo ou RM")
+            print(name, "REVIEW: no active relief or RM variation")
     if not varied:
-        raise ValueError("nenhum conjunto PBR com variação ativa em normal XY ou RM")
+        raise ValueError("no PBR set with active variation in normal XY or RM")
 
 
 if __name__ == "__main__":
@@ -70,6 +70,6 @@ if __name__ == "__main__":
             print(path)
             audit(path)
         except (OSError, ValueError, KeyError, TypeError, IndexError, struct.error) as error:
-            print(f"FALHA: {error}", file=sys.stderr)
+            print(f"FAIL: {error}", file=sys.stderr)
             failed = True
     sys.exit(int(failed))

@@ -1,11 +1,11 @@
-"""Blender 4.5 / RepairKit: a chave de fendas do kit de reparação do carro. Dimensões em centímetros.
+"""Blender 4.5 / RepairKit: the screwdriver of the car repair kit. Dimensions in centimetres.
 
-blender -b -P build_models.py            exporta SM_RepairKit.fbx e paleta.json ao lado deste ficheiro.
-Importa-se com SHADYPORT_EQUIPAMENTO=RepairKit e Tools/import_equipment.py.
+blender -b -P build_models.py            exports SM_RepairKit.fbx and paleta.json next to this file.
+Imported with SHADYPORT_EQUIPAMENTO=RepairKit and Tools/import_equipment.py.
 
-Os 24 cm e a secção do cabo são os do RepairToolProxy de Anim_RepairCar_ClayGraph.usda (e do cubo de aço
-que a RepairKit levava). Fica de pé em Z, centrada como esse cubo: com a pega de ShadyportConsume (Place 2,0,10)
-a mão fecha-se no fundo do cabo e a haste sobe acima do punho.
+The 24 cm and the handle section are those of RepairToolProxy in Anim_RepairCar_ClayGraph.usda (and of the steel cube
+the RepairKit used to carry). It stands upright on Z, centred like that cube: with the ShadyportConsume grip (Place 2,0,10)
+the hand closes at the bottom of the handle and the shaft rises above the fist.
 """
 from pathlib import Path
 import json, os
@@ -15,8 +15,8 @@ from mathutils import Matrix, Vector as V
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 root = Path(__file__).resolve().parent
-# Cabo no Laranja Alerta da paleta Sal & Cobalto, para ler na mão a qualquer distância; borracha em tinta
-# e o metal nos aços do equipamento.
+# Handle in the Alert Orange of the Sal & Cobalto palette, to read in the hand at any distance; rubber in ink
+# and the metal in the equipment steels.
 colors = dict(coral='FF6B3D', ink='212F36', steel='899795', silver='C1C3B3')
 
 
@@ -50,8 +50,8 @@ def make(c, verts, faces, bevel=0):
 
 
 def lathe(c, profile, n=12, bevel=0, lobes=0, depth=0.):
-    """Sólido de revolução à volta de Z. profile=[(raio, z), ...] de baixo para cima.
-    lobes>0 escava caneluras no raio (o cabo facetado das chaves de fendas)."""
+    """Solid of revolution around Z. profile=[(radius, z), ...] from bottom to top.
+    lobes>0 carves flutes into the radius (the faceted handle of screwdrivers)."""
     def radius(r, i):
         return r * (1 - depth * (.5 + .5 * cos(lobes * i * 2 * pi / n))) if lobes else r
     rings = [[(radius(r, i) * cos(i * 2 * pi / n), radius(r, i) * sin(i * 2 * pi / n), z) for i in range(n)]
@@ -72,7 +72,7 @@ lathe('coral', [(0, 0), (1.15, .15), (1.5, .7), (1.6, 3.0), (1.55, 7.5), (1.3, 1
       n=18, lobes=6, depth=.12)
 for z0 in (2.2, 4.4, 6.6):
     lathe('ink', [(1.63, z0), (1.63, z0 + 1.1)], n=18, lobes=6, depth=.12)
-# Virola de aço, haste de 12 cm e a ponta chata.
+# Steel ferrule, 12 cm shaft and the flat tip.
 lathe('steel', [(.62, 10.9), (.62, 11.9), (.38, 12.4)], n=12, bevel=.03)
 lathe('silver', [(.3, 12.3), (.3, 22.6)], n=8)
 tip = make('silver', [(-.3, -.22, 22.5), (.3, -.22, 22.5), (.3, .22, 22.5), (-.3, .22, 22.5),
@@ -87,7 +87,7 @@ tool = bpy.context.object
 tool.name = 'SM_RepairKit'
 mesh = tool.data
 centre = sum((V(c) for c in tool.bound_box), V()) / 8
-# Centrada nos 24 cm, de pé em Z, em metros como o resto do equipamento importado.
+# Centred on the 24 cm, upright on Z, in metres like the rest of the imported equipment.
 mesh.transform(Matrix.Scale(.01, 4) @ Matrix.Translation(-centre))
 uv = mesh.uv_layers.new(name='Surface')
 for f in mesh.polygons:

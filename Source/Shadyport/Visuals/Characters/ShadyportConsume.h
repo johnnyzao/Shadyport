@@ -20,7 +20,7 @@ namespace ShadyportConsume
     float Progress(double Start,double End,double Now);
     float Blend(double Start,double End,double Now);
 
-    // Palma, Ombro, the car repair, the cocaine and the vests put the weapon away before the gesture and draw it
+    // Palma, Ombro, Lançado (Painkillers), the car repair, the cocaine and the vests put the weapon away before the gesture and draw it
     // at the end, inside the same use time.
     enum class EBeat : uint8 { Hands, Stow, Draw };
     bool HasBeats(int32 Item);

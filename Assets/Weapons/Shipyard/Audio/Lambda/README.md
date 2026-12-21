@@ -1,30 +1,30 @@
 # FUGA · Lambda
 
-## Impactos 02 · Rutura
+## Impacts 02 · Rutura
 
-[Galeria HTML](../../../../../Docs/Identity/Impacts02/index.html#MK4A) · [Créditos](../../../../../Docs/Identity/Impacts02/credits.txt)
+[HTML gallery](../../../../../Docs/Identity/Impacts02/index.html#MK4A) · [Credits](../../../../../Docs/Identity/Impacts02/credits.txt)
 
-Abre o ficheiro HTML no Chrome a partir do repositório. **Ouvir 25 s** apresenta cabeça e corpo isolados, repete os dois com a MK4A e termina com corpo seguido de cabeça na segunda tomada. Em **Ouvir par**, os seletores permitem cruzar propostas com qualquer arma. **Comparar 5** percorre a mesma zona nas cinco versões. **Anterior** conserva o par Seco apenas para comparação. As versões anteriores estão fora da escolha.
+Open the HTML file in Chrome from the repository. **Ouvir 25 s** presents head and body in isolation, repeats both with the MK4A and ends with body followed by head in the second take. In **Ouvir par**, the selectors let you combine proposals with any weapon. **Comparar 5** goes through the same zone in the five versions. **Anterior** keeps the Seco pair for comparison only. The previous versions are not part of the choice.
 
-| Início | Par | Cabeça | Corpo |
+| Start | Pair | Head | Body |
 | --- | --- | --- | --- |
-| 0 s | Rutura | Estalo e projeção curta | Compressão e tecido |
-| 5 s | Pressão | Rebentamento grave mais longo | Pancada funda |
-| 10 s | Rasgo | Quebra rápida com fibras | Tecido a rasgar |
-| 15 s | Polpa | Salpicos e gotas mais longas | Impacto húmido e abafado |
-| 20 s | Bruto | Dois estalos próximos | Pancada pesada com rasgo |
+| 0 s | Rutura | Snap and short projection | Compression and fabric |
+| 5 s | Pressão | Longer low burst | Deep thump |
+| 10 s | Rasgo | Quick break with fibres | Fabric tearing |
+| 15 s | Polpa | Splashes and longer drops | Wet, muffled impact |
+| 20 s | Bruto | Two snaps close together | Heavy thump with a tear |
 
-## Integração e fontes
+## Integration and sources
 
-O jogo usa o Estalo nos disparos das sete armas e nos quatro materiais. A Polpa foi aprovada para cabeça e corpo. As recargas usam os nove WAV aprovados do Direto 06, com gravações mecânicas e textura pontual de Polpa. A recarga mantém a velocidade original do WAV e ajusta o início à duração da animação. A [identidade sonora das armas](../../../../../Docs/Identity/Weapon-Sound.md) guarda a seleção completa e as fontes.
+The game uses Estalo for the shots of the seven weapons and for the four materials. Polpa was approved for head and body. The reloads use the nine approved WAVs of Direto 06, with mechanical recordings and occasional Polpa texture. The reload keeps the original speed of the WAV and adjusts the start to the duration of the animation. The [sound identity of the weapons](../../../../../Docs/Identity/Weapon-Sound.md) holds the complete selection and the sources.
 
-Executa `import_pulp.py` com o commandlet `pythonscript` do Unreal para importar as recargas a partir do arquivo da identidade. O importador confirma os SHA-256 dos WAV, importa em PCM e compara as amostras exportadas pelo Unreal. Usa `-FugaVerifyWeaponAudio` para verificar os assets guardados. A opção `-FugaIncludePolpaImpacts` acrescenta os quatro WAV de impacto de `Docs/Identity/Impacts02/bank.js`. O script `pulp_reload.py` produz a versão histórica que serve de referência na seleção.
+Run `import_pulp.py` with the Unreal `pythonscript` commandlet to import the reloads from the identity archive. The importer confirms the SHA-256 of the WAVs, imports in PCM and compares the samples exported by Unreal. Use `-FugaVerifyWeaponAudio` to verify the saved assets. The option `-FugaIncludePolpaImpacts` adds the four impact WAVs from `Docs/Identity/Impacts02/bank.js`. The script `pulp_reload.py` produces the historical version that serves as a reference in the selection.
 
-O banco de treino e o banco da galeria têm formatos diferentes. O treino importa 200 recursos através de `Assets/Weapons/Shipyard/Audio/Lambda/import_ue.py` a partir do banco criado por `Assets/Weapons/Shipyard/Audio/Lambda/studio.py`. A galeria partilha as faixas do Estalo entre as cinco propostas e muda apenas as duas tomadas de cada zona. Os ficheiros em `Assets/Weapons/Shipyard/Audio/Lambda/Gallery/` são moldes de produção.
+The practice bank and the gallery bank have different formats. The practice imports 200 assets through `Assets/Weapons/Shipyard/Audio/Lambda/import_ue.py` from the bank created by `Assets/Weapons/Shipyard/Audio/Lambda/studio.py`. The gallery shares the Estalo tracks between the five proposals and changes only the two takes of each zone. The files in `Assets/Weapons/Shipyard/Audio/Lambda/Gallery/` are production templates.
 
-## Verificação
+## Verification
 
-A partir da raiz do Shadyport, usa Python 3.11 ou superior com NumPy e SciPy. O teste do navegador requer Playwright e Google Chrome.
+From the Shadyport root, use Python 3.11 or later with NumPy and SciPy. The browser test requires Playwright and Google Chrome.
 
 ```powershell
 python -B Tests/test_lambda_audio.py
@@ -32,8 +32,8 @@ python -B Tests/test_impacts.py
 node Tests/echoes_preview.cjs Docs/Identity/Impacts02
 ```
 
-As [instruções de reprodução](../../../../../Docs/Identity/Impacts02/how-to-run.txt) explicam como repetir a captura da Doca 07 e gerar o áudio numa pasta de trabalho. As 56 sequências do Unreal ficam em `seq/` e o índice em `frames.js`.
+The [reproduction instructions](../../../../../Docs/Identity/Impacts02/how-to-run.txt) explain how to repeat the Dock 07 capture and generate the audio in a working folder. The 56 Unreal sequences are in `seq/` and the index in `frames.js`.
 
-## Masterizados (13 de dezembro de 2026)
+## Mastered (13 December 2026)
 
-`Mastered/` guarda os tiros (`Lambda0_shot*`), os impactos nas superfícies (`Lambda0_wall/metal/glass/wood`) e os impactos Polpa (`Polpa_body/head`) que estão importados em `/Game/Shadyport/Audio`. Foram exportados do Unreal e masterizados com `Tools/Audio/master_loudness.py`: ganho, limitador com look-ahead a -1 dBFS e no máximo 12 dB de redução de picos. Os alvos de loudness momentâneo (BS.1770, mono ao centro, ganho unitário) são -13,5 LUFS nos tiros, -21,5 LUFS nos impactos de superfície e -19,5 LUFS nos impactos Polpa. O ganho de reprodução depende do som e da distância. No Unreal, o ganho fixo de entrada é ×2. O compressor e o limitador a −1,5 dBFS atuam antes do controlo **Volume geral**.
+`Mastered/` holds the shots (`Lambda0_shot*`), the surface impacts (`Lambda0_wall/metal/glass/wood`) and the Polpa impacts (`Pulp_body/head`) that are imported in `/Game/Shadyport/Audio`. They were exported from Unreal and mastered with `Tools/Audio/master_loudness.py`: gain, limiter with look-ahead at -1 dBFS and at most 12 dB of peak reduction. The momentary loudness targets (BS.1770, mono in the centre, unity gain) are -13.5 LUFS for the shots, -21.5 LUFS for the surface impacts and -19.5 LUFS for the Polpa impacts. The playback gain depends on the sound and the distance. In Unreal, the fixed input gain is ×2. The compressor and the limiter at −1.5 dBFS act before the **Master volume** control.

@@ -1,96 +1,96 @@
-# Dano por modelo e zona
+# Damage by model and zone
 
-Os valores abaixo são decisões de equilíbrio do Shadyport para personagens com 100 pontos de vida. Jogadores e bots usam o mesmo perfil por modelo.
+The values below are Shadyport balance decisions for characters with 100 health points. Players and bots use the same profile per model.
 
-## Modelos em jogo
+## Models in the game
 
-| Modelo | Perfil | Cabeça | Parte de cima | Pernas | Contactos por evento |
+| Model | Profile | Head | Upper body | Legs | Contacts per event |
 | --- | --- | ---: | ---: | ---: | ---: |
-| MK4-A | Rifle convencional | 35 | 30 | 22 | 1 |
-| PX9-S | Pistola de apoio | 16 | 12 | 9 | 1 |
-| R-880 | Shotgun convencional | 17 | 16 | 11 | até 7 |
-| AWX | Sniper convencional | 150 | 95 | 62 | 1 |
-| KA-47 | Espingarda automática, 400 tiros/min | 35 | 28 | 21 | 1 |
-| MX7 | SMG convencional | 24 | 17 | 13 | 1 |
-| GR-12 | Shotgun de tiro único | 16 | 15 | 8 | até 7 |
-| VX-9 | SMG silenciada, 1000 tiros/min | 21 | 15 | 11 | 1 |
-| Desert Hawk | Pistola pesada | 55 | 36 | 26 | 1 |
+| MK4-A | Conventional rifle | 35 | 30 | 22 | 1 |
+| PX9-S | Support pistol | 16 | 12 | 9 | 1 |
+| R-880 | Conventional shotgun | 17 | 16 | 11 | up to 7 |
+| AWX | Conventional sniper | 150 | 95 | 62 | 1 |
+| KA-47 | Automatic rifle, 400 rounds/min | 35 | 28 | 21 | 1 |
+| MX7 | Conventional SMG | 24 | 17 | 13 | 1 |
+| GR-12 | Semi-automatic shotgun | 10 | 8 | 6 | up to 7 |
+| VX-9 | Suppressed SMG, 1000 rounds/min | 21 | 15 | 11 | 1 |
+| Desert Hawk | Heavy pistol | 90 | 48 | 34 | 1 |
 
-Cada trajetória que atinge uma personagem contribui com o valor da sua zona. O servidor soma por personagem e emite uma só confirmação. Com sete contactos no tronco à queima-roupa, a R-880 atinge o teto de 110 e a GR-12 o de 105. Basta um contacto na cabeça para a confirmação indicar cabeça. A confirmação usa a perda efetiva de colete e vida. O X da mira mantém sempre o tamanho e a espessura da cruz branca. Fica laranja nos tiros na cabeça e vermelho no tiro que elimina o adversário, mesmo que acerte na cabeça. O dano absorvido pelo colete aparece a azul e o dano na vida a branco. Quando o mesmo tiro esgota o colete e tira vida, os dois valores aparecem separados por um sinal de soma, primeiro o colete e depois a vida. A quebra exata mostra só o número azul. A prioridade dos sons mantém-se.
+Each trajectory that hits a character contributes the value of its zone. The server adds up per character and issues a single confirmation. With seven contacts on the torso at point-blank range, the R-880 reaches the ceiling of 110 and the GR-12 adds up to 56. The GR-12 ceiling is 65. One contact on the head is enough for the confirmation to indicate a headshot. The confirmation uses the actual loss of vest and health. The X on the crosshair always keeps the size and thickness of the white cross. It turns orange on headshots and red on the shot that eliminates the opponent, even if it hits the head. Damage absorbed by the vest appears in blue and damage to health in white. When the same shot depletes the vest and takes health, the two values appear separated by a plus sign, first the vest and then the health. An exact break shows only the blue number. The sound priority stays the same.
 
-O servidor preserva as restrições de equipa, proteção inicial e imunidade dos civis na cidade. Os efeitos de área, veículos e alvos de pontuação seguem regras próprias. Esta tabela exprime dano direto sem modificadores de distância ou equipamento de proteção.
+The server preserves the restrictions on teams, initial protection and civilian immunity in the city. Area effects, vehicles and scoring targets follow their own rules. This table expresses direct damage without distance modifiers or protective equipment.
 
-## Equilíbrio por distância · 19 de dezembro de 2026
+## Balance by distance · 19 December 2026
 
-A [identidade de dano por distância](Identity/Damage-Distance.md) fixa as curvas, a dispersão das caçadeiras e os tempos de abate com e sem colete.
+The [damage by distance identity](Identity/Damage-Distance.md) sets the curves, the shotgun spread and the time to kill with and without a vest.
 
-A Desert Hawk (aprovada a 20 de dezembro de 2026) dispara no máximo a cada 450 ms, com 7 tiros no carregador. Mantém o dano até aos 25 m e desce até 50% aos 60 m. Dois tiros na cabeça ou três no tronco eliminam um adversário sem colete. No tronco leva 900 ms, contra 400 ms da PX9-S a curta distância, à cadência máxima.
+The Desert Hawk (tuning of 21 December 2026) fires at most every 225 ms, with 7 rounds in the magazine. To the head it takes 90 up to 25 m and drops to 45 at 60 m, a value it keeps from there on. To the torso and legs it keeps its damage up to 40 m and drops to 80% at 100 m. Without a vest, two headshots are needed up to about 55 m and three further away. To the torso three are needed, in 450 ms at the maximum rate. The recoil rises from the third consecutive shot.
 
-## Referências anteriores à V2 para futuros modelos
+## Pre-V2 references for future models
 
-Os exemplos históricos abaixo precisam de revisão antes de serem usados.
+The historical examples below need review before being used.
 
-Selecionar o perfil abaixo ou um dos já aplicados. Procurar uma variação de cerca de 10% dentro da subcategoria e registar exceções. As variantes visuais conservam o perfil. Estes exemplos não acrescentam equipamento ao catálogo.
+Select the profile below or one of those already applied. Look for a variation of about 10% within the subcategory and record exceptions. Visual variants keep the profile. These examples do not add equipment to the catalogue.
 
-| Família | Perfil adicional | Cabeça | Tronco | Braços | Pernas |
+| Family | Additional profile | Head | Torso | Arms | Legs |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Rifles | Ligeira | 84 | 28 | 22 | 20 |
-| Rifles | Pesada · estilo AK | 100 | 34 | 27 | 24 |
-| Pistolas | Compacta | 48 | 20 | 16 | 14 |
-| Pistolas | Pesada | 85 | 35 | 28 | 25 |
-| Pistolas | Revólver pesado | 100 | 45 | 36 | 32 |
-| Pistolas | Especial · estilo Deagle | 100 | 48 | 38 | 34 |
-| Precisão | DMR ligeira | 90 | 45 | 36 | 32 |
-| Precisão | DMR pesada | 100 | 55 | 44 | 39 |
-| Precisão | Sniper ligeira | 120 | 75 | 60 | 53 |
-| Precisão | Sniper pesada | 180 | 100 | 80 | 70 |
-| SMGs | Ultraligeira | 36 | 16 | 13 | 11 |
-| SMGs | Ligeira | 40 | 18 | 14 | 13 |
-| SMGs | Pesada | 50 | 23 | 18 | 16 |
-| LMGs | Ligeira | 60 | 25 | 20 | 18 |
-| LMGs | Convencional | 68 | 28 | 22 | 20 |
-| LMGs | Pesada | 78 | 32 | 26 | 22 |
-| Shotguns | Automática | 12 | 8 | 6 | 5 |
-| Shotguns | Semiautomática | 15 | 10 | 8 | 7 |
-| Shotguns | Pesada | 21 | 14 | 11 | 10 |
+| Rifles | Light | 84 | 28 | 22 | 20 |
+| Rifles | Heavy · AK style | 100 | 34 | 27 | 24 |
+| Pistols | Compact | 48 | 20 | 16 | 14 |
+| Pistols | Heavy | 85 | 35 | 28 | 25 |
+| Pistols | Heavy revolver | 100 | 45 | 36 | 32 |
+| Pistols | Special · Deagle style | 100 | 48 | 38 | 34 |
+| Precision | Light DMR | 90 | 45 | 36 | 32 |
+| Precision | Heavy DMR | 100 | 55 | 44 | 39 |
+| Precision | Light sniper | 120 | 75 | 60 | 53 |
+| Precision | Heavy sniper | 180 | 100 | 80 | 70 |
+| SMGs | Ultralight | 36 | 16 | 13 | 11 |
+| SMGs | Light | 40 | 18 | 14 | 13 |
+| SMGs | Heavy | 50 | 23 | 18 | 16 |
+| LMGs | Light | 60 | 25 | 20 | 18 |
+| LMGs | Conventional | 68 | 28 | 22 | 20 |
+| LMGs | Heavy | 78 | 32 | 26 | 22 |
+| Shotguns | Automatic | 12 | 8 | 6 | 5 |
+| Shotguns | Semi-automatic | 15 | 10 | 8 | 7 |
+| Shotguns | Heavy | 21 | 14 | 11 | 10 |
 
-## Zonas e validação
+## Zones and validation
 
-O servidor verifica a cabeça com um volume próprio que acompanha a pose. O corpo usa um volume simplificado. Abaixo de −0,15 do eixo longitudinal contam as pernas. Daí até à cabeça conta a parte de cima, que junta tronco e braços com o mesmo dano. O jogador aprovou estas três zonas a 20 de dezembro de 2026.
+The server checks the head with its own volume that follows the pose. The body uses a simplified volume. Below −0.15 on the longitudinal axis the legs count. From there to the head the upper body counts, which joins torso and arms with the same damage. The player approved these three zones on 20 December 2026.
 
-Em terceira pessoa, o servidor reconstrói a vista com a orientação enviada no disparo. A primeira superfície sob o retículo determina o ponto visado. Um obstáculo entre a personagem e esse ponto pode bloquear o contacto. O alcance de teste dos jogadores é de 200 m. Os bots conservam 45 m. A resolução usa a pose atual do servidor, sem recuar no tempo para compensar a latência.
+In third person, the server rebuilds the view with the orientation sent with the shot. The first surface under the reticle determines the aimed point. An obstacle between the character and that point can block the contact. The players' test range is 200 m. Bots keep 45 m. The resolution uses the server's current pose, without going back in time to compensate for latency.
 
-O ensaio `Tests/DamageNet.ps1` compara a vida no servidor, a confirmação no HUD e a vida replicada em dois clientes. Inclui alvos parados a 5, 44, 46, 80 e 120 m, desníveis e falhas laterais. O parâmetro `-LagMs` pede latência simulada ao Unreal.
+The `Tests/DamageNet.ps1` trial compares the health on the server, the confirmation on the HUD and the health replicated on two clients. It includes stationary targets at 5, 44, 46, 80 and 120 m, height differences and lateral misses. The `-LagMs` parameter asks Unreal for simulated latency.
 
-Ao acrescentar um modelo, registar o perfil em [ShadyportRules.h](../Source/Shadyport/Gameplay/ShadyportRules.h) pela ordem do Estaleiro e atualizar o [teste no motor](../Source/Shadyport/Tests/ShadyportDamageZonesTest.cpp). Abrir a TestZone em desenvolvimento numa sessão local isolada com `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1 -game` e executar `Shadyport.TestDamageZones`. O resultado esperado é `SHADYPORT_DAMAGE PASS checks=174/174`. O teste usa 200 pontos temporários para medir o dano bruto de 150 e testa a limitação pela vida restante separadamente.
+When adding a model, record the profile in [ShadyportRules.h](../Source/Shadyport/Gameplay/ShadyportRules.h) in the Shipyard order and update the [in-engine test](../Source/Shadyport/Tests/ShadyportDamageZonesTest.cpp). Open the TestZone in development in an isolated local session with `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1 -game` and run `Shadyport.TestDamageZones`. The expected result is `SHADYPORT_DAMAGE PASS checks=174/174`. The test uses 200 temporary points to measure the raw damage of 150 and tests the cap by remaining health separately.
 
-## Vidros dos veículos
+## Vehicle glass
 
-Cada vidro do habitáculo parte ao primeiro impacto. A simulação repete a consulta após a quebra e preserva os obstáculos entre a câmara, a personagem e o alvo. Os ocupantes têm volumes de cabeça e tronco ligados ao lugar. A reparação e a reposição restauram os vidros. A máscara replicada pertence ao carro e é independente do histórico das marcas.
+Each cabin window breaks on the first impact. The simulation repeats the query after the break and preserves the obstacles between the camera, the character and the target. The occupants have head and torso volumes attached to the seat. Repairing and resetting restore the windows. The replicated mask belongs to the car and is independent of the history of the marks.
 
-A bala que entra por um vidro partido atravessa bancos, apoios de cabeça, forros, vedantes e ferragens finas dos bancos. Parte o vidro do lado oposto e segue até ao que estiver atrás do carro. A chapa, os pilares, as peças rígidas do interior e os ocupantes continuam a pará-la. O ensaio `Shadyport.TestDamageZones` regista `SHADYPORT_GLASS_CROSS PASS` para cada um dos seis modelos.
+A bullet that enters through a broken window goes through seats, headrests, linings, seals and thin seat hardware. It breaks the window on the opposite side and carries on to whatever is behind the car. The sheet metal, the pillars, the rigid interior parts and the occupants still stop it. The `Shadyport.TestDamageZones` trial logs `SHADYPORT_GLASS_CROSS PASS` for each of the six models.
 
-| Modelo | Vidros do habitáculo |
+| Model | Cabin windows |
 | --- | --- |
-| Maré GT | 4 |
+| Tidal GT | 4 |
 | Bica | 6 |
-| Cais | 3, sem vidro traseiro |
-| Trovão | 6 |
-| Vértice | 8, incluindo as duas pequenas janelas laterais traseiras |
-| Regente | 6, separados pelo pilar central |
+| Wharf | 3, with no rear window |
+| Thunder | 6 |
+| Apex | 8, including the two small rear side windows |
+| Regent | 6, separated by the centre pillar |
 
-Com a compilação DebugGame, executar em PowerShell a partir da raiz do projeto.
+With the DebugGame build, run in PowerShell from the project root.
 
-- `./Tests/GlassNet.ps1 -DebugGame -AllPanes` compara 45 estados por cliente, incluindo cada quebra e a reparação dos seis modelos. O servidor usa um segmento curto sobre cada painel para verificar a colisão. Os ficheiros sincronizam as etapas e cada cliente lê o seu próprio carro replicado.
-- `./Tests/GlassNet.ps1 -DebugGame` e `./Tests/GlassNet.ps1 -DebugGame -Windshield` exercitam o disparo na janela do condutor e no para-brisas, respetivamente.
-- Se o motor estiver fora do registo do Windows, indicar a pasta de instalação com `-EngineRoot`. As capturas e os registos ficam em `output/glass-net-*`.
+- `./Tests/GlassNet.ps1 -DebugGame -AllPanes` compares 45 states per client, including each break and the repair of the six models. The server uses a short segment over each pane to check the collision. The files synchronise the stages and each client reads its own replicated car.
+- `./Tests/GlassNet.ps1 -DebugGame` and `./Tests/GlassNet.ps1 -DebugGame -Windshield` exercise the shot at the driver's window and at the windscreen, respectively.
+- If the engine is not in the Windows registry, give the installation folder with `-EngineRoot`. The captures and logs are kept in `output/glass-net-*`.
 
-## Atropelamento · 17 de dezembro de 2026
+## Running people over · 17 December 2026
 
-Quem é atropelado fica espalmado no chão no mesmo instante, no sítio onde estava, e o carro passa por cima. Levanta-se logo a seguir. Não perde vida nem colete e nunca é empurrado, a nenhuma velocidade.
+Whoever is run over is flattened on the ground at the same instant, in the place where they were, and the car passes over them. They get up right after. They lose no health or vest and are never pushed, at any speed.
 
-Qualquer carro que avance contra alguém a mais de 5 km/h espalma-o, de frente, de lado ou em marcha-atrás. Também conta a velocidade emprestada por um empurrão de outro carro, porque já não há dano. Abaixo dos 5 km/h a pessoa segura o carro como uma parede, sem ser empurrada.
+Any car moving against someone at more than 5 km/h flattens them, from the front, from the side or in reverse. Speed lent by a push from another car also counts, because there is no longer any damage. Below 5 km/h the person holds the car like a wall, without being pushed.
 
-A pessoa fica espalmada em 0,1 s, passa 0,3 s no chão e levanta-se em 1,6 s com o «Levantar sozinho» do estudo Caído (Cotovelos): empurra o peito, fica de gatas, senta-se nos calcanhares, planta o pé, apoia a mão na coxa e fica de pé. O clipe foi gravado da preview para `Content/Shadyport/Motion/Erguer.bin` com `node Tools/Atelier/BakeLift.cjs` (o estudo dura 3,5 s e é gravado a 1,6 s), que guarda também a altura das mãos, dos joelhos e dos pés no estudo. Como o corpo da rua tem outras proporções, o jogo assenta esses apoios no chão em cada fotograma: baixa o corpo até aos joelhos e aos pés, inclina o tronco pela cintura até 30° e estica os braços até as mãos tocarem no chão. Durante esses 2 s está fora de ação. Fica intacta onde caiu até estar de pé: o carro que a atropelou passa-lhe por cima sem a mexer e, se parar em cima dela, ela levanta-se ao lado dele, pelo lado mais próximo, que pode ser a frente ou a traseira. Uma nova passagem enquanto está fora de ação, do mesmo carro que volta ou de outro, conta como abuso: um carro a andar afasta-a para o lado mais próximo, sem a arrastar pela estrada, e um carro parado (abaixo de 0,5 m/s) põe-na logo fora dele. Assim ninguém a consegue manter no chão passando-lhe por cima vezes seguidas. Salta as saídas tapadas por uma parede ou por outra pessoa. Não se mexe, não salta, não dispara, não aponta e não interage. A queda cancela a recarga, o uso de um objeto e uma reanimação. Quem está espalmado e os ocupantes não travam o carro. O mesmo carro só volta a tocar a mesma pessoa 0,6 s depois.
+The person is flattened in 0.1 s, spends 0.3 s on the ground and gets up in 1.6 s with the “Getting up alone” of the Knocked study (Elbows): pushes up the chest, gets on all fours, sits on the heels, plants a foot, rests a hand on the thigh and stands up. The clip was recorded from the preview to `Content/Shadyport/Motion/Rise.bin` with `node Tools/Atelier/BakeLift.cjs` (the study lasts 3.5 s and is recorded at 1.6 s), which also stores the height of the hands, knees and feet in the study. Because the street body has other proportions, the game settles those supports on the ground in every frame: it lowers the body down to the knees and feet, tilts the torso from the waist up to 30° and stretches the arms until the hands touch the ground. During those 2 s they are out of action. They stay intact where they fell until they are standing: the car that ran them over passes over them without moving them and, if it stops on top of them, they get up beside it, on the nearest side, which can be the front or the rear. A new pass while they are out of action, from the same car coming back or from another, counts as abuse: a moving car pushes them aside to the nearest side, without dragging them along the road, and a stationary car (below 0.5 m/s) puts them outside it at once. That way nobody can keep them on the ground by driving over them again and again. It skips exits blocked by a wall or by another person. They do not move, jump, shoot, aim or interact. The fall cancels the reload, the use of an item and a revive. Flattened people and occupants do not slow the car. The same car only touches the same person again 0.6 s later.
 
-Regras em `ShadyportImpact::RunOver` ([ShadyportImpactRules.h](../Source/Shadyport/Gameplay/ShadyportImpactRules.h)), aplicação em `AShadyportCar::RunOver` e `AShadyportCharacter::KnockOver`, pose em `UShadyportBodyMesh`. Testes na TestZone: `Shadyport.TestRunOver` e `Shadyport.TestRunOverDrive`, este com o jogo a correr. Cenário fixo na TestZone, à direita da entrada: um carro teu, um carro parado com um alvo à frente, e um alvo isolado na faixa ao lado.
+Rules in `ShadyportImpact::RunOver` ([ShadyportImpactRules.h](../Source/Shadyport/Gameplay/ShadyportImpactRules.h)), applied in `AShadyportCar::RunOver` and `AShadyportCharacter::KnockOver`, pose in `UShadyportBodyMesh`. Tests in the TestZone: `Shadyport.TestRunOver` and `Shadyport.TestRunOverDrive`, the latter with the game running. Fixed scenario in the TestZone, to the right of the entrance: a car of yours, a stationary car with a target in front, and an isolated target in the lane beside it.

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Grava «Por cima do ombro» da preview shadyport-dinheiro-01 para o jogo, sem abrir o Unreal:
-//   node Tools/Atelier/BakeCash.cjs [--check]      destino: Motion/DinheiroOmbro.bin
-// Seis variantes, por esta ordem: perto e longe na mesa, a 0, 9 e 18 cm do tampo. O jogo mistura perto e longe.
-// CASH v1 LE: magic, u32 versão/ossos/fotogramas/variantes, f32 Hz/duração/pega/largada/guardado, nomes
-// (u16 + ASCII) e, por variante e fotograma, o maço seguido dos ossos: int16 XYZ em 0,1 mm e XYZW em SNORM16.
-// Posições no espaço do componente, com rotações relativas à pose de ligação. Three -> Unreal: (X, Z, Y).
+// Records «Por cima do ombro» of the shadyport-dinheiro-01 preview for the game, without opening Unreal:
+//   node Tools/Atelier/BakeCash.cjs [--check]      destino: Motion/ShoulderCash.bin
+// Six variants, in this order: near and far on the table, at 0, 9 and 18 cm from the top. The game blends near and far.
+// CASH v1 LE: magic, u32 version/bones/frames/variants, f32 Hz/duration/grab/release/stow, names
+// (u16 + ASCII) and, per variant and frame, the bundle followed by the bones: int16 XYZ in 0.1 mm and XYZW in SNORM16.
+// Positions in component space, with rotations relative to the bind pose. Three -> Unreal: (X, Z, Y).
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http');
 const assert=require('node:assert/strict');
@@ -12,9 +12,9 @@ const {chromium}=require(require.resolve('playwright',{paths:[
   __dirname,path.join(os.homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node')]}));
 const root=path.resolve(__dirname,'../..');
 const study=path.join(root,'.runtime/previews/shadyport-dinheiro-01');
-const target=path.join(root,'Content/Shadyport/Motion/DinheiroOmbro.bin');
+const target=path.join(root,'Assets/Characters/Motion/ShoulderCash.bin');
 const HZ=60,ACTION=3;
-// A distância acompanha Reach em ShadyportCashCadence.cpp: o jogador afasta-se das pilhas altas para esticar o braço.
+// The distance follows Reach in ShadyportCashCadence.cpp: the player moves away from the tall stacks to stretch the arm.
 const VARIANTS=[0,.09,.18].flatMap((y,h)=>[{id:'p'+h,z:[.12,.20,.30][h],y},{id:'l'+h,z:[.21,.24,.34][h],y}]);
 
 async function record(names,variants,index,hz){
@@ -71,7 +71,7 @@ async function main(){
     const bytes=Buffer.concat([header,...table,Buffer.from(payload,'base64')]);
     assert(report.maxErrorCm<.0051);
     console.log(JSON.stringify({...report,bytes:bytes.length}));
-    if(process.argv.includes('--check'))assert(fs.readFileSync(target).equals(bytes),'DinheiroOmbro.bin está desatualizado');
+    if(process.argv.includes('--check'))assert(fs.readFileSync(target).equals(bytes),'ShoulderCash.bin is out of date');
     else fs.writeFileSync(target,bytes);
   }finally{await browser.close();server.close();}
 }

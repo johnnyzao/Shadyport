@@ -1,4 +1,4 @@
-"""Audita o Porto/Gaia e a Marina: acessos, entradas e viagem pelo mapa-mundo.
+"""Audits Porto/Gaia and the Marina: access points, entrances and travel through the world map.
 python Tools/RunTest.py -n 3 -- Tests/cities.py [ensaio ...]"""
 import os,re,subprocess,sys
 from concurrent.futures import ThreadPoolExecutor

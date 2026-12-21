@@ -1,4 +1,4 @@
-"""Equipamento de convés e de amarração sobre as implantações do Foz."""
+"""Deck and mooring equipment over the Foz layouts."""
 
 from dataclasses import dataclass
 from math import atan2, cos, degrees, radians, sin, sqrt
@@ -26,7 +26,7 @@ class Hull:
 
 
 def observe(name, listing):
-    """Recolher as dimensões que o mesmo gerador vai desenhar no mapa."""
+    """Collect the dimensions that the same generator will draw on the map."""
     def receive(label, x, y, z, w, d, h, color, yaw=0, pitch=0, roll=0, shape="Box"):
         if label == name:
             length, beam, heading = (w, d, yaw) if w >= d else (d, w, yaw + 90)
@@ -39,7 +39,7 @@ def omit(*args, **kwargs):
 
 
 def equip(add, bar, port):
-    """Acrescentar pequenos volumes sem deslocar barcos, cais ou margens."""
+    """Add small volumes without moving boats, quays or banks."""
     origin = port(0, 0)
     east = port(1, 0)
     marina_heading = degrees(atan2(east[1]-origin[1], east[0]-origin[0]))
@@ -62,14 +62,14 @@ def equip(add, bar, port):
     hulls = []
     marina(observe("Casco", hulls))
     for i, boat in enumerate(hulls):
-        # A borda do casco mantém a linha de água. A alternância evita
-        # que as duas filas de barcos leiam como uma grelha de blocos brancos.
+        # The hull edge keeps the waterline. The alternation prevents
+        # the two rows of boats from reading as a grid of white blocks.
         ink=("azul","salmon","petrol","mint","shade","blue")[(i+i//7)%6]
         if i%7!=4:
             local("Cinta de cor",boat.x,boat.y,boat.deck-.46,
                   boat.span_length+.07,boat.mouth+.10,.32,ink,boat.bearing,"Cylinder")
         if boat.tint=="cloud":
-            # Alinha a cabine da lota, virada a norte, e as das seis fiadas.
+            # Aligns the fish market cabin, facing north, and those of the six rows.
             fishmarket=boat.bearing==90
             x,y=boat.point(1 if fishmarket else -1,0)
             height=.95 if fishmarket else .85

@@ -9,18 +9,19 @@
 namespace ShadyportAccessories
 {
     static_assert(Shipyard::Count==Models);
-    static constexpr const TCHAR* Section=TEXT("Shadyport.Estaleiro");
+    static constexpr const TCHAR* Section=TEXT("Shadyport.Shipyard");
     static constexpr const TCHAR* Names[Rows][Columns]={
         {TEXT("Original"),TEXT("Buoy"),TEXT("Lighthouse Keeper"),TEXT("Astrolabe")},
         {TEXT("Original"),TEXT("Dockside Wrap"),TEXT("Double Stow"),TEXT("Sunset")},
         {TEXT("Original"),TEXT("Seashell"),TEXT("Backwash"),TEXT("Low Mist")}};
     static constexpr const TCHAR* Art[Rows][Columns-1]={
-        {TEXT("Boia"),TEXT("VigiaFarol"),TEXT("Astrolabio")},
-        {TEXT("DobraCais"),TEXT("EstivaDupla"),TEXT("PorDoSol")},
-        {TEXT("Concha"),TEXT("Rebojo"),TEXT("BrumaBaixa")}};
+        {TEXT("Buoy"),TEXT("LighthouseKeeper"),TEXT("Astrolabe")},
+        {TEXT("DocksideWrap"),TEXT("DoubleStow"),TEXT("Sunset")},
+        {TEXT("Seashell"),TEXT("Backwash"),TEXT("LowMist")}};
     const TCHAR* Name(int32 Row,int32 Column) { return Names[Row][Column]; }
 
-    // Read-only compatibility with accessory selections saved before model IDs.
+    // Read-only compatibility with accessory selections saved before model IDs and the English section name.
+    static constexpr const TCHAR* PreviousSection=TEXT("Shadyport.Estaleiro");
     static constexpr const TCHAR* PreviousKeys[]={TEXT("Vaga"),TEXT("Brasa"),TEXT("Salina"),
         TEXT("Falesia"),TEXT("Duna"),TEXT("Norte"),TEXT("Basalto"),TEXT("Corrente"),TEXT("Ancora")};
     uint64 Load()
@@ -32,7 +33,8 @@ namespace ShadyportAccessories
             int32 Entry=0;
             const auto& Design=Shipyard::Designs[I];
             if ((GConfig->GetInt(Section,Design.Id,Entry,GGameUserSettingsIni) ||
-                 (I<UE_ARRAY_COUNT(PreviousKeys) && GConfig->GetInt(Section,PreviousKeys[I],Entry,GGameUserSettingsIni))) && Entry>=0 && Entry<=63)
+                 GConfig->GetInt(PreviousSection,Design.Id,Entry,GGameUserSettingsIni) ||
+                 (I<UE_ARRAY_COUNT(PreviousKeys) && GConfig->GetInt(PreviousSection,PreviousKeys[I],Entry,GGameUserSettingsIni))) && Entry>=0 && Entry<=63)
                 Value|=uint64(Entry)<<(I*6);
         }
         return Value;
@@ -108,7 +110,7 @@ namespace ShadyportAccessories
                 if (Part) Part->SetStaticMesh(nullptr);
                 continue;
             }
-            const FString Path=FString(TEXT("/Game/Shadyport/Estaleiro/Acessorios/SM_"))+Art[Row][Option-1];
+            const FString Path=FString(TEXT("/Game/Shadyport/Shipyard/Accessories/SM_"))+Art[Row][Option-1];
             auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
             if (!Mesh) { UE_LOG(LogTemp,Error,TEXT("SHADYPORT_STYLE missing %s"),*Path); return false; }
             if (!Part)

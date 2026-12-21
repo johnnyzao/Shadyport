@@ -1,6 +1,6 @@
 window.catalogo = [
   {
-    "id": "boia",
+    "id": "buoy",
     "nome": "Boia",
     "categoria": "Miras",
     "raridade": "Comum",
@@ -9,7 +9,7 @@ window.catalogo = [
     "uso": "Proposta para quem prefere uma janela ampla na mira de jogo."
   },
   {
-    "id": "vigia-farol",
+    "id": "lighthouse-keeper",
     "nome": "Vigia do Farol",
     "categoria": "Miras",
     "raridade": "Épico",
@@ -18,7 +18,7 @@ window.catalogo = [
     "uso": "Proposta de mira com moldura reforçada e ponto de referência simples."
   },
   {
-    "id": "astrolabio",
+    "id": "astrolabe",
     "nome": "Astrolábio",
     "categoria": "Miras",
     "raridade": "Lendário",
@@ -27,7 +27,7 @@ window.catalogo = [
     "uso": "Enquadramento de jogo mais fechado. A proposta deixa livre a zona central da imagem."
   },
   {
-    "id": "dobra-cais",
+    "id": "dockside-wrap",
     "nome": "Dobra do Cais",
     "categoria": "Carregadores",
     "raridade": "Comum",
@@ -36,7 +36,7 @@ window.catalogo = [
     "uso": "Alternativa compacta para o inventário."
   },
   {
-    "id": "estiva-dupla",
+    "id": "double-stow",
     "nome": "Estiva Dupla",
     "categoria": "Carregadores",
     "raridade": "Épico",
@@ -45,7 +45,7 @@ window.catalogo = [
     "uso": "Proposta de capacidade intermédia acima da opção comum."
   },
   {
-    "id": "por-do-sol",
+    "id": "sunset",
     "nome": "Pôr do Sol",
     "categoria": "Carregadores",
     "raridade": "Lendário",
@@ -54,7 +54,7 @@ window.catalogo = [
     "uso": "Proposta de maior capacidade no jogo, sujeita a equilíbrio e validação das animações."
   },
   {
-    "id": "concha",
+    "id": "seashell",
     "nome": "Concha",
     "categoria": "Boca",
     "raridade": "Comum",
@@ -63,7 +63,7 @@ window.catalogo = [
     "uso": "Variação visual para a boca da arma."
   },
   {
-    "id": "rebojo",
+    "id": "backwash",
     "nome": "Rebojo",
     "categoria": "Boca",
     "raridade": "Épico",
@@ -72,7 +72,7 @@ window.catalogo = [
     "uso": "Variação visual de maior presença, com leitura distinta de perfil."
   },
   {
-    "id": "bruma-baixa",
+    "id": "low-mist",
     "nome": "Bruma Baixa",
     "categoria": "Boca",
     "raridade": "Lendário",

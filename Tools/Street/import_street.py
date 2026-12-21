@@ -2,31 +2,31 @@
 import os
 from pathlib import Path
 import unreal as u
-SRC=Path(os.environ['SHADYPORT_RUA'])
-DEST='/Game/Shadyport/Pessoas/Rua'
+SRC=Path(os.environ['SHADYPORT_STREET'])
+DEST='/Game/Shadyport/People/Street'
 LIB=u.EditorAssetLibrary;TOOLS=u.AssetToolsHelpers.get_asset_tools();EDIT=u.MaterialEditingLibrary
 MP=u.MaterialProperty
-ONLY=os.environ.get('SHADYPORT_RUA_ONLY','')
+ONLY=os.environ.get('SHADYPORT_STREET_ONLY','')
 
 def run(task):
     task.automated=True;task.replace_existing=True;task.save=False;TOOLS.import_asset_tasks([task]);assert task.imported_object_paths,task.filename
     return LIB.load_asset(task.imported_object_paths[0])
 def texture(png):
-    n=png.stem;t=u.AssetImportTask();t.filename=str(png);t.destination_path=DEST+'/Texturas'
+    n=png.stem;t=u.AssetImportTask();t.filename=str(png);t.destination_path=DEST+'/Textures'
     x=run(t);C=u.TextureCompressionSettings
-    color=n.startswith(('T_Pele_M','T_Pele_F','T_Marca','T_Olho','T_Dentes','T_Rua_UI')) and not n.endswith(('_N','_RM'))
-    mode=C.TC_NORMALMAP if n.endswith('_N') else C.TC_GRAYSCALE if n=='T_Tinta_Zonas' or n.startswith(('T_Corte','T_Barba')) else C.TC_BC7
+    color=n.startswith(('T_Skin_M','T_Mark','T_Eye','T_Teeth','T_Street_UI')) and not n.endswith(('_N','_RM'))
+    mode=C.TC_NORMALMAP if n.endswith('_N') else C.TC_GRAYSCALE if n=='T_Ink_Zones' or n.startswith(('T_Cut','T_Beard')) else C.TC_BC7
     x.set_editor_property('compression_settings',mode);x.set_editor_property('srgb',color)
-    if n=='T_Tinta_Zonas':x.set_editor_property('mip_gen_settings',u.TextureMipGenSettings.TMGS_NO_MIPMAPS);x.set_editor_property('filter',u.TextureFilter.TF_NEAREST)
-    if n.startswith('T_Pele') or n in('T_Tinta','T_Madeixas'):x.set_editor_property('mip_gen_settings',u.TextureMipGenSettings.TMGS_SHARPEN2)
+    if n=='T_Ink_Zones':x.set_editor_property('mip_gen_settings',u.TextureMipGenSettings.TMGS_NO_MIPMAPS);x.set_editor_property('filter',u.TextureFilter.TF_NEAREST)
+    if n.startswith('T_Skin') or n in('T_Ink','T_Strands'):x.set_editor_property('mip_gen_settings',u.TextureMipGenSettings.TMGS_SHARPEN2)
     # The wardrobe is seen up close: a late mip shows blurred ink and cloth.
     x.set_editor_property('never_stream',True)
     assert LIB.save_loaded_asset(x,False);return x
 
 class Mat:
     def __init__(s,name,**kw):
-        p=DEST+'/Materiais/'+name
-        s.m=LIB.load_asset(p) if LIB.does_asset_exist(p) else TOOLS.create_asset(name,DEST+'/Materiais',u.Material,u.MaterialFactoryNew())
+        p=DEST+'/Materials/'+name
+        s.m=LIB.load_asset(p) if LIB.does_asset_exist(p) else TOOLS.create_asset(name,DEST+'/Materials',u.Material,u.MaterialFactoryNew())
         EDIT.delete_all_material_expressions(s.m);s.y=-600
         for k,v in kw.items():s.m.set_editor_property(k,v)
         EDIT.set_material_usage(s.m,u.MaterialUsage.MATUSAGE_SKELETAL_MESH);EDIT.set_material_usage(s.m,u.MaterialUsage.MATUSAGE_MORPH_TARGETS)
@@ -35,7 +35,7 @@ class Mat:
         for k,v in kw.items():e.set_editor_property(k,v)
         return e
     def tex(s,name,asset,kind,uv=None):
-        e=s.node(u.MaterialExpressionTextureSampleParameter2D,parameter_name=name,texture=LIB.load_asset(DEST+'/Texturas/'+asset),sampler_type=getattr(u.MaterialSamplerType,'SAMPLERTYPE_'+kind))
+        e=s.node(u.MaterialExpressionTextureSampleParameter2D,parameter_name=name,texture=LIB.load_asset(DEST+'/Textures/'+asset),sampler_type=getattr(u.MaterialSamplerType,'SAMPLERTYPE_'+kind))
         if uv:assert EDIT.connect_material_expressions(uv,'',e,'UVs')
         return e
     def scalar(s,n,v=0):return s.node(u.MaterialExpressionScalarParameter,parameter_name=n,default_value=v)
@@ -51,13 +51,13 @@ class Mat:
     def done(s):EDIT.recompile_material(s.m);assert LIB.save_loaded_asset(s.m,False);return s.m
 
 def skin():
-    a=Mat('M_Pele');uv=a.node(u.MaterialExpressionTextureCoordinate,-1500)
+    a=Mat('M_Skin');uv=a.node(u.MaterialExpressionTextureCoordinate,-1500)
     face=a.node(u.MaterialExpressionCustom,-1200,code='return float2(UV.x*2,UV.y*2048.0/1344.0);',output_type=u.CustomMaterialOutputType.CMOT_FLOAT2)
     i=u.CustomInput();i.set_editor_property('input_name','UV');face.set_editor_property('inputs',[i]);assert EDIT.connect_material_expressions(uv,'',face,'UV')
-    S=a.tex('Pele','T_Pele_M2','COLOR');R=a.tex('Rugosidade','T_Pele_M_RM','MASKS' if False else 'LINEAR_COLOR');N=a.tex('Relevo','T_Pele_M_N','NORMAL')
-    mk=a.tex('Maquilhagem','T_Maq_soft','LINEAR_COLOR',face);mr=a.tex('Marca','T_Marca_brow_cut','COLOR',face)
-    ct=a.tex('Corte','T_Corte_buzz','LINEAR_GRAYSCALE',face);bd=a.tex('Barba','T_Barba_full','LINEAR_GRAYSCALE',face)
-    ink=a.tex('Tinta','T_Tinta','LINEAR_COLOR');zone=a.tex('Zonas','T_Tinta_Zonas','LINEAR_GRAYSCALE')
+    S=a.tex('Pele','T_Skin_M2','COLOR');R=a.tex('Rugosidade','T_Skin_M_RM','MASKS' if False else 'LINEAR_COLOR');N=a.tex('Relevo','T_Skin_M_N','NORMAL')
+    mk=a.tex('Maquilhagem','T_Makeup_soft','LINEAR_COLOR',face);mr=a.tex('Marca','T_Mark_brow_cut','COLOR',face)
+    ct=a.tex('Corte','T_Cut_buzz','LINEAR_GRAYSCALE',face);bd=a.tex('Barba','T_Beard_full','LINEAR_GRAYSCALE',face)
+    ink=a.tex('Tinta','T_Ink','LINEAR_COLOR');zone=a.tex('Zonas','T_Ink_Zones','LINEAR_GRAYSCALE')
     pins=dict(UV=(uv,''),S=(S,'RGB'),Cloth=(S,'A'),Mk=(mk,'RGB'),Mr=(mr,'RGB'),MrA=(mr,'A'),Ct=(ct,'R'),Bd=(bd,'R'),Ink=(ink,'RGBA'),Zone=(zone,'R'),
         Shadow=(a.vector('CorSombra',(.2,.05,.1,1)),'RGB'),Lip=(a.vector('CorLabios',(.3,.1,.1,1)),'RGB'),Hair=(a.vector('CorCabelo',(.02,.02,.02,1)),'RGB'),Beard=(a.vector('CorBarba',(.02,.02,.02,1)),'RGB'),
         A=(a.vector('TintaA'),'RGB'),B=(a.vector('TintaB'),'RGB'),OMk=(a.scalar('TemMaquilhagem'),''),OMr=(a.scalar('TemMarca'),''),OCt=(a.scalar('TemCorte'),''),OBd=(a.scalar('TemBarba'),''),Stage=(a.scalar('Palco',1),''))
@@ -81,17 +81,17 @@ return c;'''
     sp=a.scalar('Especular',.35);a.out(sp,'',MP.MP_SPECULAR)
     return a.done()
 def hair():
-    a=Mat('M_Cabelo',two_sided=True,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.36)
-    t=a.tex('Madeixas','T_Madeixas','LINEAR_COLOR');v=a.node(u.MaterialExpressionVertexColor)
+    a=Mat('M_Hair',two_sided=True,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.36)
+    t=a.tex('Madeixas','T_Strands','LINEAR_COLOR');v=a.node(u.MaterialExpressionVertexColor)
     tint=a.custom('return lerp(CA,CB,V.g)*min(1.8,V.r*1.6*1.45)*lerp(T,.75,Fine);',dict(CA=(a.vector('CorA',(.05,.03,.02,1)),'RGB'),CB=(a.vector('CorB',(.05,.03,.02,1)),'RGB'),V=(v,''),T=(t,'R'),Fine=(a.scalar('Fino'),'')))
     a.out(tint,'',MP.MP_BASE_COLOR)
     m=a.custom('return lerp(T,1,Fine);',dict(T=(t,'G'),Fine=(a.scalar('Fino'),'')),'CMOT_FLOAT1');a.out(m,'',MP.MP_OPACITY_MASK)
     a.out(a.scalar('Rugosidade',.5),'',MP.MP_ROUGHNESS);a.out(a.scalar('Especular',.08),'',MP.MP_SPECULAR)
     return a.done()
 def plain():
-    a=Mat('M_Olhos');a.out(a.tex('Iris','T_Olho_1','COLOR'),'RGB',MP.MP_BASE_COLOR);a.out(a.scalar('Rugosidade',.12),'',MP.MP_ROUGHNESS);a.out(a.scalar('Especular',.4),'',MP.MP_SPECULAR);a.done()
-    a=Mat('M_Dentes');a.out(a.tex('Dentes','T_Dentes','COLOR'),'RGB',MP.MP_BASE_COLOR);a.out(a.scalar('Rugosidade',.35),'',MP.MP_ROUGHNESS);a.done()
-    for n,brow in(('M_Sobrancelhas',True),('M_Pestanas',False)):
+    a=Mat('M_Eyes');a.out(a.tex('Iris','T_Eye_1','COLOR'),'RGB',MP.MP_BASE_COLOR);a.out(a.scalar('Rugosidade',.12),'',MP.MP_ROUGHNESS);a.out(a.scalar('Especular',.4),'',MP.MP_SPECULAR);a.done()
+    a=Mat('M_Teeth');a.out(a.tex('Dentes','T_Teeth','COLOR'),'RGB',MP.MP_BASE_COLOR);a.out(a.scalar('Rugosidade',.35),'',MP.MP_ROUGHNESS);a.done()
+    for n,brow in(('M_Brows',True),('M_Lashes',False)):
         a=Mat(n,two_sided=True,blend_mode=u.BlendMode.BLEND_MASKED,dither_opacity_mask=True);v=a.node(u.MaterialExpressionVertexColor)
         c=a.custom('return C*V.rgb;',dict(C=(a.vector('Cor',(.014,.018,.016,1) if brow else (.06,.05,.045,1)),'RGB'),V=(v,'')));a.out(c,'',MP.MP_BASE_COLOR)
         if brow:m=a.custom('return saturate(V*Forca);',dict(V=(v,'A'),Forca=(a.scalar('Forca',2.2),'')),'CMOT_FLOAT1')
@@ -105,18 +105,18 @@ def mesh(fbx):
     d=o.get_editor_property('skeletal_mesh_import_data')
     for k,v in dict(normal_import_method=u.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS,update_skeleton_reference_pose=False,use_t0_as_ref_pose=False,import_morph_targets=True,vertex_color_import_option=u.VertexColorImportOption.REPLACE).items():d.set_editor_property(k,v)
     t=u.AssetImportTask();t.filename=str(fbx);t.destination_path=DEST;t.options=o;m=run(t)
-    names={'Pele':'M_Pele','Olhos':'M_Olhos','Sobrancelhas':'M_Sobrancelhas','Pestanas':'M_Pestanas','Dentes':'M_Dentes','Cabelo':'M_Cabelo'}
+    names={'Pele':'M_Skin','Olhos':'M_Eyes','Sobrancelhas':'M_Brows','Pestanas':'M_Lashes','Dentes':'M_Teeth','Cabelo':'M_Hair'}
     slots=list(m.get_editor_property('materials'))
     for i,s in enumerate(slots):
-        s.set_editor_property('material_interface',LIB.load_asset(DEST+'/Materiais/'+names[str(s.material_slot_name)]));slots[i]=s
+        s.set_editor_property('material_interface',LIB.load_asset(DEST+'/Materials/'+names[str(s.material_slot_name)]));slots[i]=s
     m.set_editor_property('materials',slots);m.set_editor_property('physics_asset',ph)
     assert m.get_editor_property('skeleton')==sk
-    b=m.get_bounds();u.log(f"RUA_MESH {m.get_name()} z={b.box_extent.z:.1f} morphs={len(m.get_editor_property('morph_targets'))} slots={[str(s.material_slot_name) for s in slots]}")
+    b=m.get_bounds();u.log(f"STREET_MESH {m.get_name()} z={b.box_extent.z:.1f} morphs={len(m.get_editor_property('morph_targets'))} slots={[str(s.material_slot_name) for s in slots]}")
     assert LIB.save_loaded_asset(m,False)
 u.SystemLibrary.execute_console_command(None,'Interchange.FeatureFlags.Import.FBX 0')
 if ONLY in('','tex'):
     for p in sorted((SRC/'out').glob('*.png')):texture(p)
 if ONLY in('','mat','tex'):skin();hair();plain()
 if ONLY in('','mesh'):
-    for p in sorted((SRC/'fbx').glob(os.environ.get('SHADYPORT_RUA_FBX','*.fbx'))):mesh(p)
-u.log('RUA_IMPORT_OK')
+    for p in sorted((SRC/'fbx').glob(os.environ.get('SHADYPORT_STREET_FBX','*.fbx'))):mesh(p)
+u.log('STREET_IMPORT_OK')

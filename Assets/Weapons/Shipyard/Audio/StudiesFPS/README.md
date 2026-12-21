@@ -1,34 +1,34 @@
-# Estaleiro 07 · estudos sonoros A e B
+# Shipyard 07 · sound studies A and B
 
-**Em revisão no Unreal.** Foram importados 40 efeitos para a Doca 07. A escolha artística continua pendente. MK4A e R880 são identificadores fictícios. A seleção de sons não determina as classes de jogo.
+**Under review in Unreal.** 40 effects were imported for Dock 07. The artistic choice is still pending. MK4A and R880 are fictional identifiers. The selection of sounds does not determine the game classes.
 
-## Proveniência e direitos de distribuição
+## Provenance and distribution rights
 
-| Gravação | Autor e origem | Licença e atribuição | Utilização |
+| Recording | Author and origin | Licence and attribution | Use |
 | --- | --- | --- | --- |
-| [The Free Firearm Sound Library · Prepared SFX Library](https://opengameart.org/content/the-free-firearm-sound-library) | Ben Jaszczak, Brian Nelson, Kevin Heras e Matthew Nanney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Créditos opcionais. | Doze tomadas de campo para as ações, com origem identificada no [registo por ficheiro](measurement.csv). |
-| [Tools Ratchet](https://commons.wikimedia.org/wiki/File:Tools_Ratchet.ogg) | CapsLok, via Freesound | CC0 1.0. Créditos opcionais. | Gravação de uma ferramenta de roquete numa garagem. |
-| [Buckling on seatbelt clattering](https://commons.wikimedia.org/wiki/File:Buckling_on_seatbelt_clattering.ogg) | natalie, PDSounds.org | Dedicação ao domínio público pela autora. Créditos opcionais. | Gravação de uma fivela de cinto. |
+| [The Free Firearm Sound Library · Prepared SFX Library](https://opengameart.org/content/the-free-firearm-sound-library) | Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Credits optional. | Twelve field takes for the actions, with the origin identified in the [record per file](measurement.csv). |
+| [Tools Ratchet](https://commons.wikimedia.org/wiki/File:Tools_Ratchet.ogg) | CapsLok, via Freesound | CC0 1.0. Credits optional. | Recording of a ratchet tool in a garage. |
+| [Buckling on seatbelt clattering](https://commons.wikimedia.org/wiki/File:Buckling_on_seatbelt_clattering.ogg) | natalie, PDSounds.org | Dedication to the public domain by the author. Credits optional. | Recording of a seat belt buckle. |
 
-As três fontes permitem cópia, edição e redistribuição, incluindo a incorporação em jogos comerciais, sem pagamento ou atribuição obrigatória. Guardámos os créditos, os originais utilizados e a folha de identificação da biblioteca em [Sources](Sources). Não há material extraído de jogos ou vídeos.
+The three sources allow copying, editing and redistribution, including incorporation into commercial games, with no payment or mandatory attribution. We kept the credits, the originals used and the identification sheet of the library in [Sources](Sources). There is no material extracted from games or videos.
 
-## Ouvir na Doca 07
+## Listening in Dock 07
 
-Seleciona **1** ou **3**. **F8** percorre a referência sintetizada, A e B. **L** permite ouvir uma ação isolada. **F7** repete a sequência de troca, mira, ação e recarga. Compara primeiro no mesmo ambiente e com a mesma perspetiva.
+Select **1** or **3**. **F8** cycles through the synthesised reference, A and B. **L** lets you hear an isolated action. **F7** repeats the sequence of swap, aim, action and reload. Compare first in the same environment and with the same perspective.
 
-- **A** usa três tomadas por modelo. O roquete acompanha a recarga e a fivela assinala a troca.
-- **B** usa três outras tomadas por modelo. A fivela acompanha a recarga e o roquete assinala a troca.
-- **F9** alterna entre reflexões curtas filtradas de interior e a cauda original de exterior. São dois tratamentos das gravações. A sala de treino mantém a mesma geometria e não existe uma faixa contínua de ambiente.
-- **F10** alterna entre reprodução local e uma fonte simulada à distância. O teste em rede da Baía conserva os sons existentes.
+- **A** uses three takes per model. The ratchet accompanies the reload and the buckle marks the swap.
+- **B** uses three other takes per model. The buckle accompanies the reload and the ratchet marks the swap.
+- **F9** switches between short filtered interior reflections and the original exterior tail. They are two treatments of the recordings. The practice room keeps the same geometry and there is no continuous ambience track.
+- **F10** switches between local playback and a simulated source at a distance. The Bay network test keeps the existing sounds.
 
-As sete referências originais continuam disponíveis. As propostas só passam aos restantes modelos depois da escolha do jogador.
+The seven original references remain available. The proposals only move on to the remaining models after the player's choice.
 
-## Preparação e níveis
+## Preparation and levels
 
-Em [Exports](Exports) há 24 ações, oito recargas e oito trocas. Os WAV são estéreo PCM de 16 bits a 48 kHz. A duração é de 1,25 s para ação, 0,55 s para recarga e 0,28 s para troca. O gerador verifica a presença de um ataque dominante, aplica fades curtos e evita cortes duros.
+In [Exports](Exports) there are 24 actions, eight reloads and eight swaps. The WAVs are stereo 16-bit PCM at 48 kHz. The duration is 1.25 s for an action, 0.55 s for a reload and 0.28 s for a swap. The generator checks for a dominant attack, applies short fades and avoids hard cuts.
 
-As 24 ações partem de −23,50 LUFS em janelas de 1,25 s. Doze tomadas precisaram de limitação suave de pico. Os picos dos ficheiros ficaram entre −4,43 e −1,11 dBFS. A referência sintetizada foi medida com silêncio a completar a janela.
+The 24 actions start from −23.50 LUFS in windows of 1.25 s. Twelve takes needed soft peak limiting. The peaks of the files ended up between −4.43 and −1.11 dBFS. The synthesised reference was measured with silence filling the window.
 
-O que interessa para a comparação é o nível de reprodução. Na primeira passagem, a MK4A B de exterior diferia 2,93 LU da A. Parte da cauda ficava abaixo do limiar de medição BS.1770 depois da mistura. Verifiquei a forma de onda contra o original e ajustei o decaimento entre 55 e 650 ms em cinco tomadas da MK4A, com uma subida gradual de 0,5 a 2 dB. Mantive o ataque e o ganho de reprodução comuns. A simulação do ganho local de 0,38 prevê entre −31,93 e −31,85 LUFS. Antes do ganho, a diferença máxima para o alvo inicial é agora 1,71 LU. O manifesto distingue esses dois níveis. A prova de jogo usa a saída do Unreal, incluindo o processamento do motor.
+What matters for the comparison is the playback level. In the first pass, the exterior MK4A B differed by 2.93 LU from A. Part of the tail fell below the BS.1770 measurement threshold after the mix. I checked the waveform against the original and adjusted the decay between 55 and 650 ms in five MK4A takes, with a gradual rise of 0.5 to 2 dB. I kept the attack and the playback gain shared. The simulation of the local gain of 0.38 predicts between −31.93 and −31.85 LUFS. Before the gain, the maximum difference from the initial target is now 1.71 LU. The manifest distinguishes these two levels. The proof in the game uses the Unreal output, including the engine processing.
 
-O [manifesto](measurement.csv) regista origem, posição do ataque, tratamento, nível e pico de cada saída. Para regenerar usa `python -B Tools/shipyard_audio_studies.py` com PyAV, NumPy e pyloudnorm. O Python do Unreal executa `Tools/import_shipyard_studies.py` para criar os recursos SoundWave em `/Game/Shadyport/Audio`. Os nomes seguem `Estaleiro_<A|B>_<MK4A|R880>_<In|Out>_<Shot1|Shot2|Shot3|Reload|Equip>`.
+The [manifest](measurement.csv) records origin, position of the attack, treatment, level and peak of each output. To regenerate use `python -B Tools/shipyard_audio_studies.py` with PyAV, NumPy and pyloudnorm. The Unreal Python runs `Tools/import_shipyard_studies.py` to create the SoundWave assets in `/Game/Shadyport/Audio`. The names follow `Shipyard_<A|B>_<MK4A|R880>_<In|Out>_<Shot1|Shot2|Shot3|Reload|Equip>`.

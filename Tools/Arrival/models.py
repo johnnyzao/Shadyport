@@ -1,6 +1,6 @@
-"""Cenários e adereços da chegada à cidade. Na raiz do Shadyport: blender -b -P Tools/Arrival/models.py
+"""Sets and props of the city arrival. From the Shadyport root: blender -b -P Tools/Arrival/models.py
 
-As coordenadas são as do Unreal, em metros: X em frente, Y para a direita e Z para cima."""
+Coordinates are Unreal's, in metres: X forward, Y to the right and Z up."""
 import math
 import random
 from pathlib import Path
@@ -48,12 +48,12 @@ def box(x0, x1, y0, y1, z0, z1, m, bevel=0):
 
 
 def leaf(p, m, uv=True):
-    """Quadrilátero virado para quem o vê com os cantos sup. esq., sup. dir., inf. dir., inf. esq."""
+    """Quad facing the viewer with corners top-left, top-right, bottom-right, bottom-left."""
     return geometry(p, [(0, 1, 2, 3)], m, uv=[(0, 1), (1, 1), (1, 0), (0, 0)] if uv else None, loose=False)
 
 
 def lathe(profile, m, axis="x", centre=(0, 0, 0), n=32, flatten=1):
-    """Roda [(posição, raio)] em torno do eixo."""
+    """Revolves [(position, radius)] around the axis."""
     v = []
     for t, r in profile:
         for i in range(n):
@@ -68,7 +68,7 @@ def lathe(profile, m, axis="x", centre=(0, 0, 0), n=32, flatten=1):
 
 
 def handle(root, tip, m):
-    """Cada extremo: (bordo de ataque xyz, corda, espessura, 'h' horizontal ou 'v' vertical)."""
+    """Each end: (leading edge xyz, chord, thickness, 'h' horizontal or 'v' vertical)."""
     shape = [(0, 0), (.08, .5), (.35, .5 * 1.1), (1, 0.04), (1, -.04), (.35, -.45), (.08, -.4)]
     v = []
     for (x, y, z), c, e, o in (root, tip):
@@ -117,7 +117,7 @@ def export(label):
     PARTS.clear()
 
 
-# ---------------------------------------------------------------- avião, nariz para +X, rodas em z=0
+# ---------------------------------------------------------------- plane, nose toward +X, wheels at z=0
 C = 3.35
 lathe([(-17.5, .25), (-16, .62), (-13, 1.2), (-9, 1.72), (-6, 1.88), (11, 1.88), (13, 1.78), (14.6, 1.45), (15.7, .95), (16.4, .45), (16.65, .08)],
       "branco", centre=(0, 0, C), n=48)
@@ -130,7 +130,7 @@ for side in (-1, 1):
         a = math.radians(17)
         y, z = 1.885 * math.cos(a), C + 1.885 * math.sin(a)
         box(x - .12, x + .12, side * y - .03, side * y + .03, z - .17, z + .17, "vidro_escuro", .05)
-    # risca ciano por baixo das janelas
+    # cyan stripe below the windows
     box(-9.5, 12.4, side * 1.875 - .02, side * 1.875 + .02, C - .12, C + .02, "ciano")
     box(11.6, 12.45, side * 1.86 - .03, side * 1.86 + .03, C - .55, C + 1.15, "cinza", .06)
     # vidros do cockpit
@@ -157,9 +157,9 @@ handle(((-13.45, 0, C + 4.3), 3.62, .34, "v"), ((-13.95, 0, C + 5.0), 3.2, .31, 
 box(11.4, 11.6, -.1, .1, .4, C - 1.6, "metal", .03)
 for d in (-.24, .24):
     lathe([(-.12, .36), (-.08, .41), (.08, .41), (.12, .36)], "borracha", "y", (11.5, d, .41), 20)
-export("SM_Jato")
+export("SM_Jet")
 
-# ---------------------------------------------------------------- pista ao longo de X, mar em +Y
+# ---------------------------------------------------------------- runway along X, sea at +Y
 S = random.Random(11)
 box(-2600, 2600, -700, 160, -1, -.06, "relva")
 box(-5000, 5000, 160, 9000, -3, -1.4, "mar")
@@ -192,7 +192,7 @@ for x in (-110, -30, 50, 130):
 lathe([(0, 4.2), (34, 3.2), (36, 5.8), (38, 6.6)], "branco", "z", (250, -230, 0), 24)
 lathe([(38, 6.4), (42, 7.2)], "vidro_terminal", "z", (250, -230, 0), 24)
 lathe([(42, 7.6), (43, 7.2), (44, 3)], "cobalto", "z", (250, -230, 0), 24)
-# cidade do outro lado da água
+# city on the other side of the water
 box(-2400, 3200, 1480, 2400, -3, 4, "colina")
 for i in range(130):
     x, y = S.uniform(-2000, 2800), S.uniform(1520, 1950)
@@ -205,9 +205,9 @@ for i in range(130):
 for k, (x, r, h) in enumerate(((-2200, 1500, 270), (-300, 1300, 190), (1500, 1700, 330), (3400, 1500, 240))):
     v = [(x, 3400, h)] + [(x + r * math.cos(a) * S.uniform(.9, 1.1), 3400 + r * .6 * math.sin(a), -3) for a in (2 * math.pi * i / 28 for i in range(28))]
     geometry(v, [(0, i, i % 28 + 1) for i in range(1, 29)], "colina", True)
-export("SM_Pista")
+export("SM_Runway")
 
-# ---------------------------------------------------------------- sala das chegadas: X é o sentido da marcha, balcão em x=5
+# ---------------------------------------------------------------- arrivals hall: X is the direction of travel, counter at x=5
 box(-16, 12, -8, 8, -.2, 0, "chao")
 for i in range(-15, 12, 3):
     box(i - .01, i + .01, -8, 8, 0, .002, "junta")
@@ -225,7 +225,7 @@ for i in range(-14, 12, 4):
     box(i - 1.4, i + 1.4, -5.2, -4.9, 4.54, 4.6, "luz_fria")
     box(i - 1.4, i + 1.4, -.15, .15, 4.54, 4.6, "luz_fria")
     box(i - 1.4, i + 1.4, 4.9, 5.2, 4.54, 4.6, "luz_fria")
-# parede de vidro sobre a placa, em +Y
+# glass wall over the plate, at +Y
 for i in range(-16, 13, 2):
     box(i - .05, i + .05, 7.92, 8.08, 0, 4.6, "cinza")
 box(-16, 12, 7.92, 8.08, 0, .35, "cinza")
@@ -248,7 +248,7 @@ for x in (-12.5, -6, 1):
     box(x - 1.1, x + 1.1, -7.3, -7.22, .5, .95, "cobalto", .02)
     for d in (-.9, .9):
         box(x + d - .03, x + d + .03, -7.2, -6.75, 0, .42, "metal")
-# três balcões, o do meio é o do jogador
+# three counters, the middle one is the player's
 for y in (-4.4, 0, 4.4):
     box(4.35, 4.75, y - 1.1, y + 1.1, 0, 1.0, "cobalto", .02)
     box(4.15, 5.35, y - 1.25, y + 1.25, 1.0, 1.05, "madeira", .012)
@@ -262,9 +262,9 @@ for y in (-4.4, 0, 4.4):
     box(4.78, 4.8, y + .52, y + 1.46, 1.05, 2.9, "vidro")
     box(4.95, 5.0, y - .95, y - .45, 1.2, 1.55, "preto", .01)
     box(4.96, 5.1, y - .75, y - .65, 1.05, 1.25, "preto")
-export("SM_Chegadas")
+export("SM_Arrivals")
 
-# ---------------------------------------------------------------- passaporte aberto, centrado na dobra. Topo da página em +X
+# ---------------------------------------------------------------- open passport, centred on the fold. Top of the page at +X
 def cover(x0, x1, y0, y1, z0, z1, m):
     box(x0, x1, y0, y1, z0, z1, m, .0015)
 
@@ -278,27 +278,27 @@ for side in (-1, 1):
         v += [(.061, y, z), (-.061, y, z)]
     uv = []
     for i in range(n + 1):
-        # as duas páginas partilham uma só textura: esquerda 0 a 0,5 e direita 0,5 a 1
+        # the two pages share a single texture: left 0 to 0.5 and right 0.5 to 1
         u = .5 + side * .5 * i / n
         uv += [(u, 1), (u, 0)]
     f = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)]
     geometry(v, f if side > 0 else [tuple(reversed(q)) for q in f], "pagina", True, uv, loose=False)
     box(-.061, .061, min(side * .001, side * .089), max(side * .001, side * .089), .002, .0026, "papel")
-export("SM_Passaporte")
+export("SM_Passport")
 
 box(-.065, .065, -.046, .046, 0, .008, "capa", .002)
 box(-.06, .06, -.043, .0465, .002, .006, "papel")
 lathe([(.0081, .017), (.0085, .017)], "ouro", "z", (.012, 0, 0), 32)
 for x in (-.03, -.04):
     box(x - .002, x + .002, -.022, .022, .008, .0084, "ouro")
-export("SM_PassaporteFechado")
+export("SM_PassportClosed")
 
 lathe([(0, .024), (.012, .024), (.016, .02), (.03, .013), (.06, .011), (.078, .02), (.092, .021), (.1, .012)], "madeira_escura", "z", n=32)
 lathe([(-.006, .023), (0, .023)], "tinta_carimbo", "z", n=32)
 lathe([(.012, .0245), (.016, .0245)], "ouro", "z", n=32)
-export("SM_Carimbo")
+export("SM_Stamp")
 
-# ---------------------------------------------------------------- cabina: a personagem fica em x=0 virada para +X
+# ---------------------------------------------------------------- booth: the character stands at x=0 facing +X
 box(-1.6, 4.6, -3, 3, -.2, 0, "chao")
 v = []
 for i in range(13):
@@ -333,21 +333,21 @@ box(2.5, 2.72, -.1, .1, 1.5, 1.66, "preto", .015)
 box(2.54, 2.66, -.05, .05, 1.66, 1.71, "preto", .01)
 lathe([(2.34, .062), (2.36, .066), (2.5, .058)], "preto", centre=(0, 0, 1.58), n=32)
 lathe([(2.335, .05), (2.345, .054)], "vidro_escuro", centre=(0, 0, 1.58), n=32)
-export("SM_Cabina")
+export("SM_Cabin")
 
 # ---------------------------------------------------------------- bilhete de identidade e impressora
 box(-.027, .027, -.0428, .0428, -.0008, 0, "papel", .0004)
 leaf([(.027, -.0428, .0003), (.027, .0428, .0003), (-.027, .0428, .0003), (-.027, -.0428, .0003)], "cartao")
-export("SM_Bilhete")
+export("SM_Ticket")
 box(-1.2, 1.2, -1.2, 1.2, -.06, -.012, "madeira")
 box(.07, .36, -.14, .14, -.012, .15, "preto", .012)
 box(.066, .071, -.052, .052, .0, .009, "junta")
 box(.066, .069, -.1, -.085, .1, .106, "luz_ciano")
 box(.068, .0695, -.02, .1, .085, .115, "vidro_escuro")
 box(-.06, .07, -.056, .056, -.012, -.0035, "cinza", .002)
-export("SM_Impressora")
+export("SM_Printer")
 
-# ---------------------------------------------------------------- saída: a personagem sai por x=0 e anda para +X
+# ---------------------------------------------------------------- exit: the character leaves through x=0 and walks toward +X
 box(-9, 0, -9, 9, -.2, 0, "chao")
 box(0, 16, -40, 40, -.25, -.02, "passeio")
 for i in range(0, 16, 2):
@@ -378,11 +378,11 @@ for y in (-6, -2, 2, 6):
     box(-7, -1.5, y - .15, y + .15, 4.14, 4.2, "luz_fria")
 box(-9, 0, -9.2, -9, 0, 4.3, "parede")
 box(-9, 0, 9, 9.2, 0, 4.3, "parede")
-export("SM_Saida")
+export("SM_Exit")
 box(-.02, .02, -.8, .8, .06, 2.94, "vidro")
 box(-.03, .03, -.8, .8, 0, .08, "metal")
 box(-.03, .03, -.8, .8, 2.9, 3, "metal")
 box(-.03, .03, -.8, -.75, 0, 3, "metal")
 box(-.03, .03, .75, .8, 0, 3, "metal")
 box(-.022, .022, -.74, .74, 1.3, 1.36, "ciano")
-export("SM_Porta")
+export("SM_Door")

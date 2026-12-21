@@ -46,7 +46,7 @@ def stop(p):
         p.wait(timeout=20)
 
 def run():
-    assert "--service-only" in sys.argv or os.environ.get("SHADYPORT_TESTAR"), "Use Tools/RunTest.py -n 3"
+    assert "--service-only" in sys.argv or os.environ.get("SHADYPORT_IN_QUEUE"), "Use Tools/RunTest.py -n 3"
     REPORT.mkdir(parents=True)
     print(REPORT, flush=True)
     api, game = port(socket.SOCK_STREAM), port(socket.SOCK_DGRAM)
@@ -101,7 +101,7 @@ def run():
         else:
             target += "?Profile=2?ShadyportName="+p["alias"]+"?Squad="+ticket+"?Player="+p["id"]
         return start([str(EDITOR),str(ROOT/"Shadyport.uproject"),target,"-game",*args,f"-ModelContextProtocolPort={port(socket.SOCK_STREAM)}","-unattended","-nosplash",
-            "-nop4","-NoSound","-NoLiveCoding","-NoAnalytics","-NoSteam","-NoSaveConfig","-NoShadyportFicha",
+            "-nop4","-NoSound","-NoLiveCoding","-NoAnalytics","-NoSteam","-NoSaveConfig","-NoShadyportBooking",
             "-multiprocess","-NoAssetRegistryCacheWrite","-NoCrashDialog","-forcelogflush","-ExecCmds=t.MaxFPS 30",
             f"-port={game}" if i==0 else "-NoSplash",f"-GuildTestSlot={slot}",f"-UserDir={REPORT/slot}",
             f"-abslog={REPORT}/p{i}.log"])
@@ -146,7 +146,7 @@ def run():
     menu = start([str(EDITOR),str(ROOT/"Shadyport.uproject"),"/Game/Shadyport/Maps/Menu","-game","-RenderOffscreen",
         "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384","-windowed","-ResX=1280","-ResY=720",
         "-unattended","-nosplash","-nop4","-NoSound","-NoLiveCoding","-NoAnalytics","-NoSteam","-NoSaveConfig",
-        "-NoShadyportFicha","-NoCrashDialog","-forcelogflush","-GuildMenuTest",f"-GuildTestSlot={RUN}m",
+        "-NoShadyportBooking","-NoCrashDialog","-forcelogflush","-GuildMenuTest",f"-GuildTestSlot={RUN}m",
         f"-UserDir={REPORT}/menu",f"-abslog={REPORT}/pm.log"])
     def menu_done():
         steps = re.findall(r"SHADYPORT_GUILD_MENU step=(\d+) ok=(\d)",log("m"))

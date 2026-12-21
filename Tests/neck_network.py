@@ -17,7 +17,7 @@ def launch(folder, editor, project, name, url, *flags):
     command = [str(editor), str(project), url, "-unattended", "-nosplash", "-nop4",
                "-NoSound", "-NoLiveCoding", "-NoAnalytics", "-NoSteam", "-NoSaveConfig",
                "-multiprocess", "-NoAssetRegistryCacheWrite", "-NoCrashDialog",
-               "-NoShadyportFicha", f"-abslog={log}", f"-UserDir={folder / name}", *flags]
+               "-NoShadyportBooking", f"-abslog={log}", f"-UserDir={folder / name}", *flags]
     return launch_game(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW), log
 
 

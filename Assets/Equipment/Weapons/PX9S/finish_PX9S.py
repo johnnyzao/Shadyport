@@ -1,14 +1,14 @@
-# Shadyport · PX9S (id interno PX9S) · acabamento do modelo Tripo no Blender 4.5.
+# Shadyport · PX9S (internal id PX9S) · finish of the Tripo model in Blender 4.5.
 #
-# Uso (modo background, a partir da raiz do Shadyport):
-#   blender -b --factory-startup -P Assets/Equipment/Weapons/PX9S/finish_PX9S.py -- <low.glb descodificado> <pasta de saída>
+# Usage (background mode, from the Shadyport root):
+#   blender -b --factory-startup -P Assets/Equipment/Weapons/PX9S/finish_PX9S.py -- <decoded low.glb> <output folder>
 #
-# O GLB do Tripo vem com EXT_meshopt_compression, que o importador do Blender 4.5 não lê. Descodifica antes
-# (gltf-transform com o MeshoptDecoder, ver HANDOFF.md).
+# The Tripo GLB comes with EXT_meshopt_compression, which the Blender 4.5 importer cannot read. Decode it first
+# (gltf-transform with the MeshoptDecoder, see HANDOFF.md).
 #
-# Convenção de saída (igual à PX9S.glb e à MK4A): no Blender o cano aponta para -X e Z é para cima.
-# Ao importar no Unreal (glTF direto ou o FBX gerado aqui) o cano aponta para +X. Metros no Blender, cm no Unreal.
-# Pivot: o ponto da palma no punho, equivalente ao HandGrip_R da PX9S (ver HANDOFF.md).
+# Output convention (same as PX9S.glb and the MK4A): in Blender the barrel points to -X and Z is up.
+# When importing into Unreal (direct glTF or the FBX generated here) the barrel points to +X. Metres in Blender, cm in Unreal.
+# Pivot: the palm point on the grip, equivalent to the HandGrip_R of the PX9S (see HANDOFF.md).
 import bpy, bmesh, sys, math
 import numpy as np
 from mathutils import Matrix, Vector
@@ -16,13 +16,13 @@ from mathutils import Matrix, Vector
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 SRC, OUT = ARGS[0], ARGS[1].rstrip('/\\')
 
-BODY_LEN = 0.219       # USP Tactical: da traseira à ponta do cano roscado (m). Tripo: 0,59 do comprimento total.
+BODY_LEN = 0.219       # USP Tactical: from the rear to the tip of the threaded barrel (m). Tripo: 0.59 of the total length.
 BODY_FRAC = 0.59
-# Coordenadas no espaço do Unreal (cm, cano em +X, Z para cima, caixa centrada), antes de mover o pivot.
-GRIP_UE = Vector((-15.9, 0.0, -0.2))   # palma escolhida no ensaio de pegas: a arma 2 cm à frente e 2,5 cm abaixo da pega da PX9S (palma = ponto da PX9S - (2, 0, -2,5))
-SLIDE_Z, SLIDE_X = 4.5, (-18.7, 2.9)   # corrediça: acima do trilho, da traseira à face da frente
-SUPP_X = 3.9                           # silenciador: tudo à frente do anel de fixação
-MAG_Z, MAG_X = -7.0, -11.0             # talão do carregador: abaixo de -7 cm e atrás de -11 cm
+# Coordinates in Unreal space (cm, barrel on +X, Z up, box centred), before moving the pivot.
+GRIP_UE = Vector((-15.9, 0.0, -0.2))   # palm chosen in the grip trial: the weapon 2 cm forward and 2.5 cm below the PX9S grip (palm = PX9S point - (2, 0, -2.5))
+SLIDE_Z, SLIDE_X = 4.5, (-18.7, 2.9)   # slide: above the rail, from the rear to the front face
+SUPP_X = 3.9                           # suppressor: everything in front of the fixing ring
+MAG_Z, MAG_X = -7.0, -11.0             # magazine base plate: below -7 cm and behind -11 cm
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -38,11 +38,11 @@ if len(meshes) > 1:
     with bpy.context.temp_override(active_object=body, selected_editable_objects=meshes):
         bpy.ops.object.join()
 
-# Tripo: comprimento em Y (cano em -Y). Roda -90° em Z (cano para -X) e escala para o tamanho real.
+# Tripo: length on Y (barrel on -Y). Rotates -90° on Z (barrel to -X) and scales to the real size.
 ys = [v.co.y for v in body.data.vertices]
 s = BODY_LEN / (BODY_FRAC * (max(ys) - min(ys)))
 body.data.transform(Matrix.Scale(s, 4) @ Matrix.Rotation(-math.pi / 2, 4, 'Z'))
-# Centra a caixa. Em Y usa a corrediça (o Tripo deixou o modelo 2,9 mm fora do eixo).
+# Centres the box. On Y it uses the slide (Tripo left the model 2.9 mm off the axis).
 vs = [v.co for v in body.data.vertices]
 cx = (max(v.x for v in vs) + min(v.x for v in vs)) / 2
 cz = (max(v.z for v in vs) + min(v.z for v in vs)) / 2
@@ -54,7 +54,7 @@ def ue(co):  # Blender (m) -> Unreal (cm)
     return Vector((-co.x * 100, co.y * 100, co.z * 100))
 
 def split(obj, plane_co_ue, plane_no_ue, region, keep):
-    """Corta obj por um plano (só nas faces da região) e devolve um objeto novo com as faces em keep."""
+    """Cuts obj by a plane (only on the faces of the region) and returns a new object with the faces in keep."""
     bm = bmesh.new(); bm.from_mesh(obj.data)
     faces = [f for f in bm.faces if any(region(ue(v.co)) for v in f.verts)]
     geom = list({e for f in faces for e in f.edges}) + faces + list({v for f in faces for v in f.verts})
@@ -76,9 +76,9 @@ def split(obj, plane_co_ue, plane_no_ue, region, keep):
     bpy.ops.object.mode_set(mode='OBJECT')
     return [o for o in bpy.context.selected_objects if o != obj][0]
 
-# Silenciador (peça própria, à frente do anel).
+# Suppressor (own part, in front of the ring).
 supp = split(body, (SUPP_X, 0, 0), (1, 0, 0), lambda p: p.x > SUPP_X - 1.5, lambda c: c.x > SUPP_X)
-# Corrediça: primeiro o plano horizontal do trilho, depois a face da frente.
+# Slide: first the horizontal plane of the rail, then the front face.
 def in_slide_box(p): return SLIDE_X[0] - 1 <= p.x <= SLIDE_X[1] + 1.2 and p.z > SLIDE_Z - 1.2
 bm = bmesh.new(); bm.from_mesh(body.data)
 faces = [f for f in bm.faces if any(in_slide_box(ue(v.co)) for v in f.verts)]
@@ -87,7 +87,7 @@ bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-7, plane_co=(0, 0, SLIDE_Z / 100),
 bm.to_mesh(body.data); bm.free(); body.data.update()
 slide = split(body, (SLIDE_X[1], 0, 0), (1, 0, 0), in_slide_box,
               lambda c: SLIDE_X[0] <= c.x <= SLIDE_X[1] and c.z > SLIDE_Z)
-# Talão do carregador (a peça que a recarga da PX9S já move).
+# Magazine base plate (the part that the PX9S reload already moves).
 mag = split(body, (0, 0, MAG_Z), (0, 0, 1), lambda p: p.x < MAG_X + 1 and p.z < MAG_Z + 1.5,
             lambda c: c.x < MAG_X and c.z < MAG_Z)
 
@@ -122,7 +122,7 @@ parts = {'Body': body, 'Slide': slide, 'Suppressor': supp, 'Mag': mag}
 caps = {k: cap(o) for k, o in parts.items()}
 specks = {k: drop_specks(o) for k, o in parts.items()}
 
-# --- Roughness: o Tripo deixa zonas a 0 (espelho). Sobe o mínimo e separa metal de polímero. -------
+# --- Roughness: Tripo leaves areas at 0 (mirror). Raises the minimum and separates metal from polymer. -------
 mat = body.data.materials[0]
 mr = None
 for n in mat.node_tree.nodes:
@@ -135,7 +135,7 @@ if mr:
     px = px.reshape(-1, 4)
     r, m = px[:, 1].copy(), px[:, 2]
     rough_before = (float(np.percentile(r, 5)), float(r.mean()))
-    floor = np.where(m > .5, .28, .45)              # aço da corrediça e silenciador / polímero da armação
+    floor = np.where(m > .5, .28, .45)              # slide and suppressor steel / frame polymer
     r = np.clip(floor + (1 - floor) * .75 * r, 0, .88)
     px[:, 1] = r
     rough_after = (float(np.percentile(r, 5)), float(r.mean()))
@@ -143,7 +143,7 @@ if mr:
     mr.update()
     mr.filepath_raw = OUT + '/T_PX9S_ORM.png'; mr.file_format = 'PNG'; mr.save()
 mat.name = 'M_PX9S'
-# As outras texturas vêm empacotadas do GLB: grava-as em ficheiro para o FBX as poder embeber.
+# The other textures come packed in the GLB: writes them to a file so the FBX can embed them.
 for n in mat.node_tree.nodes:
     if n.type == 'TEX_IMAGE' and n.image and n.image != mr:
         normal = any(l.to_node.type == 'NORMAL_MAP' for l in n.outputs['Color'].links)
@@ -177,10 +177,10 @@ def export_glb(objs, path):
                               export_yup=True, export_image_format='JPEG', export_image_quality=92)
 
 allp = list(parts.values())
-export_glb(allp, OUT + '/SM_PX9S.glb')     # quatro peças com nome próprio, mesmo pivot
+export_glb(allp, OUT + '/SM_PX9S.glb')     # four named parts, same pivot
 
-# FBX pronto para o Unreal, com a transformação de Tools/export_shipyard.py (180° em Z, eixos -Y/Z),
-# mas com as texturas PBR do Tripo e sem refazer UVs. O FBX só embebe a base de cor: no Unreal liga
+# FBX ready for Unreal, with the transform of Tools/export_shipyard.py (180° on Z, -Y/Z axes),
+# but with the Tripo PBR textures and without redoing UVs. The FBX only embeds the colour base: in Unreal it connects
 # T_PX9S_Normal e T_PX9S_ORM (G = roughness, B = metallic) a M_PX9S.
 for o in allp:
     o.data.transform(Matrix.Rotation(math.pi, 4, 'Z'))

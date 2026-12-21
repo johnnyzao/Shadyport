@@ -65,7 +65,7 @@ def exercise(probe, primary=4):
     leave("One", primary)
     take()
     leave("Two", 1)
-    print("PASS / utilitário pronto: 1 e 2 sacam a arma", flush=True)
+    print("PASS / utility ready: 1 and 2 draw the weapon", flush=True)
 
     for remaining in (1, 0):
         take()

@@ -14,8 +14,8 @@ void PlayHoodAudio(AActor* Car, bool bOpening)
     TArray<uint8>& Clip = Clips[bOpening ? 0 : 1];
     if (Clip.IsEmpty())
     {
-        const FString File = FPaths::ProjectContentDir() / TEXT("Shadyport/Frota") /
-            (bOpening ? TEXT("hood-abrir.pcm") : TEXT("hood-fechar.pcm"));
+        const FString File = FPaths::ProjectContentDir() / TEXT("Shadyport/Fleet") /
+            (bOpening ? TEXT("hood-open.pcm") : TEXT("hood-close.pcm"));
         if (!FFileHelper::LoadFileToArray(Clip, *File) || Clip.IsEmpty()) return;
     }
 

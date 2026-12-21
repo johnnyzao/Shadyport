@@ -1,11 +1,11 @@
-"""Importa SM_Duffel_Open e SM_Duffel_Lid. Usa o editor com -RenderOffscreen e -ExecutePythonScript."""
+"""Imports SM_Duffel_Open and SM_Duffel_Lid. Uses the editor with -RenderOffscreen and -ExecutePythonScript."""
 from pathlib import Path
 import time
 import unreal as u
 
 ROOT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 SRC = next(p for p in (ROOT, ROOT.parents[2]) if (p / 'Assets/Equipment/Backpacks/Duffel/Open/SM_Duffel_Open.fbx').is_file()) / 'Assets/Equipment/Backpacks/Duffel/Open'
-DEST = '/Game/Shadyport/Equipamento/Saco'
+DEST = '/Game/Shadyport/Equipment/Duffel'
 LIB = u.EditorAssetLibrary
 u.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
 
@@ -19,7 +19,7 @@ def save(o):
     for _ in range(20):
         if LIB.save_loaded_asset(o, False): return
         time.sleep(2)
-    raise AssertionError(f'{o} está em uso por outro Unreal')
+    raise AssertionError(f'{o} is in use by another Unreal')
 
 
 SLOTS = {k: LIB.load_asset(f'{DEST}/{k}') for k in ('M_Duffel', 'M_Duffel_Metal', 'M_Duffel_Inside')}
@@ -39,10 +39,10 @@ for name in ('SM_Duffel_Open', 'SM_Duffel_Lid'):
     u.get_editor_subsystem(u.StaticMeshEditorSubsystem).remove_collisions(mesh)
     save(mesh)
     b = mesh.get_bounds()
-    u.log(f'ABERTA {name} tris={mesh.get_num_triangles(0)} centro={b.origin} extensão={b.box_extent}')
+    u.log(f'ABERTA {name} tris={mesh.get_num_triangles(0)} centre={b.origin} extent={b.box_extent}')
     assert 12 < b.box_extent.x < 32, 'escala'
-# O maço na mão e os soltos na mesa usam instâncias. Sem esta permissão o jogo mostra o material cinzento.
-notes = LIB.load_asset('/Game/Shadyport/Equipamento/Dinheiro/M_CashStack')
+# The bundle in hand and the loose ones on the table use instances. Without this permission the game shows the grey material.
+notes = LIB.load_asset('/Game/Shadyport/Equipment/Cash/M_CashStack')
 if not notes.get_editor_property('used_with_instanced_static_meshes'):
     put(notes, used_with_instanced_static_meshes=True)
     u.MaterialEditingLibrary.recompile_material(notes)

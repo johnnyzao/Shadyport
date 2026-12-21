@@ -1,128 +1,128 @@
-# Doca 07 · revisão FPS
+# Dock 07 · FPS revision
 
-> **Arquivo · 18 de dezembro de 2026.** A primeira pessoa foi retirada do jogo. As secções sobre ADS, braços e vista de primeira pessoa ficam como histórico; as decisões estão em [Futuro · Primeira pessoa](Future/FirstPerson/README.md). A precisão e a dispersão das armas continuam a valer na terceira pessoa.
+> **Archive · 18 December 2026.** First person was removed from the game. The sections on ADS, arms and the first person view remain as history; the decisions are in [Future · First person](Future/FirstPerson/README.md). Weapon accuracy and spread still apply in third person.
 
-A direção e a integração FPS passam para Fernando Pessoa. Animação e áudio trabalharam em paralelo. A decisão de identidade sonora e de equilíbrio competitivo pertence ao jogador.
+FPS direction and integration pass to Fernando Pessoa. Animation and audio worked in parallel. The decision on sound identity and competitive balance belongs to the player.
 
-## Precisão em primeira pessoa
+## Accuracy in first person
 
-A trajetória central segue a mira em repouso, agachado, em marcha lenta e em ADS, mesmo durante as séries. A variação da marcha normal aumenta em corrida. O leque da R-880 e o grupo do GR-12 mantêm o centro como referência. O impulso visual em posição estável fica em 8,5% da base antes do ajuste da mira. A câmara deixa de receber o impulso nessa posição.
+The central trajectory follows the aim when idle, crouched, walking slowly and in ADS, even during bursts. The variation of the normal walk increases when running. The spread of the R-880 and the group of the GR-12 keep the centre as their reference. The visual kick in a stable position is 8.5% of the base before the aim adjustment. The camera no longer receives the kick in that position.
 
-**Shift** mantém a corrida sem mira. **Alt esquerdo** permite andar devagar sem a mira. O botão direito abranda o movimento e **Shift** com a mira aberta reduz ainda mais a velocidade. A Baía usa os mesmos limites de velocidade no jogador e no servidor. A Doca mede o deslocamento depois de verificar os limites da sala.
+**Shift** keeps running without aiming. **Left Alt** allows walking slowly without aiming. The right button slows the movement and **Shift** with the sight open reduces the speed further. The Bay uses the same speed limits on the player and the server. The Dock measures the displacement after checking the limits of the room.
 
-## Jogar a comparação
+## Playing the comparison
 
-Escolhe **Campo de treino** no menu. Escolhe **2** para a PX9-S e carrega em **F7**. O exercício começa com as cargas cheias, no ponto de partida, com as placas fixas. Mostra a entrada do modelo, a mira, a saída da mira, uma pressão de um segundo e a recarga. Também funciona nos outros seis. Esc interrompe o exercício.
+Choose **Practice range** in the menu. Choose **2** for the PX9-S and press **F7**. The exercise starts with full charges, at the starting point, with the plates fixed. It shows the entry of the model, the aim, leaving the aim, a one-second press and the reload. It also works on the other six. Esc interrupts the exercise.
 
-Para repetir sem nome e sem som, usa **H** e **B**, depois **1, F7** e **3, F7**. As posições iniciais e o tempo comandado são iguais. Na MK4-A a placa central volta a subir enquanto a ação se repete. Na R-880, na posição de partida, três trajetórias encontram placas. Cada uma pode falhar de forma independente. Só conta um acerto por ação, mesmo com três placas. H também esconde o nome no painel da pausa. Uma pessoa pode escolher o modelo para outra o reconhecer.
+To repeat it without name and without sound, use **H** and **B**, then **1, F7** and **3, F7**. The initial positions and the commanded time are the same. On the MK4-A the central plate comes back up while the action repeats. On the R-880, in the starting position, three trajectories find plates. Each one can miss independently. Only one hit counts per action, even with three plates. H also hides the name in the pause panel. One person can choose the model for another to recognise.
 
-- **WASD**, **Shift** e rato controlam o movimento, a corrida e a vista. Usa **Ctrl esquerdo** para agachar, mesmo durante a corrida. O botão esquerdo ativa o modelo. Mantém o direito para aproximar a vista.
-- **R** inicia a recarga. **Esc → Reiniciar série** limpa os resultados e repõe as placas. **M** altera o movimento dos alvos. O campo de visão é fixo em 94° para todos os jogadores.
-- **Tab** abre a pausa. **1 a 7** selecionam os sete modelos. A **roda** percorre os modelos. **K** abre os acessórios do modelo ativo. **J** alterna entre nenhum pendente, Farol e Maré.
-- **F6** prepara os sete modelos com carga parcial, vazios, sem reserva ou cheios, por esta ordem a partir do arranque. Repõe a posição e a pontuação. É uma preparação explícita de treino.
-- **F8** alterna a referência sintetizada e as duas misturas de estudo em MK4-A e R-880. **L** reproduz uma ação isolada. **F9** muda o tratamento acústico. **F10** muda a perspetiva de audição local para uma fonte afastada simulada. **F7** repete o exercício com a escolha atual. B volta a ligar o som se estiver desligado.
+- **WASD**, **Shift** and the mouse control movement, running and view. Use **Left Ctrl** to crouch, even while running. The left button activates the model. Hold the right one to bring the view closer.
+- **R** starts the reload. **Esc → Restart series** clears the results and puts the plates back. **M** changes the movement of the targets. The field of view is fixed at 94° for all players.
+- **Tab** opens the pause. **1 to 7** select the seven models. The **wheel** cycles through the models. **K** opens the attachments of the active model. **J** switches between no charm, Lighthouse and Tide.
+- **F6** prepares the seven models with a partial charge, empty, without reserve or full, in this order from startup. It resets the position and the score. It is an explicit practice preparation.
+- **F8** switches between the synthesised reference and the two study mixes on the MK4-A and R-880. **L** plays an isolated action. **F9** changes the acoustic treatment. **F10** changes the local listening perspective to a simulated distant source. **F7** repeats the exercise with the current choice. B turns the sound back on if it is off.
 
-## Fichas provisórias de jogo
+## Provisional game sheets
 
-As únicas categorias que a implementação anterior distinguia na partida eram a PX9-S compacta e os seis desenhos do espaço principal. A classificação abaixo é uma proposta de jogabilidade para a Doca 07. Os nomes de classe descrevem o ensaio. A fotografia fornecida identifica a PX9-S, modelo 02.
+The only categories the previous implementation distinguished in a match were the compact PX9-S and the six designs of the main slot. The classification below is a gameplay proposal for Dock 07. The class names describe the trial. The photograph supplied identifies the PX9-S, model 02.
 
-| Modelo | Classe fictícia | Clique e pressão | Ritmo na Doca | Recuperação visual | Carga + reserva | Recarga parcial e em vazio | ADS sobre 84° | Assinatura sonora em revisão |
+| Model | Fictional class | Click and press | Pace at the Dock | Visual recovery | Charge + reserve | Partial and empty reload | ADS over 84° | Sound signature under review |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 01 MK4-A | Rifle contínua | Um evento, mantém para repetir | 146 ms, placa volta em 420 ms | 170 ms | 12 + 36 | 1,15 s ou 1,43 s | 62°, anel aberto | Ataque definido e corpo médio, A/B |
-| 02 PX9-S | Compacta semiautomática | Um evento, requer largar | 50 ms, placa volta em 720 ms | 150 ms | 8 + 24 | 0,92 s ou 1,15 s | 67°, anel aberto | Estalido seco, síntese |
-| 03 R-880 | Shotgun de leque | Uma ação imediata com sete trajetórias em cone, uma ao centro e seis num anel de 0,065 rad | 720 ms, placas voltam em 1,25 s | 190 ms, arco mais largo | 4 + 12 | 0,55 s por unidade, mais 0,15 s na primeira em vazio | 60°, anel aberto | Corpo oco na referência, A/B |
-| 04 AWX | Rifle de precisão | Uma ação por pressão | 820 ms, placa volta em 1,55 s | 270 ms | 5 + 15 | 1,49 s ou 1,80 s | 45°, círculo largo | Ataque grave com ressalto, síntese |
-| 05 KA-47 | Carabina de rajada | Série de até três eventos por pressão, mesmo ao largar | 103 ms entre eventos, recuperação de 580 ms após o último | 210 ms por impulso | 9 + 27 | 1,33 s ou 1,56 s | 63°, anel aberto | Corpo denso e cauda texturada, síntese |
-| 06 MX7 | Automática ligeira | Um evento, mantém para repetir | 88 ms, placa volta em 320 ms | 130 ms | 16 + 48 | 0,81 s ou 1,00 s | 65°, anel aberto | Vibração curta, síntese |
-| 07 GR-12 | Pulso triplo | Clique imediato com três trajetórias próximas, requer largar | 930 ms, placa volta em 1,83 s | 250 ms | 3 + 9 | 0,73 s por unidade, mais 0,21 s na primeira em vazio | 66°, anel aberto | Pancada grave e cauda quente, síntese |
+| 01 MK4-A | Continuous rifle | One event, hold to repeat | 146 ms, plate returns in 420 ms | 170 ms | 12 + 36 | 1.15 s or 1.43 s | 62°, open ring | Defined attack and medium body, A/B |
+| 02 PX9-S | Semi-automatic compact | One event, requires release | 50 ms, plate returns in 720 ms | 150 ms | 8 + 24 | 0.92 s or 1.15 s | 67°, open ring | Dry snap, synthesis |
+| 03 R-880 | Spread shotgun | One immediate action with seven trajectories in a cone, one in the centre and six in a ring of 0.065 rad | 720 ms, plates return in 1.25 s | 190 ms, wider arc | 4 + 12 | 0.55 s per unit, plus 0.15 s on the first when empty | 60°, open ring | Hollow body in the reference, A/B |
+| 04 AWX | Precision rifle | One action per press | 820 ms, plate returns in 1.55 s | 270 ms | 5 + 15 | 1.49 s or 1.80 s | 45°, wide circle | Deep attack with rebound, synthesis |
+| 05 KA-47 | Burst carbine | Series of up to three events per press, even on release | 103 ms between events, recovery of 580 ms after the last | 210 ms per kick | 9 + 27 | 1.33 s or 1.56 s | 63°, open ring | Dense body and textured tail, synthesis |
+| 06 MX7 | Light automatic | One event, hold to repeat | 88 ms, plate returns in 320 ms | 130 ms | 16 + 48 | 0.81 s or 1.00 s | 65°, open ring | Short vibration, synthesis |
+| 07 GR-12 | Triple pulse | Immediate click with three close trajectories, requires release | 930 ms, plate returns in 1.83 s | 250 ms | 3 + 9 | 0.73 s per unit, plus 0.21 s on the first when empty | 66°, open ring | Deep thump and warm tail, synthesis |
 
-### Cargas e interrupções
+### Charges and interruptions
 
-Cada modelo guarda a sua carga, reserva e tempo de espera na sessão local. A recarga transfere apenas o que falta e o que a reserva permite. A animação e a barra começam em R, a pista de manuseamento entra aos 24% de cada ciclo e a carga muda no fim. Repetir R durante o ciclo é ignorado. A carga cheia e a reserva vazia impedem o arranque. Ao trocar de modelo, abrir a pausa ou entrar em mira, a parte inacabada é cancelada. As unidades já transferidas ficam no modelo. Na R-880 e no GR-12 o clique também interrompe o ciclo se já houver uma unidade disponível e a recuperação tiver terminado. Em vazio, usa R. A pausa trava o tempo do treino.
+Each model keeps its charge, reserve and wait time in the local session. The reload transfers only what is missing and what the reserve allows. The animation and the bar start on R, the handling track comes in at 24% of each cycle and the charge changes at the end. Repeating R during the cycle is ignored. A full charge and an empty reserve prevent it from starting. On changing model, opening the pause or starting to aim, the unfinished part is cancelled. The units already transferred stay in the model. On the R-880 and the GR-12 the click also interrupts the cycle if a unit is already available and the recovery has ended. When empty, use R. The pause stops the practice clock.
 
-Cada arma tem o seu carregador e gasta balas da mochila (19/12/2026). O servidor retira-as no fim da recarga, começando pela pilha mais pequena.
+Each weapon has its own magazine and spends bullets from the backpack (19/12/2026). The server removes them at the end of the reload, starting with the smallest stack.
 
-| Tipo | Armas | Carregador | Pilha na mochila |
+| Type | Weapons | Magazine | Stack in the backpack |
 | --- | --- | --- | --- |
 | Rifle | KA-47, MK4-A | 30 | 120 |
 | SMG | MX7, VX-9 | 24 | 144 |
-| Pistola | PX9-S (semiautomática, 50 ms) | 12 | 60 |
-| Pistola | Desert Hawk (tiro a tiro, 450 ms) | 7 | 60 |
-| Shotgun | GR-12 (tiro único, 930 ms) | 12 | 24 |
-| Shotgun | R-880 (bomba) | 6 | 24 |
+| Pistol | PX9-S (semi-automatic, 50 ms) | 12 | 60 |
+| Pistol | Desert Hawk (shot by shot, 225 ms) | 7 | 60 |
+| Shotgun | GR-12 (semi-automatic, 250 ms) | 12 | 24 |
+| Shotgun | R-880 (pump) | 6 | 24 |
 | Sniper | AWX | 1 | 15 |
 
-As balas de cada arma ficam nela quando a guardas, trocas ou largas. Uma troca a meio cancela a recarga sem gastar nada. Cada vida começa com a KA-47 e a PX9-S lendárias, carregadas, e pelo menos uma pilha para cada arma equipada. Na TestZone, o balcão de equipamento (**F3**) tem a secção **Balas**. Na Baía ainda não há balas no saque nem na loja. Ao cair, o jogador larga as que tem. Ao vender no cais, fica com elas. Os bots e os modos sem mochila não gastam reserva. As tabelas estão em `ShadyportFps::Magazines` e em `ShadyportFieldGrid.cpp`. O teste é `Tests/field_inventory.py --reload` e `--shop`.
+The bullets of each weapon stay in it when you stow, swap or drop it. A swap halfway cancels the reload without spending anything. Each life starts with the legendary KA-47 and PX9-S, loaded, and at least one stack for each equipped weapon. In the TestZone, the equipment counter (**F3**) has the **Ammo** section. In the Bay there is no ammunition yet in the loot or in the shop. On going down, the player drops what they have. On selling at the wharf, they keep it. Bots and modes without a backpack do not spend reserve. The tables are in `ShadyportFps::Magazines` and in `ShadyportFieldGrid.cpp`. The test is `Tests/field_inventory.py --reload` and `--shop`.
 
-Cada tiro larga a cápsula vazia do calibre da arma, com as cores dos ícones de munição. São cilindros simples, desenhados em cada ecrã a partir de `RemotePulse`, sem dados novos na rede. Há no máximo 48 ao mesmo tempo, a menos de 30 m da câmara, e desaparecem ao fim de 3,5 segundos. O aspeto está em `ShadyportCasings.cpp` e o ponto de saída em `ShadyportAccessories::Port`, que usa o `Layout` de cada modelo. O teste é `Tests/field_inventory.py --casings`.
+Each shot drops the empty casing of the weapon's calibre, with the colours of the ammunition icons. They are simple cylinders, drawn on each screen from `RemotePulse`, with no new data on the network. There are at most 48 at the same time, less than 30 m from the camera, and they disappear after 3.5 seconds. The look is in `ShadyportCasings.cpp` and the exit point in `ShadyportAccessories::Port`, which uses the `Layout` of each model. The test is `Tests/field_inventory.py --casings`.
 
-A Baía conserva os dois espaços replicados, o da arma principal e o da pistola. O servidor valida o ritmo, os contactos e a recarga. As trajetórias de uma mesma ação chegam juntas ao observador, com um evento sonoro. O mesmo ator conta uma vez por ação. A Doca inicia o padrão de dispersão a cada pressão. Na Baía o índice vem da carga usada no espaço partilhado. Os tempos de recarga e as reservas acima são os da Doca.
+The Bay keeps the two replicated slots, the one for the main weapon and the one for the pistol. The server validates the pace, the contacts and the reload. The trajectories of one action arrive together at the observer, with one sound event. The same actor counts once per action. The Dock starts the spread pattern on each press. In the Bay the index comes from the charge used in the shared slot. The reload times and reserves above are those of the Dock.
 
-### Manuseamento e acessórios · revisão B
+### Handling and attachments · revision B
 
-Os sete modelos usam os perfis de movimento de `ShadyportViewHandling.h`, combinados com as animações do esqueleto existente. A corrida e o regresso à mira usam transições graduais. Não há novos clips de terceira pessoa. A [coleção aprovada](Shipyard/Accessories/index.html#bruma-baixa) está integrada na Doca 07, no Mostruário e na Baía.
+The seven models use the movement profiles in `ShadyportViewHandling.h`, combined with the animations of the existing skeleton. Running and returning to the aim use gradual transitions. There are no new third person clips. The [approved collection](Shipyard/Accessories/index.html#bruma-baixa) is integrated into Dock 07, the Gallery and the Bay.
 
-### Equipar os nove acessórios
+### Equipping the nine attachments
 
-Na Doca 07 escolhe um modelo com **1–7**. Usa **K** ou abre **Tab** e clica em **Acessórios**. Seleciona uma peça por linha com o rato ou com setas e **Enter**. Cada escolha fica guardada no perfil local para esse modelo. **Original** limpa uma linha. **Backspace** repõe as três. **Esc** ou **K** regressa ao treino. Os modelos começam com o aspeto aprovado, sem as peças opcionais.
+At Dock 07 choose a model with **1–7**. Use **K** or open **Tab** and click **Attachments**. Select one part per line with the mouse or with the arrows and **Enter**. Each choice is saved in the local profile for that model. **Original** clears a line. **Backspace** resets all three. **Esc** or **K** returns to practice. The models start with the approved look, without the optional parts.
 
-| Família | Comum | Épico | Lendário |
+| Family | Common | Epic | Legendary |
 |---|---|---|---|
-| Mira | Boia | Vigia do Farol | Astrolábio |
-| Carregador | Dobra do Cais | Estiva Dupla | Pôr do Sol |
-| Boca | Concha | Rebojo | Bruma Baixa |
+| Sight | Buoy | Lighthouse Keeper | Astrolabe |
+| Magazine | Dockside Wrap | Double Stow | Sunset |
+| Muzzle | Seashell | Backwash | Low Mist |
 
-A Vigia do Farol e o Astrolábio aproximam mais a vista no jogo. A Bruma Baixa baixa o volume da ação local e remota. Os carregadores épico e lendário mudam só o aspeto. A capacidade de cada arma é o máximo. A troca nunca concede carga gratuita.
+The Lighthouse Keeper and the Astrolabe bring the view in further in the game. The Low Mist lowers the volume of the local and remote action. The epic and legendary magazines change only the look. The capacity of each weapon is the maximum. The swap never grants a free charge.
 
-A seleção é guardada em GameUserSettings, na secção Shadyport.Estaleiro. A personagem comunica-a ao servidor quando entra em jogo. Cada jogador vê os acessórios do outro. O servidor aplica os limites do catálogo. Os ficheiros aprovados estão em [Models](../Assets/Weapons/Shipyard/Models/Accessories), [Arte](../Assets/Weapons/Shipyard/Art/Accessories) e [Content](../Content/Shadyport/Estaleiro/Acessorios). O importador é [import_shipyard_accessories.py](../Tools/import_shipyard_accessories.py). A galeria documenta o desenho e as decisões locais do estudo, sem escrever no perfil do jogo.
+The selection is saved in GameUserSettings, in the Shadyport.Shipyard section. The character communicates it to the server when it enters the game. Each player sees the other's attachments. The server applies the limits of the catalogue. The approved files are in [Models](../Assets/Weapons/Shipyard/Models/Accessories), [Art](../Assets/Weapons/Shipyard/Art/Accessories) and [Content](../Content/Shadyport/Shipyard/Accessories). The importer is [import_shipyard_accessories.py](../Tools/import_shipyard_accessories.py). The gallery documents the design and the local decisions of the study, without writing to the game profile.
 
-As provas específicas estão em `Tests/Gallery.ps1 -DebugGame -Range -Accessories -FixedStep -Fps 60` e `Tests/Walkthrough.ps1 -DebugGame -Render -Pair -Scenario ViewTest -Accessories -RemoteMotion -CaptureDirectory output/estaleiro-rede`.
+The specific checks are in `Tests/Gallery.ps1 -DebugGame -Range -Accessories -FixedStep -Fps 60` and `Tests/Walkthrough.ps1 -DebugGame -Render -Pair -Scenario ViewTest -Accessories -RemoteMotion -CaptureDirectory output/estaleiro-rede`.
 
-Para repetir os testes a partir da raiz com o módulo DebugGame atualizado, usa `Tests/Gallery.ps1 -DebugGame -Range -FixedStep -Fps 30` e `Tests/Walkthrough.ps1 -DebugGame -Scenario HandlingTest -Render -NoCapture`. O primeiro verifica também a R-880 com o centro indisponível. O segundo reposiciona o jogador e prepara o estado vazio, enviando os restantes comandos pelas teclas de jogo.
+To repeat the tests from the root with the updated DebugGame module, use `Tests/Gallery.ps1 -DebugGame -Range -FixedStep -Fps 30` and `Tests/Walkthrough.ps1 -DebugGame -Scenario HandlingTest -Render -NoCapture`. The first also checks the R-880 with the centre unavailable. The second repositions the player and prepares the empty state, sending the remaining commands through the game keys.
 
-### Áudio
+### Audio
 
-[Proveniência, licenças e geração dos estudos](../Assets/Weapons/Shipyard/Audio/StudiesFPS/README.md). As duas misturas são selecionáveis apenas para os dois modelos do ensaio. As restantes referências são as sete composições sintetizadas já existentes. A perspetiva afastada da Doca é uma simulação local. Na Baía, o jogador local ouve a sua ação e o evento remoto reproduz o som só nos outros clientes.
+[Provenance, licences and generation of the studies](../Assets/Weapons/Shipyard/Audio/StudiesFPS/README.md). The two mixes can be selected only for the two models of the trial. The other references are the seven synthesised compositions that already existed. The Dock's distant perspective is a local simulation. In the Bay, the local player hears their own action and the remote event plays the sound only on the other clients.
 
 
-## Histórico anterior à revisão B · capturas e resultados
+## History before revision B · captures and results
 
-### Comparar as capturas nativas
+### Comparing the native captures
 
-A [PX9-S anterior](../.artifacts/fps07-original-1280/model-2.png) e a [PX9-S atual](../.artifacts/fps07-60/model-2-rest.png) foram captadas a 1280 × 800 na Doca 07. A versão anterior estava com placas móveis. A nova usa placas fixas. Os ficheiros mostram a diferença de mãos e de enquadramento, sem pretender comparar a pontuação.
+The [previous PX9-S](../.artifacts/fps07-original-1280/model-2.png) and the [current PX9-S](../.artifacts/fps07-60/model-2-rest.png) were captured at 1280 × 800 at Dock 07. The previous version had moving plates. The new one uses fixed plates. The files show the difference in hands and framing, without claiming to compare the score.
 
-Na prova sem som nem nome, compara a [MK4-A](../.artifacts/fps07-60/blind-1.png) com a [R-880](../.artifacts/fps07-60/blind-3.png). O botão esquerdo atua durante um segundo comandado a partir da posição inicial. Compara o que acontece às placas 02, 03 e 04. A MK4-A emite sete eventos e a R-880 um. O resultado de três placas derrubadas pode ser igual nas duas, porque na MK4-A a mesma placa volta a subir. Foi por isso que se passou a contar eventos, placas e tempos separadamente.
+In the check without sound or name, compare the [MK4-A](../.artifacts/fps07-60/blind-1.png) with the [R-880](../.artifacts/fps07-60/blind-3.png). The left button acts for one commanded second from the initial position. Compare what happens to plates 02, 03 and 04. The MK4-A emits seven events and the R-880 one. The result of three plates knocked down can be the same on both, because on the MK4-A the same plate comes back up. That is why events, plates and times are now counted separately.
 
-| Modelo | Vista normal | Mira | Ação | Recarga | Corrida | Outro jogador |
+| Model | Normal view | Aim | Action | Reload | Run | Other player |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 · MK4-A | [Repouso](../.artifacts/fps07-60/model-1-rest.png) | [ADS](../.artifacts/fps07-60/model-1-ads.png) | [Impulso](../.artifacts/fps07-60/model-1-action.png) | [Parcial](../.artifacts/fps07-60/model-1-reload.png) | [Passada](../.artifacts/fps07-60/model-1-run.png) | [Baía](../.artifacts/fps07-pair/Remote-1.png) |
-| 2 · PX9-S | [Repouso](../.artifacts/fps07-60/model-2-rest.png) | [ADS](../.artifacts/fps07-60/model-2-ads.png) | [Impulso](../.artifacts/fps07-60/model-2-action.png) | [Parcial](../.artifacts/fps07-60/model-2-reload.png) | [Passada](../.artifacts/fps07-60/model-2-run.png) | [Baía](../.artifacts/fps07-pair/Remote-2.png) |
-| 3 · R-880 | [Repouso](../.artifacts/fps07-60/model-3-rest.png) | [ADS](../.artifacts/fps07-60/model-3-ads.png) | [Impulso](../.artifacts/fps07-60/model-3-action.png) | [Parcial](../.artifacts/fps07-60/model-3-reload.png) | [Passada](../.artifacts/fps07-60/model-3-run.png) | [Baía](../.artifacts/fps07-pair/Remote-3.png) |
-| 4 · AWX | [Repouso](../.artifacts/fps07-60/model-4-rest.png) | [ADS](../.artifacts/fps07-60/model-4-ads.png) | [Impulso](../.artifacts/fps07-60/model-4-action.png) | [Parcial](../.artifacts/fps07-60/model-4-reload.png) | [Passada](../.artifacts/fps07-60/model-4-run.png) | [Baía](../.artifacts/fps07-pair/Remote-4.png) |
-| 5 · KA-47 | [Repouso](../.artifacts/fps07-60/model-5-rest.png) | [ADS](../.artifacts/fps07-60/model-5-ads.png) | [Impulso](../.artifacts/fps07-60/model-5-action.png) | [Parcial](../.artifacts/fps07-60/model-5-reload.png) | [Passada](../.artifacts/fps07-60/model-5-run.png) | [Baía](../.artifacts/fps07-pair/Remote-5.png) |
-| 6 · MX7 | [Repouso](../.artifacts/fps07-60/model-6-rest.png) | [ADS](../.artifacts/fps07-60/model-6-ads.png) | [Impulso](../.artifacts/fps07-60/model-6-action.png) | [Parcial](../.artifacts/fps07-60/model-6-reload.png) | [Passada](../.artifacts/fps07-60/model-6-run.png) | [Baía](../.artifacts/fps07-pair/Remote-6.png) |
-| 7 · GR-12 | [Repouso](../.artifacts/fps07-60/model-7-rest.png) | [ADS](../.artifacts/fps07-60/model-7-ads.png) | [Impulso](../.artifacts/fps07-60/model-7-action.png) | [Parcial](../.artifacts/fps07-60/model-7-reload.png) | [Passada](../.artifacts/fps07-60/model-7-run.png) | [Baía](../.artifacts/fps07-pair/Remote-7.png) |
+| 1 · MK4-A | [Idle](../.artifacts/fps07-60/model-1-rest.png) | [ADS](../.artifacts/fps07-60/model-1-ads.png) | [Kick](../.artifacts/fps07-60/model-1-action.png) | [Partial](../.artifacts/fps07-60/model-1-reload.png) | [Stride](../.artifacts/fps07-60/model-1-run.png) | [Bay](../.artifacts/fps07-pair/Remote-1.png) |
+| 2 · PX9-S | [Idle](../.artifacts/fps07-60/model-2-rest.png) | [ADS](../.artifacts/fps07-60/model-2-ads.png) | [Kick](../.artifacts/fps07-60/model-2-action.png) | [Partial](../.artifacts/fps07-60/model-2-reload.png) | [Stride](../.artifacts/fps07-60/model-2-run.png) | [Bay](../.artifacts/fps07-pair/Remote-2.png) |
+| 3 · R-880 | [Idle](../.artifacts/fps07-60/model-3-rest.png) | [ADS](../.artifacts/fps07-60/model-3-ads.png) | [Kick](../.artifacts/fps07-60/model-3-action.png) | [Partial](../.artifacts/fps07-60/model-3-reload.png) | [Stride](../.artifacts/fps07-60/model-3-run.png) | [Bay](../.artifacts/fps07-pair/Remote-3.png) |
+| 4 · AWX | [Idle](../.artifacts/fps07-60/model-4-rest.png) | [ADS](../.artifacts/fps07-60/model-4-ads.png) | [Kick](../.artifacts/fps07-60/model-4-action.png) | [Partial](../.artifacts/fps07-60/model-4-reload.png) | [Stride](../.artifacts/fps07-60/model-4-run.png) | [Bay](../.artifacts/fps07-pair/Remote-4.png) |
+| 5 · KA-47 | [Idle](../.artifacts/fps07-60/model-5-rest.png) | [ADS](../.artifacts/fps07-60/model-5-ads.png) | [Kick](../.artifacts/fps07-60/model-5-action.png) | [Partial](../.artifacts/fps07-60/model-5-reload.png) | [Stride](../.artifacts/fps07-60/model-5-run.png) | [Bay](../.artifacts/fps07-pair/Remote-5.png) |
+| 6 · MX7 | [Idle](../.artifacts/fps07-60/model-6-rest.png) | [ADS](../.artifacts/fps07-60/model-6-ads.png) | [Kick](../.artifacts/fps07-60/model-6-action.png) | [Partial](../.artifacts/fps07-60/model-6-reload.png) | [Stride](../.artifacts/fps07-60/model-6-run.png) | [Bay](../.artifacts/fps07-pair/Remote-6.png) |
+| 7 · GR-12 | [Idle](../.artifacts/fps07-60/model-7-rest.png) | [ADS](../.artifacts/fps07-60/model-7-ads.png) | [Kick](../.artifacts/fps07-60/model-7-action.png) | [Partial](../.artifacts/fps07-60/model-7-reload.png) | [Stride](../.artifacts/fps07-60/model-7-run.png) | [Bay](../.artifacts/fps07-pair/Remote-7.png) |
 
-### Excertos do misturador do Unreal
+### Excerpts from the Unreal mixer
 
-Cada excerto começa com a seleção do modelo, seguida de uma ação isolada, pressão contínua, recarga e troca para a PX9-S. A referência sintetizada mantém o mesmo tratamento nos dois ambientes. As diferenças de ambiente aplicam-se a A e B. O som completo está em [range.wav](../.artifacts/fps07-live/range.wav) e a primeira parte com os sete modelos em [models.wav](../.artifacts/fps07-live/models.wav).
+Each excerpt starts with the selection of the model, followed by an isolated action, continuous press, reload and swap to the PX9-S. The synthesised reference keeps the same treatment in both environments. The environment differences apply to A and B. The full sound is in [range.wav](../.artifacts/fps07-live/range.wav) and the first part with the seven models in [models.wav](../.artifacts/fps07-live/models.wav).
 
-| Modelo | Ambiente | Referência | Estudo A | Estudo B |
+| Model | Environment | Reference | Study A | Study B |
 | --- | --- | --- | --- | --- |
-| MK4-A | Interior | [Síntese](../.artifacts/fps07-live/MK4-A-Ref-In.wav) | [A](../.artifacts/fps07-live/MK4-A-A-In.wav) | [B](../.artifacts/fps07-live/MK4-A-B-In.wav) |
-| MK4-A | Exterior | [Síntese](../.artifacts/fps07-live/MK4-A-Ref-Out.wav) | [A](../.artifacts/fps07-live/MK4-A-A-Out.wav) | [B](../.artifacts/fps07-live/MK4-A-B-Out.wav) |
-| R-880 | Interior | [Síntese](../.artifacts/fps07-live/R-880-Ref-In.wav) | [A](../.artifacts/fps07-live/R-880-A-In.wav) | [B](../.artifacts/fps07-live/R-880-B-In.wav) |
-| R-880 | Exterior | [Síntese](../.artifacts/fps07-live/R-880-Ref-Out.wav) | [A](../.artifacts/fps07-live/R-880-A-Out.wav) | [B](../.artifacts/fps07-live/R-880-B-Out.wav) |
+| MK4-A | Interior | [Synthesis](../.artifacts/fps07-live/MK4-A-Ref-In.wav) | [A](../.artifacts/fps07-live/MK4-A-A-In.wav) | [B](../.artifacts/fps07-live/MK4-A-B-In.wav) |
+| MK4-A | Exterior | [Synthesis](../.artifacts/fps07-live/MK4-A-Ref-Out.wav) | [A](../.artifacts/fps07-live/MK4-A-A-Out.wav) | [B](../.artifacts/fps07-live/MK4-A-B-Out.wav) |
+| R-880 | Interior | [Synthesis](../.artifacts/fps07-live/R-880-Ref-In.wav) | [A](../.artifacts/fps07-live/R-880-A-In.wav) | [B](../.artifacts/fps07-live/R-880-B-In.wav) |
+| R-880 | Exterior | [Synthesis](../.artifacts/fps07-live/R-880-Ref-Out.wav) | [A](../.artifacts/fps07-live/R-880-A-Out.wav) | [B](../.artifacts/fps07-live/R-880-B-Out.wav) |
 
-### Âmbito dos testes
+### Scope of the tests
 
-Na Doca, o ensaio usa os eventos do controlador, confere a montagem no esqueleto, a identidade da malha, o consumo por ação, o estado a meio e no fim da recarga, a conservação da soma e os cancelamentos. Exercita a carga cheia, a reserva vazia e a repetição de R. Confere o tempo de regresso da mira, a projeção da placa central a um píxel do centro e a folga da caixa do modelo. Verifica ainda o impulso visual, a criação de rastos e a alternância entre Farol, Maré e sem pendente.
+At the Dock, the trial uses the controller events and checks the assembly on the skeleton, the identity of the mesh, the consumption per action, the state halfway through and at the end of the reload, the conservation of the sum and the cancellations. It exercises the full charge, the empty reserve and the repetition of R. It checks the return time of the aim, the projection of the central plate to one pixel from the centre and the clearance of the model's box. It also checks the visual kick, the creation of tracers and the switching between Lighthouse, Tide and no charm.
 
-O ViewTest em rede verifica seleção replicada, carregadores parciais inalterados e malha remota presa ao encaixe da mão. A carga do outro jogador só é inspecionada no servidor. A opção `-RemoteMotion` acrescenta doze amostras da PX9-S em terceira pessoa no cliente. O anfitrião joga sem áudio e o cliente grava a mistura da Baía com `-WithAudio`. A aprovação de contacto, materiais, texturas e som cabe ao jogador.
+The networked ViewTest checks replicated selection, partial magazines unchanged and the remote mesh attached to the hand socket. The other player's charge is only inspected on the server. The `-RemoteMotion` option adds twelve samples of the PX9-S in third person on the client. The host plays without audio and the client records the Bay mix with `-WithAudio`. The approval of contact, materials, textures and sound belongs to the player.
 
-### Como repetir
+### How to repeat
 
-A partir da raiz no PowerShell, usa as opções abaixo para o módulo DebugGame. A prova de áudio requer Python com NumPy e pyloudnorm. A comparação remota usa também SciPy. O ensaio com gravação já executa a medição. O comando de Python permite repeti-la depois. Os testes escrevem as imagens e o som da Doca na pasta indicada. Para comparar os limites, repete o comando de treino com pastas distintas e altera `-Fps`, `-Width`, `-Height` e `-RangeFov`.
+From the root in PowerShell, use the options below for the DebugGame module. The audio check requires Python with NumPy and pyloudnorm. The remote comparison also uses SciPy. The trial with recording already runs the measurement. The Python command lets you repeat it afterwards. The tests write the Dock's images and sound to the given folder. To compare the limits, repeat the practice command with different folders and change `-Fps`, `-Width`, `-Height` and `-RangeFov`.
 
 ```powershell
 $destino = New-Item -ItemType Directory -Force -Path output/revisao-doca
@@ -137,50 +137,50 @@ python -B Tests/measure_range.py $destino.FullName
 .\Tools\Shadyport.ps1 Live -Range -RangeModel 2
 ```
 
-## Matriz de validação técnica
+## Technical validation matrix
 
-**P** significa passou, **F** falhou e **T** por testar. A classe é uma hipótese de jogo. Cada resultado vale para o teste descrito acima. A aprovação artística dos sete modelos em movimento e das propostas sonoras está pendente. Os desenhos mantêm a aprovação anterior.
+**P** means passed, **F** failed and **T** to test. The class is a game hypothesis. Each result is valid for the test described above. The artistic approval of the seven models in motion and of the sound proposals is pending. The designs keep their previous approval.
 
-| Modelo | Classe | Clique | Manter | Mãos¹ | Parcial | Vazio | Interrupção | ADS | Recuo | Áudio² | Rastos | Acessórios | Rede³ |
+| Model | Class | Click | Hold | Hands¹ | Partial | Empty | Interruption | ADS | Recoil | Audio² | Tracers | Attachments | Network³ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MK4-A | Rifle contínua | P · 1 | P · repete | P | P | P | P | P | P | P · A/B | P | P | P |
-| PX9-S | Compacta | P · 1 | P · 1 | P | P | P | P | P | P | P · ref. | P | P | P |
-| R-880 | Shotgun de leque | P · 1 | P · 1 | P | P | P | P | P | P | P · A/B | P | P | P |
-| AWX | Precisão | P · 1 | P · 1 | P | P | P | P | P | P | P · ref. | P | P | P |
-| KA-47 | Rajada | P · 3 | P · 3 | P | P | P | P | P | P | P · ref. | P | P | P |
-| MX7 | Automática ligeira | P · 1 | P · repete | P | P | P | P | P | P | P · ref. | P | P | P |
-| GR-12 | Carga | P · 0 | P · 1 | P | P | P | P | P | P | P · ref. | P | P | P |
+| MK4-A | Continuous rifle | P · 1 | P · repeats | P | P | P | P | P | P | P · A/B | P | P | P |
+| PX9-S | Compact | P · 1 | P · 1 | P | P | P | P | P | P | P · ref. | P | P | P |
+| R-880 | Spread shotgun | P · 1 | P · 1 | P | P | P | P | P | P | P · A/B | P | P | P |
+| AWX | Precision | P · 1 | P · 1 | P | P | P | P | P | P | P · ref. | P | P | P |
+| KA-47 | Burst | P · 3 | P · 3 | P | P | P | P | P | P | P · ref. | P | P | P |
+| MX7 | Light automatic | P · 1 | P · repeats | P | P | P | P | P | P | P · ref. | P | P | P |
+| GR-12 | Charge | P · 0 | P · 1 | P | P | P | P | P | P | P · ref. | P | P | P |
 
-1. Mãos cobre ligação ao esqueleto e poses amostradas. **T** para a continuidade de todos os fotogramas, incluindo eventuais interseções de dedos, e para as transições remotas dos outros seis modelos. Na PX9-S foram revistas amostras da ação e de três fases da recarga no cliente. A revisão independente sinalizou a proximidade da mão de apoio da PX9-S como ponto de atenção estética. A imagem antiga mostrava o modelo apoiado em blocos. O novo conjunto usa mãos articuladas no mesmo esqueleto da Baía.
-2. Áudio cobre carregamento, acionamento e captação no motor. **T** para propostas com gravações nos cinco modelos que conservam a referência sintetizada e para a audição simultânea em dois clientes da Baía. Na PX9-S foi ouvida a mistura do cliente que observa o anfitrião. O ensaio A/B usa troca, ação isolada, pressão contínua, recarga e saída. A primeira seleção da MK4-A pode começar diretamente na ação isolada porque já estava equipada.
-3. Rede cobre seleção, encaixe remoto e conservação da carga em dois processos. Na PX9-S inclui também movimento e áudio remoto. **T** para uma sessão completa com latência e perdas, para ensaios com sete reservas na partida e para reconhecimento humano às cegas. As sete reservas só estão implementadas no treino.
+1. Hands covers the connection to the skeleton and sampled poses. **T** for the continuity of every frame, including possible finger intersections, and for the remote transitions of the other six models. On the PX9-S, samples of the action and of three reload phases were reviewed on the client. The independent review flagged the closeness of the PX9-S support hand as a point of aesthetic attention. The old image showed the model resting on blocks. The new set uses articulated hands on the same skeleton as the Bay.
+2. Audio covers loading, triggering and capture in the engine. **T** for proposals with recordings on the five models that keep the synthesised reference and for simultaneous listening on two Bay clients. On the PX9-S the mix of the client observing the host was heard. The A/B trial uses swap, isolated action, continuous press, reload and exit. The first selection of the MK4-A may start directly on the isolated action because it was already equipped.
+3. Network covers selection, remote socket and conservation of the charge in two processes. On the PX9-S it also includes remote movement and audio. **T** for a full session with latency and losses, for trials with seven reserves in a match and for blind human recognition. The seven reserves are only implemented in practice.
 
-## Diagnóstico e decisão
+## Diagnosis and decision
 
-O treino anterior tratava os sete modelos com o mesmo evento por clique, guardava pontuação e não possuía um estado de recarga. As imagens dos modelos mudavam, mas a prova anterior podia passar sem nunca comparar as respostas a uma pressão contínua. R repunha a pontuação. A luva era composta por volumes separados, o botão direito alterava o campo de visão e o desenho no ecrã, e os sete WAV vinham do gerador de síntese.
+The previous practice treated the seven models with the same event per click, kept a score and had no reload state. The images of the models changed, but the previous check could pass without ever comparing the responses to a continuous press. R reset the score. The glove was made of separate volumes, the right button changed the field of view and the drawing on screen, and the seven WAVs came from the synthesis generator.
 
-Na Baía, `bCompact` distingue dois espaços de jogo. `Charge` pertence à arma principal equipada. `SpareCharge` pertence à PX9-S. São carregadores replicados ao respetivo dono. `SyncMagazines` guarda as balas no próprio item (`Loaded`) e `TakeFieldAmmo` retira-as da mochila no fim do ciclo. A apresentação usa o mesmo catálogo, encaixe, esqueleto e animações de base.
+In the Bay, `bCompact` distinguishes two game slots. `Charge` belongs to the equipped main weapon. `SpareCharge` belongs to the PX9-S. They are magazines replicated to their respective owner. `SyncMagazines` stores the bullets in the item itself (`Loaded`) and `TakeFieldAmmo` removes them from the backpack at the end of the cycle. The presentation uses the same catalogue, socket, skeleton and base animations.
 
-O centro da câmara permanece estável no treino. O impulso e o retorno são aplicados ao conjunto de mãos e modelo e à abertura do cursor. A mira aproxima e recentra o modelo abaixo da placa, com um marcador digital. A AWX continua com a lente opaca na malha original. A ampliação não simula uma lente ótica transparente. A Doca reutiliza o trabalho de contacto da equipa de física, incluindo as amostras de quatro materiais fora das pistas. Os acabamentos e as texturas originais foram conservados.
+The centre of the camera stays stable in practice. The kick and the return are applied to the set of hands and model and to the cursor gap. The aim brings the model closer and recentres it below the plate, with a digital marker. The AWX still has the opaque lens in the original mesh. The magnification does not simulate a transparent optical lens. The Dock reuses the contact work of the physics team, including the samples of four materials outside the lanes. The original finishes and textures were kept.
 
-## Resultados de 12 de dezembro
+## Results of 12 December
 
-A compilação DebugGame 7707 do ShadyportEditor tem SHA-256 `2A6E3720E2E72A0ED844ED6E1CA5EB17C3C07393A2C47A4BD85002EE32CB260A`. Passaram [check.ps1](../.artifacts/fps07-check.log), o [Mostruário, passo 74](../.artifacts/fps07-gallery2.log), o [ViewTest a solo, passo 12](../.artifacts/fps07-solo.log), o [ViewTest em dois processos, passos 8 e 8](../.artifacts/fps07-testPair.log) e o [Duel, passos 6 e 8](../.artifacts/fps07-duel.log). O Mostruário falhou primeiro no passo 49 porque o modo Multiprocess do Unreal suprime a escrita de configuração. O ensaio passou depois de isolar o perfil temporário e autorizar a sua escrita nesse processo.
+The DebugGame build 7707 of ShadyportEditor has SHA-256 `2A6E3720E2E72A0ED844ED6E1CA5EB17C3C07393A2C47A4BD85002EE32CB260A`. [check.ps1](../.artifacts/fps07-check.log), the [Gallery, step 74](../.artifacts/fps07-gallery2.log), the [solo ViewTest, step 12](../.artifacts/fps07-solo.log), the [ViewTest in two processes, steps 8 and 8](../.artifacts/fps07-testPair.log) and the [Duel, steps 6 and 8](../.artifacts/fps07-duel.log) passed. The Gallery first failed at step 49 because Unreal's Multiprocess mode suppresses the writing of configuration. The trial passed after isolating the temporary profile and allowing it to be written in that process.
 
-### Ritmo de jogo
+### Game pace
 
-| Teste | Janela e campo de visão inicial | Fotogramas amostrados | Média no relógio de jogo | Pressão MK4-A e R-880 | Eventos | Placas baixadas |
+| Test | Window and initial field of view | Sampled frames | Average on the game clock | MK4-A and R-880 press | Events | Plates knocked down |
 | --- | --- | --- | --- | --- | --- | --- |
-| [Limite 30](../.artifacts/fps07-30/range-test.log) | 1152 × 720, 94° | 1348 | 23,01 FPS | 1,006 e 1,013 s | 7 e 1 | 2 e 3 |
-| [Limite 60 com áudio](../.artifacts/fps07-60/range-test.log) | 1280 × 800, 84° | 6476 | 57,31 FPS | 1,008 e 1,002 s | 7 e 1 | 3 e 3 |
-| [Limite 120](../.artifacts/fps07-120/range-test.log) | 960 × 600, 104° | 2020 | 33,93 FPS | 1,293 e 1,022 s | 7 e 1 | 3 e 3 |
-| [Simulação 30](../.artifacts/fps07-fixed30/range-test.log) | 960 × 540, 84° | 1742 | 30 Hz | 1,000 e 1,000 s | 7 e 1 | 3 e 3 |
-| [Simulação 60](../.artifacts/fps07-fixed60/range-test.log) | 960 × 540, 84° | 3407 | 60 Hz | 1,000 e 1,000 s | 7 e 1 | 3 e 3 |
-| [Simulação 120](../.artifacts/fps07-fixed120/range-test.log) | 960 × 540, 84° | 6804 | 120 Hz | 1,000 e 1,000 s | 7 e 1 | 3 e 3 |
+| [Limit 30](../.artifacts/fps07-30/range-test.log) | 1152 × 720, 94° | 1348 | 23.01 FPS | 1.006 and 1.013 s | 7 and 1 | 2 and 3 |
+| [Limit 60 with audio](../.artifacts/fps07-60/range-test.log) | 1280 × 800, 84° | 6476 | 57.31 FPS | 1.008 and 1.002 s | 7 and 1 | 3 and 3 |
+| [Limit 120](../.artifacts/fps07-120/range-test.log) | 960 × 600, 104° | 2020 | 33.93 FPS | 1.293 and 1.022 s | 7 and 1 | 3 and 3 |
+| [Simulation 30](../.artifacts/fps07-fixed30/range-test.log) | 960 × 540, 84° | 1742 | 30 Hz | 1.000 and 1.000 s | 7 and 1 | 3 and 3 |
+| [Simulation 60](../.artifacts/fps07-fixed60/range-test.log) | 960 × 540, 84° | 3407 | 60 Hz | 1.000 and 1.000 s | 7 and 1 | 3 and 3 |
+| [Simulation 120](../.artifacts/fps07-fixed120/range-test.log) | 960 × 540, 84° | 6804 | 120 Hz | 1.000 and 1.000 s | 7 and 1 | 3 and 3 |
 
-Os três limites usam o número de fotogramas dividido pela soma dos intervalos do jogo sem pausa. Houve outras compilações e instâncias em paralelo. A prova de 120 FPS teve uma quebra durante a pressão da MK4-A. O comando de um segundo tem um limite interno, mas a leitura da libertação ocorreu 293 ms depois. A 30 FPS a placa central rearmou a tempo de dois acertos. As resoluções, o áudio e a carga da máquina variaram. Estes números não medem a capacidade máxima da placa gráfica.
+The three limits use the number of frames divided by the sum of the game intervals without pause. There were other builds and instances in parallel. The 120 FPS check had a drop during the MK4-A press. The one-second command has an internal limit, but the release was read 293 ms later. At 30 FPS the central plate rearmed in time for two hits. The resolutions, the audio and the machine load varied. These numbers do not measure the maximum capacity of the graphics card.
 
-Para isolar a cadência, a segunda série usa o passo fixo do motor sem áudio, com tudo o resto constante. Os três testes passaram o passo 109. Em todos, no primeiro fotograma a partir dos 70 ms a MK4-A baixou apenas a placa central e a R-880 baixou também as duas vizinhas. As capturas de [mira, recarga, repouso e corrida em 16:9](../.artifacts/fps07-fixed120/review.jpg) seguem a ordem dos sete modelos.
+To isolate the rate of fire, the second series uses the engine's fixed step without audio, with everything else constant. The three tests passed step 109. In all of them, on the first frame from 70 ms onwards the MK4-A knocked down only the central plate and the R-880 also knocked down the two neighbouring ones. The captures of [aim, reload, idle and run in 16:9](../.artifacts/fps07-fixed120/review.jpg) follow the order of the seven models.
 
 ```powershell
 foreach ($hz in 30,60,120) {
@@ -189,35 +189,35 @@ foreach ($hz in 30,60,120) {
 }
 ```
 
-### Mistura e audição
+### Mix and listening
 
-A [prova final com áudio](../.artifacts/fps07-live/range-test.log) passou o passo 168 com o módulo conjunto 7193, SHA-256 `CFA89C999EDD2525AA7FEAE0A427B080FFFEA34C0E65B57F795363271D1166C3`. O limite era 60 FPS a 1280 × 800 e 84°. Foram medidos 57,22 FPS no relógio de jogo ao longo de 6463 fotogramas. A MK4-A emitiu sete eventos em 1,004 s. A R-880 emitiu um em 1,000 s. A janela de jogo aberta na PX9-S carregou o módulo 7707 e os mesmos recursos de áudio. Ambas as versões correram a prova FPS.
+The [final check with audio](../.artifacts/fps07-live/range-test.log) passed step 168 with the joint module 7193, SHA-256 `CFA89C999EDD2525AA7FEAE0A427B080FFFEA34C0E65B57F795363271D1166C3`. The limit was 60 FPS at 1280 × 800 and 84°. 57.22 FPS were measured on the game clock over 6463 frames. The MK4-A emitted seven events in 1.004 s. The R-880 emitted one in 1.000 s. The game window open on the PX9-S loaded module 7707 and the same audio resources. Both versions ran the FPS check.
 
-| LUFS da ação isolada | Referência | A | B | Diferença A/B |
+| LUFS of the isolated action | Reference | A | B | A/B difference |
 | --- | --- | --- | --- | --- |
-| MK4-A interior | −31,37 | −31,90 | −31,91 | 0,01 LU |
-| MK4-A exterior | −31,37 | −31,90 | −31,86 | 0,04 LU |
-| R-880 interior | −31,92 | −31,91 | −31,90 | 0,01 LU |
-| R-880 exterior | −31,92 | −31,92 | −31,90 | 0,02 LU |
+| MK4-A interior | −31.37 | −31.90 | −31.91 | 0.01 LU |
+| MK4-A exterior | −31.37 | −31.90 | −31.86 | 0.04 LU |
+| R-880 interior | −31.92 | −31.91 | −31.90 | 0.01 LU |
+| R-880 exterior | −31.92 | −31.92 | −31.90 | 0.02 LU |
 
-O [CSV do misturador](../.artifacts/fps07-live/mix.csv) regista LUFS em 1,25 s alinhados ao ataque, LUFS da sequência completa e pico de amostra. A maior diferença com a referência na ação isolada foi de 0,54 LU. A diferença entre as sequências completas A e B chega a 1,00 LU. O maior pico dos doze excertos foi −8,93 dBFS. A saída registou dois avisos de falta de dados no misturador, um na primeira parte e outro durante a R-880 B de exterior. Os doze excertos têm pelo menos cinco segundos. Uma gravação anterior com cortes foi excluída e motivou o teste de duração.
+The [mixer CSV](../.artifacts/fps07-live/mix.csv) records LUFS over 1.25 s aligned to the attack, LUFS of the full sequence and sample peak. The largest difference from the reference in the isolated action was 0.54 LU. The difference between the full sequences A and B reaches 1.00 LU. The highest peak of the twelve excerpts was −8.93 dBFS. The output recorded two buffer underrun warnings in the mixer, one in the first part and another during the exterior R-880 B. The twelve excerpts are at least five seconds long. An earlier recording with cuts was excluded and prompted the duration test.
 
-Ouvi os doze excertos captados pelo motor numa redução para mono a 16 kHz. A referência soa curta e uniforme. Na MK4-A, A deixa uma cauda mais presente entre eventos, B separa melhor cada ataque. Na R-880, A tem mais ressonância logo após o ataque, B deixa mais espaço à fivela da recarga. As últimas trocas para a PX9-S voltam ao sinal sintetizado. Esta audição não avalia a imagem estéreo, o posicionamento entre jogadores ou a resposta dos teus auscultadores. A escolha de direção continua aberta.
+I listened to the twelve excerpts captured by the engine in a mono reduction at 16 kHz. The reference sounds short and uniform. On the MK4-A, A leaves a more present tail between events, B separates each attack better. On the R-880, A has more resonance right after the attack, B leaves more room for the reload clasp. The last swaps to the PX9-S return to the synthesised signal. This listening does not assess the stereo image, the positioning between players or the response of your headphones. The choice of direction remains open.
 
-### Atalho e rede
+### Shortcut and network
 
-O atalho opcional `Tools/Shortcuts/Shadyport Campo de Treino.lnk` executa `Tools/Shadyport.ps1 Live -Range` com UE 5.9. Com a Doca 07 DebugGame em execução, o atalho dá foco à sessão existente e indica o módulo que o processo carregou. Uma sessão nova começa com a MK4-A ou com o modelo pedido. O manifesto da raiz pode mudar durante uma compilação de outra frente.
+The optional shortcut `Tools/Shortcuts/Shadyport Campo de Treino.lnk` runs `Tools/Shadyport.ps1 Live -Range` with UE 5.9. With Dock 07 DebugGame running, the shortcut gives focus to the existing session and states the module the process loaded. A new session starts with the MK4-A or with the requested model. The root manifest may change during a build of another workstream.
 
-A [repetição em dois processos com atraso configurado de 60 ms](../.artifacts/fps07-lag.log) passou o passo 8 dos dois lados, com 13 e 4 cargas nas sete trocas. O parâmetro PktLag foi confirmado no servidor. Não foi medido o tempo de ida e volta. A [vista remota](../.artifacts/fps07-lag/review.jpg) e o [ensaio de mira a 74°](../.artifacts/fps07-shortcut/review.jpg) usam o módulo 8414, SHA-256 `9961230A81AF75852BB09BDED91C43CBD9012A9A12E58E0523F02BA2DB31A845`. A prova a 74° passou o passo 109. O teste de rede não injeta perda de pacotes.
+The [repetition in two processes with a configured latency of 60 ms](../.artifacts/fps07-lag.log) passed step 8 on both sides, with 13 and 4 charges in the seven swaps. The PktLag parameter was confirmed on the server. Round-trip time was not measured. The [remote view](../.artifacts/fps07-lag/review.jpg) and the [aim trial at 74°](../.artifacts/fps07-shortcut/review.jpg) use module 8414, SHA-256 `9961230A81AF75852BB09BDED91C43CBD9012A9A12E58E0523F02BA2DB31A845`. The check at 74° passed step 109. The network test does not inject packet loss.
 
-A repetição final da Doca a 30 Hz e 960 × 540 passou o passo 109. O registo do motor e o hash inicial da prova confirmam o módulo 8417, SHA-256 5E5AD380DF981FC71D08B372054CE0DF85BB0BB0B8DC91FDCE1852DAC984E6E6. O teste só certifica o hash do lançador quando o módulo carregado coincide com o esperado antes do arranque. A janela do jogador manteve-se no módulo 7707.
+The final repetition of the Dock at 30 Hz and 960 × 540 passed step 109. The engine log and the initial hash of the check confirm module 8417, SHA-256 5E5AD380DF981FC71D08B372054CE0DF85BB0BB0B8DC91FDCE1852DAC984E6E6. The test only certifies the launcher's hash when the loaded module matches the one expected before startup. The player's window stayed on module 7707.
 
-### PX9-S em movimento no cliente · 12 de dezembro
+### PX9-S moving on the client · 12 December
 
-O módulo DebugGame 8854, SHA-256 `7F5F3975117D14B5847ED797026571B8BF378082CE8F569556A0DAECE241E623`, passou os passos 8 no anfitrião e 20 no cliente [sem atraso adicional](../.artifacts/fps07-motion8854-zero/motion.log) e [com PktLag de 60 ms](../.artifacts/fps07-motion8854/motion.log). As sete seleções conservaram 13 e 4 cargas. Só depois começaram as transições da PX9-S.
+The DebugGame module 8854, SHA-256 `7F5F3975117D14B5847ED797026571B8BF378082CE8F569556A0DAECE241E623`, passed steps 8 on the host and 20 on the client [without additional latency](../.artifacts/fps07-motion8854-zero/motion.log) and [with a PktLag of 60 ms](../.artifacts/fps07-motion8854/motion.log). The seven selections kept 13 and 4 charges. Only then did the PX9-S transitions begin.
 
-Nas [doze amostras](../.artifacts/fps07-motion8854/review.jpg), a marcha a 560 e a corrida a 860 unidades por segundo usam o mesmo ciclo. O anfitrião entrou e saiu da vista aproximada. O cliente manteve a pose de repouso durante essa transição e a ação. A recarga avançou em três amostras e regressou ao repouso. A mão de apoio parece afastada durante a corrida. A perspetiva lateral e as oclusões não permitem excluir interseções entre amostras.
+In the [twelve samples](../.artifacts/fps07-motion8854/review.jpg), walking at 560 and running at 860 units per second use the same cycle. The host entered and left the close view. The client kept the idle pose during that transition and the action. The reload advanced over three samples and returned to idle. The support hand looks detached while running. The side perspective and the occlusions do not allow intersections between samples to be ruled out.
 
-O cliente recebeu um evento do outro jogador por ensaio. A comparação com a referência da PX9-S encontrou uma ocorrência dominante [sem atraso adicional](../.artifacts/fps07-motion8854-zero/RemoteMix.wav) e [com 60 ms configurados](../.artifacts/fps07-motion8854/RemoteMix.wav), com picos de −26,25 e −26,02 dBFS. O teste rejeitou silêncio e uma cópia sobreposta com um segundo de desfasamento. A análise ignora picos a menos de 100 ms do máximo e pode não distinguir duplicações muito próximas.
+The client received one event from the other player per trial. The comparison with the PX9-S reference found one dominant occurrence [without additional latency](../.artifacts/fps07-motion8854-zero/RemoteMix.wav) and [with 60 ms configured](../.artifacts/fps07-motion8854/RemoteMix.wav), with peaks of −26.25 and −26.02 dBFS. The test rejected silence and an overlaid copy offset by one second. The analysis ignores peaks less than 100 ms from the maximum and may not distinguish very close duplications.
 
-A posição do som na gravação excedeu em 214 e 247 ms o tempo decorrido até à observação do evento no cliente. Os relógios da gravação e do jogo são distintos. Falta isolar o efeito das filas do motor e medir a sincronização na saída física. Sem perdas induzidas, sem avaliação espacial e sem medição do tempo de ida e volta.
+The position of the sound in the recording exceeded by 214 and 247 ms the time elapsed until the event was observed on the client. The recording and game clocks are distinct. It remains to isolate the effect of the engine queues and to measure the synchronisation at the physical output. No induced losses, no spatial assessment and no measurement of round-trip time.

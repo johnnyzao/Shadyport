@@ -1,18 +1,18 @@
-"""R880 · acabamento e exportação da malha HD original do Tripo (sem retopologia), para entrar no Unreal com Nanite.
+"""R880 · finish and export of the original HD Tripo mesh (no retopology), to enter Unreal with Nanite.
 
-Uso (Blender 4.5, a partir da raiz do Shadyport):
-    blender -b --factory-startup -P Assets/Equipment/Weapons/R880/finish_R880_hd.py -- <original descodificado.glb>
+Usage (Blender 4.5, from the Shadyport root):
+    blender -b --factory-startup -P Assets/Equipment/Weapons/R880/finish_R880_hd.py -- <decoded original.glb>
 
-O R880_Tripo_Original.glb usa EXT_meshopt_compression, que o Blender não lê: descodifica antes com
-`npx -y @gltf-transform/cli@4 copy R880_Tripo_Original.glb <saída>.glb`.
+R880_Tripo_Original.glb uses EXT_meshopt_compression, which Blender cannot read: decode it first with
+`npx -y @gltf-transform/cli@4 copy R880_Tripo_Original.glb <output>.glb`.
 
-Muda a escala, a orientação e o pivot (a palma no pulso da coronha, o mesmo da versão leve) e separa o fuste de madeira,
-que é a peça que corre na bomba. O Tripo não modelou o que está atrás da madeira: a metade de baixo do cano e o tubo
-do depósito são fechados com duas superfícies lisas, com o raio medido na própria malha e o aço da textura. O resto da
-malha, as UV e as texturas ficam como vêm do Tripo. Escreve:
-- HD/R880.blend: SM_R880_Body e SM_R880_ForeEnd, cano em +X, Z para cima, em metros;
-- Unreal_HD/: SM_R880.fbx (arma inteira), SM_R880_Fixed.fbx (corpo), SM_R880_Piece.fbx (fuste)
-  e T_R880_HD_BaseColor, T_R880_HD_Normal (OpenGL) e T_R880_HD_RM (G = roughness, B = metálico).
+Changes the scale, orientation and pivot (palm on the stock wrist, the same as the light version) and splits off the wooden forend,
+which is the part that slides on the pump. Tripo did not model what is behind the wood: the lower half of the barrel and the magazine
+tube are closed with two smooth surfaces, with the radius measured on the mesh itself and the steel from the texture. The rest of the
+mesh, the UVs and the textures stay as they come from Tripo. It writes:
+- HD/R880.blend: SM_R880_Body e SM_R880_ForeEnd, barrel on +X, Z up, in metres;
+- Unreal_HD/: SM_R880.fbx (whole weapon), SM_R880_Fixed.fbx (body), SM_R880_Piece.fbx (forend)
+  and T_R880_HD_BaseColor, T_R880_HD_Normal (OpenGL) and T_R880_HD_RM (G = roughness, B = metallic).
 """
 import bpy, bmesh, math, os, sys
 import numpy as np
@@ -23,9 +23,9 @@ SRC = os.path.abspath(sys.argv[sys.argv.index('--') + 1])
 BLEND, OUT = os.path.join(HERE, 'HD'), os.path.join(HERE, 'Unreal_HD')
 for d in (BLEND, OUT): os.makedirs(d, exist_ok=True)
 
-SCALE = .97                             # o Tripo normaliza a 1 m; 97 cm da boca ao talão
-PIVOT = Vector((-.215, 0., .035))       # a palma no pulso da coronha, no referencial centrado da malha (m)
-# Daqui para baixo, medidas já com o pivot na origem (m).
+SCALE = .97                             # Tripo normalises to 1 m; 97 cm from the muzzle to the heel
+PIVOT = Vector((-.215, 0., .035))       # the palm on the stock wrist, in the mesh's centred frame (m)
+# From here down, measurements already with the pivot at the origin (m).
 X0, X1 = .1088 + .215, .2890 + .215     # costas e frente do fuste
 TOP = .0665 - .035                      # corte do cano, logo acima da madeira
 BORE, TUBE = .0695 - .035, .0313 - .035 # eixos do cano e do tubo
@@ -47,7 +47,7 @@ def points(me):
     a = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', a); return a.reshape(-1, 3)
 
 
-# Raio do cano ao longo do fuste, medido na metade de cima, que está à vista.
+# Barrel radius along the forend, measured on the upper half, which is in view.
 p = points(body.data)
 stations = np.linspace(X0 - .004, X1 + .004, 20)
 radius = []
@@ -73,7 +73,7 @@ def pixels(img):
 
 color = pixels(source(bsdf.inputs['Base Color']))
 bm = bmesh.new(); bm.from_mesh(body.data)
-bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)   # só as costuras de UV; as UV são por canto
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)   # only the UV seams; the UVs are per corner
 uv = bm.loops.layers.uv.active
 
 
@@ -93,8 +93,8 @@ def texel(f):
     return color[int(c.y % 1 * color.shape[0]) % color.shape[0], int(c.x % 1 * color.shape[1]) % color.shape[1], :3]
 
 
-# Tudo o que está entre os três cortes é madeira, menos a pele do cano, que é aço e encosta ao raio medido.
-tag = bm.faces.layers.int.new('part')    # 0 corpo, 1 fuste, 2 sai
+# Everything between the three cuts is wood, except the barrel skin, which is steel and meets the measured radius.
+tag = bm.faces.layers.int.new('part')    # 0 body, 1 forend, 2 out
 steel, wood = [], 0
 for f in bm.faces:
     c = f.calc_center_median()
@@ -107,14 +107,14 @@ for f in bm.faces:
 for f in bm.faces:
     c = f.calc_center_median()
     if X1 + .03 < c.x < X1 + .08 and abs(math.hypot(c.y, c.z - TUBE) - TUBE_R) < .0003: steel.append(f)
-# O aço liso: a UV da face do tubo com a cor mediana.
+# The smooth steel: the UV of the tube face with the median colour.
 tones = np.array([texel(f) for f in steel]); pick = steel[int(np.argmin(np.abs(tones - np.median(tones, 0)).sum(1)))]
 STEEL = sum((l[uv].uv for l in pick.loops), Vector((0, 0))) / len(pick.loops)
 print('R880_HD fore-end faces', wood, 'barrel skin out', sum(f[tag] == 2 for f in bm.faces), 'steel', tones.mean(0).round(3).tolist())
 
 
 def fill(b, x, outward, where, tint=None):
-    """Tapa o contorno aberto no plano x, com a cor do aço ou a de um ponto do contorno."""
+    """Caps the open outline on plane x, with the steel colour or that of an outline point."""
     k = b.loops.layers.uv.active
     edge = [e for e in b.edges if e.is_boundary and all(abs(v.co.x - x) < 1e-5 and where(v.co) for v in e.verts)]
     faces = [g for g in bmesh.ops.triangle_fill(b, use_beauty=True, edges=edge)['geom'] if isinstance(g, bmesh.types.BMFace)]
@@ -127,7 +127,7 @@ def fill(b, x, outward, where, tint=None):
 
 
 def loft(b, axis, r, a0, a1, n=64, rings=40):
-    """Superfície de revolução à volta do eixo, entre os ângulos a0 e a1, com a normal para fora."""
+    """Surface of revolution around the axis, between angles a0 and a1, with the normal pointing outwards."""
     k = b.loops.layers.uv.active
     closed = not callable(a0)
     rows = []
@@ -148,7 +148,7 @@ def part(keep):
     b = bm.copy(); t = b.faces.layers.int['part']
     bmesh.ops.delete(b, geom=[f for f in b.faces if f[t] != keep], context='FACES')
     if keep:
-        crumbs = set(b.faces)       # só a ilha grande: as migalhas do corte ficavam a viajar com o fuste
+        crumbs = set(b.faces)       # only the large island: the cut crumbs used to travel with the forend
         best = []
         while crumbs:
             stack, isle = [crumbs.pop()], []
@@ -188,7 +188,7 @@ for o in (body, fore):
           q.min(0).round(2).tolist(), q.max(0).round(2).tolist())
 print('R880_HD caps', capa, capb, 'open edges', opena, openb)
 full = points(fore.data) * 100
-for x in (34, 37, 40, 43, 46, 49):   # secções do fuste, para a mão de apoio
+for x in (34, 37, 40, 43, 46, 49):   # forend sections, for the support hand
     s = full[np.abs(full[:, 0] - x) < .3]
     print('R880_HD section', x, 'z', s[:, 2].min().round(2), s[:, 2].max().round(2), 'half width', np.abs(s[:, 1]).max().round(2))
 

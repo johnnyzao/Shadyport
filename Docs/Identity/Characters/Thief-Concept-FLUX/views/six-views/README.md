@@ -1,12 +1,12 @@
-# Ladrão · seis vistas para revisão
+# Thief · six views for review
 
-O jogador escolheu o rosto da esquerda de [local-pair-23](../local-pair-23.png), a roupa do [perfil](../rotation-7-profile-chosen.png) e dos [três quartos traseiros](../rotation-7-back-chosen.png), com a faixa estreita de [local-trio-41](../local-trio-41.png). O lenço está em repouso. As direções dos perfis indicam para onde aponta o nariz na imagem.
+The player chose the left-hand face of [local-pair-23](../local-pair-23.png) and the clothing of the [profile](../rotation-7-profile-chosen.png) and the [rear three-quarter](../rotation-7-back-chosen.png), with the narrow stripe of [local-trio-41](../local-trio-41.png). The scarf is at rest. The directions of the profiles say where the nose points in the image.
 
-## Reprodução
+## Reproduction
 
-Usar PowerShell 7 na pasta deste ficheiro e a [instalação local](../LOCAL.md). Os PNG guide, pose, final e ajuste sem número são montagens de condicionamento, não renders. Os scripts homónimos reconstroem as montagens a partir dos PNG da pasta superior. Usam ainda local-rosto-23 para ângulos da cabeça e local-seis-58 para o perfil voltado à direita. O rosto frontal é colocado diretamente no guia e protegido durante a difusão por uma máscara. O FLUX reconstrói os restantes ângulos por aproximação.
+Use PowerShell 7 in the folder of this file and the [local installation](../LOCAL.md). The guide, pose, final and ajuste PNGs without a number are conditioning montages, not renders. The scripts of the same name rebuild the montages from the PNGs in the parent folder. They also use local-rosto-23 for angles of the head and local-seis-58 for the profile facing right. The front face is placed directly in the guide and protected during diffusion by a mask. FLUX reconstructs the remaining angles by approximation.
 
-FLUX.1-schnell Q3_K_S, CUDA, Euler, CFG 1, 1728 × 704. O nome de cada render contém a montagem, a semente e a força. O prompt está em flux.ps1. Os comandos preservam renders existentes.
+FLUX.1-schnell Q3_K_S, CUDA, Euler, CFG 1, 1728 × 704. The name of each render contains the montage, the seed and the strength. The prompt is in flux.ps1. The commands preserve existing renders.
 
 ```powershell
 ./flux.ps1 23 0.52 9 guide
@@ -18,13 +18,13 @@ FLUX.1-schnell Q3_K_S, CUDA, Euler, CFG 1, 1728 × 704. O nome de cada render co
 ./flux.ps1 7 0.43 11 ajuste
 ```
 
-## Triagem
+## Triage
 
-- guide 23 e 41 deixam as mãos nos bolsos, uma bolsa lateral extra e manchas no fundo.
-- pose 58 altera o lenço e a cor do cabelo. Pose 7 acrescenta um capuz.
-- final 31 deixa um reflexo na frente e roda a cabeça de costas. Final 7 aproxima o rosto e o blusão, mas omite a alça nos perfis e o nó na nuca.
-- [Ajuste 7](adjust-7-0.43.png) é a seleção para revisão. Mostra o rosto protegido, a faixa estreita, a alça nos perfis e o nó de costas. O cabelo fica mais vermelho fora da frente, os emblemas variam e surgem bordados nas pernas na vista 5. A bolsa ficou pequena. O tronco roda pouco nas vistas 2 e 6 e os braços ficam próximos do corpo.
+- guide 23 and 41 leave the hands in the pockets, an extra side pouch and stains on the background.
+- pose 58 alters the scarf and the hair colour. Pose 7 adds a hood.
+- final 31 leaves a reflection on the front and turns the head in the back view. Final 7 comes close on the face and the bomber jacket, but omits the strap in the profiles and the knot at the nape.
+- [Adjustment 7](adjust-7-0.43.png) is the selection for review. It shows the protected face, the narrow stripe, the strap in the profiles and the knot from behind. The hair is redder away from the front, the emblems vary and embroidery appears on the legs in view 5. The bag came out small. The torso turns little in views 2 and 6 and the arms stay close to the body.
 
-Para extrair novamente os seis PNG sem redimensionar, executar `./split.ps1 adjust-7-0.43.png`. O [ZIP](Thief-six-views.zip) inclui a folha e os seis recortes. Aguardar aprovação do jogador antes do 3D.
+To extract the six PNGs again without resizing, run `./split.ps1 adjust-7-0.43.png`. The [ZIP](Thief-six-views.zip) includes the sheet and the six crops. Wait for the player's approval before 3D.
 
-[Revisão 02 com saco maior, cabelo cobre e bainhas corrigidas](revision-02/README.md) em avaliação.
+[Revision 02 with a larger bag, copper hair and corrected hems](revision-02/README.md) under assessment.

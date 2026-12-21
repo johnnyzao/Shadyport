@@ -1,4 +1,4 @@
-"""Run with python Tools/Testar.py -n 1 -- Tests/repairkit.py output/repairkit-ue-v3/field"""
+"""Run with python Tools/RunTest.py -n 1 -- Tests/repairkit.py output/repairkit-ue-v3/field"""
 import os
 from pathlib import Path
 import subprocess
@@ -9,7 +9,7 @@ from field_inventory import ROOT, TESTZONE, Probe, engine_editor
 from shadyport_editor import launch_game
 
 out = Path(sys.argv[1]).resolve()
-assert os.getenv('SHADYPORT_TESTAR') and out.is_relative_to((ROOT/'output').resolve())
+assert os.getenv('SHADYPORT_IN_QUEUE') and out.is_relative_to((ROOT/'output').resolve())
 out.mkdir(parents=True)
 command = [str(engine_editor()), str(ROOT/'Shadyport.uproject'), TESTZONE, '-game', '-RenderOffscreen',
            '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384', '-NoSound', '-nosplash', '-nop4',

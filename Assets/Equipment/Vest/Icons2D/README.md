@@ -1,5 +1,5 @@
-# Colete 2D
+# Vest 2D
 
-O jogador forneceu o único desenho em 20/12/2026. O inventário e o indicador de utilização usam T_Vest. A loja e o menu K usam cartões Sombra segundo ShadyportFieldGrid::Describe. Os quatro níveis de Kevlar usam 1, 2, 3 e 5 (incomum, raro, épico e lendário). O ID antigo 6 fica reservado. As bases antigas convertem o colete comum em incomum e guardam na reserva a carga que exceder a capacidade. A cor muda apenas no fundo.
+The player supplied the only drawing on 20/12/2026. The inventory and the usage indicator use T_Vest. The shop and the K menu use Shadow cards according to ShadyportFieldGrid::Describe. The four Kevlar levels use 1, 2, 3 and 5 (uncommon, rare, epic and legendary). The old ID 6 is reserved. Old bases convert the common vest to uncommon and keep any charge that exceeds the capacity in the reserve. The colour changes only in the background.
 
-Para reproduzir, executa `python Assets/Equipment/Vest/Icons2D/build_cards.py` na raiz e importa com `Tools/import_vest_pictures.py` no UnrealEditor-Cmd através de Tools/Testar.py. A pasta de destino é /Game/Shadyport/Equipamento/Colete.
+To reproduce, run `python Assets/Equipment/Vest/Icons2D/build_cards.py` at the root and import with `Tools/import_vest_pictures.py` in UnrealEditor-Cmd through Tools/RunTest.py. The destination folder is /Game/Shadyport/Equipment/Vest.

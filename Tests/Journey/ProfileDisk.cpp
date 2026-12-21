@@ -52,11 +52,11 @@ int main(){
     if(!fs::create_directory("Saved")) return 2;
     fs::create_directory("Saved/SaveGames");
     std::ofstream(*legacy)<<"100,0,0,0";
-    std::ofstream("Saved/Rua.ini")<<"keep";
+    std::ofstream("Saved/Street.ini")<<"keep";
     auto disk=[&](){FString data;assert(FFileHelper::LoadFileToString(data,*path));return data;};
     {
         FProfileDisk account;
-        assert(account.Current.Credits==10000 && !fs::exists(*legacy) && fs::exists("Saved/Rua.ini"));
+        assert(account.Current.Credits==10000 && !fs::exists(*legacy) && fs::exists("Saved/Street.ini"));
         account.Current.Credits=7341;account.Current.bHouse=true;
 #ifdef JOURNEY_TABLE_CASH
         account.Current.TableCash=2659;

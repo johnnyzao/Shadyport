@@ -1,6 +1,6 @@
 """Two-process regression for seated character replication and network smoothing.
 
-Run with: python Tools/Testar.py -n 2 -- Tests/cabin_net.py [--lag MS]
+Run with: python Tools/RunTest.py -n 2 -- Tests/cabin_net.py [--lag MS]
 The host runs the automated CabinTrial after the observer connects. Samples are
 read from the observer log and checked for stable attached mesh/head transforms.
 """

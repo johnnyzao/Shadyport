@@ -22,6 +22,6 @@ https://design.ubuntu.com/font
 O atlas contém os algarismos já desenhados.
 Pontos e halo de Acertos 03, caveira e locução de Maré 12.
 A grelha de cada textura tem oito colunas e oito linhas.
-Mare12.png usa as células 0–44 para a caveira e 48–57 para algarismos.
-BrumaPoints.png usa 0–25 para o corpo, 26–51 para a cabeça e 52–61
+Tide12.png usa as células 0–44 para a caveira e 48–57 para algarismos.
+HazePoints.png usa 0–25 para o corpo, 26–51 para a cabeça e 52–61
 para algarismos. Cada contacto tem duas variantes de 13 imagens a 60 Hz.

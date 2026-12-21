@@ -276,7 +276,7 @@ void FShadyportAdminMenu::RefreshCatalog()
     for (const auto& Product:ShadyportSC::Products())
     {
         if (Product.Id>=ShadyportSC::CosmeticCount) break;
-        const FString Icon=FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
+        const FString Icon=FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
     ShadyportHeistAdmin::Append(Items);
@@ -299,9 +299,9 @@ void FShadyportAdminMenu::LoadObjects()
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
         // Already listed as trade items: the plate and the cocaine bag.
-        if (Pkg == TEXT("/Game/Shadyport/Equipment/ArmorPlate/SM_ArmorPlate") || Pkg == TEXT("/Game/Shadyport/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Shadyport/Equipment/Cocaine/SM_Cocaine")) continue;
-        if (Pkg.StartsWith(TEXT("/Game/Shadyport/Estaleiro/")) ||
-            Pkg.StartsWith(TEXT("/Game/Shadyport/Caldeira/"))) continue;
+        if (Pkg == TEXT("/Game/Shadyport/Equipment/ArmorPlate/SM_ArmorPlate") || Pkg == TEXT("/Game/Shadyport/Equipment/Charcoal/SM_Charcoal") || Pkg == TEXT("/Game/Shadyport/Equipment/Cocaine/SM_Cocaine")) continue;
+        if (Pkg.StartsWith(TEXT("/Game/Shadyport/Shipyard/")) ||
+            Pkg.StartsWith(TEXT("/Game/Shadyport/Caldera/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
         Nice.RemoveFromStart(TEXT("SKM_"));

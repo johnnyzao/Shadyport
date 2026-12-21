@@ -1,42 +1,43 @@
-## Anatomia obrigatória das animações
+## Mandatory anatomy of the animations
 
-- Nenhuma pose, chave ou fotograma intermédio pode ultrapassar a amplitude articular humana. Medem-se os ângulos a partir da pose de referência:
+- No pose, key or intermediate frame may exceed the human joint range. Angles are measured from the reference pose:
 
-  | Articulação | Amplitude |
+  | Joint | Range |
   | --- | --- |
-  | Anca | flexão de -20° a 120°, abdução de -25° a 45°, rotação de ±40° |
-  | Joelho | 0° a 150° |
-  | Tornozelo | flexão de -20° a 50°, inclinação lateral de ±20° |
-  | Ombro | extensão até 60°. A clavícula acompanha a elevação e a protração do braço (ritmo escapuloumeral) |
-  | Cotovelo | 0° a 145° |
-  | Punho | flexão de -70° a 75°, desvio de ±25°, prono-supinação de ±95° |
-  | Pescoço | inclinação de -60° a 50°, rotação de ±75°, inclinação lateral de ±40° |
-  | Coluna | inclinação de -35° a 70°, rotação de ±40°, inclinação lateral de ±35° |
+  | Hip | flexion from -20° to 120°, abduction from -25° to 45°, rotation of ±40° |
+  | Knee | 0° to 150° |
+  | Ankle | flexion from -20° to 50°, lateral tilt of ±20° |
+  | Shoulder | extension up to 60°. The clavicle follows the elevation and protraction of the arm (scapulohumeral rhythm) |
+  | Elbow | 0° to 145° |
+  | Wrist | flexion from -70° to 75°, deviation of ±25°, pronation-supination of ±95° |
+  | Neck | tilt from -60° to 50°, rotation of ±75°, lateral tilt of ±40° |
+  | Spine | tilt from -35° to 70°, rotation of ±40°, lateral tilt of ±35° |
 
-- A torção do braço e da coxa reparte-se pelos ossos de torção. O antebraço e a canela nunca rodam sobre si próprios para lá do limite. Os pés e os dedos dos pés não torcem para compensar a perna.
-- Nenhuma parte do corpo entra noutra parte do mesmo corpo, noutra personagem ou no chão. Valida as colisões na malha visível, com as proporções desse corpo e não só com as do esqueleto condutor, incluindo as mãos, os dedos, os pés e as pegas entre duas personagens. A tolerância é de 1,2 cm, que corresponde ao contacto de pele.
-- Num contacto entre duas personagens, só uma persegue a outra. A outra mantém um alvo próprio, para os membros não se puxarem em círculo.
-- Verifica todas as ações, fotograma a fotograma, antes de mostrar uma preview ou de integrar no Unreal. A referência é o verificador do estudo de knockdown (`anatomia.js` em `output/knock-anim-1217/preview/`, também no `Caido-Estudo01.zip`). Para explorar ou demonstrar amplitudes articulares, *blending*, IK ou transições de forma interativa antes da integração, recomenda-se usar a skill `interactive-explainer` com overlays de limites em modo `Debug`.
+- The twist of the arm and thigh is shared among the twist bones. The forearm and the shin never rotate on themselves beyond the limit. The feet and toes do not twist to compensate for the leg.
+- No part of the body enters another part of the same body, another character or the floor. Validate collisions on the visible mesh, with the proportions of that body and not only those of the driving skeleton, including the hands, fingers, feet and the grips between two characters. The tolerance is 1.2 cm, which corresponds to skin contact.
+- In a contact between two characters, only one chases the other. The other keeps a target of its own, so that the limbs do not pull each other in a circle.
+- Check every action, frame by frame, before showing a preview or integrating into Unreal. The reference is the checker of the knockdown study (`anatomia.js` in `output/knock-anim-1217/preview/`, also in `Caido-Estudo01.zip`). To explore or demonstrate joint ranges, *blending*, IK or transitions interactively before integration, it is recommended to use the `interactive-explainer` skill with limit overlays in `Debug` mode.
 
-### Transição obrigatória entre a arma e a animação
+<a id="transição-obrigatória-entre-a-arma-e-a-animação"></a>
+### Mandatory transition between the weapon and the animation
 
-A **Palma** (placa, 2,0 s) e o **Ombro** (kit médico, 5,0 e 5,5 s) são a referência aprovada pelo utilizador a 20 de dezembro de 2026 para a interação com a arma. Todas as animações novas ou refeitas que ocupem as mãos seguem esta transição, à entrada e à saída.
+The **Palma** (plate, 2.0 s) and the **Ombro** (medic kit, 5.0 and 5.5 s) are the reference approved by the user on 20 December 2026 for the interaction with the weapon. All new or redone animations that occupy the hands follow this transition, on the way in and on the way out.
 
-1. **Guardar.** A arma desce até ao coldre na mão, com o gesto de troca de arma acelerado (0,28 s, 1,45×). Se o clipe tiver folga no início, como a cocaína, guarda ao ritmo normal (0,40 s) e segue sem pausa do coldre para o objeto. O objeto só aparece depois de a mão ficar vazia.
-2. **Gesto.** As mãos trabalham sem a arma à vista. Ela nunca fica suspensa, nem desaparece ou reaparece na mão.
-3. **Sacar.** Arrumado o objeto, as mãos separam-se e a direita vai ao coldre. O saque começa 0,2 s antes do fim do uso e acaba no porte normal. As mãos não correm a juntar-se na arma. Se o fim do clipe ficar apressado, abranda-o e tira o tempo à parte central do gesto.
+1. **Stow.** The weapon goes down to the holster in the hand, with the weapon swap gesture sped up (0.28 s, 1.45×). If the clip has slack at the start, like the cocaine, stow at the normal pace (0.40 s) and go without a pause from the holster to the object. The object only appears after the hand is empty.
+2. **Gesture.** The hands work with the weapon out of sight. It never stays suspended, nor disappears or reappears in the hand.
+3. **Draw.** Once the object is put away, the hands separate and the right one goes to the holster. The draw starts 0.2 s before the end of the use and finishes in the normal carry. The hands do not rush to meet on the weapon. If the end of the clip becomes hurried, slow it down and take the time from the central part of the gesture.
 
-- A transição cabe na duração do uso e não altera o relógio replicado. O dono e o observador veem o mesmo.
-- As passagens entre a transição e o gesto misturam a pose em 0,14 s, sem saltos.
-- Um disparo que interrompa o gesto devolve a arma à mão de imediato, sem saque. Se o uso continuar depois do disparo, a arma volta ao coldre (0,28 s) antes de as mãos retomarem o gesto.
-- A reparação do carro, a cocaína e os coletes já seguem a transição. Bebida, comida, comprimidos, seringa e reanimação vão ser refeitas e adotam-na nessa altura.
-- O som do gesto inclui o guardar e o sacar e segue estes tempos.
-- No código, acrescenta o item a `HasBeats` em `ShadyportConsume.cpp`. `GestureBeat` dá a fase da arma e `HandProgress` o tempo do clipe. Noutros gestos, reutiliza o mesmo princípio e o relógio do Gesto10.
-- Filma com `Tests/plate_gesture.py` (`--kit` para o kit, `--gesture repair`, `cocaine` ou `vest`) e compara com a referência a entrada e a saída, fotograma a fotograma, parado e a correr, de frente e sobre o ombro. Uma preview sem a arma, como a do browser, não valida esta transição.
+- The transition fits within the duration of the use and does not change the replicated clock. The owner and the observer see the same thing.
+- The passages between the transition and the gesture blend the pose in 0.14 s, without jumps.
+- A shot that interrupts the gesture returns the weapon to the hand immediately, without a draw. If the use continues after the shot, the weapon goes back to the holster (0.28 s) before the hands resume the gesture.
+- The car repair, the cocaine, the vests and the Painkillers already follow the transition. Drink, food, syringe and revive are going to be redone and will adopt it then.
+- The sound of the gesture includes the stow and the draw and follows these times.
+- In the code, add the item to `HasBeats` in `ShadyportConsume.cpp`. `GestureBeat` gives the phase of the weapon and `HandProgress` the time of the clip. In other gestures, reuse the same principle and the clock of Gesto10.
+- Film with `Tests/plate_gesture.py` (`--kit` for the kit, `--gesture repair`, `cocaine`, `vest` or `pills`) and compare the way in and the way out with the reference, frame by frame, standing still and running, from the front and over the shoulder. A preview without the weapon, such as the browser one, does not validate this transition.
 
-### Validação de animações novas ou alteradas
+### Validation of new or changed animations
 
-- Aplica esta regra a todas as animações. Usa o **GASPALS** como referência técnica para combinar gestos com locomoção sobre o mocap GASP. Separa as camadas por região do corpo, preserva a passada e resolve as pegas e contactos na pose final. Usa o [porte A/B](../../Docs/Identity/Gesture11.md) como referência de teste. A variante B continua em avaliação e não é a predefinição.
-- Na TestZone, compara com a versão aprovada nas mesmas condições. Verifica a malha visível fotograma a fotograma, incluindo entradas, saídas e misturas. Usa `Tests/amplitudes.py` e `Tests/skin.py` quando compatíveis e mede as articulações e contactos em falta com um teste específico. Mantém o limite de 1,2 cm. Confirma que cada modelo previsto aparece na captura e que as mãos mantêm as pegas.
-- Para cada ação, cobre os dois ombros e os estados aplicáveis, incluindo repouso, movimento, sprint e mira. Testa as armas, acessórios, mochilas, utilitários e corpos compatíveis. Regista as combinações verificadas, as ausências e as falhas.
-- Nas ações de rede, confirma na TestZone com dois clientes que o jogador e o observador veem a animação e as transições corretas. Mede FPS e tempos de fotograma A/B com renderização ativa, após aquecimento, na mesma máquina, resolução, percurso e carga. Regista as condições, repetições e variação. Não declares uma aprovação global a partir de uma amostra ou de um teste só a solo.
+- Apply this rule to all animations. Use **GASPALS** as the technical reference for combining gestures with locomotion over the GASP mocap. Separate the layers by body region, preserve the stride and resolve the grips and contacts in the final pose. Use the [A/B carry](../../Docs/Identity/Gesture11.md) as the test reference. Variant B is still under evaluation and is not the default.
+- In the TestZone, compare with the approved version under the same conditions. Check the visible mesh frame by frame, including entries, exits and blends. Use `Tests/amplitudes.py` and `Tests/skin.py` when compatible and measure the missing joints and contacts with a specific test. Keep the 1.2 cm limit. Confirm that each expected model appears in the capture and that the hands keep their grips.
+- For each action, cover both shoulders and the applicable states, including rest, movement, sprint and aim. Test the compatible weapons, accessories, backpacks, utilities and bodies. Record the combinations checked, the absences and the failures.
+- For networked actions, confirm in the TestZone with two clients that the player and the observer see the correct animation and transitions. Measure FPS and frame times A/B with rendering active, after warm-up, on the same machine, resolution, route and load. Record the conditions, repetitions and variation. Do not declare global approval from one sample or from a solo-only test.

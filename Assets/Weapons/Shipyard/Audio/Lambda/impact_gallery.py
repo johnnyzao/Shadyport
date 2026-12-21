@@ -1,4 +1,4 @@
-"""Monta a interface do estudo de impactos a partir da galeria Lambda."""
+"""Assembles the impact study interface from the Lambda gallery."""
 
 import json
 from pathlib import Path
@@ -59,7 +59,7 @@ FOCO = """
 
 
 def trocar(fonte: str, original: str, novo: str) -> str:
-    """Falha cedo se a galeria base mudar o ponto de integração."""
+    """Fails early if the base gallery changes the integration point."""
     if fonte.count(original) != 1:
         raise ValueError(f"O modelo da galeria mudou junto a {original[:72]!r}")
     return fonte.replace(original, novo, 1)

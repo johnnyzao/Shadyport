@@ -5,10 +5,10 @@ import unreal as ue
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "Assets/Vehicles/Models/Tide"
-DESTINATION = "/Game/Shadyport/Art/Mare"
+DESTINATION = "/Game/Shadyport/Art/Tide"
 PALETTE = "/Game/Shadyport/Art/Palette"
 MODELS = {
-    "SM_MareBag": ((32, 68, 54), {"bag", "ochre", "rubber", "slate"}),
+    "SM_TideBag": ((32, 68, 54), {"bag", "ochre", "rubber", "slate"}),
 }
 
 

@@ -1,4 +1,4 @@
-"""Materiais partilhados das peças de rua e do fumo, sem mapas de textura."""
+"""Materials shared by the street pieces and the smoke, without texture maps."""
 from foz_parts import catalog
 
 COLOR = """
@@ -68,11 +68,11 @@ def material(ue, name, smoke):
 
 
 def build(ue,surface):
-    mate=material(ue,"M_Rua",False)
+    mate=material(ue,"M_Street",False)
     smoke=material(ue,"M_Fumo",True)
     kits={}
     for name,m in catalog().items():
-        mat=smoke if name=="Fumo" else mate
-        kits[name]=(surface(name,m.vertices,m.uv,mat,"SM_Rua_"),mat)
+        mat=smoke if name=="Smoke" else mate
+        kits[name]=(surface(name,m.vertices,m.uv,mat,"SM_Street_"),mat)
     return kits
 

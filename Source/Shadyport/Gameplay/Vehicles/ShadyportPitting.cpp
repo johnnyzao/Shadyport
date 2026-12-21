@@ -26,7 +26,7 @@ namespace
         FPolygonGroupID AddFinish(const TCHAR* Key)
         {
             const FName Slot(Key);
-            const FString Path = FString::Printf(TEXT("/Game/Shadyport/Art/Barro/M_%s.M_%s"), Key, Key);
+            const FString Path = FString::Printf(TEXT("/Game/Shadyport/Art/Clay/M_%s.M_%s"), Key, Key);
             auto& Material = Materials.Emplace_GetRef(LoadObject<UMaterialInterface>(nullptr, *Path), Slot);
             Material.UVChannelData = FMeshUVChannelInfo(100.f);
             const FPolygonGroupID Group = Description.CreatePolygonGroup();

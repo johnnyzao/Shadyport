@@ -1,124 +1,124 @@
-# HUD do Shadyport · Bruma
+# Shadyport HUD · Haze
 
-**Tambor na partida · 16 de dezembro de 2026.** Aprovado pelo jogador e feito com o Claude, com autorização expressa para dispensar o Astra 6.3. O HUD, as lojas e o inventário de administrador usam a linguagem da [entrada](Entry.md) e do [menu](Menu.md). Esta secção prevalece sobre as seguintes nas cores e nas formas.
+**Drum in the match · 16 December 2026.** Approved by the player and made with Claude, with express authorisation to dispense with Astra 6.3. The HUD, the shops and the admin inventory use the language of the [entry](Entry.md) and the [menu](Menu.md). This section prevails over the following ones on colours and shapes.
 
-![HUD a pé na Baía](Drum/HUD.jpg)
+![HUD on foot in the Bay](Drum/HUD.jpg)
 
-- **Cor.** O dourado `#FFC01A` é o foco: rumo, objetivo, destino, arma ativa e avisos. O Ciano Sinal fica só para as placas do colete e o escudo. A laranja continua a ser perigo.
-- **Objetivo.** O modo leva uma bala dourada e o título usa a letra de título em maiúsculas, sobre uma faixa escura que se desvanece antes da bússola. O minimapa é redondo, com oito câmaras no aro e um dente dourado na direção do objetivo.
-- **Arma.** O tambor roda uma câmara por tiro e enche durante a recarga. O número grande é a carga atual. O nome da arma ativa assenta numa bala no atalho.
-- **Condução.** O mesmo tambor mostra a velocidade, com uma câmara acesa por cada 25 km/h. Ao lado ficam o nome do carro e a integridade.
+- **Colour.** The gold `#FFC01A` is the focus: heading, objective, destination, active weapon and warnings. Signal Cyan is kept only for the vest plates and the shield. Orange is still danger.
+- **Objective.** The mode carries a golden bullet and the title uses the title typeface in capitals, over a dark band that fades out before the compass. The minimap is round, with eight chambers on the rim and a golden tooth in the direction of the objective.
+- **Weapon.** The drum turns one chamber per shot and fills during the reload. The large number is the current load. The name of the active weapon sits on a bullet in the shortcut.
+- **Driving.** The same drum shows the speed, with one chamber lit for every 25 km/h. Next to it are the car name and the integrity.
 
-  ![HUD a conduzir](Drum/Driving.jpg)
+  ![HUD while driving](Drum/Driving.jpg)
 
-- **Avisos.** As mensagens informativas mantêm as faixas escuras que se desvanecem nas pontas. As ações temporizadas e confirmações seguem as duas regras abaixo.
+- **Notices.** Informative messages keep the dark bands that fade at the ends. Timed actions and confirmations follow the two rules below.
 
-### Confirmações · 02 Maré
+### Confirmations · 02 Tide
 
-Usar `Source/Shadyport/UI/ShadyportTide.h` em todos os diálogos de confirmar ou cancelar. A referência aprovada é a eliminação de 120 munições numa preview anterior (Estaleiro 07, já retirado). Escurecer o cenário, sem caixa azul. Mostrar a pergunta, o ícone e a quantidade quando aplicáveis e os dados necessários à decisão. Preservar os custos, o saldo, a duração de pressão e os atalhos reais.
+Use `Source/Shadyport/UI/ShadyportTide.h` in all confirm or cancel dialogs. The approved reference is the deletion of 120 rounds of ammunition in an earlier preview (Shipyard 07, already withdrawn). Darken the scenery, without a blue box. Show the question, the icon and the quantity when applicable and the data needed for the decision. Preserve the costs, the balance, the hold duration and the real shortcuts.
 
-Usar `Centered`, `Heading` e `Action` para a composição. Partilhar `FLayout::Button` entre desenho e clique. A operação continua no controlador do ecrã. Não criar uma confirmação nova onde a ação é direta.
+Use `Centered`, `Heading` and `Action` for the composition. Share `FLayout::Button` between drawing and click. The operation stays in the screen's controller. Do not create a new confirmation where the action is direct.
 
-### Ações com progresso · 01 Órbita
+### Actions with progress · 01 Orbit
 
-Usar `ShadyportOrbit::Draw` de `Source/Shadyport/UI/ShadyportOrbit.h`. Na partida, registar a ação em `Progress` de `ShadyportHUD.cpp` com o início e o fim no relógio do jogador. Alinhar a 50% da largura e 83,33% da altura. Nos painéis, colocar o indicador junto à ação. Não desenhar uma faixa de fundo. Manter a mira livre.
+Use `ShadyportOrbit::Draw` from `Source/Shadyport/UI/ShadyportOrbit.h`. In the match, register the action in `Progress` of `ShadyportHUD.cpp` with the start and the end on the player's clock. Align at 50% of the width and 83.33% of the height. In the panels, place the indicator next to the action. Do not draw a background band. Keep the crosshair clear.
 
-- Os consumíveis usam `Consuming`, `ConsumeStart` e `ConsumeEnd` replicados, o ícone `T_Field_<id>`, nome, segundos e barra. A placa usa ciano. O foco habitual é dourado. O fundo do aro, a pista da barra e a sombra do texto usam o cinzento dos atalhos livres (`#3A3438` a 65%). A espera entre doses aparece apenas no atalho, sem aviso central repetido. Ao retirar a mala omitir ícone e segundos.
-- Esconder durante mapa, inventário ou loja. Uma interrupção retira o indicador imediatamente. Apenas após atingir 100% há um impulso de 190 ms. A recolha termina aos 250 ms, sem visto nem mensagem de conclusão.
-- Valores persistentes de vida, proteção e recarga da arma continuam nos indicadores próprios. Não confundir tempo de espera com uma ação em curso.
-- Validar no Unreal com `Tests/field_inventory.py --consumables` e `--delete-items` em execuções separadas via `Tools/RunTest.py`, com `--capture` em output.
+- Consumables use the replicated `Consuming`, `ConsumeStart` and `ConsumeEnd`, the icon `T_Field_<id>`, name, seconds and bar. The plate uses cyan. The usual focus is gold. The ring background, the bar track and the text shadow use the grey of the empty shortcuts (`#3A3438` at 65%). The wait between doses appears only in the shortcut, without a repeated central notice. When taking the bag, omit icon and seconds.
+- Hide during map, inventory or shop. An interruption removes the indicator immediately. Only after reaching 100% is there a 190 ms pulse. The retraction ends at 250 ms, with no tick and no completion message.
+- Persistent values of health, protection and weapon reload stay in their own indicators. Do not confuse waiting time with an action in progress.
+- Validate in Unreal with `Tests/field_inventory.py --consumables` and `--delete-items` in separate runs via `Tools/RunTest.py`, with `--capture` in output.
 
-### Lojas e inventário de administrador
+### Shops and admin inventory
 
-![Casa da Maré](Drum/Shop.jpg)
+![Tide House](Drum/Shop.jpg)
 
-![Inventário de administrador](Drum/Admin.jpg)
+![Admin inventory](Drum/Admin.jpg)
 
-Todas as páginas são desenhadas por `ShadyportStore`. Cada dono preenche uma `FPage` com os cartões e mantém as suas regras de compra. As **setas** e a roda percorrem a grelha, **Tab** muda de secção, **Enter** confirma e **F** procura no administrador. No administrador e na TestZone, clicar num cartão confirma logo. Na Casa da Maré o cartão só escolhe, porque gasta créditos reais.
+All the pages are drawn by `ShadyportStore`. Each owner fills in an `FPage` with the cards and keeps its own purchase rules. The **arrows** and the wheel move through the grid, **Tab** changes section, **Enter** confirms and **F** searches in the admin inventory. In the admin inventory and in the TestZone, clicking a card confirms straight away. In the Tide House the card only selects, because it spends real credits.
 
-As fotografias vêm de `ShadyportStudio`. O jogo põe o modelo real num cenário próprio, com as mesmas luzes, lente e fundo, e fotografa-o quando o cartão aparece pela primeira vez. Guarda as 72 mais recentes. Um item novo com modelo não precisa de imagem. Se o modelo faltar, o cartão mostra «Sem fotografia» e o registo do jogo escreve `SHADYPORT_PHOTO missing`. As peças da Casa da Maré importam-se com `Tools/import_equipment.py`. `SHADYPORT_EQUIPAMENTO=Faltam` importa só as que ainda não existem.
+The photographs come from `ShadyportStudio`. The game places the real model in a set of its own, with the same lights, lens and background, and photographs it when the card appears for the first time. It keeps the 72 most recent. A new item with a model does not need an image. If the model is missing, the card shows "No photo" and the game log writes `SHADYPORT_PHOTO missing`. The Tide House pieces are imported with `Tools/import_equipment.py`. `SHADYPORT_EQUIPAMENTO=Faltam` imports only the ones that do not exist yet.
 
-**Bruma Refinado · 16 de dezembro de 2026.** A proposta 01 foi escolhida para a pé e condução. Preserva a composição do Bruma. Usa Ciano Sinal no modo do objetivo, no rumo central, no contorno do destino e na velocidade. A vida e a integridade do veículo usam barras arredondadas. O minimapa tem contorno duplo e os atalhos inativos têm uma linha inferior discreta. A captura abaixo documenta a versão anterior.
+**Haze Refined · 16 December 2026.** Proposal 01 was chosen for on foot and driving. It preserves the composition of Haze. It uses Signal Cyan in the objective mode, in the central heading, in the outline of the destination and in the speed. Health and vehicle integrity use rounded bars. The minimap has a double outline and the inactive shortcuts have a discreet lower line. The capture below documents the previous version.
 
-**Reforço de contraste · 16 de dezembro de 2026.** Pedido pelo jogador depois de experimentar o Refinado na Baía e feito com o Claude, com autorização expressa para dispensar o Astra 6.3. O objetivo assenta num fundo Cobalto Noite que prolonga o minimapa e se desvanece antes da bússola. A velocidade, o nome do carro e a integridade ficam num cartão escuro alinhado com os atalhos. A velocidade passa a tamanho 50 e o objetivo a 44. O nome do carro e o detalhe do objetivo usam Branco Sal.
+**Contrast reinforcement · 16 December 2026.** Requested by the player after trying Refined in the Bay and made with Claude, with express authorisation to dispense with Astra 6.3. The objective sits on a Night Cobalt background that extends the minimap and fades out before the compass. The speed, the car name and the integrity are on a dark card aligned with the shortcuts. The speed goes to size 50 and the objective to 44. The car name and the objective detail use Salt White.
 
-**Direção visual aprovada pelo jogador em 12 de dezembro de 2026 · Série 02, proposta 05.** As palavras que orientam a escolha são «discreta, cinematográfica». A Baía ocupa o ecrã. O olhar encontra cada sinal perto daquilo a que diz respeito.
+**Visual direction approved by the player on 12 December 2026 · Series 02, proposal 05.** The words that guide the choice are «discreta, cinematográfica». The Bay fills the screen. The eye finds each signal close to what it refers to.
 
-![Bruma na Baía, com o objetivo à esquerda, a bússola ao centro e a zona à direita](Haze/InGame/scenes/bay/HUD.png)
+![Haze in the Bay, with the objective on the left, the compass in the centre and the zone on the right](Haze/InGame/scenes/bay/HUD.png)
 
-## O que preservar
+## What to preserve
 
-- **A cena em primeiro plano.** Deixar o centro livre para a ação. Usar texto diretamente sobre a imagem, com sombra suave para se ler tanto na garagem como ao sol. Reservar as superfícies maiores para consultas.
-- **Orientação.** Colocar o objetivo e a distância no canto superior esquerdo, a bússola ao centro e o farol junto ao nome do lugar no canto superior direito. Mostrar o relógio quando a atividade o justificar. O marcador de destino usa o símbolo da mala ou do ferry conforme o objetivo. Os restantes destinos usam um losango em Ciano Sinal.
-- **Estado do jogador.** Em baixo à esquerda, combinar o valor da vida com uma linha fina. Cada arma mostra as munições dentro do próprio cartão, em primeira e terceira pessoa. A recarga preenche uma linha ciano na base do cartão ativo. Ao transportar a mala, o gesto de entrega passa a ter prioridade.
-- **Letra e cor.** Usar a [tipografia Contentor](Typography.md) com a [paleta oficial Sal & Cobalto](Salt-Cobalt-Palette.md): Branco Sal (`#FFFFFF`) para texto principal, Ciano Sinal (`#4AD8E8`) para orientação e foco, Laranja Alerta (`#FF6B3D`) para vida crítica, Lima Tático (`#B8F25A`) para estado ativo/Poente, Névoa (`#A8BDD0`) para metadados e Cobalto Noite (`#0C1726`) para superfícies. Distinguir o valor principal da legenda pelo tamanho e pelo peso.
-- **Mapa, classificações e definições.** Conservar a cena visível nas margens, com fundo translúcido e uma hierarquia clara de títulos, valores e seleção. Na demonstração, experimentar **M**, **Tab** e **Esc**.
+- **The scene in the foreground.** Leave the centre free for the action. Use text directly over the image, with a soft shadow so it can be read both in the garage and in the sun. Reserve the larger surfaces for lookups.
+- **Orientation.** Place the objective and the distance in the top left corner, the compass in the centre and the lighthouse next to the place name in the top right corner. Show the clock when the activity justifies it. The destination marker uses the bag or ferry symbol depending on the objective. The other destinations use a diamond in Signal Cyan.
+- **Player state.** At the bottom left, combine the health value with a thin line. Each weapon shows the ammunition inside its own card, in first and third person. The reload fills a cyan line at the base of the active card. While carrying the bag, the delivery gesture takes priority.
+- **Typeface and colour.** Use the [Contentor typography](Typography.md) with the [official Salt & Cobalt palette](Salt-Cobalt-Palette.md): Salt White (`#FFFFFF`) for main text, Signal Cyan (`#4AD8E8`) for orientation and focus, Alert Orange (`#FF6B3D`) for critical health, Tactical Lime (`#B8F25A`) for active state/West, Fog (`#A8BDD0`) for metadata and Night Cobalt (`#0C1726`) for surfaces. Distinguish the main value from the caption by size and weight.
+- **Map, scoreboard and settings.** Keep the scene visible at the margins, with a translucent background and a clear hierarchy of titles, values and selection. In the demonstration, try **M**, **Tab** and **Esc**.
 
-## Mira
+## Crosshair
 
-A [mira original](Crosshair.md) é a bolinha sem apontar e o ponto mais pequeno ao apontar pela mira da arma. Cada jogador pode editar a sua em **Definições → Mira**.
+The [original crosshair](Crosshair.md) is the dot when not aiming and the smaller point when aiming down the weapon's sight. Each player can edit their own in **Settings → Crosshair**.
 
-## Voz de proximidade
+## Proximity voice
 
-Mantém **V** premido para falar. **Z** lança a mala. Podes mudar ambas em **Definições → Teclas**. O jogo preserva os atalhos personalizados. O ícone aparece junto ao teu nome ou na órbita do colega quando há áudio acima do limiar de voz. Premir em silêncio mantém o ícone escondido.
+Hold **V** to talk. **Z** throws the bag. You can change both in **Settings → Keys**. The game preserves custom shortcuts. The icon appears next to your name or in the teammate's orbit when there is audio above the voice threshold. Pressing in silence keeps the icon hidden.
 
-O servidor só envia a voz a jogadores a menos de 25 metros, incluindo colegas de equipa. O volume mantém-se até aos 3 metros e diminui linearmente até ao silêncio aos 25 metros. Ao largar a tecla, abrir o chat de texto, perder o foco ou mudar de equipa, o jogo interrompe a captura. O teste `python -B Tests/voice.py --render` usa três jogadores locais na TestZone e áudio sintético, sem depender de microfones ou auscultadores.
+The server only sends the voice to players less than 25 metres away, including teammates. The volume holds up to 3 metres and decreases linearly to silence at 25 metres. When you release the key, open the text chat, lose focus or change team, the game stops the capture. The test `python -B Tests/voice.py --render` uses three local players in the TestZone and synthetic audio, without depending on microphones or headphones.
 
-## Barras inferiores · 13 de dezembro de 2026
+## Lower bars · 13 December 2026
 
-À esquerda, cada aliado tem nome, ponto de cor, vida e estado de regresso. A cruz identifica a vida do jogador. O grupo indica quantos estão ativos. O escudo surge durante a proteção de regresso e a exclamação indica que o jogador é procurado. Na Baía, a moeda mostra o saldo e o café indica o bónus de movimento enquanto dura.
+On the left, each ally has a name, a colour dot, health and respawn status. The cross identifies the player's health. The group shows how many are active. The shield appears during respawn protection and the exclamation mark shows that the player is wanted. In the Bay, the coin shows the balance and the coffee shows the movement bonus while it lasts.
 
-À direita, o nome e as munições partilham o rodapé do cartão. Nos espaços compactos, a contagem tem prioridade sobre o nome. Se a arma equipada perder o atalho, o seu cartão continua visível junto à mochila. O inventário de campo apresenta dois espaços largos e três compactos. A mochila mostra as células ocupadas na grelha pessoal de 24 células. A linha junto à zona da cidade continua a indicar a capacidade comercial. O primeiro número do contador são as balas no carregador e o segundo são as que tens na mochila para essa arma. Cada arma guarda as suas balas.
+On the right, the name and the ammunition share the footer of the card. In the compact slots, the count has priority over the name. If the equipped weapon loses its shortcut, its card stays visible next to the backpack. The field inventory presents two wide slots and three compact ones. The backpack shows the occupied cells in the 24-cell personal grid. The line next to the city zone still indicates the commercial capacity. The first number of the counter is the bullets in the magazine and the second is the ones you have in the backpack for that weapon. Each weapon keeps its own bullets.
 
-[Avaliação de funções para o Shadyport](HUD-Functions.md)
+[Function assessment for Shadyport](HUD-Functions.md)
 
-## Acertos Bruma e eliminações · Séries 13
+## Haze hits and eliminations · Series 13
 
-As partículas e o halo de Acertos 03 rodeiam a mira num diâmetro de referência de 6° a 84° de campo horizontal. Seis pontos quentes assinalam a cabeça e quatro frios o corpo. Os algarismos Ubuntu mostram a vida retirada na partida. Na Doca 07, **N** ativa o manequim e os exemplos de 48 e 24.
+The particles and the halo of Hits 03 surround the crosshair in a reference diameter of 6° at 84° of horizontal field. Six warm dots mark the head and four cool ones the body. The Ubuntu digits show the health taken in the match. In Dock 07, **N** activates the mannequin and the examples of 48 and 24.
 
-A confirmação local de dano usa [Direto 11 · corpo 01](../../Assets/Interface/HUD/Feedback11/Direto11_body_01.wav) a 0,88 e [Cinema 10 · cabeça 01](../../Assets/Interface/HUD/Feedback11/Cinema10_head_01.wav) a 1,05. Cada evento confirmado pelo servidor toca uma vez em 2D, com a zona indicada pelo servidor e sem atenuação por distância. Respeita a opção de confirmação e o volume de impactos. O impacto espacial continua para os outros jogadores e para quem acertou se desligar a confirmação. Nas eliminações, a Laura 1 entra 78 ms depois.
+The local damage confirmation uses [Direto 11 · body 01](../../Assets/Interface/HUD/Feedback11/Direct11_body_01.wav) at 0.88 and [Cinema 10 · head 01](../../Assets/Interface/HUD/Feedback11/Cinema10_head_01.wav) at 1.05. Each event confirmed by the server plays once in 2D, with the zone given by the server and without distance attenuation. It respects the confirmation option and the impact volume. The spatial impact continues for the other players and for whoever landed the hit if they turn the confirmation off. On eliminations, Laura 1 comes in 78 ms later.
 
-Para verificar no Unreal em modo autónomo, abre `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1` com `-game -ShadyportHitDistanceProbe -ShadyportAudioProbeVolume=100 -ShadyportAudioProbe=<pasta-absoluta>`. O ensaio usa os bots 6 e 7 a 3 e 65 metros, primeiro corpo e depois cabeça. Repete os quatro contactos com áudio de disparo. Na Baía, o mesmo teste compara o corpo com a confirmação ligada e desligada.
+To check in Unreal in standalone mode, open `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1` with `-game -ShadyportHitDistanceProbe -ShadyportAudioProbeVolume=100 -ShadyportAudioProbe=<pasta-absoluta>`. The trial uses bots 6 and 7 at 3 and 65 metres, first body and then head. It repeats the four contacts with shot audio. In the Bay, the same test compares the body with the confirmation on and off.
 
-Cada eliminação confirmada pelo servidor conta uma vez para o jogador que a conseguiu. A série recomeça ao renascer ou quando passam mais de cinco segundos entre eliminações. Um acerto sem eliminação não prolonga a janela. A Doca 07 simula uma eliminação por contacto na cabeça e reinicia a série ao repor o treino.
+Each elimination confirmed by the server counts once for the player who got it. The streak restarts on respawning or when more than five seconds pass between eliminations. A hit without an elimination does not extend the window. Dock 07 simulates an elimination on a head contact and restarts the streak when the practice is reset.
 
-A voz e a caveira avançam por **Elimination → Double Kill → Multi Kill → Ultra Kill → Fantastic → Unbelievable**. Da sexta em diante repetem-se a mesma gravação e animação, enquanto o contador continua a subir. A voz anterior desvanece-se em 25 ms quando começa outra. A pausa de 75 ms afeta apenas a animação.
+The voice and the skull advance through **Elimination → Double Kill → Multi Kill → Ultra Kill → Fantastic → Unbelievable**. From the sixth onwards the same recording and animation repeat, while the counter keeps going up. The previous voice fades out in 25 ms when another starts. The 75 ms pause affects only the animation.
 
-A interpretação aprovada em 14/12/2026 é [Laura 1](../../Assets/Interface/HUD/Series13/Source/ElevenLabs/Laura-1.mp3). O jogo carrega as seis falas de `/Game/Shadyport/Audio/Laura1`. Para gravar a sequência no Unreal em desenvolvimento, abre Menu com `-game -ShadyportWardrobe -ShadyportAudioProbe=<pasta-absoluta> -ShadyportAudioProbeSeries` e som ativo. A sessão de teste grava ShadyportAudioProbe.wav e termina. A opção `-ShadyportFirstKill` troca apenas a abertura do treino por «First Kill».
+The interpretation approved on 14/12/2026 is [Laura 1](../../Assets/Interface/HUD/Series13/Source/ElevenLabs/Laura-1.mp3). The game loads the six lines from `/Game/Shadyport/Audio/Laura1`. To record the sequence in Unreal in development, open Menu with `-game -ShadyportWardrobe -ShadyportAudioProbe=<pasta-absoluta> -ShadyportAudioProbeSeries` and sound on. The test session records ShadyportAudioProbe.wav and ends. The `-ShadyportFirstKill` option only swaps the opening of the practice for "First Kill".
 
-[Originais e reprodução](../../Assets/Interface/HUD/Series13/Credits.txt) · [Animação comum ao HUD e à Doca 07](../../Source/Shadyport/UI/ShadyportHitFeedback.h)
+[Originals and reproduction](../../Assets/Interface/HUD/Series13/Credits.txt) · [Animation shared by the HUD and Dock 07](../../Source/Shadyport/UI/ShadyportHitFeedback.h)
 
-## Bruma em jogo · Aprovado para a Baía aberta em 12 de dezembro de 2026
+## Haze in game · Approved for the open Bay on 12 December 2026
 
-Os [ícones Bruma em Sal & Cobalto](Icons.md) são a referência aprovada para a mala, o Maré GT, o ferry, o farol e a bússola. No HUD e na carta, a variante Cobalto usa traço branco e detalhes em ciano. A carta tem uma base cinzenta ligeiramente arrefecida e protege os glifos sobre o mapa com uma placa escura. A variante Sal está guardada para interfaces de fundo claro.
+The [Haze icons in Salt & Cobalt](Icons.md) are the approved reference for the bag, the Tidal GT, the ferry, the lighthouse and the compass. In the HUD and on the chart, the Cobalt variant uses a white line and cyan details. The chart has a slightly cooled grey base and protects the glyphs over the map with a dark plate. The Salt variant is kept for interfaces with a light background.
 
-[Varanda no Unreal](Haze/Unreal.png) · [Rever as capturas nativas](Haze/InGame/index.html#bruma) · [Comparar com o original](Haze/InGame/index.html#original) · [Ver o arsenal](Haze/InGame/index.html#arsenal)
+[Balcony in Unreal](Haze/Unreal.png) · [Review the native captures](Haze/InGame/index.html#bruma) · [Compare with the original](Haze/InGame/index.html#original) · [See the arsenal](Haze/InGame/index.html#arsenal)
 
-A [Baía aberta](../OpenBay.md) é a referência oficial do HUD. A cidade continua ativa quando alguém entra, sai ou extrai. O perfil e a atividade determinam os objetivos. O minimapa fica no canto superior esquerdo com o objetivo ao lado. Em baixo à esquerda, a vida dos aliados presentes aparece acima da vida do jogador, sem lugares predefinidos. **Tab** mostra a população por perfil. Os testes de regressão do jogo decorrem na TestZone.
+The [open Bay](../OpenBay.md) is the official reference for the HUD. The city stays active when someone enters, leaves or extracts. The profile and the activity determine the objectives. The minimap is in the top left corner with the objective beside it. At the bottom left, the health of the allies present appears above the player's health, without preset places. **Tab** shows the population by profile. The game's regression tests take place in the TestZone.
 
-A faixa no canto inferior direito identifica a seleção a ciano. Os itens sem munições mantêm o seu ícone. No campo da Doca 07 aparecem os dez modelos do catálogo de treino em duas filas de cinco. O arsenal do campo continua independente do equipamento da Baía. Na simulação da Doca 09, a faixa segue as escolhas da loja pela ordem dos atalhos. Na galeria, compara [um espaço](Haze/InGame/index.html#primeira), [três escolhas no inventário](Haze/InGame/index.html#inventario) e [dez atalhos](Haze/InGame/index.html#atalhos).
+The strip in the bottom right corner identifies the selection in cyan. Items without ammunition keep their icon. In the Dock 07 field the ten models of the training catalogue appear in two rows of five. The field arsenal remains independent of the Bay equipment. In the Dock 09 simulation, the strip follows the shop choices in the order of the shortcuts. In the gallery, compare [one slot](Haze/InGame/index.html#primeira), [three choices in the inventory](Haze/InGame/index.html#inventario) and [ten shortcuts](Haze/InGame/index.html#atalhos).
 
-Quando o jogador perde vida, os quatro bordos do ecrã ficam coral e desvanecem em cerca de 0,65 s. O centro fica livre. O sinal aparece também com dano de granadas.
+When the player loses health, the four edges of the screen turn coral and fade in about 0.65 s. The centre stays clear. The signal also appears with grenade damage.
 
-### Marcar um local
+### Marking a place
 
-Na Baía e na simulação da Doca 09, prime a roda do rato ou **Y** (predefinições de **Ping** e **Ping · 2.ª tecla**) para marcar o ponto da mira. **M** abre o mapa e liberta o cursor. Clica com o botão esquerdo, ou usa uma das teclas de ping sobre a carta. Volta com **M** ou **Esc**. As duas teclas escolhem-se em **Definições → Teclas**, incluindo os botões laterais do rato. O botão escolhido antes em Controlos é recuperado. No campo de tiro da Doca 07, **M** continua reservado aos alvos e **Tab** ao inventário.
+In the Bay and in the Dock 09 simulation, press the mouse wheel or **Y** (defaults of **Ping** and **Ping · 2nd key**) to mark the crosshair point. **M** opens the map and frees the cursor. Click with the left button, or use one of the ping keys over the chart. Return with **M** or **Esc**. Both keys are chosen in **Settings → Keys**, including the side mouse buttons. The button chosen earlier in Controls is recovered. In the Dock 07 shooting range, **M** remains reserved for the targets and **Tab** for the inventory.
 
-- Cada jogador pode manter uma marca durante 20 segundos. Um ponto novo substitui o anterior. Repetir a menos de 2,5 m apaga a marca. O servidor aplica um intervalo mínimo de 250 ms.
-- A posição é fixa. A seta lateral indica a direção quando o ponto sai do enquadramento.
-- O servidor envia a posição ao autor e aos aliados autorizados. Na cidade, os polícias partilham entre si. Ladrões e civis têm marcas pessoais enquanto não existirem grupos privados.
-- O cenário e as métricas vêm da partida. O filtro da carta é aplicado quando se gera a textura. A sobreposição do Unreal usa sombreado e transparência. A demonstração HTML original usava desfoque CSS.
+- Each player can keep one mark for 20 seconds. A new point replaces the previous one. Repeating less than 2.5 m away erases the mark. The server applies a minimum interval of 250 ms.
+- The position is fixed. The side arrow shows the direction when the point leaves the frame.
+- The server sends the position to the author and to the authorised allies. In the city, police officers share among themselves. Thieves and civilians have personal marks while there are no private groups.
+- The scenery and the metrics come from the match. The chart filter is applied when the texture is generated. The Unreal overlay uses shading and transparency. The original HTML demonstration used CSS blur.
 
-### Reproduzir no Unreal 5.9
+### Reproducing in Unreal 5.9
 
-A projeção comum fica em `ShadyportChart.h`, o desenho em `ShadyportHazeHUD.cpp` e `ShadyportHUDViews.cpp`, a marcação em `ShadyportPings.cpp` e as teclas em `ShadyportKeys.cpp`. A carta da Doca 09 está importada e o gerador dela saiu com a Baía antiga. Para as cartas das cidades, segue [Dois mapas de cidade](../OpenBay.md#dois-mapas-de-cidade). A textura importada é `Content/Shadyport/Art/Barro/HUD/CartaBruma.uasset`.
+The shared projection is in `ShadyportChart.h`, the drawing in `ShadyportHazeHUD.cpp` and `ShadyportHUDViews.cpp`, the marking in `ShadyportPings.cpp` and the keys in `ShadyportKeys.cpp`. The Dock 09 chart is imported and its generator left with the old Bay. For the city charts, follow [Two city maps](../OpenBay.md#dois-mapas-de-cidade). The imported texture is `Content/Shadyport/Art/Clay/HUD/HazeChart.uasset`.
 
-Compilar ShadyportEditor Win64 DebugGame. Executar `Tests/HUD.ps1 -DebugGame -City -CaptureDirectory Bruma/Baia -Width 1600 -Height 900` para captar o HUD de referência. Executar `python -B Tests/haze_pings.py` para a prova local em rede, com `--engine` se a instalação estiver noutro disco. Para os dez espaços da Doca 07, usar `Tests/Gallery.ps1 -DebugGame -Range -FixedStep -Fps 30 -Width 1600 -Height 900 -CaptureDirectory Bruma/Arsenal`. Cada captura abre no visor através de um endereço próprio.
+Compile ShadyportEditor Win64 DebugGame. Run `Tests/HUD.ps1 -DebugGame -City -CaptureDirectory Bruma/Baia -Width 1600 -Height 900` to capture the reference HUD. Run `python -B Tests/haze_pings.py` for the local network trial, with `--engine` if the installation is on another disk. For the ten Dock 07 slots, use `Tests/Gallery.ps1 -DebugGame -Range -FixedStep -Fps 30 -Width 1600 -Height 900 -CaptureDirectory Bruma/Arsenal`. Each capture opens in the viewer through its own address.
 
-## Inventário e provador
+## Inventory and fitting room
 
-O [Vestuário](../../Assets/Characters/Models/Street/README.md) abre pelo menu e mostra só as personagens de rua. À esquerda ficam as secções e as opções, com a personagem à direita.
+The [Wardrobe](../../Assets/Characters/Models/Street/README.md) opens from the menu and shows only the street characters. The sections and options are on the left, with the character on the right.
 
-O primeiro [editor de personagem](Haze/Character/index.html), com Duarte e Leonor, fica como registo. Esses modelos saíram do jogo em dezembro de 2026.
+The first [character editor](Haze/Character/index.html), with Duarte and Leonor, stays as a record. Those models left the game in December 2026.
 
-A [base partilhada de Bruma](../../Source/Shadyport/UI/ShadyportHaze.h) reúne a paleta, a tipografia e o desenho dos controlos do inventário e do Vestuário.
+The [shared Haze base](../../Source/Shadyport/UI/ShadyportHaze.h) brings together the palette, the typography and the drawing of the inventory and Wardrobe controls.

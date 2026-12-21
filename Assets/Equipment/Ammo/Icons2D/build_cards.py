@@ -1,16 +1,16 @@
-"""Ícones e cartões de inventário 2D das munições do Shadyport.
+"""2D inventory icons and cards for the Shadyport ammunition.
 
-Reprodutível: python Assets/Equipment/Ammo/Icons2D/build_cards.py
+Reproducible: python Assets/Equipment/Ammo/Icons2D/build_cards.py
 
-1. Recorta cada conceito em output/concepts/ (fundo liso ~#18181B) para PNG transparente
-   em cutouts/ usando o mesmo modelo quadrático de fundo e desmistura de arestas de
-   Assets/Equipment/Weapons/Icons2D/build_weapon_cards.py (sem orla escura).
-2. Compõe o cartão quadrado neutro na variação aprovada Sombra (cards/shadow/):
-   256x256, 128x128 e 64x64 px, SEM contagem gravada (o código desenha o stack real).
-3. Também exporta os recortes transparentes quadrados normalizados (256/128/64 px) em
-   cutouts/square/ para uso direto no HUD ou inventário sem cartão.
+1. Cuts out each concept in output/concepts/ (plain background ~#18181B) to transparent PNG
+   in cutouts/ using the same quadratic background model and edge unmixing as
+   Assets/Equipment/Weapons/Icons2D/build_weapon_cards.py (no dark fringe).
+2. Composes the neutral square card in the approved Shadow variation (cards/shadow/):
+   256x256, 128x128 and 64x64 px, WITHOUT a baked-in count (the code draws the real stack).
+3. Also exports the normalised square transparent cut-outs (256/128/64 px) in
+   cutouts/square/ for direct use in the HUD or inventory without a card.
 
-Requer Pillow, numpy, scipy e opencv-python.
+Requires Pillow, numpy, scipy and opencv-python.
 """
 import json
 import os
@@ -23,7 +23,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.normpath(os.path.join(AQUI, '..', '..', '..', '..'))
 CONCEITOS = os.path.join(RAIZ, 'output', 'concepts')
 
-# Paleta neutra (Comum) da variação aprovada Sombra (build_weapon_cards.py das armas)
+# Neutral palette (Common) of the approved Shadow variation (build_weapon_cards.py for weapons)
 NEUTRO = dict(
     id='neutro',
     top='#101418',
@@ -44,7 +44,7 @@ def hexrgb(h):
 
 
 def modelo_fundo(img, banda=36):
-    """Superfície quadrática por canal ajustada às margens da imagem."""
+    """Quadratic surface per channel fitted to the image margins."""
     H, W, _ = img.shape
     m = np.zeros((H, W), bool)
     m[:banda] = m[-banda:] = True
@@ -156,12 +156,12 @@ def preparar_objeto(rec):
 
 
 def colocar(obj, W, H):
-    # Enquadramento vertical equilibrado para pares de cartuchos com reflexo em baixo
+    # Balanced vertical framing for pairs of cartridges with reflection below
     box = (W * .09, H * .06, W * .82, H * .74)
     s = min(box[2] / obj.width, box[3] / obj.height)
     w, h = max(1, round(obj.width * s)), max(1, round(obj.height * s))
     x = round(box[0] + (box[2] - w) / 2)
-    # Alinha pela base do box para os 5 calibres assentarem no mesmo "chão"
+    # Aligns by the base of the box so the 5 calibres sit on the same "floor"
     y = round(box[1] + (box[3] - h))
     return obj.resize((w, h), Image.LANCZOS), x, y
 
@@ -180,7 +180,7 @@ def compor_sombra(obj0, W=MESTRE, H=MESTRE):
     alfa = obj.split()[3]
     S = min(W, H)
 
-    # Reflexo subtil no chão do cartão
+    # Subtle reflection on the card floor
     refl = obj.transpose(Image.FLIP_TOP_BOTTOM)
     ra = refl.split()[3]
     grad = Image.linear_gradient('L').resize(refl.size).point(lambda p: int(max(0, 255 - p * 3.8) * .26))
@@ -249,7 +249,7 @@ def main():
             out_trans = quadrado_transparente(obj, tam)
             out_trans.save(os.path.join(dir_rec_q, f'{mid}_q{tam}.png'))
 
-        print(f'[OK] {mid}: recorte ({rec.width}x{rec.height}) + cartões Sombra {TAMANHOS}')
+        print(f'[OK] {mid}: cut-out ({rec.width}x{rec.height}) + Shadow cards {TAMANHOS}')
 
 
 if __name__ == '__main__':

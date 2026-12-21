@@ -1,14 +1,14 @@
-"""Colisões da pele visível, fotograma a fotograma (regra de anatomia do AGENTS.md).
+"""Visible skin collisions, frame by frame (anatomy rule of AGENTS.md).
 
-Lê o que `-ShadyportPoseMotionTest -PoseSkin=<pasta>` grava em <pasta>/skin_topology.txt,
-<pasta>/skin.bin e <pasta>/prop_*.txt (arma e mochila que o corpo leva) e aplica o mesmo critério do verificador do estudo de knockdown (anatomia.js):
-cada vértice da pele pertence ao segmento do osso dominante; os membros são cápsulas com o raio mediano
-da própria malha em pose de referência (a 80 %); o tronco e a bacia são fatias elípticas medidas na malha
-(a 85 %). Uma parte que entre noutra, no chão, na arma ou na mochila mais de 1,2 cm é uma falha.
-A pele com os morphs do corpo escolhido (-StreetPick -StreetSex= -StreetBody=) já vem aplicada.
-Também mostra a folga da mão que segura a arma (palma a flutuar).
+Reads what `-ShadyportPoseMotionTest -PoseSkin=<folder>` writes to <folder>/skin_topology.txt,
+<folder>/skin.bin and <folder>/prop_*.txt (weapon and backpack the body carries) and applies the same criterion as the knockdown study verifier (anatomia.js):
+each skin vertex belongs to the segment of its dominant bone; limbs are capsules with the median radius
+of the mesh itself in the reference pose (at 80 %); the torso and pelvis are elliptical slices measured on the mesh
+(at 85 %). A part that enters another, the floor, the weapon or the backpack by more than 1.2 cm is a failure.
+The skin with the morphs of the chosen body (-StreetPick -StreetSex= -StreetBody=) is already applied.
+It also shows the gap of the hand holding the weapon (floating palm).
 
-Uso: python Tests/skin.py <pasta> [--tol 1.2]
+Usage: python Tests/skin.py <folder> [--tol 1.2]
 """
 import argparse, struct, sys, math
 import numpy as np
@@ -63,7 +63,7 @@ for s in 'lr':
     near('braco_' + s, 'antebraco_' + s); near('antebraco_' + s, 'mao_' + s); near('braco_' + s, 'tronco')
 near('bacia', 'tronco'); near('tronco', 'pescoco'); near('pescoco', 'cabeca')
 
-# Topologia: ossos em pose de referência e vértices amostrados com o osso dominante.
+# Topology: bones in the reference pose and vertices sampled with the dominant bone.
 names, bind, vb, vp = [], [], [], []
 for line in open(folder + '/skin_topology.txt'):
     p = line.split()
@@ -89,14 +89,14 @@ def seg_dist(P, A, B):
     return np.linalg.norm(P - (A + t[:, None] * d), axis=1), t
 
 
-# Raios: mediana da distância da própria pele ao eixo, em pose de referência.
+# Radii: median distance of the skin itself to the axis, in the reference pose.
 caps0 = capsules(bind)
 R = {}
 for k in caps0:
     m = vseg == k
     if m.sum(): R[k] = float(np.median(seg_dist(vp[m], *caps0[k])[0]))
 
-# Tronco e bacia em fatias elípticas (largura e profundidade reais da malha a cada altura).
+# Torso and pelvis as elliptical slices (real width and depth of the mesh at each height).
 sp = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'neck_01']
 bz = [bind[index[n]][2] for n in sp]
 lo, hi, N = bz[0] - 12, bz[6], 14
@@ -118,7 +118,7 @@ def trunk_depth(P, M):
     best = np.zeros(len(P))
     for b in bands:
         m = M[b['bone']]
-        pb = (P - m[3]) @ np.linalg.inv(m[:3])  # de volta à pose de referência deste osso
+        pb = (P - m[3]) @ np.linalg.inv(m[:3])  # back to the reference pose of this bone
         ok = np.abs(pb[:, 2] - b['z']) <= b['h'] / 2
         u = (pb[:, 0] - b['x0']) / (b['a'] * .85); v = (pb[:, 1] - b['y0']) / (b['b'] * .85)
         r = np.hypot(u, v)
@@ -148,7 +148,7 @@ def frames():
         yield case, int(design), age, floor, items, P, M
 
 
-# Malhas que o corpo leva (arma, mochila), no seu próprio espaço.
+# Meshes the body carries (weapon, backpack), in their own space.
 props = {}
 open_meshes = set()
 def prop(name):
@@ -159,7 +159,7 @@ def prop(name):
                 p = line.split()
                 (v if p[0] == 'v' else f).append([float(x) for x in p[1:]] if p[0] == 'v' else [int(x) for x in p[1:]])
             props[name] = (np.array(v), np.array(f))
-            # As costuras UV duplicam posições. Soldar apenas para contar arestas.
+            # UV seams duplicate positions. Weld only to count edges.
             if f:
                 _, ids = np.unique(np.asarray(v), axis=0, return_inverse=True)
                 faces = ids.reshape(-1)[np.asarray(f)]
@@ -178,7 +178,7 @@ def quat_matrix(x, y, z, w):
 
 
 def tri_distance(P, A, B, C):
-    """Distância de cada ponto a cada triângulo (N x T)."""
+    """Distance from each point to each triangle (N x T)."""
     ab, ac = B - A, C - A
     ap = P[:, None, :] - A[None]
     d1, d2 = (ap * ab).sum(-1), (ap * ac).sum(-1)
@@ -190,7 +190,7 @@ def tri_distance(P, A, B, C):
     s = np.maximum(v + w, 1); v, w = v / s, w / s
     Q = A[None] + v[..., None] * ab[None] + w[..., None] * ac[None]
     best = np.linalg.norm(P[:, None, :] - Q, axis=-1)
-    # Arestas, para os casos fora da face.
+    # Edges, for the cases outside the face.
     for X, Y in ((A, B), (B, C), (C, A)):
         e = Y - X; t = np.clip(((P[:, None, :] - X[None]) * e[None]).sum(-1) / np.maximum((e * e).sum(-1), 1e-12)[None], 0, 1)
         best = np.minimum(best, np.linalg.norm(P[:, None, :] - (X[None] + t[..., None] * e[None]), axis=-1))
@@ -198,7 +198,7 @@ def tri_distance(P, A, B, C):
 
 
 def inside(P, A, B, C):
-    """Paridade de um raio inclinado: dentro de uma malha fechada."""
+    """Parity of a slanted ray: inside a closed mesh."""
     D = np.array([.0131, .0071, 1.]); D /= np.linalg.norm(D)
     e1, e2 = B - A, C - A
     h = np.cross(D, e2); a = (e1 * h).sum(-1)
@@ -213,8 +213,8 @@ def inside(P, A, B, C):
 
 
 def contact_inside(points, A, B, C, name):
-    # A paridade de um raio isolado depende de onde sai numa malha aberta.
-    # Verificar os dois sentidos em três eixos. Um empate conta como contacto.
+    # The parity of an isolated ray depends on where it exits an open mesh.
+    # Check both directions on three axes. A tie counts as contact.
     first = inside(points, A, B, C)
     if name not in open_meshes:
         return first
@@ -251,8 +251,8 @@ def reject_exterior(name, points, inside_mask, rotation, translation, scale):
 
 
 accessories = {'SM_' + part for part in (
-    'Boia', 'VigiaFarol', 'Astrolabio', 'DobraCais', 'EstivaDupla', 'PorDoSol',
-    'Concha', 'Rebojo', 'BrumaBaixa', 'TagFarol', 'TagMare')}
+    'Buoy', 'LighthouseKeeper', 'Astrolabe', 'DocksideWrap', 'DoubleStow', 'Sunset',
+    'Seashell', 'Backwash', 'LowMist', 'TagLighthouse', 'TagTide')}
 worst = {}
 count = 0
 grips = {}
@@ -349,14 +349,14 @@ for case, design, age, floor, items, P, M in frames():
 if report:
     report.close()
 if not count:
-    print('SHADYPORT_TEST INCOMPLETE skin: sem fotogramas')
+    print('SHADYPORT_TEST INCOMPLETE skin: no frames')
     sys.exit(3)
-print(f'{count} fotogramas verificados, tolerância {TOL} cm')
+print(f'{count} frames checked, tolerance {TOL} cm')
 for (case, design, name), gap in sorted(grips.items()):
-    side = 'esquerda' if case.endswith('_l') else 'direita'
+    side = 'left' if case.endswith('_l') else 'right'
     if case.endswith('_transfer'):
-        side = 'mais próxima'
-    print(f'PEGA {case} d{design} {name}: folga máxima da mão {side} {gap:.1f} cm' + ('  <- a flutuar' if gap > TOL else ''))
+        side = 'closest'
+    print(f'PEGA {case} d{design} {name}: maximum hand gap {side} {gap:.1f} cm' + ('  <- floating' if gap > TOL else ''))
 if not worst:
     print('SEM COLISOES')
 for (case, design, k), (d, age) in sorted(worst.items(), key=lambda x: -x[1][0]):

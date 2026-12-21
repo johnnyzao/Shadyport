@@ -1,4 +1,4 @@
-"""Percorre a pé e de carro as ruas do Porto/Gaia e da Marina.
+"""Walks and drives the streets of Porto/Gaia and the Marina.
 python Tools/RunTest.py -n 3 -- Tests/city_routes.py [percurso ...]"""
 import json,os,re,subprocess,sys,tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -14,7 +14,7 @@ STREETS={c:{r["nome"]:r["pontos"] for r in p["ruas"]} for c,p in PLAN.items()}
 
 
 def stretch(ps,a,b):
-    """Parte da rua entre os pontos mais próximos de a e b."""
+    """Part of the street between the points closest to a and b."""
     d=[]
     for p,q in zip(ps,ps[1:]):
         n=max(1,ceil(dist(p,q)/4)); d+=[(p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n) for k in range(n)]
@@ -24,7 +24,7 @@ def stretch(ps,a,b):
 
 A=radians(19.65382405805331); U=lambda u,v:(-180+u*cos(A)-v*sin(A),1012+u*sin(A)+v*cos(A))
 def starts(*names):
-    """Encadeia ruas (nome, de, até) em coordenadas locais da Marina."""
+    """Chains streets (name, from, to) in local Marina coordinates."""
     r=[]
     for n,a,b in names: r+=stretch(STREETS["Marina"][n],U(*a),U(*b))
     return r

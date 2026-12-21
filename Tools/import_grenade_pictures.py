@@ -3,7 +3,7 @@ from pathlib import Path
 import unreal as ue
 
 source = Path(__file__).resolve().parents[1] / 'Assets/Grenades/Caldera/Icons2D'
-destination = '/Game/Shadyport/Caldeira/Icones2D'
+destination = '/Game/Shadyport/Caldera/Icons2D'
 icons = [(source / folder / f'{kind.lower()}_q256.png', f'T_Grenade_{kind}{suffix}')
          for kind in ('Nevoa', 'Sismo', 'Lume', 'Alga')
          for folder, suffix in (('cutouts/square', ''), ('cards/shadow', '_Card'))]

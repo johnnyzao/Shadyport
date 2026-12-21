@@ -5,7 +5,7 @@ import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'Content/Shadyport/Frota'
+OUT = ROOT / 'Content/Shadyport/Fleet'
 
 
 GAME_CM = 115.0  # metres to cm plus the fleet scale, centred on the tyre contact plane
@@ -284,5 +284,5 @@ def convert(source, slug):
 
 
 if __name__ == '__main__':
-    convert('VentoRS','vento')
-    convert('Faisca600','faisca')
+    convert('WindRS','vento')
+    convert('Spark600','faisca')

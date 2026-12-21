@@ -60,6 +60,9 @@ namespace ShadyportRules
     inline constexpr DamagePoint MX7Curve[]={{20,21,14},{35,16,10},{50,12,7},{75,9,5},{100,8,5}};
     inline constexpr DamagePoint VX9Curve[]={{20,18,12},{35,13,8},{50,10,6},{75,8,4},{100,7,4}};
 
+    // The head loses half by 60 m, the body keeps 80% at 100 m.
+    inline constexpr DamagePoint DesertHawkCurve[]={{40,71,48},{60,45,44.8},{100,45,38.4}};
+
     struct DamageProfile
     {
         int Values[3]; // Head, upper, legs per contact.
@@ -102,9 +105,9 @@ namespace ShadyportRules
         {{150,95,62},50,150,1.},  // AWX · precision rifle
         {{35,28,21},45,150,19./28.,0,KA47Curve,sizeof(KA47Curve)/sizeof(DamagePoint)},    // KA-47 · automatic rifle (KA-47, 400 rpm)
         {{24,17,13},15,100,5./17.,0,MX7Curve,sizeof(MX7Curve)/sizeof(DamagePoint)},    // MX7 · compact automatic
-        {{16,15,8},10,20,0.,105},       // GR-12 · seven pellets capped per target
+        {{10,8,6},10,20,0.,65},       // GR-12 · seven pellets capped per target
         {{21,15,11},12,100,4./15.,0,VX9Curve,sizeof(VX9Curve)/sizeof(DamagePoint)}, // VX-9 · compact automatic (VX-9, 1000 rpm)
-        {{55,36,26},25,60,.50} // Desert Hawk · heavy pistol (Desert Hawk)
+        {{90,48,34},25,100,38.4/48.,0,DesertHawkCurve,sizeof(DesertHawkCurve)/sizeof(DamagePoint)} // Desert Hawk · heavy pistol (Desert Hawk)
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)

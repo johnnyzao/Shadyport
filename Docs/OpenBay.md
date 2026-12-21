@@ -11,7 +11,7 @@ Heists, shops and wharves are drawn only once, in a common reference frame that 
 2. Run `python Tools/data_porto_gaia.py` to generate `ShadyportTwinData.h`. Do not edit that file by hand.
 3. Rebuild the level with [build_porto_gaia.py](../Tools/build_porto_gaia.py), adding `-Cidade=Marina` for Marina, and compile.
 4. Run the game on the map with `-CityAudit`. The [test](../Source/Shadyport/Tests/ShadyportCityAudit.cpp) confirms that every container, door, counter, wharf and van spot can be reached on foot.
-5. If you changed streets or buildings, redo the chart with `-BayReview=<folder> -BayChart`, copy bahia.png to `Assets/Interface/HUD/CartaPortoGaia.png` and import it with `Tools/import_hud.py -PortoGaiaChart` or `-MarinaChart`.
+5. If you changed streets or buildings, redo the chart with `-BayReview=<folder> -BayChart`, copy bahia.png to `Assets/Interface/HUD/PortoGaiaChart.png` and import it with `Tools/import_hud.py -PortoGaiaChart` or `-MarinaChart`.
 
 Each bank of Porto/Gaia has a Tide House shop and a loading wharf. The police station and the bank are in Porto, the hospital and the warehouse in Gaia. The yacht and the captain's safe mission exist only in Marina, which also has a bank, a police station, a hospital, a warehouse, a Tide House shop and a loading wharf.
 
@@ -117,6 +117,7 @@ The bank keeps the civilian job. The configured limit of 24 connections is provi
 - **Squads in the room:** up to 3 players on the same side. Turn to a mate less than 2.5 m away and press **Interact** to invite them. Whoever receives the invitation does the same, within 20 s, to accept. Whoever leaves the room also leaves the squad. Guilds will form these squads from the menu, as separate work.
 - **Rules:** `Source/Shadyport/Gameplay/ShadyportDownRules.h`, tested in `Tests/DownRules.cpp` by `Tests/check.ps1`. Server logic in `Gameplay/ShadyportSquad.cpp`.
 
+<a id="caldeira"></a>
 ## Caldera
 
 The shortcut [Shadyport - Caldeira na Baia](Organization.md#atalhos-técnicos) opens Doca 09 as a thief in the main project. The [Caldera room](Organization.md#atalhos-técnicos) preserves the original study for comparing the models and the effects.

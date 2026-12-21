@@ -125,7 +125,7 @@ namespace ShadyportWalkthrough
         // with the barrel still along the view.
         const auto Holds=[&](const TCHAR* State,bool bLeft)
         {
-            static const FName ModelName(TEXT("EstaleiroRemote"));
+            static const FName ModelName(TEXT("ShipyardRemote"));
             const auto* Model=FindObjectFast<UStaticMeshComponent>(&Runner,ModelName);
             if (!Model) return false;
             const FVector Right=FRotationMatrix(View.Rotation).GetUnitAxis(EAxis::Y);
@@ -187,7 +187,7 @@ namespace ShadyportWalkthrough
                 FHitResult Centre;
                 const bool Reproduced=World->LineTraceSingleByChannel(Centre,Eye,Target,ECC_Visibility,Query)
                     && Centre.GetComponent()==Edge && !World->LineTraceTestByChannel(Lens,Target,ECC_Visibility,Query);
-                const FVector From=ShadyportShoulderCover::Shoulder(Runner,Eye,Lens,FVector::RightVector);
+                const FVector From=ShadyportShoulderCover::Gun(Eye,Lens,FVector::RightVector);
                 const bool Open=Reproduced && ShadyportShoulderCover::Lane(*World,Eye,From,Target,Centre,Query);
                 Edge->SetWorldLocation(Eye+FVector(65,-4*Side,0));
                 const bool Closed=World->LineTraceSingleByChannel(Centre,Eye,Target,ECC_Visibility,Query)
@@ -622,12 +622,12 @@ namespace ShadyportWalkthrough
         struct FRig { const TCHAR* Name; FVector Hip, Aimed; float HipFov, AimFov; };
         // Back, side and height of the lens in cm, from the eye with the shoulder height already applied.
         static const FRig Rigs[]={
-            {TEXT("0-Atual"),{195,62,12},{90,64,4},0,0},
-            {TEXT("1-Perto"),{165,62,10},{85,52,4},92,82},
-            {TEXT("2-Praca"),{195,62,12},{90,56,4},92,86},
-            {TEXT("3-Lateral"),{195,74,12},{95,70,4},92,86},
-            {TEXT("4-Rua"),{210,66,18},{110,60,8},94,88},
-            {TEXT("5-Alto"),{200,64,26},{100,58,14},92,86},
+            {TEXT("0-Current"),{195,62,12},{90,64,4},0,0},
+            {TEXT("1-Near"),{165,62,10},{85,52,4},92,82},
+            {TEXT("2-Square"),{195,62,12},{90,56,4},92,86},
+            {TEXT("3-Side"),{195,74,12},{95,70,4},92,86},
+            {TEXT("4-Street"),{210,66,18},{110,60,8},94,88},
+            {TEXT("5-High"),{200,64,26},{100,58,14},92,86},
         };
         constexpr int32 RigCount=UE_ARRAY_COUNT(Rigs);
         UWorld* World=Runner.GetWorld();
@@ -2059,7 +2059,7 @@ namespace ShadyportWalkthrough
                 {
                     TInlineComponentArray<UStaticMeshComponent*> Pieces(Other);
                     const auto* Remote=Pieces.FindByPredicate([](UStaticMeshComponent* Item){
-                        return Item->GetFName()==TEXT("EstaleiroRemote");
+                        return Item->GetFName()==TEXT("ShipyardRemote");
                     });
                     if (!Remote || !(*Remote)->GetStaticMesh() || (*Remote)->GetAttachParent()!=Other->GetMesh() ||
                         (*Remote)->GetAttachSocketName()!=TEXT("HandGrip_R") ||
@@ -2070,7 +2070,7 @@ namespace ShadyportWalkthrough
                         int32 VisibleParts=0;
                         for (USceneComponent* Child:(*Remote)->GetAttachChildren())
                             if (auto* Part=Cast<UStaticMeshComponent>(Child); Part && Part->GetStaticMesh() &&
-                                Part->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Game/Shadyport/Estaleiro/Acessorios/")) &&
+                                Part->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Game/Shadyport/Shipyard/Accessories/")) &&
                                 Part->IsVisible() && Part->GetCollisionEnabled()==ECollisionEnabled::NoCollision) ++VisibleParts;
                         if (VisibleParts!=3) return Finish(false);
                     }

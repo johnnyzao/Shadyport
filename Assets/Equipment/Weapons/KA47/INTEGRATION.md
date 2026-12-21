@@ -1,120 +1,120 @@
-# KA47 · edições de integração (preparadas e aplicadas a 18/12/2026, commit 78c5349)
+# KA47 · integration edits (prepared and applied on 18/12/2026, commit 78c5349)
 
-Aprovado pelo jogador: modelo e materiais, passagem a **automático a 600 rpm**, disparo **Fundição na tomada A**, vazio **Fundição** e recarga **Direto 06**.
-Atualizado depois de a MK4A terminar: o patch mínimo é a **linha da KA47 (1)**, a **cadência automática (3 e 4)** e a **pega da mão de apoio (6)**. A 2 (tradução) e a 5 (comentário) acompanham estas edições, e a 8 (acessórios) é opcional. Aplica-as **em cima do que a MK4A deixou**. A coluna «antes» é o estado lido às 10:55 e pode ter mudado entretanto. Antes de cada edição, confirma a linha da **KA47**, que é sempre a do índice 4.
+Approved by the player: model and materials, change to **automatic at 600 rpm**, shot **Fundição on take A**, empty **Fundição** and reload **Direto 06**.
+Updated after the MK4A finished: the minimal patch is the **KA47 row (1)**, the **automatic fire rate (3 and 4)** and the **support hand grip (6)**. Number 2 (translation) and 5 (comment) go with these edits, and 8 (attachments) is optional. Apply them **on top of what the MK4A left**. The «before» column is the state read at 10:55 and may have changed in the meantime. Before each edit, confirm the **KA47** row, which is always the one at index 4.
 
-## 0. Assets (precisa do Unreal, só na minha vez)
+## 0. Assets (needs Unreal, only on my turn)
 
-1. `blender -b Assets/Equipment/Weapons/KA47/KA47.blend --python Assets/Equipment/Weapons/KA47/export_unreal.py`. Já correu: estão em `Unreal/` os ficheiros `SM_KA47.fbx` (15 141 triângulos), `SM_KA47_Fixed.fbx` (12 547), `SM_KA47_Piece.fbx` (2 594) e `T_KA47_{BaseColor,Normal,RM}.png`.
-2. Corre `UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=Assets/Equipment/Weapons/KA47/import_KA47.py -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics '-ini:Editor:[AudioImporter]:EnableUEWavComp=False'`.
-   Cria `/Game/Shadyport/Equipamento/Armas/KA47/` com SM_KA47, SM_KA47_Fixed, SM_KA47_Piece, M_KA47, M_KA47_SteelDark, as três texturas, Estaleiro_KA47_Disparo e Estaleiro_KA47_Vazio.
-   Verifica o PCM (±1) de cada som e confirma que o `Polpa_reload4` é o `06-KA47.wav` do Direto 06. Espera ver `KA47_IMPORT PASS`, `KA47_MESH` com X de −27,1 a 60,9 e `KA47_PCM` três vezes.
-3. O commandlet não pode correr com o jogo aberto a usar o mesmo projeto: fecha só as instâncias que eu abrir.
+1. `blender -b Assets/Equipment/Weapons/KA47/KA47.blend --python Assets/Equipment/Weapons/KA47/export_unreal.py`. Already run: `Unreal/` holds the files `SM_KA47.fbx` (15 141 triangles), `SM_KA47_Fixed.fbx` (12 547), `SM_KA47_Piece.fbx` (2 594) and `T_KA47_{BaseColor,Normal,RM}.png`.
+2. Run `UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=Assets/Equipment/Weapons/KA47/import_KA47.py -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics '-ini:Editor:[AudioImporter]:EnableUEWavComp=False'`.
+   It creates `/Game/Shadyport/Equipment/Weapons/KA47/` with SM_KA47, SM_KA47_Fixed, SM_KA47_Piece, M_KA47, M_KA47_SteelDark, the three textures, Shipyard_KA47_Shot and Shipyard_KA47_Empty.
+   It checks the PCM (±1) of each sound and confirms that `Pulp_reload4` is the `06-KA47.wav` from Direto 06. Expect to see `KA47_IMPORT PASS`, `KA47_MESH` with X from −27.1 to 60.9 and `KA47_PCM` three times.
+3. The commandlet cannot run with the game open on the same project: close only the instances I open.
 
-## 1. `Source/Shadyport/Gameplay/Equipment/ShadyportShipyard.h` · linha da KA47 em `Designs[]`
+## 1. `Source/Shadyport/Gameplay/Equipment/ShadyportShipyard.h` · KA47 row in `Designs[]`
 
-Antes:
+Before:
 ```cpp
         {TEXT("KA47"),TEXT("KA47"),TEXT("Olive green"),TEXT("ochre"),1.16f,.21f,21,{18,0,4},{-10,-4.2,5}},
 ```
-Depois. A 18/12/2026, o jogador autorizou nesta sessão que a linha da KA47 use os campos `Mesh`, `Shot` e `Dry` para apontar para os ficheiros dela. Não copia nada do que a MK4A afinou, e o Rig e o Character não mudam:
+After. On 18/12/2026, the player authorised in this session that the KA47 row use the fields `Mesh`, `Shot` and `Dry` to point to its own files. It copies nothing of what the MK4A tuned, and the Rig and the Character do not change:
 ```cpp
         // KA47: the pivot is on the grip axis; one centimetre forward keeps the hand off the magazine.
         {TEXT("KA47"),TEXT("KA47"),TEXT("Wood and steel"),TEXT("ochre"),1.16f,.21f,21,{1,0,0},{7,-4.2,9},
-            TEXT("/Game/Shadyport/Equipamento/Armas/KA47/SM_KA47"),
-            TEXT("/Game/Shadyport/Equipamento/Armas/KA47/Estaleiro_KA47_Disparo"),1.f,
-            TEXT("/Game/Shadyport/Equipamento/Armas/KA47/Estaleiro_KA47_Vazio")},
+            TEXT("/Game/Shadyport/Equipment/Weapons/KA47/SM_KA47"),
+            TEXT("/Game/Shadyport/Equipment/Weapons/KA47/Shipyard_KA47_Shot"),1.f,
+            TEXT("/Game/Shadyport/Equipment/Weapons/KA47/Shipyard_KA47_Empty")},
 ```
-- **Centre {1,0,0}:** sai do ensaio anatómico (ver `HANDOFF.md`). O `ModelGrip` põe a origem da malha em socket + R·Centre.
-- **Tag {7,−4.2,9}:** o amuleto fica no mesmo sítio em relação à mão que na KA47, porque Centre + Tag antigos (8, −4,2, 9) menos o novo Centre dá este valor. Fica 2 cm ao lado da caixa. Confirma na TestZone.
-- **ShotGain 1, ou seja, o valor por defeito:** não copio o +3 dB da MK4A, porque o jogador disse que as regras dela não passam para as outras armas sem ele as passar. O material também não tem remapeamento: o M_KA47 liga o roughness e o metálico das texturas aprovadas diretamente, sem os Lerp/parâmetros do M_MK4A.
-- **Dry:** toca o vazio Fundição que o jogador aprovou para a KA47. Os assets antigos da KA47 (SM_KA47, Recarga/SM_KA47_*, Lambda*_shot4_*) ficam intactos.
-- `ReloadPath()` passa a dar `.../KA47/SM_KA47_Fixed` e `_Piece`, que o `import_KA47.py` cria ao lado da malha, como na MK4A.
+- **Centre {1,0,0}:** comes from the anatomical trial (see `HANDOFF.md`). `ModelGrip` puts the origin of the mesh at socket + R·Centre.
+- **Tag {7,−4.2,9}:** the charm stays in the same place in relation to the hand as on the KA47, because the old Centre + Tag (8, −4.2, 9) minus the new Centre gives this value. It sits 2 cm to the side of the receiver. Confirm in the TestZone.
+- **ShotGain 1, that is, the default value:** I do not copy the MK4A's +3 dB, because the player said its rules do not carry over to the other weapons unless they carry them over. The material has no remapping either: M_KA47 connects the roughness and the metallic of the approved textures directly, without the Lerp/parameters of M_MK4A.
+- **Dry:** plays the Fundição empty that the player approved for the KA47. The old KA47 assets (SM_KA47, Recarga/SM_KA47_*, Lambda*_shot4_*) stay intact.
+- `ReloadPath()` now gives `.../KA47/SM_KA47_Fixed` and `_Piece`, which `import_KA47.py` creates next to the mesh, as on the MK4A.
 
-## 2. `Source/Shadyport/Core/ShadyportPortuguese.inl` · acabamento novo
+## 2. `Source/Shadyport/Core/ShadyportPortuguese.inl` · new finish
 
-Acrescenta, junto das outras cores das armas (perto de `{TEXT("Olive green"),...}`):
+Add, next to the other weapon colours (near `{TEXT("Olive green"),...}`):
 ```cpp
 {TEXT("Wood and steel"),TEXT("Madeira e aço")},
 ```
-Deixa `Olive green` ficar só se outro sítio o usar: hoje só a KA47 o usa. Se o `python Tests/languages.py` se queixar de entradas sem uso, retira-a. Corre esse teste no fim.
+Leave `Olive green` only if another place uses it: today only the KA47 does. If `python Tests/languages.py` complains about unused entries, remove it. Run that test at the end.
 
-## 3. `Source/Shadyport/Gameplay/Equipment/ShadyportCadence.h` · cadência
+## 3. `Source/Shadyport/Gameplay/Equipment/ShadyportCadence.h` · fire rate
 
-Antes:
+Before:
 ```cpp
     inline constexpr double VagaInterval=.146, NorteInterval=.070;
 ```
-Depois:
+After:
 ```cpp
     inline constexpr double VagaInterval=.146, NorteInterval=.070, DunaInterval=.100; // KA47: automatic at 600 rpm
 ```
 
-## 4. `Source/Shadyport/Gameplay/Equipment/ShadyportFpsRules.h` · de rajada para automático
+## 4. `Source/Shadyport/Gameplay/Equipment/ShadyportFpsRules.h` · from burst to automatic
 
-Antes:
+Before:
 ```cpp
         {ETrigger::Burst,.58,1,.015},   {ETrigger::Repeat,NorteInterval,1,.036},
 ```
-Depois:
+After:
 ```cpp
         {ETrigger::Repeat,DunaInterval,1,.015}, {ETrigger::Repeat,NorteInterval,1,.036},
 ```
-- O drift de .015 mantém a precisão em movimento que a KA47 já tinha. `ETrigger::Burst` e `BurstInterval` ficam no código (o `Character.cpp` usa-os de forma genérica), mas deixam de ter utilizador.
-- **Equilíbrio, a decidir pelo Design de jogo:** com o dano de hoje (`{35,28,24,21}` em `ShadyportRules.h`), a cadência passa de cerca de 3,8 para 10 tiros por segundo, ou seja 2,6 vezes o DPS. Fica 46 % acima da MK4A (35 a cada 0,146 s). O jogador aprovou os 600 rpm, mas não reviu o dano. Mantive o dano e assinalo o risco.
+- The drift of .015 keeps the accuracy on the move that the KA47 already had. `ETrigger::Burst` and `BurstInterval` stay in the code (`Character.cpp` uses them generically), but no longer have a user.
+- **Balance, to be decided by Game design:** with today's damage (`{35,28,24,21}` in `ShadyportRules.h`), the fire rate goes from about 3.8 to 10 shots per second, that is, 2.6 times the DPS. It ends up 46 % above the MK4A (35 every 0.146 s). The player approved the 600 rpm, but did not review the damage. I kept the damage and flag the risk.
 
-## 5. `Source/Shadyport/Gameplay/ShadyportRules.h` · só o comentário
+## 5. `Source/Shadyport/Gameplay/ShadyportRules.h` · only the comment
 
-Antes: `{{35,28,24,21},100,200,.83},    // KA47 · burst rifle`
-Depois: `{{35,28,24,21},100,200,.83},    // KA47 · automatic rifle (KA47, 600 rpm)`
+Before: `{{35,28,24,21},100,200,.83},    // KA47 · burst rifle`
+After: `{{35,28,24,21},100,200,.83},    // KA47 · automatic rifle (KA47, 600 rpm)`
 
-## 6. `Source/Shadyport/Visuals/Characters/ShadyportViewArms.cpp` · pega da mão de apoio
+## 6. `Source/Shadyport/Visuals/Characters/ShadyportViewArms.cpp` · support hand grip
 
-Antes (com o valor da MK4A de agora):
+Before (with the current MK4A value):
 ```cpp
         static const FSupportGrip Grips[]={{33.3,20.,10.,0.,10.9,3.6,3.55,30.}};
         if (Design<0 || Design>=UE_ARRAY_COUNT(Grips)) return false;
 ```
-Depois (a entrada da MK4A fica como ela a deixar; os índices 1 a 3 ficam vazios e não têm pega):
+After (the MK4A entry stays as it leaves it; indices 1 to 3 are empty and have no grip):
 ```cpp
         // MK4A and KA47 hold the handguard; an empty entry (A=0) leaves the support hand free.
         static const FSupportGrip Grips[]={{33.3,20.,10.,0.,10.9,3.6,3.55,30.},{},{},{},
             {31.,20.,10.,0.,5.52,3.01,1.98,30.}};
         if (Design<0 || Design>=UE_ARRAY_COUNT(Grips) || Grips[Design].A<=0) return false;
 ```
-- O guarda-mão da KA47 vai de X 23,3 a 38,7. A secção em X 31 tem centro (0, 5,52) e meias medidas de 3,01 × 1,98 cm, no espaço da malha com a origem no pivot do punho.
-- Yaw, Roll e Swing são os da MK4A. Afina-os ao vivo com `-SupportGrip="31 20 10 0 5.52 3.01 1.98 30"`.
-- É uma mudança visível: a KA47 não tinha mão de apoio. Se ficar mal na TestZone, a entrada 4 sai e a mão esquerda fica livre, como antes.
+- The KA47 handguard goes from X 23.3 to 38.7. The section at X 31 has its centre at (0, 5.52) and half measurements of 3.01 × 1.98 cm, in mesh space with the origin at the grip pivot.
+- Yaw, Roll and Swing are the MK4A ones. Tune them live with `-SupportGrip="31 20 10 0 5.52 3.01 1.98 30"`.
+- It is a visible change: the KA47 had no support hand. If it looks bad in the TestZone, entry 4 goes out and the left hand is free, as before.
 
-## 7. `ShadyportReloadBake.cpp` · não muda
+## 7. `ShadyportReloadBake.cpp` · does not change
 
-As peças `_Fixed` e `_Piece` entram já separadas ao lado da malha, por isso o bake não as usa. A entrada antiga `{-5.,5.,-16.,-2.9,17.}` fica como está.
+The `_Fixed` and `_Piece` parts come in already separated next to the mesh, so the bake does not use them. The old entry `{-5.,5.,-16.,-2.9,17.}` stays as it is.
 
-## 8. (Opcional, recomendado) `Source/Shadyport/Visuals/Characters/ShadyportAccessories.cpp` · layout dos acessórios do modelo 4
+## 8. (Optional, recommended) `Source/Shadyport/Visuals/Characters/ShadyportAccessories.cpp` · attachment layout of model 4
 
-Não é uma pega. Sem esta edição, as peças de estilo e o ponto de saída da `Muzzle()` ficam nas medidas da malha antiga: o `TipZ` dá a altura do clarão e da origem do tiro. Aplica-a só se a orquestradora quiser o patch mínimo com esta exceção. Se não, fica como pendência.
+It is not a grip. Without this edit, the style parts and the exit point of `Muzzle()` stay at the measurements of the old mesh: `TipZ` gives the height of the flash and of the origin of the shot. Apply it only if the orchestrator wants the minimal patch with this exception. If not, it stays pending.
 
-Antes: `{-11,0,-12,5.6,.41,4.5}` (a quinta entrada de `Layout[]`)
-Depois: `{6,18.3,-7.1,6.1,.41,1.8}`
-- **Crown 6:** a mira fica por cima da tampa da caixa, que tem o topo a Z 11,0 entre X 0 e 15 cm (o mesmo sítio que o −11 dava a partir do centro antigo).
-- **Recess 1.8:** o topo da bbox (12,84, na alça) menos a tampa da caixa (11,0), para a mira assentar na tampa.
-- **BaseX/BaseZ 18.3/−7.1:** centro do carregador curvo, para o «Double Stow».
-- **TipZ 6.1:** altura do eixo do cano na boca, medida no Blender (Z 5,1 a 7,2 para X acima de 60,2). A `Muzzle()` usa-a para o clarão e para a origem do tiro.
-- O `DetailScale` do modelo 4 (.55, .53, .53) fica como está. Valida cada acessório na TestZone.
+Before: `{-11,0,-12,5.6,.41,4.5}` (the fifth entry of `Layout[]`)
+After: `{6,18.3,-7.1,6.1,.41,1.8}`
+- **Crown 6:** the sight sits on top of the receiver cover, whose top is at Z 11.0 between X 0 and 15 cm (the same place that −11 gave from the old centre).
+- **Recess 1.8:** the top of the bbox (12.84, on the rear sight) minus the receiver cover (11.0), so that the sight rests on the cover.
+- **BaseX/BaseZ 18.3/−7.1:** centre of the curved magazine, for the «Double Stow».
+- **TipZ 6.1:** height of the barrel axis at the muzzle, measured in Blender (Z 5.1 to 7.2 for X above 60.2). `Muzzle()` uses it for the flash and for the origin of the shot.
+- The `DetailScale` of model 4 (.55, .53, .53) stays as it is. Validate each attachment in the TestZone.
 
-## 9. `ShadyportViewHandling.h` e `ShadyportReloadView.cpp`
+## 9. `ShadyportViewHandling.h` and `ShadyportReloadView.cpp`
 
-Não mudam. O perfil `{.1,1.1,4.2,8,12,2.3,4.4}` mantém-se: a arma tem quase o mesmo comprimento (−4 cm) e o mesmo peso visual. A recarga não tem casos especiais para o design 4. O sacar fica igual.
+They do not change. The profile `{.1,1.1,4.2,8,12,2.3,4.4}` stays: the weapon has almost the same length (−4 cm) and the same visual weight. The reload has no special cases for design 4. The draw stays the same.
 
-## 10. Compilação e validação (na minha vez)
+## 10. Build and validation (on my turn)
 
-- Live Coding numa janela já aberta (`LiveCoding.Compile`). Se não aceitar (a mudança de `constexpr` nas tabelas pode ser estrutural), usa o `Build.bat`.
-- Na TestZone, com `Tools/Shadyport.ps1 Live -TestZone`, verifica:
-  - o sacar igual;
-  - a pega na primeira e na terceira pessoa, incluindo o antebraço na coronha e a mão esquerda no guarda-mão;
-  - o modo automático a 600 rpm, com o som da tomada A com Fundição;
-  - a recarga com o Direto 06 e o carregador a sair e a encaixar;
-  - os acessórios;
-  - o menu K (a KA47 aparece no slot da KA47 e gera-se);
-  - o `python Tests/languages.py`.
-- Fecha as instâncias que eu abrir. Não faço commits.
+- Live Coding in a window already open (`LiveCoding.Compile`). If it does not accept it (the `constexpr` change in the tables may be structural), use `Build.bat`.
+- In the TestZone, with `Tools/Shadyport.ps1 Live -TestZone`, check:
+  - the draw is the same;
+  - the grip in first and third person, including the forearm on the stock and the left hand on the handguard;
+  - automatic mode at 600 rpm, with the sound of take A with Fundição;
+  - the reload with Direto 06 and the magazine coming out and going in;
+  - the attachments;
+  - the K menu (the KA47 appears in the KA47 slot and spawns);
+  - `python Tests/languages.py`.
+- Close the instances I open. I make no commits.

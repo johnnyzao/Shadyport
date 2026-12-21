@@ -16,9 +16,9 @@ const {chromium} = require(require.resolve('playwright', {paths:[
   __dirname, path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node')
 ]}));
 const root = path.resolve(__dirname, '../..');
-const source = path.join(root, 'Assets/Equipment/Posto/Movimento');
+const source = path.join(root, 'Assets/Equipment/MedicKit/Motion');
 const shared = path.join(root, '.runtime/previews/gesto-11');
-const target = path.join(root, 'Content/Shadyport/Motion/Posto.bin');
+const target = path.join(root, 'Assets/Characters/Motion/MedicKit.bin');
 const hz = 60, seconds = 5, count = hz * seconds + 1, modes = 3;
 
 // Evaluated in the study module, with its exact pose and skin contact solvers.

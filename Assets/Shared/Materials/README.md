@@ -1,38 +1,38 @@
-# Materiais partilhados do Shadyport
+# Shadyport shared materials
 
-Pesquisa pelo uso ou nome com `rg -i "asfalto|alcatrão" Assets/Shared/Materials/README.md`. Abre a pasta pela ligação ou consulta os caminhos e hashes no [catálogo JSON](catalog.json). Antes de criar uma textura, testa a base mais próxima à escala de jogo. Experimenta primeiro uma instância com ajuste de cor, rugosidade, escala ou máscara. Se faltar uma superfície, regista a lacuna e acrescenta a nova família com origem, licença, escala, receita, canais e hashes. Preserva as versões anteriores.
+Search by use or name with `rg -i "asphalt|tarmac" Assets/Shared/Materials/README.md`. Open the folder from the link or look up the paths and hashes in the [JSON catalogue](catalog.json). Before creating a texture, test the closest base at game scale. First try an instance with an adjustment of colour, roughness, scale or mask. If a surface is missing, record the gap and add the new family with origin, licence, scale, recipe, channels and hashes. Preserve the previous versions.
 
-## Doca 07
+## Dock 07
 
-Conjuntos aprovados para reutilização a 20 de dezembro de 2026. A escala é a largura de projeção na cena, em metros. A configuração de cada mapa no Unreal ainda requer validação.
+Sets approved for reuse on 20 December 2026. The scale is the projection width in the scene, in metres. The configuration of each map in Unreal still requires validation.
 
-| Material e pasta | Uso e pesquisa | Escala (m) | Origem |
+| Material and folder | Use and search | Scale (m) | Origin |
 |---|---|---:|---|
-| [Alcatrão](Dock07/road/) | asfalto estrada rua piso | 3 | [Poly Haven · asphalt_02](https://polyhaven.com/a/asphalt_02) · CC0 |
-| [Calçada](Dock07/sidewalk/) | passeio pavimento pedra | 2 | [Poly Haven · cobblestone_floor_04](https://polyhaven.com/a/cobblestone_floor_04) · CC0 |
-| [Granito dos lancis e varandas](Dock07/stone/) | pedra clara lancil varanda | 0.8 | Procedural · sources.py + VTD |
-| [Reboco](Dock07/wall/) | fachada parede estuque | 3 | [Poly Haven · plastered_wall](https://polyhaven.com/a/plastered_wall) · CC0 |
-| [Molduras e peitoris claros](Dock07/ivory/) | pedra clara cantaria janela moldura | 1.5 | [Poly Haven · plastered_wall](https://polyhaven.com/a/plastered_wall) · CC0 |
-| [Caixilhos e rodapé pintado](Dock07/navy/) | janela metal azul caixilho | 1 | VTD · aço pintado |
-| [Vidro das janelas](Dock07/glass/) | janela vidraça opaco | 1.6 | Procedural · sources.py + VTD |
-| [Portão](Dock07/gate/) | garagem chapa metal | 2 | VTD · aço pintado |
-| [Candeeiro, grades e tubos](Dock07/lamp/) | poste guarda grade tubo ferro | 1 | VTD · aço pintado |
-| [Aço das ferragens](Dock07/steel/) | puxador abraçadeira metal inox | 1 | Procedural · sources.py + VTD |
-| [Pintura amarela dos pilaretes](Dock07/paint/) | pilarete poste amarelo | 1 | VTD · aço pintado |
-| [Linha amarela](Dock07/stripe/) | sinalização faixa estrada | 1 | Procedural · sources.py + VTD |
-| [Marcas brancas](Dock07/white/) | sinalização faixa estrada | 1 | Procedural · sources.py + VTD |
-| [Lona dos toldos](Dock07/ochre/) | tecido toldo laranja | 0.55 | Procedural · sources.py + VTD |
-| [Borracha](Dock07/rubber/) | pneu vedação | 1 | Procedural · sources.py + VTD |
-| [Difusor](Dock07/light/) | luz luminária candeeiro | 1 | Procedural · sources.py + VTD |
+| [Tarmac](Dock07/road/) | asphalt road floor | 3 | [Poly Haven · asphalt_02](https://polyhaven.com/a/asphalt_02) · CC0 |
+| [Cobbled pavement](Dock07/sidewalk/) | sidewalk paving stone | 2 | [Poly Haven · cobblestone_floor_04](https://polyhaven.com/a/cobblestone_floor_04) · CC0 |
+| [Granite of the kerbs and balconies](Dock07/stone/) | light stone kerb balcony | 0.8 | Procedural · sources.py + VTD |
+| [Render](Dock07/wall/) | facade wall stucco | 3 | [Poly Haven · plastered_wall](https://polyhaven.com/a/plastered_wall) · CC0 |
+| [Light mouldings and sills](Dock07/ivory/) | light stone masonry window moulding | 1.5 | [Poly Haven · plastered_wall](https://polyhaven.com/a/plastered_wall) · CC0 |
+| [Window frames and painted skirting](Dock07/navy/) | window blue metal frame | 1 | VTD · painted steel |
+| [Window glass](Dock07/glass/) | window pane opaque | 1.6 | Procedural · sources.py + VTD |
+| [Gate](Dock07/gate/) | garage sheet metal | 2 | VTD · painted steel |
+| [Street lamp, railings and pipes](Dock07/lamp/) | post guard rail pipe iron | 1 | VTD · painted steel |
+| [Steel of the fittings](Dock07/steel/) | handle clamp metal stainless | 1 | Procedural · sources.py + VTD |
+| [Yellow paint of the bollards](Dock07/paint/) | bollard post yellow | 1 | VTD · painted steel |
+| [Yellow line](Dock07/stripe/) | road marking stripe road | 1 | Procedural · sources.py + VTD |
+| [White markings](Dock07/white/) | road marking stripe road | 1 | Procedural · sources.py + VTD |
+| [Awning canvas](Dock07/ochre/) | fabric awning orange | 0.55 | Procedural · sources.py + VTD |
+| [Rubber](Dock07/rubber/) | tyre seal | 1 | Procedural · sources.py + VTD |
+| [Diffuser](Dock07/light/) | light fixture lamp | 1 | Procedural · sources.py + VTD |
 
-## Como reutilizar
+## How to reuse
 
-- Todos os mapas da Doca 07 têm 1024 × 1024. Usa `basecolor` em sRGB e os dados em modo linear. Para Unreal usa `dx` diretamente. Para Blender e glTF usa `normal` OpenGL. Não voltes a inverter o verde de `dx`.
-- Em `orm`, R é oclusão, G rugosidade e B metalicidade. Os canais separados `roughness` e `metallic` são alternativas. Evita importar duplicados.
-- O reboco e os peitoris usam a mesma base com parâmetros distintos. O alcatrão mistura duas projeções para disfarçar a fissura repetida. O vidro é opaco e recebe um gradiente. As cinco propostas variam parâmetros da cena. Consulta os nós e valores em [render.py](Dock07/Sources/render.py).
+- All the Dock 07 maps are 1024 × 1024. Use `basecolor` in sRGB and the data in linear mode. For Unreal use `dx` directly. For Blender and glTF use the OpenGL `normal`. Do not invert the green of `dx` again.
+- In `orm`, R is occlusion, G roughness and B metallic. The separate channels `roughness` and `metallic` are alternatives. Avoid importing duplicates.
+- The render and the sills use the same base with different parameters. The tarmac blends two projections to disguise the repeated crack. The glass is opaque and receives a gradient. The five proposals vary parameters of the scene. See the nodes and values in [render.py](Dock07/Sources/render.py).
 
-## Proveniência
+## Provenance
 
-Os mapas são autónomos. As receitas de cada pasta e as [fontes](Dock07/Sources/) documentam o estudo de 20 de dezembro de 2026. Os scripts originais pressupõem a estrutura de trabalho da Doca 07, incluindo a cena Blender para os renders. Corre-os apenas numa cópia de trabalho. Para as bases procedurais usa [sources.py](Dock07/Sources/sources.py) com NumPy, Pillow e SciPy. Para compor, junta a receita, as fontes correspondentes e o plano flat no diretório de trabalho do [VibeTextureDesigner 0.1.0](https://github.com/ViniCortez/VibeTextureDesigner/tree/cd2ed2f5855dc8ad30f9e803f1d6fb8758ac8a28) (MIT). Os três scans da Poly Haven são CC0 1.0, com URLs e ficheiros de origem nos JSON de Fontes. Os restantes materiais foram preparados no projeto.
+The maps are standalone. The recipes in each folder and the [sources](Dock07/Sources/) document the study of 20 December 2026. The original scripts assume the working structure of Dock 07, including the Blender scene for the renders. Run them only in a working copy. For the procedural bases use [sources.py](Dock07/Sources/sources.py) with NumPy, Pillow and SciPy. To compose, put the recipe, the corresponding sources and the flat plane in the working directory of [VibeTextureDesigner 0.1.0](https://github.com/ViniCortez/VibeTextureDesigner/tree/cd2ed2f5855dc8ad30f9e803f1d6fb8758ac8a28) (MIT). The three Poly Haven scans are CC0 1.0, with URLs and source files in the JSON files of Fontes. The remaining materials were prepared in the project.
 
-Ver [regras de materiais](../../../Docs/Rules/Assets.md#texturas-pbr-com-vibetexturedesigner).
+See [material rules](../../../Docs/Rules/Assets.md#texturas-pbr-com-vibetexturedesigner).

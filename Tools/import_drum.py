@@ -1,25 +1,28 @@
-"""Importa a entrada Tambor com o commandlet Python do Unreal."""
+"""Importa a entrada Drum com o commandlet Python do Unreal."""
 from pathlib import Path
 
 import unreal as ue
 
 ORIGIN = Path(__file__).resolve().parents[1] / "Assets/Interface/Menu"
-TARGET = "/Game/Shadyport/Art/Menu/Tambor"
+TARGET = "/Game/Shadyport/Art/Menu/Drum"
 ASSETS = ue.EditorAssetLibrary
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 MAT = ue.MaterialEditingLibrary
-# cor sRGB, rugosidade, metal, emissão
+# sRGB colour, roughness, metal, emission
 COLORS = {
     "sal": ("FFFFFF", .6, 0, .3), "sol": ("FFC01A", .5, 0, .2), "ouro": ("F2AE12", .38, .2, .04),
     "aco": ("3A4A5E", .45, .3, 0), "latao": ("E0A23C", .32, .45, .02), "cobre": ("C4673A", .36, .4, 0),
     "preto": ("0A1019", .8, 0, 0), "parede": ("13243A", .95, 0, 0), "fogo": ("FFE9A0", .5, 0, 14),
 }
-TEXTURES = {"cara": ("T_Moeda", .6, .12), "nota": ("T_Nota", .8, .06)}
+TEXTURES = {"cara": ("T_Coin", .6, .12), "nota": ("T_Note", .8, .06)}
+
+# Material slot stored in the pieces -> name of the instance
+NAMES = {"sal": "salt", "sol": "sun", "ouro": "gold", "aco": "steel", "latao": "brass", "cobre": "copper", "preto": "black", "parede": "wall", "fogo": "fire", "cara": "face", "nota": "note"}
 
 
 def store(asset):
     if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
-        raise RuntimeError(f"Não guardou {asset.get_path_name()}")
+        raise RuntimeError(f"Did not save {asset.get_path_name()}")
 
 
 def bring(file, name, options=None):
@@ -32,7 +35,7 @@ def bring(file, name, options=None):
     TOOLS.import_asset_tasks([task])
     asset = ASSETS.load_asset(f"{TARGET}/{name}")
     if not asset:
-        raise RuntimeError(f"Não importou {file}")
+        raise RuntimeError(f"Did not import {file}")
     return asset
 
 
@@ -60,7 +63,7 @@ def base(name, with_texture):
     if with_texture:
         color = MAT.create_material_expression(m, ue.MaterialExpressionTextureSampleParameter2D, -600, 0)
         color.set_editor_property("parameter_name", "Textura")
-        color.set_editor_property("texture", ASSETS.load_asset(f"{TARGET}/T_Nota"))
+        color.set_editor_property("texture", ASSETS.load_asset(f"{TARGET}/T_Note"))
         exit = "RGB"
     else:
         color = MAT.create_material_expression(m, ue.MaterialExpressionVectorParameter, -600, 0)
@@ -83,6 +86,7 @@ def base(name, with_texture):
 
 
 def instance(name, parent, scalars, color=None, tex=None):
+    name = NAMES[name]
     path = f"{TARGET}/MI_{name}"
     i = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else TOOLS.create_asset(
         f"MI_{name}", TARGET, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
@@ -105,10 +109,10 @@ def linear(color):
 
 
 def principal():
-    textures = {"T_Nota": texture(ORIGIN / "Drum/T_Nota.png", "T_Nota"),
-                "T_Moeda": texture(ORIGIN / "T_Lookout.png", "T_Moeda")}
+    textures = {"T_Note": texture(ORIGIN / "Drum/T_Note.png", "T_Note"),
+                "T_Coin": texture(ORIGIN / "T_Lookout.png", "T_Coin")}
     texture(ORIGIN / "Drum/T_Shadyport.png", "T_Shadyport", True)
-    plain, stamped = base("M_Tambor", False), base("M_TamborTextura", True)
+    plain, stamped = base("M_Drum", False), base("M_DrumTexture", True)
     instances = {n: instance(n, plain, {"Rugosidade": r, "Metal": m, "Brilho": .35, "Emissao": e}, color=c) for n, (c, r, m, e) in COLORS.items()}
     instances.update({n: instance(n, stamped, {"Rugosidade": r, "Metal": 0, "Brilho": .06, "Emissao": e}, tex=textures[t])
                 for n, (t, r, e) in TEXTURES.items()})
@@ -127,8 +131,8 @@ def principal():
             mesh.set_material(i, instances[str(s.get_editor_property("material_slot_name")).split("_")[0]])
         store(mesh)
         b = mesh.get_bounds().box_extent
-        ue.log(f"SHADYPORT_TAMBOR {f.stem} {b.x:.1f} {b.y:.1f} {b.z:.1f} slots={mesh.get_num_sections(0)}")
-    ue.log("SHADYPORT_TAMBOR OK")
+        ue.log(f"SHADYPORT_DRUM {f.stem} {b.x:.1f} {b.y:.1f} {b.z:.1f} slots={mesh.get_num_sections(0)}")
+    ue.log("SHADYPORT_DRUM OK")
 
 
 principal()

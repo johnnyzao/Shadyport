@@ -1,18 +1,18 @@
-"""KA47 · importa a malha, os materiais e os sons aprovados para o Unreal 5.9 (commandlet Python).
+"""KA47 · imports the mesh, the materials and the approved sounds into Unreal 5.9 (Python commandlet).
 
-Na raiz do Shadyport, depois de correr o export_unreal.py no Blender:
-    UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=<este ficheiro> -NullRHI -unattended
+From the Shadyport root, after running export_unreal.py in Blender:
+    UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=<this file> -NullRHI -unattended
         -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics '-ini:Editor:[AudioImporter]:EnableUEWavComp=False'
-Acrescenta -KA47Verify para só verificar.
+Add -KA47Verify to only verify.
 
-- /Game/Shadyport/Equipamento/Armas/KA47/: SM_KA47 (arma inteira), SM_KA47_Fixed (corpo e alavanca) e SM_KA47_Piece
-  (carregador) para a recarga; M_KA47 (cor, normal e rm: G = roughness, B = metálico) e M_KA47_SteelDark (tampa do poço e
-  alavanca), com as três texturas.
-- Estaleiro_KA47_Disparo (tomada A com Fundição, aprovada a 18/12/2026) e Estaleiro_KA47_Vazio (Fundição, que o campo Dry
-  do FDesign toca), na mesma pasta. O prefixo Estaleiro_ põe-nos no canal de volume das armas.
-- A recarga continua no Polpa_reload4 (Direto 06, 06-KA47.wav). O script confirma-o amostra a amostra contra o banco
-  aprovado em Docs/Identity/WeaponSounds.
-- Verifica cada SoundWave contra o WAV de origem (±1 passo, como o import_pulp.py e o import_MK4A.py).
+- /Game/Shadyport/Equipment/Weapons/KA47/: SM_KA47 (whole weapon), SM_KA47_Fixed (body and lever) and SM_KA47_Piece
+  (magazine) for the reload; M_KA47 (colour, normal and rm: G = roughness, B = metallic) and M_KA47_SteelDark (well cover and
+  lever), with the three textures.
+- Shipyard_KA47_Shot (take A with Fundição, approved on 18/12/2026) and Shipyard_KA47_Empty (Fundição, which the Dry field
+  of FDesign plays), in the same folder. The Shipyard_ prefix puts them on the weapon volume channel.
+- The reload stays on Pulp_reload4 (Direto 06, 06-KA47.wav). The script confirms it sample by sample against the bank
+  approved in Docs/Identity/WeaponSounds.
+- Verifies each SoundWave against the source WAV (±1 step, like import_pulp.py and import_MK4A.py).
 """
 import io, struct, tempfile, wave, zipfile
 from pathlib import Path
@@ -21,14 +21,14 @@ import unreal as ue
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 SRC = HERE / 'Unreal'
-FOLDER = '/Game/Shadyport/Equipamento/Armas/KA47'
+FOLDER = '/Game/Shadyport/Equipment/Weapons/KA47'
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-ka47verify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Estaleiro_KA47_Disparo'): HERE / 'Audio/KA47_Shot.wav',
-    (FOLDER, 'Estaleiro_KA47_Vazio'): HERE / 'Audio/KA47_Empty.wav',
+    (FOLDER, 'Shipyard_KA47_Shot'): HERE / 'Audio/KA47_Shot.wav',
+    (FOLDER, 'Shipyard_KA47_Empty'): HERE / 'Audio/KA47_Empty.wav',
 }
 
 
@@ -87,7 +87,7 @@ def material(color, normal, rm):
 
 
 def steel():
-    """Aço escuro liso da tampa do poço e da alavanca (no Blender: M_KA47_SteelDark)."""
+    """Smooth dark steel of the well cover and the lever (in Blender: M_KA47_SteelDark)."""
     mat = new_material('M_KA47_SteelDark')
     for prop, value, y in ((ue.MaterialProperty.MP_BASE_COLOR, (.055, .057, .06), -200),
                            (ue.MaterialProperty.MP_METALLIC, .9, 0), (ue.MaterialProperty.MP_ROUGHNESS, .45, 150)):
@@ -113,7 +113,7 @@ def mesh(stem, mats):
     d.set_editor_property('auto_generate_collision', False)
     d.set_editor_property('normal_import_method', ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
     sm = ingest(SRC / f'{stem}.fbx', FOLDER, stem, s)
-    # Os slots seguem a ordem do export_unreal.py (M_KA47, M_KA47_SteelDark), igual nas três malhas.
+    # The slots follow the order of export_unreal.py (M_KA47, M_KA47_SteelDark), the same on the three meshes.
     slots = sm.get_editor_property('static_materials')
     for i, slot in enumerate(slots):
         name = str(slot.get_editor_property('material_slot_name'))
@@ -164,12 +164,12 @@ def sounds():
             if not isinstance(asset, ue.SoundWave): raise RuntimeError(f'Missing SoundWave {folder}/{name}')
             verify(asset, pcm_bytes(wav.read_bytes(), wav.name), scratch)
             if asset.get_sound_asset_compression_type() != ue.SoundAssetCompressionType.PCM: raise RuntimeError(f'{name} not PCM')
-        # A recarga da KA47 é o Direto 06 já importado: confirma-o sem o reimportar.
+        # The KA47 reload is the already imported Direto 06: confirms it without reimporting.
         with zipfile.ZipFile(ROOT / 'Docs/Identity/WeaponSounds/Reloads-Direct.zip') as bank:
             entry = next(n for n in bank.namelist() if n.endswith('06-KA47.wav'))
             direto = pcm_bytes(bank.read(entry), entry)
-        reload = LIB.load_asset('/Game/Shadyport/Audio/Polpa_reload4')
-        if not isinstance(reload, ue.SoundWave): raise RuntimeError('Missing /Game/Shadyport/Audio/Polpa_reload4')
+        reload = LIB.load_asset('/Game/Shadyport/Audio/Pulp_reload4')
+        if not isinstance(reload, ue.SoundWave): raise RuntimeError('Missing /Game/Shadyport/Audio/Pulp_reload4')
         verify(reload, direto, scratch)
 
 

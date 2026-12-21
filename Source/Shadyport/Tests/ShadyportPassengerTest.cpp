@@ -41,7 +41,7 @@ namespace
         const auto Cabin=Worn->GetComponentTransform().GetRelativeTransform(Frame);
         const auto Fit=ShadyportPassengerPose::Fit(Model,Seat);
         const FVector Centre(Fit.X+7.,Fit.Y,Fit.Z+59.);
-        const double Top=Seat==2 ? ShadyportPassengerPose::RearTop(Model) : Fit.Z-ShadyportDrivingPose::CushionDrop[Model];
+        const double Top=Seat==2 ? ShadyportPassengerPose::RearTop(Model) : Fit.Z-ShadyportDrivingPose::Cushion(Model);
         double Pan=1.e6;
         for (const auto& Vertex:Points)
         {

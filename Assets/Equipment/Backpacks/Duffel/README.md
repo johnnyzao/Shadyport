@@ -1,36 +1,35 @@
-# Duffel · saco de viagem a tiracolo
+# Duffel · shoulder-strap travel bag
 
-É a mochila do jogo, nos cinco níveis: Common, Uncommon, Rare, Epic e Legendary (`Bica` a `Calafate`, ids 1 a 5). Cada nível conserva o preço, o espaço e os atalhos que já tinha. O modelo 3D é igual em todos e só muda a cor da carta. As cinco mochilas antigas saíram do projeto e estão no histórico do Git.
+It is the backpack of the game, in the five tiers: Common, Uncommon, Rare, Epic and Legendary (`Bica` to `Calafate`, ids 1 to 5). Each tier keeps the price, the space and the shortcuts it already had. The 3D model is the same in all of them and only the colour of the card changes. The five old backpacks left the project and are in the Git history.
 
-## Origem
+## Source
 
-`Original.glb` é o ficheiro entregue pelo jogador, gerado no Tripo («black duffel bag 3d model», 23 528 triângulos, um material, mapas de 4096). SHA-256 `67aad5985157d06f2acfbce3574ccc2d8a269ac26220e3aeb1c8a5e05fadb533`.
+`Original.glb` is the file delivered by the player, generated in Tripo («black duffel bag 3d model», 23 528 triangles, one material, 4096 maps). SHA-256 `67aad5985157d06f2acfbce3574ccc2d8a269ac26220e3aeb1c8a5e05fadb533`.
 
-## O que estava mal e o que mudou
+## What was wrong and what changed
 
-| Defeito do original | Correção |
+| Defect of the original | Correction |
 | --- | --- |
-| Triângulos em falta, vistos como rasgos pretos | 81 vãos fechados no corpo do saco |
-| Debruns lilás e brilho metálico no tecido | Cor e rugosidade limpas. O metal passou a material próprio |
-| Chumaço a flutuar e correia que não cabia num corpo | Correia refeita, com uma forma para cada um dos dez corpos de rua |
-| Um só material e uma só peça | Tecido, precinta e metal separados. Peças do saco separadas no `.blend` |
-| O corpo são retalhos com fendas junto aos fechos e nas pontas. Via-se através do saco | Um forro (`Lining`) com o mesmo tecido fica 4 mm por dentro, só atrás das fendas. As pegas abertas por trás ganharam costas. Em 1,08 milhões de raios, os que atravessam passaram de 712 para 93. O tecido é visível dos dois lados no Unreal, para as frestas restantes e os LOD |
+| Missing triangles, seen as black tears | 81 gaps closed in the body of the bag |
+| Lilac piping and metallic shine on the fabric | Clean colour and roughness. The metal became a material of its own |
+| Floating pad and strap that did not fit a body | Strap redone, with one shape for each of the ten street bodies |
+| A single material and a single piece | Fabric, webbing and metal separated. Pieces of the bag separated in the `.blend` |
+| The body is patches with gaps next to the zips and at the ends. You could see through the bag | A lining (`Lining`) with the same fabric sits 4 mm inside, only behind the gaps. The handles open at the back got a back. In 1.08 million rays, those that go through dropped from 712 to 93. The fabric is visible from both sides in Unreal, for the remaining slits and the LODs |
 
-## Peças
+## Pieces
 
-| Peça | Peça-mãe | Movimento | Material | Contacto |
+| Piece | Parent piece | Movement | Material | Contact |
 | --- | --- | --- | --- | --- |
-| `SM_Duffel` (corpo, fechos, pegas e argolas) | `spine_04` | Fixo às costas | `M_Duffel`, `M_Duffel_Metal` | Costas, com 6 mm de folga em repouso |
-| `SK_Duffel_Strap_M/F` (precinta, chumaço, mosquetões e passador) | Segue a pose de `SK_Ladrao` | Pesos da pele por baixo, com as pontas presas a `spine_04` | `M_Duffel_Webbing`, `M_Duffel_Metal` | Ombro esquerdo, peito e lado direito |
-| `SM_Duffel_Display` | Nenhuma | Parado | Os três | Loja e saco pousado |
+| `SM_Duffel` (body, zips, handles and rings) | `spine_04` | Fixed to the back | `M_Duffel`, `M_Duffel_Metal` | Back, with 6 mm of clearance at rest |
+| `SK_Duffel_Strap_M` (webbing, pad, carabiners and slider) | Follows the pose of `SK_Driver` | Weights of the skin underneath, with the ends attached to `spine_04` | `M_Duffel_Webbing`, `M_Duffel_Metal` | Left shoulder, chest and right side |
+| `SM_Duffel_Display` | None | Still | All three | Shop and bag set down |
 
-- A mala tem 48 cm nos homens e 42 cm nas mulheres. Com 53 cm, os braços entravam até 4,4 cm nos cantos ao correr e ao recarregar.
-- Nas mulheres a fita faz a mesma diagonal dos homens, por cima do peito. Assenta na mama e fica esticada, sem tocar, no vão do meio. Os pesos da frente são suavizados ao longo da fita, para não dobrar a meio quando o ombro mexe.
-- Triângulos em LOD0: saco 10 878, dos quais 2 724 são do forro, correia 1 992. O saco tem quatro LOD e colisão em caixa. A correia tem um só, porque a versão reduzida aparecia ao pé da câmara, aos bicos.
-- No Unreal está tudo em `Content/Shadyport/Equipamento/Saco`. Os materiais da correia precisam da permissão `MorphTargets`. Sem ela, o jogo mostra o material cinzento de origem.
-- Texturas de 2048 no saco e de 512 na precinta.
+- The bag is 48 cm on men. Raven has a smaller one, with her own private strap `SK_Fit12Strap`. At 53 cm, the arms entered up to 4.4 cm into the corners when running and reloading.
+- Triangles in LOD0: bag 10 878, of which 2 724 are the lining, strap 1 992. The bag has four LODs and box collision. The strap has only one, because the reduced version appeared near the camera, all jagged.
+- In Unreal everything is in `Content/Shadyport/Equipment/Duffel`. The strap materials need the `MorphTargets` permission. Without it, the game shows the grey default material.
+- Textures of 2048 on the bag and of 512 on the webbing.
 
-## Reconstruir
+## Rebuild
 
 ```powershell
 # 1. Corpos de rua (licenciados, ficam só em output/)
@@ -42,28 +41,26 @@ blender -b --factory-startup --python-exit-code 1 -P Tools/Atelier/Duffel.py -- 
 UnrealEditor-Cmd Shadyport.uproject -ExecutePythonScript=Tools/Atelier/DuffelImport.py -RenderOffscreen
 ```
 
-`Duffel.json` guarda a distância das costas em cada corpo. Se mudar, copia os valores para as tabelas `Men` e `Women` de `ShadyportWearPack.cpp`. Se mudarem os ossos da correia, apaga primeiro os `SK_Duffel_Strap_*` importados.
+`Duffel.json` stores the distance from the back on each body. If it changes, copy the values to the tables `Men` and `Women` of `ShadyportWearPack.cpp`. If the bones of the strap change, first delete the imported `SK_Duffel_Strap_*`.
 
-## Ícone e nomes
+## Icon and names
 
-- O inventário usa o desenho 2D fornecido pelo jogador, `Icon2D/concept.png`. `Icon2D/build_icon.py` recorta-o e `Tools/import_duffel_picture.py` importa-o como `T_Duffel_Icon2D`. Aprovado a 19 de dezembro de 2026.
-- O Menu `K` e a loja mostram `T_Duffel_<raridade>` (0, 1, 2, 3 e 5), o mesmo desenho sobre a cor do nível, como as cartas da pouch.
-- O nome é **Duffel bag** em todos e a descrição diz a raridade. A pesquisa também a encontra por "backpack" ou pela raridade, e em português por "mochila" ou "saco".
+- The inventory uses the 2D drawing supplied by the player, `Icon2D/concept.png`. `Icon2D/build_icon.py` cuts it out and `Tools/import_duffel_picture.py` imports it as `T_Duffel_Icon2D`. Approved on 19 December 2026.
+- The `K` menu and the shop show `T_Duffel_<raridade>` (0, 1, 2, 3 and 5), the same drawing over the colour of the tier, like the pouch cards.
+- The name is **Duffel bag** in all of them and the description states the rarity. The search also finds it by "backpack" or by the rarity, and in Portuguese by "mochila" or "saco".
 
-## Testes
+## Tests
 
-19 de dezembro de 2026, na TestZone, com `-CarryLayers -LocomotionGASP`, a Breaker e 1332 fotogramas por corpo. `Tests/duffel.py` mede a malha que o motor desenha. O limite de contacto é 1,2 cm.
+19 December 2026, in the TestZone, with `-CarryLayers -LocomotionGASP`, the Breaker and 1332 frames per body. `Tests/duffel.py` measures the mesh that the engine draws. The contact limit is 1.2 cm.
 
-| Corpo | Fita no tronco | Saco no braço | Saco no tronco ou na perna | Folga máxima às costas |
+| Body | Strap in the torso | Bag in the arm | Bag in the torso or the leg | Maximum clearance from the back |
 | --- | --- | --- | --- | --- |
-| M athletic / slim / lean / bulky / heavy | 1,2 / 0,5 / 1,1 / 1,2 / 0,6 cm | 0,4 / 0,7 / 0,1 / 0,3 / 0 cm | até 0,1 cm | 0,6 cm |
-| F athletic / slim / lean / strong / curvy | 0,6 / 0,3 / 0,4 / 1,2 / 0,3 cm | 0,6 / 0,4 / 0,4 / 0,7 / 0,2 cm | até 1,0 cm | 1,7 cm (slim) |
+| M athletic / slim / lean / bulky / heavy | 1.2 / 0.5 / 1.1 / 1.2 / 0.6 cm | 0.4 / 0.7 / 0.1 / 0.3 / 0 cm | up to 0.1 cm | 0.6 cm |
 
-- O controlo negativo, com o saco 4 cm para dentro das costas, falha como deve.
-- Dois clientes na Baía: o observador vê o saco e a fita nos cinco níveis (`Tests/backpacks.py --development`), já sem as mochilas antigas no projeto.
+- The negative control, with the bag 4 cm into the back, fails as it should.
+- Two clients in the Bay: the observer sees the bag and the strap in the five tiers (`Tests/backpacks.py --development`), already without the old backpacks in the project.
 
-### Limites conhecidos
+### Known limits
 
-- **Deslize de lado a apontar:** a coxa dobra-se para trás do tronco e entra no saco, até 9 cm, durante uma fração de segundo.
-- No corpo Slim feminino, o saco afasta-se 1,7 cm das costas num instante da recarga. O objetivo do teste é 1,5 cm, por isso `duffel.py` continua a dar `FALHA` nesse ponto.
-- Por medir: FPS, outras armas, ocupantes de veículos, queda e derrube.
+- **Sideways slide while aiming:** the thigh folds behind the torso and enters the bag, up to 9 cm, for a fraction of a second.
+- To be measured: FPS, other weapons, vehicle occupants, fall and knockdown.

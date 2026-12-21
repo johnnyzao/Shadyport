@@ -17,25 +17,24 @@ REPLACEMENTS = set("""GT_Crash GT_Landing GT_Skid EngineLoop Horn Siren SFX_Harb
 CatchBag SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce SFX_MenuMove SFX_MenuConfirm Ping Chime""".split())
 
 
-MATERIALS11 = "-shadyportmateriais11" in ue.SystemLibrary.get_command_line().lower()
-SLICE = "-shadyportrecorte09" in ue.SystemLibrary.get_command_line().lower()
+MATERIALS11 = "-shadyportmaterials11" in ue.SystemLibrary.get_command_line().lower()
 V3 = "-shadyportsupportv3" in ue.SystemLibrary.get_command_line().lower()
 LAMPS = "-shadyportcarlamps" in ue.SystemLibrary.get_command_line().lower()
 TYRES = "-shadyportcartyres" in ue.SystemLibrary.get_command_line().lower()
 PANELS = TYRES or "-shadyportcarpanels" in ue.SystemLibrary.get_command_line().lower()
 BIKES = "-bikemotors" in ue.SystemLibrary.get_command_line().lower()
 MOTORS = BIKES or "-fleetmotors" in ue.SystemLibrary.get_command_line().lower()
-RIVET = "-shadyportrebite" in ue.SystemLibrary.get_command_line().lower()
-GESTURE = "-shadyportgestoarma" in ue.SystemLibrary.get_command_line().lower()
-PLACAKIT = "-shadyportplacakit" in ue.SystemLibrary.get_command_line().lower()
+RIVET = "-shadyportrivet" in ue.SystemLibrary.get_command_line().lower()
+GESTURE = "-shadyportweapongesture" in ue.SystemLibrary.get_command_line().lower()
+CONSUMABLES = "-shadyportconsumables" in ue.SystemLibrary.get_command_line().lower()
 COCAINE = "-shadyportcocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-shadyportscrewdriver" in ue.SystemLibrary.get_command_line().lower()
 if GESTURE:
     BANK = BANK.with_name("WeaponGesture")
-    NAMES = [f"{item}_{v}" for item in ("RepairKit_60", "RepairKit_65", "Colete_20") for v in "ABC"] + ["Cocaine_32_A", "Cocaine_32_B"]
-elif PLACAKIT:
-    BANK = BANK.with_name("PlateKit")
-    NAMES = [f"{item}_{v}" for item in ("Placa_20", "Kit_50", "Kit_55") for v in "ABC"]
+    NAMES = [f"{item}_{v}" for item in ("RepairKit_60", "RepairKit_65", "Vest_20") for v in "ABC"] + ["Cocaine_32_A", "Cocaine_32_B"]
+elif CONSUMABLES:
+    BANK = BANK.with_name("Consumables")
+    NAMES = [f"{item}_{v}" for item in ("Plate_20", "Kit_50", "Kit_55", "Pills_20", "Pills_25") for v in "ABC"]
 elif SCREWDRIVER:
     BANK = BANK.with_name("Screwdriver")
     NAMES = [f"RepairKit_{d}_{v}" for d in (60, 65) for v in "ABC"]
@@ -55,11 +54,6 @@ elif MATERIALS11:
     BANK = BANK.with_name("Materials11")
     counts = {"Metal": 2, "Panel": 4, "Wood": 3, "Brick": 3, "Stone": 3, "Lamp": 4}
     NAMES = [f"{stem}{i}" for stem, count in counts.items() for i in range(1, count+1)]
-elif SLICE:
-    BANK = BANK.with_name("Slice09")
-    durations = {"Cafe": (10,15), "Fonte": (10,15), "Conserva": (20,25),
-                 "Posto": (50,55), "Estiva": (60,65), "Placa": (20,), "Colete": (20,)}
-    NAMES = [f"{item}_{d}_{v}" for item, times in durations.items() for d in times for v in "ABC"]
 elif PANELS:
     BANK = ROOT / "Assets/Vehicles/Audio/PanelsV4"
     NAMES = [f"{material}{i}" for material in (("Tyre",) if TYRES else ("Glass", "Panel")) for i in range(1, 5)]
@@ -73,29 +67,27 @@ elif V3:
 
 def destination(name):
     if GESTURE:
-        return DEST + '/GestoArma'
-    if PLACAKIT:
-        return DEST + '/PlacaKit'
+        return DEST + '/WeaponGesture'
+    if CONSUMABLES:
+        return DEST + '/Consumables'
     if SCREWDRIVER:
         return DEST + '/Screwdriver'
     if COCAINE:
         return DEST + "/Cocaine"
     if MOTORS:
-        return DEST + "/Motores"
+        return DEST + "/Engines"
     if RIVET:
-        return DEST + "/Rebite"
+        return DEST + "/Rivet"
     if MATERIALS11:
-        return DEST + "/Materiais11"
-    if SLICE:
-        return DEST + "/Recorte09"
+        return DEST + "/Materials11"
     if LAMPS:
-        return DEST + "/FaroisV1"
+        return DEST + "/HeadlightsV1"
     if PANELS:
-        return DEST + "/PaineisV4"
+        return DEST + "/PanelsV4"
     if V3:
-        return DEST + "/ApoioV3"
+        return DEST + "/SupportV3"
     # Keep old packages available to running sessions. Tap is referenced directly by MS_Pulse.
-    return DEST + "/ApoioV2" if name in REPLACEMENTS else DEST
+    return DEST + "/SupportV2" if name in REPLACEMENTS else DEST
 
 
 def pcm(path):
@@ -132,7 +124,7 @@ def verify(sound, expected, folder):
 def run():
     verify_only = "-shadyportverifysupport" in ue.SystemLibrary.get_command_line().lower()
     files = {path.stem: path for path in BANK.glob("*.wav") if not (MOTORS and path.stem.endswith("_Power"))}
-    if PANELS and not (SLICE or MATERIALS11):
+    if PANELS and not MATERIALS11:
         files = {k: v for k, v in files.items() if k.startswith("Tyre") == TYRES}
     if set(files) != set(NAMES):
         raise ValueError(f"Unexpected or missing cues: {set(files) ^ set(NAMES)}")

@@ -1,16 +1,16 @@
-"""Shadyport · MK4A (MK4A) · prepara os sons da preview e da entrega.
+"""Shadyport · MK4A · prepares the preview and delivery sounds.
 
-Uso, na raiz do Shadyport:
-    python -B Assets/Equipment/Weapons/MK4A/Audio/prepare_audio.py <pasta temporária> <pasta de som da preview>
+Usage, from the Shadyport root:
+    python -B Assets/Equipment/Weapons/MK4A/Audio/prepare_audio.py <temporary folder> <preview sound folder>
 
-- Converte a tomada ElevenLabs do disparo a vazio (MP3) para WAV PCM 16 bits, mono, 48 kHz, sem ganho nem
-  normalização, só com o corte do silêncio inicial (2 ms de folga) e um fade de 8 ms no fim.
-- Recargas: copia sem alterações o 01-MK4A.wav do Direto 06 e das quatro misturas da seleção, mais a Anterior.
-- Disparos: o Estalo aprovado (shot0_0 e shot0_1 da MK4A em Docs/Identity/Impacts02/bank.js) fica como Direto, sem
-  alterações. Cinema é uma mistura derivada do Estalo. As quatro tomadas ElevenLabs (EL01–EL04) passam a WAV sem ganho
-  nem normalização: corte do silêncio inicial (2 ms de folga) e da cauda aos 470 ms (a duração do Estalo), com fade
-  quadrático de 40 ms, porque a geração tem 3 s e a cauda tem de se apagar antes do gesto seguinte.
-- Impactos: Estalo para parede, metal, madeira, vidro e personagem; Polpa (chave «pop» de PARES) para cabeça e corpo.
+- Converts the ElevenLabs dry-fire take (MP3) to 16-bit PCM WAV, mono, 48 kHz, without gain or
+  normalisation, only trimming the initial silence (2 ms of margin) and an 8 ms fade at the end.
+- Reloads: copies unchanged the 01-MK4A.wav of the Direto 06 and of the four mixes of the selection, plus the Previous.
+- Shots: the approved Estalo (shot0_0 and shot0_1 of the MK4A in Docs/Identity/Impacts02/bank.js) stays as Direto, without
+  changes. Cinema is a mix derived from the Estalo. The four ElevenLabs takes (EL01–EL04) become WAV without gain
+  or normalisation: trimming the initial silence (2 ms of margin) and the tail at 470 ms (the Estalo's duration), with a
+  quadratic 40 ms fade, because the generation is 3 s long and the tail must fade out before the next gesture.
+- Impacts: Estalo for wall, metal, wood, glass and character; Polpa («pop» key of PARES) for head and body.
 """
 import sys, shutil, zipfile, wave
 from pathlib import Path
@@ -66,7 +66,7 @@ for n in '1234':
     write_wav(AUDIO / f'MK4A_Shot_EL0{n}.wav', y)
     shutil.copy(AUDIO / f'MK4A_Shot_EL0{n}.wav', OUT / f'disparo-el0{n}.wav')
 
-# --- Recargas · Direto 06 e seleção (cópia exata) ---------------------------------------------
+# --- Reloads · Direto 06 and selection (exact copy) ---------------------------------------------
 with zipfile.ZipFile(ROOT / 'Docs/Identity/WeaponSounds/Reloads-Direct.zip') as z:
     name = [n for n in z.namelist() if n.endswith('01-MK4A.wav')][0]
     (OUT / 'recarga-direto.wav').write_bytes(z.read(name))
@@ -124,18 +124,18 @@ def trim_tail(y, ms=30):
 
 
 shots = {
-    'direto': dry,                                                                    # Estalo aprovado (cópia exata)
+    'direto': dry,                                                                    # approved Estalo (exact copy)
     'cinema': trim_tail(room(shelf(dry, 160, 4.5, 'low'), [23, 41, 67], [.32, .22, .14])),  # peso grave e sala curta
 }
 (OUT / 'disparo-direto.wav').write_bytes((TMP / 'shot0_0.wav').read_bytes())
 for k, y in shots.items():
     if k == 'direto': continue
     peak = np.max(np.abs(y))
-    if peak > .89: y = y * .89 / peak          # só evita clipping; a igualação é feita na preview
+    if peak > .89: y = y * .89 / peak          # only avoids clipping; volume matching is done in the preview
     write_wav(OUT / f'disparo-{k}.wav', y)
 print('AUDIO ok', sorted(p.name for p in OUT.glob('*.wav')))
 
-# --- Banco embebido para a preview (o Chrome bloqueia fetch em file://) ------------------------
+# --- Embedded bank for the preview (Chrome blocks fetch on file://) ------------------------
 import json
 banco = {p.stem: base64.b64encode(p.read_bytes()).decode() for p in sorted(OUT.glob('*.wav'))}
 (OUT.parent / 'banco.js').write_text('const BANCO=' + json.dumps(banco, separators=(',', ':')) + ';\n', encoding='utf-8')

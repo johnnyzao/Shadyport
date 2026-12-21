@@ -1,9 +1,9 @@
-"""Recorte e cartões de raridade da pouch, com o gerador aprovado das armas (variação Sombra).
+"""Cut-out and rarity cards for the pouch, with the approved weapon generator (Shadow variation).
 
-Reprodutível: python Assets/Equipment/Pouch/Icons2D/build_cards.py
+Reproducible: python Assets/Equipment/Pouch/Icons2D/build_cards.py
 
-concept.jpeg -> cutouts/pouch.png e cutouts/square/pouch_q{256,128,64}.png (o inventário pinta a caixa)
-              -> cards/shadow/pouch_{epic,covert,legendary}_q{256,128,64}.png (Menu de Administrador)
+concept.jpeg -> cutouts/pouch.png and cutouts/square/pouch_q{256,128,64}.png (the inventory paints the box)
+              -> cards/shadow/pouch_{epic,covert,legendary}_q{256,128,64}.png (Administrator Menu)
 """
 import sys
 from pathlib import Path
@@ -18,7 +18,7 @@ RARIDADES = ('epica', 'covert', 'lendaria')
 
 
 def centrar(obj, W, H, *_):
-    # As armas sobem para deixar lugar à contagem. A pouch não tem contagem: fica ao centro.
+    # Weapons move up to leave room for the count. The pouch has no count: it stays centred.
     s = min(W * .86 / obj.width, H * .86 / obj.height)
     w, h = round(obj.width * s), round(obj.height * s)
     return obj.resize((w, h), Image.LANCZOS), (W - w) // 2, (H - h) // 2

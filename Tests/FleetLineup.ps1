@@ -9,7 +9,7 @@ $run=New-Item -ItemType Directory -Path (Join-Path $root ('output/fleet-lineup-'
 $log=Join-Path $run.FullName 'lineup.log'
 Write-Host $log
 $options=@(
-    ('"'+$root+'/Shadyport.uproject"'), '/Game/Shadyport/Maps/Baia', '-FleetLineup', '-game',
+    ('"'+$root+'/Shadyport.uproject"'), '/Game/Shadyport/Maps/Bay', '-FleetLineup', '-game',
     '-RenderOffscreen', '-windowed', '-ResX=1366', '-ResY=768', '-Multiprocess',
     '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384', '-NoLiveCoding', '-NoSteam',
     '-NoSound', '-unattended', '-NoCrashDialog', '-NoAnalytics', '-nosplash', '-nop4',

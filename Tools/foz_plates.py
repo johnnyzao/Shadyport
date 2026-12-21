@@ -1,4 +1,4 @@
-"""Relevo geométrico das placas de direção da Ilha do Meio."""
+"""Geometric relief of the direction plates of the Middle Island."""
 
 from math import atan2, degrees, hypot
 
@@ -18,7 +18,7 @@ GLYPHS = {
 
 
 def plates(add, axis):
-    """Colocar uma placa de frente para quem se aproxima em cada sentido."""
+    """Place a plate facing whoever approaches in each direction."""
     for label, t, direction in (("MARINA", .46, 1), ("PORTO", .54, -1)):
         x, y, _ = axis(t)
         a = axis(t - .001)
@@ -31,7 +31,7 @@ def plates(add, axis):
         x += 9.2 * right_x
         y += 9.2 * right_y
 
-        # O +Y local da placa aponta para quem vem a conduzir. O +X é a sua direita.
+        # The local +Y of the plate points to whoever is driving. +X is their right.
         def place(name, right, front, z, width, depth, height, color, pitch=0):
             add(f"{label} · {name}", x + right*right_x - front*forward_x,
                 y + right*right_y - front*forward_y, z,

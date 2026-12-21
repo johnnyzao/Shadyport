@@ -1,19 +1,19 @@
-# Reflex 02 na Breaker
+# Reflex 02 on the Breaker
 
-**Arquivado a 20 de dezembro de 2026.** O jogador escolheu a segunda das cinco óticas para experimentar no Unreal e decidiu manter a câmara sobre o ombro. A Reflex fica como referência para um eventual regresso da primeira pessoa. O jogo deixou de ter este modo e o atalho F10 do estudo.
+**Archived on 20 December 2026.** The player chose the second of the five optics to try in Unreal and decided to keep the camera over the shoulder. The Reflex stays as a reference for a possible return of first person. The game no longer has this mode or the study's F10 shortcut.
 
-## Comparação na TestZone
+## Comparison in the TestZone
 
-| Câmara habitual | Reflex à direita | Reflex à esquerda |
+| Usual camera | Reflex on the right | Reflex on the left |
 | --- | --- | --- |
-| [![Ombro](Shoulder.png)](Shoulder.png) | [![Direita](ReflexRight.png)](ReflexRight.png) | [![Esquerda](ReflexLeft.png)](ReflexLeft.png) |
+| [![Shoulder](Shoulder.png)](Shoulder.png) | [![Right](ReflexRight.png)](ReflexRight.png) | [![Left](ReflexLeft.png)](ReflexLeft.png) |
 
-O objetivo era experimentar a passagem da terceira pessoa para uma mira aberta 1× sem expor as pegas e as mãos de perto. No protótipo, F10 alternava as vistas. O botão direito mantinha o comportamento de mira do jogador. A entrada durava 280 ms e a saída 210 ms, com inversão a meio do movimento.
+The aim was to try the move from third person to an open 1× sight without exposing the grips and the hands up close. In the prototype, F10 switched the views. The right button kept the player's aiming behaviour. Entry lasted 280 ms and exit 210 ms, with reversal halfway through the movement.
 
-A janela transparente e a parte traseira da Breaker formavam uma composição 2D sobre o cenário em tempo real. O corpo local desaparecia aos 48% do percurso e o ponto vermelho surgia depois dos 80%. A câmara mantinha a origem da vista sobre o ombro, o FOV de 94° a 85° e a linha de tiro original. A lente não ampliava o cenário.
+The transparent window and the rear of the Breaker formed a 2D composition over the scenery in real time. The local body disappeared at 48% of the path and the red dot appeared after 80%. The camera kept the origin of the view over the shoulder, the FOV of 94° to 85° and the original line of fire. The lens did not magnify the scenery.
 
-O teste em Development verificou a entrada, a saída e a manutenção da mira nos dois ombros. Ficou por resolver a continuidade visual da passagem do corpo para a composição. Uma futura experiência deve verificar o movimento, o recuo, as paredes e as pegas com a arma em 3D.
+The test in Development checked entry, exit and holding the aim on both shoulders. The visual continuity of the move from the body to the composition was left unresolved. A future experiment must check the movement, the recoil, the walls and the grips with the weapon in 3D.
 
-## Material para retomar
+## Material for resuming
 
-O [arquivo técnico](Prototype.zip) contém a textura transparente, o módulo experimental e um patch com as alterações de integração e do teste de ombro com a opção `-Reflex02Test`. O patch refere-se à árvore de trabalho da experiência. Revê os pontos de integração antes de o reutilizar. Não há dependências deste arquivo durante a partida.
+The [technical archive](Prototype.zip) contains the transparent texture, the experimental module and a patch with the changes for integration and for the shoulder test with the `-Reflex02Test` option. The patch refers to the working tree of the experiment. Review the integration points before reusing it. Nothing depends on this archive during a match.

@@ -12,7 +12,7 @@ namespace ShadyportFieldInventoryUI
     enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground };
 
     // Loot card of a weapon design at a rarity (ShadyportFieldGrid::ERarity), loaded by the design's English
-    // name: /Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_<Id>_<Rarity>. A design added to
+    // name: /Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/T_Weapon_<Id>_<Rarity>. A design added to
     // Shipyard::Designs (Desert Hawk, VX-9) shows its card as soon as its textures are imported; until then the
     // inventory draws the plain fallback. Generator: Assets/Equipment/Weapons/Icons2D/build_weapon_cards.py.
     class UTexture2D* WeaponCard(int32 Design,uint8 Rarity);
@@ -20,7 +20,7 @@ namespace ShadyportFieldInventoryUI
     // imported by Tools/import_hotbar_icons.py from Assets/Interface/HUD/Hotbar.
     class UTexture2D* HotbarCutout(int32 Design);
 
-    // Picture of a cash stack by its value: /Game/Shadyport/Art/Barro/HUD/Inventario/Dinheiro/T_Cash_5k, 10k, 25k or 50k,
+    // Picture of a cash stack by its value: /Game/Shadyport/Art/Clay/HUD/Inventory/Cash/T_Cash_5k, 10k, 25k or 50k,
     // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventory/Cash.
     class UTexture2D* CashPicture(int32 Count);
 
@@ -31,7 +31,7 @@ namespace ShadyportFieldInventoryUI
     class UTexture2D* GrenadePicture(int32 Kind);
     class UTexture2D* AmmoPicture(int32 Ammo,bool bCard=false);
 
-    // The pouch: /Game/Shadyport/Art/Barro/HUD/Inventario/Pouch/T_Pouch, a cutout for the tiles, or T_Pouch_<Rarity>, its
+    // The pouch: /Game/Shadyport/Art/Clay/HUD/Inventory/Pouch/T_Pouch, a cutout for the tiles, or T_Pouch_<Rarity>, its
     // card for the administrator menu. Imported by Tools/import_pouch_pictures.py from Assets/Equipment/Pouch/Icons2D.
     class UTexture2D* PouchPicture(int32 CardRarity=INDEX_NONE);
 

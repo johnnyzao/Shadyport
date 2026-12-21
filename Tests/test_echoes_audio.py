@@ -79,7 +79,7 @@ def verify(bank):
     for i, model in enumerate(audio.MODELS):
         original = audio.read_wav(audio.SHIPYARD / f"{model}.wav")
         assert np.array_equal(decoded["anterior"][f"shot{i}_0"], original), model
-    print("Ecos 07: 246 WAVs. Chaves, RMS, picos, alternativas, referência e 70 ciclos de recarga confirmados.")
+    print("Ecos 07: 246 WAVs. Keys, RMS, peaks, alternatives, reference and 70 reload cycles confirmed.")
 
 
 if __name__ == "__main__":

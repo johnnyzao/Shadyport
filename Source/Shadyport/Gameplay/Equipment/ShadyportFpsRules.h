@@ -25,6 +25,15 @@ namespace ShadyportFps
     inline constexpr int32 Magazine(int32 Design) { return Magazines[Design]; }
     inline constexpr const FMatchSlot& MatchSlot(bool bCompact) { return bCompact ? Compact : Primary; }
 
+    // One reload cycle. The R-880 loads one shell per cycle and the AWX works the bolt for its single round.
+    inline constexpr double ShellSeconds=.55, SniperReloadSeconds=2.8;
+    inline constexpr bool LoadsByShell(int32 Design) { return Design==2; }
+    inline constexpr double ReloadSeconds(int32 Design)
+    {
+        return LoadsByShell(Design) ? ShellSeconds : Design==3 ? SniperReloadSeconds :
+            MatchSlot(Design==1 || Design==8).ReloadSeconds;
+    }
+
     enum class ETrigger : uint8 { Tap, Repeat, Burst };
     struct FPattern
     {
@@ -39,7 +48,7 @@ namespace ShadyportFps
         {ETrigger::Tap,.72,7,0},        {ETrigger::Tap,.82,1,0},
         {ETrigger::Repeat,KA47Interval,1,.015}, {ETrigger::Repeat,MX7Interval,1,.036},
         {ETrigger::Tap,GR12Interval,7,0},        {ETrigger::Repeat,VX9Interval,1,.038},
-        {ETrigger::Tap,.45,1,.018}
+        {ETrigger::Tap,DesertHawkInterval,1,.018}
     };
 
     // Limits are in game units. ADS and walk share the same steady response.
@@ -82,6 +91,9 @@ namespace ShadyportFps
 
     // After a shot the body keeps the sight heading and pose briefly.
     inline constexpr double ShotHold=.45;
+    // The R-880 fires every .72 s. Lowered sooner, its support hand would drop to the hip between shots.
+    inline constexpr double PumpShotHold=1.2;
+    inline constexpr double ShotHoldSeconds(int32 Design) { return Design==2 ? PumpShotHold : ShotHold; }
     // Releasing the sight within this time of a shot takes effect only once it has passed, so the
     // sight cannot be flicked in and out while firing to strafe. Without firing it leaves at once.
     inline constexpr double ShotAimLock=.25;

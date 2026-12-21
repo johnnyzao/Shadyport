@@ -1,22 +1,22 @@
-# FUGA · Bruma no Unreal Engine 5.9
+# FUGA · Haze in Unreal Engine 5.9
 
-A referência aprovada é a Baía aberta. A galeria Estaleiro mostra fotogramas do jogo a 1600 × 900 e da simulação Doca 09 a 1152 × 720. “Garagem” mostra a entrada na Baía. Escolhe “Bruma” para ver a Varanda. A posição é uma condição do teste. O tempo, a vida, os colegas e o equipamento são valores da partida.
+The approved reference is the open Bay. The Shipyard gallery shows game frames at 1600 × 900 and the Dock 09 simulation at 1152 × 720. "Garage" shows the entry into the Bay. Choose "Haze" to see the Balcony. The position is a test condition. The time, the health, the teammates and the equipment are values from the match.
 
-## Experimentar
+## Trying it out
 
-- No visor, M abre a carta. Clica num ponto ou coloca lá o cursor e prime Y para marcar, clica de novo para apagar e regressa com M. O ponto que colocas na página é local e acompanha o minimapa durante 20 segundos. Em Coleção, “No mapa” e “Na rua” mostram os marcadores desenhados pelo Unreal.
-- A roda amplia a imagem. As setas percorrem as capturas, Q mostra a troca, Y mostra o ping nativo, Tab abre as classificações e Esc mostra as definições. Os botões no visor mudam de captura. As preferências do jogo são editadas no Unreal.
-- No jogo, prime Y ou o botão central do rato para marcar. Em Definições → Controlos · Ping podes escolher um botão lateral. Com o mapa aberto, usa o botão de ping ou o clique esquerdo.
+- In the viewer, M opens the chart. Click a point, or place the cursor there and press Y, to mark it, click again to erase it and return with M. The point you place on the page is local and follows the minimap for 20 seconds. In Collection, "On the map" and "On the street" show the markers drawn by Unreal.
+- The wheel zooms the image. The arrows go through the captures, Q shows the swap, Y shows the native ping, Tab opens the scoreboard and Esc shows the settings. The buttons in the viewer change capture. The game preferences are edited in Unreal.
+- In the game, press Y or the middle mouse button to mark. In Settings → Controls · Ping you can choose a side button. With the map open, use the ping button or the left click.
 
-- O botão Arsenal percorre o catálogo da Doca 07 e as capturas da Doca 09 com uma, três e dez escolhas. Prime K para alternar entre o inventário e os atalhos da Doca 09. O inventário e a partida mostram momentos diferentes da simulação.
+- The Arsenal button goes through the Dock 07 catalogue and the Dock 09 captures with one, three and ten choices. Press K to switch between the inventory and the Dock 09 shortcuts. The inventory and the match show different moments of the simulation.
 
-## Reproduzir as capturas
+## Reproducing the captures
 
-Este arquivo contém as fontes do HUD e dos pings, a carta importável com o respetivo gerador, as fontes tipográficas, os testes e o código do visor. As capturas encontram-se em scenes/ junto ao index.html da galeria. A pasta Visor/ do ZIP é a fonte editável da página e usa essa mesma pasta scenes/ e os ficheiros WOFF2 da galeria.
+This archive contains the sources of the HUD and the pings, the importable chart with its generator, the font files, the tests and the viewer code. The captures are in scenes/ next to the gallery's index.html. The Visor/ folder in the ZIP is the editable source of the page and uses that same scenes/ folder and the gallery's WOFF2 files.
 
-A reprodução no motor requer a raiz do projeto FUGA, o módulo ShadyportEditor Win64 DebugGame e Unreal Engine 5.9. O ZIP documenta a alteração no próprio projeto. Mantém as restantes dependências do FUGA, incluindo os níveis /Game/Shadyport/Maps/PortoGaia e /Game/Shadyport/Maps/TestZone, as malhas, os materiais, as animações e a iluminação desses níveis. O HUD usa a câmara da personagem e a da Doca 07. Os testes usam perfis isolados, sem afetar as preferências do jogador.
+Reproduction in the engine requires the root of the FUGA project, the ShadyportEditor Win64 DebugGame module and Unreal Engine 5.9. The ZIP documents the change in the project itself. Keep the remaining FUGA dependencies, including the levels /Game/Shadyport/Maps/PortoGaia and /Game/Shadyport/Maps/TestZone, and the meshes, materials, animations and lighting of those levels. The HUD uses the character camera and the Dock 07 one. The tests use isolated profiles, without affecting the player's preferences.
 
-A partir da raiz do FUGA, em PowerShell, com o módulo compilado, executa
+From the FUGA root, in PowerShell, with the module compiled, run
 
 ```powershell
 ./Tests/HUD.ps1 -DebugGame -City -CaptureDirectory Bruma/Baia -Width 1600 -Height 900
@@ -25,6 +25,6 @@ python -B Tests/dock09_shop.py --capture Bruma/Doca09
 python -B Tests/haze_pings.py
 ```
 
-As imagens ficam em output/Bruma/. A galeria usa os PNG da Baía em scenes/bay, o ficheiro Arsenal/model-1-rest.png como scenes/shortcuts.png e a entrada na garagem em scenes/bay/HUD.png. Os valores da partida podem mudar entre execuções. Da Doca 09 são usados dueto.png, inventario.png e atalhos.png. A carta já está importada. O gerador desta carta saiu do projeto com a Baía antiga.
+The images go to output/Bruma/. The gallery uses the Bay PNGs in scenes/bay, the file Arsenal/model-1-rest.png as scenes/shortcuts.png and the garage entry in scenes/bay/HUD.png. The match values can change between runs. From Dock 09, dueto.png, inventario.png and atalhos.png are used. The chart is already imported. The generator of this chart left the project with the old Bay.
 
-Os dados de rede são do teste local com três processos, sem jogadores externos. Na cidade há patrulha comum, e os perfis de ladrão e civil ainda não têm grupos.
+The network data comes from the local test with three processes, without external players. In the city there is a shared patrol, and the thief and civilian profiles do not have groups yet.

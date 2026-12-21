@@ -73,14 +73,14 @@ namespace
     const FVariant Variants[]={
         {}, // Retired ID
         {TEXT("bica"),TEXT("Bica"),TEXT("foam"),ShadyportDriving::VehicleClass::Compact,162.70,Bica},
-        {TEXT("cais"),TEXT("Wharf"),TEXT("foam"),ShadyportDriving::VehicleClass::Van,231.80,WharfShape},
-        {TEXT("trovao"),TEXT("Thunder"),TEXT("slate"),ShadyportDriving::VehicleClass::OffRoad,357.35,ThunderShape},
-        {TEXT("vertice"),TEXT("Apex"),TEXT("amber"),ShadyportDriving::VehicleClass::SportSUV,236.312,ApexShape},
-        {TEXT("regente"),TEXT("Regent"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSedan,256.,RegentShape},
-        {TEXT("mare"),TEXT("Tidal GT"),TEXT("sea"),ShadyportDriving::VehicleClass::Supercar,218.,Tidal},
+        {TEXT("wharf"),TEXT("Wharf"),TEXT("foam"),ShadyportDriving::VehicleClass::Van,231.80,WharfShape},
+        {TEXT("thunder"),TEXT("Thunder"),TEXT("slate"),ShadyportDriving::VehicleClass::OffRoad,357.35,ThunderShape},
+        {TEXT("apex"),TEXT("Apex"),TEXT("amber"),ShadyportDriving::VehicleClass::SportSUV,236.312,ApexShape},
+        {TEXT("regent"),TEXT("Regent"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSedan,256.,RegentShape},
+        {TEXT("tide"),TEXT("Tidal GT"),TEXT("sea"),ShadyportDriving::VehicleClass::Supercar,218.,Tidal},
         {TEXT("lambo"),TEXT("Lambo"),TEXT("foam"),ShadyportDriving::VehicleClass::Supercar,235.,Lambo},
-        {TEXT("vento"),TEXT("Wind RS"),TEXT("foam"),ShadyportDriving::VehicleClass::TouringBike,90.,WindShape},
-        {TEXT("faisca"),TEXT("Spark 600"),TEXT("slate"),ShadyportDriving::VehicleClass::StreetBike,86.,SparkShape},
+        {TEXT("wind"),TEXT("Wind RS"),TEXT("foam"),ShadyportDriving::VehicleClass::TouringBike,90.,WindShape},
+        {TEXT("spark"),TEXT("Spark 600"),TEXT("slate"),ShadyportDriving::VehicleClass::StreetBike,86.,SparkShape},
         {TEXT("urus"),TEXT("Urus"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSUV,235.,Urus},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==AShadyportCar::LastGarageCar+1);

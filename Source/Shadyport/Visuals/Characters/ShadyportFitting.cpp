@@ -22,12 +22,10 @@ namespace
         double Error=0;
     };
 
-    FString Path(int32 Piece,int32 Sex)
+    FString Path(int32 Piece)
     {
-        if (Piece==Wave)
-            return FString::Printf(TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/Onda/SK_Onda_%s"),Sex ? TEXT("F") : TEXT("M"));
-        return FString::Printf(TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/SK_%s_%s"),
-            Piece==Jacket ? TEXT("Jacket") : TEXT("Mask"),Sex ? TEXT("F") : TEXT("M"));
+        if (Piece==Wave) return TEXT("/Game/Shadyport/People/Street/Clothing/Wave/SK_Wave_M");
+        return FString::Printf(TEXT("/Game/Shadyport/People/Street/Clothing/SK_%s_M"),Piece==Jacket ? TEXT("Jacket") : TEXT("Mask"));
     }
 
     FString RavenPath(int32 Piece)
@@ -36,6 +34,7 @@ namespace
         return FString::Printf(TEXT("/FitLab/SK_%s_Raven"),Name);
     }
 
+    // The F file drives the folds of Raven's jacket.
     TArray<FSample> LoadDriver(int32 Sex,bool bVariants=false)
     {
         const FString File=FPaths::ProjectDir()/TEXT("Assets/Characters/Models/Street/fbx/Clothing")/
@@ -55,7 +54,7 @@ namespace
                 const bool bJog=Pose.StartsWith(TEXT("jog")) || Pose.StartsWith(TEXT("half")) ||
                     Pose.StartsWith(TEXT("quarter")) || Pair.Key==TEXT("idle0");
                 if (bJog) Sample.ExtraA=FName(*(FString(TEXT("AdjustA_"))+Pair.Key));
-                if (bJog || !Sex) Sample.ExtraB=FName(*(FString(TEXT("AdjustB_"))+Pair.Key));
+                Sample.ExtraB=FName(*(FString(TEXT("AdjustB_"))+Pair.Key));
             }
             const TArray<TSharedPtr<FJsonValue>>* Array=nullptr;
             if (!Pair.Value->TryGetArray(Array) || Array->Num()!=30) return {};
@@ -86,7 +85,7 @@ namespace
 
 bool HasWave()
 {
-    static const bool Ready=FPackageName::DoesPackageExist(Path(Wave,0)) && FPackageName::DoesPackageExist(Path(Wave,1));
+    static const bool Ready=FPackageName::DoesPackageExist(Path(Wave));
     return Ready;
 }
 
@@ -94,32 +93,28 @@ bool RavenInstalled()
 {
     static const bool Ready=ShadyportStreet::RavenAvailable() && Installed() && HasWave() &&
         FPackageName::DoesPackageExist(RavenPath(Jacket)) && FPackageName::DoesPackageExist(RavenPath(Mask)) &&
-        FPackageName::DoesPackageExist(RavenPath(Wave));
+        FPackageName::DoesPackageExist(RavenPath(Wave)) && Samples(1).Num()==29;
     return Ready;
 }
 
 bool Installed()
 {
-    static const bool Ready=[]{
-        for (int32 Sex=0;Sex<2;++Sex)
-            if (!FPackageName::DoesPackageExist(Path(Jacket,Sex)) || !FPackageName::DoesPackageExist(Path(Mask,Sex)) ||
-                Samples(Sex).Num()!=29) return false;
-        return true;
-    }();
+    static const bool Ready=FPackageName::DoesPackageExist(Path(Jacket)) && FPackageName::DoesPackageExist(Path(Mask)) &&
+        Samples(0).Num()==29;
     return Ready;
 }
 
 void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 Pieces)
 {
     using namespace ShadyportStreet;
-    const int32 S=Look[Sex];
-    const bool bRaven=S==1 && RavenAvailable();
+    const bool bRaven=Look[Sex]==1 && RavenAvailable();
     if (bRaven && !RavenInstalled()) Pieces=0;
     for (const int32 Piece : {Jacket,(Pieces&Wave) ? Wave : Mask})
     {
-        const FName Tag=Piece==Jacket ? TEXT("RuaJacket") : TEXT("RuaMask");
+        const FName Tag=Piece==Jacket ? TEXT("StreetJacket") : TEXT("StreetMask");
         auto* Part=Find(Rig,Tag);
-        auto* Mesh=(Pieces&Piece) ? LoadObject<USkeletalMesh>(nullptr,*(bRaven ? RavenPath(Piece) : Path(Piece,S)),nullptr,LOAD_NoWarn) : nullptr;
+        const bool bForm=bRaven && Piece==Jacket && Look[Body] && RavenFormsAvailable();
+        auto* Mesh=(Pieces&Piece) ? LoadObject<USkeletalMesh>(nullptr,bForm ? TEXT("/FitLab/SK_Jacket_Raven_Forms") : *(bRaven ? RavenPath(Piece) : Path(Piece)),nullptr,LOAD_NoWarn) : nullptr;
         if (!Mesh)
         {
             if (Part) Part->DestroyComponent();
@@ -144,16 +139,20 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
             // Match the approved fitting materials until the texture pass replaces them.
             const FLinearColor Colors[]={{.04f,.04f,.055f},{.012f,.012f,.017f},{.08f,.105f,.15f},
                 {.14f,.155f,.20f},{.026f,.028f,.034f}};
-            auto* Base=Piece==Wave ? nullptr : LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/M_RuaFit.M_RuaFit"));
+            auto* Base=Piece==Wave ? nullptr : LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/People/Street/Clothing/M_StreetFit.M_StreetFit"));
             for (int32 I=0;Base && I<Part->GetNumMaterials();++I)
                 if (auto* Mat=Part->CreateDynamicMaterialInstance(I,Base))
                     Mat->SetVectorParameterValue(TEXT("Color"),Colors[Piece==Jacket ? 2 : I%5]);
         }
         Part->ClearMorphTargets();
         // Fit12 has its own rest shape. Legacy Rua face/body morphs must not deform it.
-        if (bRaven) continue;
-        const FString BodyName=FString(TEXT("Corpo_"))+Options(Body,S)[Look[Body]].Id;
-        const FString FaceName=FString(TEXT("Cara_"))+Options(Face,S)[Look[Face]].Id;
+        if (bRaven)
+        {
+            if (bForm) ApplyRavenForm(*Part,Look[Body]);
+            continue;
+        }
+        const FString BodyName=FString(TEXT("Corpo_"))+Options(Body)[Look[Body]].Id;
+        const FString FaceName=FString(TEXT("Cara_"))+Options(Face)[Look[Face]].Id;
         for (const auto& Target : Mesh->GetMorphTargets())
         {
             if (!Target) continue;
@@ -162,12 +161,12 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
                 Part->SetMorphTarget(Target->GetFName(),Name.EndsWith(BodyName) || Name.EndsWith(FaceName) ? 1.f : 0.f);
         }
     }
-    if (Pieces&Jacket) Update(Rig,S);
+    if (Pieces&Jacket) Update(Rig,Look[Sex]);
 }
 
 void Update(USkeletalMeshComponent& Rig,int32 Sex)
 {
-    auto* Coat=Find(Rig,TEXT("RuaJacket"));
+    auto* Coat=Find(Rig,TEXT("StreetJacket"));
     if (!Coat) return;
     static const FName Bones[]={TEXT("upperarm_l"),TEXT("upperarm_r"),TEXT("lowerarm_l"),TEXT("lowerarm_r"),
         TEXT("hand_l"),TEXT("hand_r"),TEXT("pelvis"),TEXT("thigh_l"),TEXT("thigh_r"),TEXT("spine_05")};
@@ -200,10 +199,9 @@ void Update(USkeletalMeshComponent& Rig,int32 Sex)
         }
     };
     Drive(Samples(Sex),0);
-    static TArray<FSample> Variants[2]={LoadDriver(0,true),LoadDriver(1,true)};
-    if (Coat->GetMorphTarget(Sex ? TEXT("Corpo_strong") : TEXT("Corpo_bulky"))>.5f)
-        Drive(Variants[Sex],1);
-    else if (Coat->GetMorphTarget(Sex ? TEXT("Corpo_curvy") : TEXT("Corpo_heavy"))>.5f)
-        Drive(Variants[Sex],2);
+    if (Sex) return;
+    static TArray<FSample> Variants=LoadDriver(0,true);
+    if (Coat->GetMorphTarget(TEXT("Corpo_bulky"))>.5f) Drive(Variants,1);
+    else if (Coat->GetMorphTarget(TEXT("Corpo_heavy"))>.5f) Drive(Variants,2);
 }
 }

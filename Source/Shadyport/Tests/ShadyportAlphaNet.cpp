@@ -354,7 +354,7 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
                 if (!PC.AdminMode()) { Finish(TEXT("guest without admin")); return; }
                 Asked=Runner.Clock();
                 PC.ServerTestZoneCar(1);
-                PC.ServerAdminItem(FShadyportAdminMenu::AssetMesh,0,TEXT("/Game/Shadyport/Equipamento/SM_Macaco.SM_Macaco"),TEXT("Repair kit"),false);
+                PC.ServerAdminItem(FShadyportAdminMenu::AssetMesh,0,TEXT("/Game/Shadyport/Equipment/SM_Jack.SM_Jack"),TEXT("Repair kit"),false);
                 if (!PC.ToggleAdminFlight(Runner)) { Finish(TEXT("flight did not start")); return; }
                 return;
             }

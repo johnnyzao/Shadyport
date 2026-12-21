@@ -1,7 +1,7 @@
 # Checks the shared build queue with a stand-in for UnrealBuildTool. Does not compile the game.
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Output.ps1')
-$fixture=Resolve-ShadyportTestOutput ('compilar-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+$fixture=Resolve-ShadyportTestOutput ('build-queue-'+[guid]::NewGuid().ToString('N').Substring(0,8))
 $script=(Resolve-Path (Join-Path $PSScriptRoot '../Tools/Build.ps1')).Path
 $trace=Join-Path $fixture 'trace.txt'
 $runs=New-Object Collections.ArrayList
@@ -35,7 +35,7 @@ try {
 using System; using System.IO; using System.Threading; using System.Diagnostics;
 public static class Fake {
     static void Say(string path, string text) {
-        using (var m = new Mutex(false, "Local\\Shadyport-Compilar-Test-Trace")) { m.WaitOne(); File.AppendAllText(path, text + "\r\n"); m.ReleaseMutex(); }
+        using (var m = new Mutex(false, "Local\\Shadyport-Build-Test-Trace")) { m.WaitOne(); File.AppendAllText(path, text + "\r\n"); m.ReleaseMutex(); }
     }
     public static int Main(string[] args) {
         string dir = null, log = null;
@@ -95,7 +95,7 @@ public static class Fake {
     Confirm (($d.Kind -join ',') -eq 'start,end,start,end') 'The orphaned build overlapped with the next one.'
     $bulk=Join-Path $PSScriptRoot '../Tools/Bulk.py'
     foreach ($id in 'one','two') {
-        & python $bulk editar --root "$fixture/a" --sessao $id
+        & python $bulk edit --root "$fixture/a" --session $id
         if ($LASTEXITCODE) { throw 'Registration failed.' }
     }
     $before=@(Read-Trace).Count
@@ -103,13 +103,13 @@ public static class Fake {
     Wait-Run $blocked
     Confirm ($blocked.ExitCode -ne 0 -and @(Read-Trace).Count -eq $before) 'Incomplete batch reached compiler.'
     foreach ($id in 'one','two') {
-        & python $bulk pronto --root "$fixture/a" --sessao $id
+        & python $bulk ready --root "$fixture/a" --session $id
         if ($LASTEXITCODE) { throw 'Ready failed.' }
     }
     $batch=Start-Build a
     Wait-Run $batch
-    $status=& python $bulk estado --root "$fixture/a"
-    Confirm ($batch.ExitCode -eq 0 -and @($status -match ' testar ').Count -eq 2) 'Batch result not shared.'
+    $status=& python $bulk status --root "$fixture/a"
+    Confirm ($batch.ExitCode -eq 0 -and @($status -match ' test ').Count -eq 2) 'Batch result not shared.'
     # An open game holds the old DLL. The link sets it aside and goes through.
     New-Copy e
     [void][IO.Directory]::CreateDirectory("$fixture/e/Binaries/Win64")

@@ -1,8 +1,8 @@
-# Percurso inicial
+# Initial journey
 
-Corre os comandos a partir da raiz que contém `Shadyport.uproject`. Cada guião usa uma pasta temporária em `output/`. As capturas pedidas com `--capture` ficam guardadas em `output/<pasta>`.
+Run the commands from the root that contains `Shadyport.uproject`. Each script uses a temporary folder in `output/`. The captures requested with `--capture` are kept in `output/<pasta>`.
 
-## Regras sem motor
+## Rules without the engine
 
 ```powershell
 python -B Tests/journey_rules.py
@@ -10,17 +10,17 @@ python -B Tests/journey_rules.py --quota
 python -B Tests/journey_rules.py --disk
 ```
 
-Por defeito, ou com `--original`, verifica 450 por detenção, 5 000 por 30 minutos e nenhuma restrição adicional de vagas. A opção `--quota` verifica a tabela de polícia de `Docs/Future/Prompt-Lobby-Shop-BlackMarket.md` com 20% das apreensões, 10 000 por 30 minutos e uma vaga por cada quatro pessoas, com mínimo de uma. A opção só muda as expectativas do teste.
+By default, or with `--original`, it checks 450 per arrest, 5 000 per 30 minutes and no additional restriction on slots. The option `--quota` checks the police table of `Docs/Future/Prompt-Lobby-Shop-BlackMarket.md` with 20% of the seizures, 10 000 per 30 minutes and one slot for every four people, with a minimum of one. The option only changes the expectations of the test.
 
-O guião usa o MSVC e compila os ficheiros reais da grelha, perfil, lojas e arrumação. Isola as funções puras de salário, carregadores e viagem. `CoreMinimal.h` nesta pasta adapta os tipos de dados usados pelos testes. A compra da casa usa uma gravação simulada para provocar a falha e verificar a reposição do saldo. Os testes do perfil comparam também o CSV preparado pelos guiões Python com o descodificador e o codificador do jogo.
+The script uses MSVC and compiles the real files of the grid, profile, shops and storage. It isolates the pure functions for salary, magazines and travel. `CoreMinimal.h` in this folder adapts the data types used by the tests. The house purchase uses a simulated save to cause the failure and check that the balance is restored. The profile tests also compare the CSV prepared by the Python scripts with the decoder and the encoder of the game.
 
-A opção `--disk` corre apenas a persistência Windows. Usa o código de gravação do perfil, com um adaptador para as funções de ficheiros do Unreal e uma pasta temporária vazia. Testa duas instâncias do perfil, bloqueio da substituição, recuperação após interrupção, limpeza do perfil antigo e rejeição de um registo de recuperação desatualizado.
+The option `--disk` runs only the Windows persistence. It uses the profile saving code, with an adapter for the Unreal file functions and an empty temporary folder. It tests two instances of the profile, blocking of the replacement, recovery after an interruption, cleaning of the old profile and rejection of an outdated recovery record.
 
-Para verificar outra árvore de fontes sem mexer na raiz, acrescenta `--source output/copias/3/Source/Shadyport` quando essa for a cópia em revisão. `--overlay` destina-se aos contratos provisórios e omite as funções que não existem nesses contratos.
+To check another source tree without touching the root, add `--source output/copies/3/Source/Shadyport` when that is the copy under review. `--overlay` is meant for the provisional contracts and omits the functions that do not exist in those contracts.
 
-## Percursos no Unreal Development
+## Journeys in Unreal Development
 
-Usa a fila do projeto. Antes de executar, confirma que o módulo Development tem as mesmas alterações que os guiões e que há pelo menos 5 GB livres. Com uma compilação em curso, o limite é de duas instâncias de teste no total. Sem compilação é de quatro.
+Use the project queue. Before running, confirm that the Development module has the same changes as the scripts and that there are at least 5 GB free. With a build in progress, the limit is two test instances in total. Without a build it is four.
 
 ```powershell
 python Tools/RunTest.py -n 1 -- Tests/journey_lobby.py --development --arrival full
@@ -34,9 +34,9 @@ python Tools/RunTest.py -n 3 -- Tests/open_bay.py --development
 python Tools/RunTest.py -n 3 -- Tests/plates_network.py --development
 ```
 
-- O lobby aceita também `--arrival skip` para saltar a chegada com Esc. Sem a opção, começa diretamente no lobby.
-- A casa abre duas vezes com o mesmo perfil. Confere o saldo, a identidade das duas armas e a arrumação após reiniciar.
-- `economy_solo.py` interrompe o próprio processo de teste durante uma visita ativa e confirma o saldo, a perda da mochila e a proteção da pouch ao arrancar de novo.
-- `journey_net.py` começa com dois jogadores, verifica uma só caixa, a recolha pelo outro jogador e os inventários após reinício. Depois usa uma gravação marcada como visita interrompida e entra na TestZone com o mesmo perfil.
-- `economy.py` e `open_bay.py` aceitam `--quota` para a variante de polícia indicada acima. O segundo usa três processos, um deles servidor local. A contagem de máscaras mede o papel replicado. A aparência da máscara exige inspeção no Unreal.
-- Para fotografar as mochilas, usa `python Tools/RunTest.py -n 2 -- Tests/backpacks.py --development --capture mochilas` com uma pasta nova por execução.
+- The lobby also accepts `--arrival skip` to skip the arrival with Esc. Without the option, it starts directly in the lobby.
+- The house opens twice with the same profile. It checks the balance, the identity of the two weapons and the storage after restarting.
+- `economy_solo.py` interrupts the test process itself during an active visit and confirms the balance, the loss of the backpack and the protection of the pouch on starting again.
+- `journey_net.py` starts with two players, checks a single crate, the pickup by the other player and the inventories after a restart. Then it uses a save marked as an interrupted visit and enters the TestZone with the same profile.
+- `economy.py` and `open_bay.py` accept `--quota` for the police variant indicated above. The second uses three processes, one of them a local server. The mask count measures the replicated role. The appearance of the mask requires inspection in Unreal.
+- To photograph the backpacks, use `python Tools/RunTest.py -n 2 -- Tests/backpacks.py --development --capture mochilas` with a new folder per run.

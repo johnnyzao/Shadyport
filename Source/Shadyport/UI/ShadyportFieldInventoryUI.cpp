@@ -1048,7 +1048,7 @@ UTexture2D* WeaponCard(int32 Design,uint8 Rarity)
     {
         const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Shipyard::Designs[Design].Id,int32(Rarity));
         Entry=LoadObject<UTexture2D>(nullptr,
-            *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
+            *FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();
 }
@@ -1061,7 +1061,7 @@ UTexture2D* PouchPicture(int32 CardRarity)
     {
         const FString Asset=CardRarity==INDEX_NONE ? FString(TEXT("T_Pouch")) : FString::Printf(TEXT("T_Pouch_%d"),CardRarity);
         Entry=LoadObject<UTexture2D>(nullptr,
-            *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Pouch/%s.%s"),*Asset,*Asset),
+            *FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/Pouch/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();
@@ -1077,7 +1077,7 @@ UTexture2D* CashPicture(int32 Count)
     {
         const FString Asset=FString::Printf(TEXT("T_Cash_%s"),Names[Tier]);
         Entry=LoadObject<UTexture2D>(nullptr,
-            *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Dinheiro/%s.%s"),*Asset,*Asset),
+            *FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/Cash/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();
@@ -1088,14 +1088,14 @@ FString GrenadePicturePath(int32 Kind,bool bCard)
     const TCHAR* Name=nullptr;
     switch (Kind)
     {
-        case Caldera::Mist: Name=TEXT("Nevoa"); break;
-        case Caldera::Shock: Name=TEXT("Sismo"); break;
-        case Caldera::Light: Name=TEXT("Lume"); break;
-        case Caldera::Gas: Name=TEXT("Alga"); break;
+        case Caldera::Mist: Name=TEXT("Mist"); break;
+        case Caldera::Shock: Name=TEXT("Tremor"); break;
+        case Caldera::Light: Name=TEXT("Glare"); break;
+        case Caldera::Gas: Name=TEXT("Kelp"); break;
         default: return {};
     }
     const FString Asset=FString::Printf(TEXT("T_Grenade_%s%s"),Name,bCard ? TEXT("_Card") : TEXT(""));
-    return FString::Printf(TEXT("/Game/Shadyport/Caldeira/Icones2D/%s.%s"),*Asset,*Asset);
+    return FString::Printf(TEXT("/Game/Shadyport/Caldera/Icons2D/%s.%s"),*Asset,*Asset);
 }
 
 UTexture2D* GrenadePicture(int32 Kind)

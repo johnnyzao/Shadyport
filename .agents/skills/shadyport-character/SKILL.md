@@ -1,36 +1,36 @@
 ---
 name: shadyport-character
-description: Criar ou integrar uma personagem jogável completa no Shadyport, masculina ou feminina, das referências locais e da base Humanoit ao Blender, Vestuário e partidas no Unreal. Para opções independentes numa personagem existente usa shadyport-customization.
+description: Create or integrate a complete playable character in Shadyport, male or female, from the local references and the Humanoit base to Blender, Wardrobe and matches in Unreal. For independent options on an existing character use shadyport-customization.
 ---
 
-# Personagens do Shadyport
+# Shadyport characters
 
-Começa na raiz com Shadyport.uproject. Lê AGENTS.md, as regras das áreas envolvidas e Assets/Characters/Models/Street/README.md. Consulta EvelynMercer.json como exemplo de identidade. Distingue criação, revisão de uma cópia e integração de um modelo aprovado. Retoma na primeira fase em falta. Respeita a última aprovação, o âmbito e as janelas abertas.
+Start in the root with Shadyport.uproject. Read AGENTS.md, the rules of the areas involved and Assets/Characters/Models/Street/README.md. Consult EvelynMercer.json as an identity example. Distinguish creation, revision of a copy and integration of an approved model. Resume at the first missing phase. Respect the last approval, the scope and the open windows.
 
-## Preparar a execução
+## Prepare the run
 
-Procura primeiro a identidade, as referências e as versões existentes. Usa o nome civil, a alcunha e um ID persistente independente da aparência. Conserva campos desconhecidos de uma identidade existente. Não inventes história. Para uma personagem nova verifica colisões também no catálogo. Executa a partir da raiz com Python e Pillow. Exemplo para uma base masculina, substituindo os valores pelos da tarefa.
+First look for the existing identity, references and versions. Use the civil name, the nickname and a persistent ID independent of the appearance. Keep unknown fields of an existing identity. Do not invent a story. For a new character also check collisions in the catalogue. Run from the root with Python and Pillow. Example for a male base, replacing the values with those of the task.
 
 ~~~powershell
 $tools = '.agents/skills/shadyport-character/scripts'
 python "$tools/character.py" init male-01 --id TestMale --name "Test Male" --rig M --refs $refs
 ~~~
 
-Usa F ou M conforme o esqueleto de destino e acrescenta --alias se aplicável. A pasta de referências deve conter apenas as imagens da comparação, uma por vista, com nomes distintos. Omitir --refs permite testar a conversão sem comparação. A ficha output/male-01/job.json regista os hashes, as dimensões e a disponibilidade local do rig. Preenche approvals e evidence apenas com decisões e provas reais. Mantém versões permanentes em armazenamento privado autorizado. Não publiques as fichas locais com caminhos pessoais.
+Use F or M according to the destination skeleton and add --alias if applicable. The reference folder must contain only the images for the comparison, one per view, with distinct names. Omitting --refs allows the conversion to be tested without comparison. The record output/male-01/job.json stores the hashes, the dimensions and the local availability of the rig. Fill in approvals and evidence only with real decisions and proof. Keep permanent versions in authorised private storage. Do not publish local records with personal paths.
 
-## Produzir e comparar
+## Produce and compare
 
-1. Antes de criar ou adaptar 3D aplica shadyport-graphics e a rota de Assets.md. Usa nano-banana-blender-pbr para o conceito e as três passagens quando aplicável. Para autorização de direção artística e preview segue Previews.md, incluindo Astra 6.3 low e Chrome de desktop. Não submetas referências a fornecedores nem gastes créditos por iniciativa própria. Aplica a confirmação Tripo a cada operação.
-2. No MCP Humanoit lê humanoit://guide. Se necessário emparelha de forma transitória sem gravar o código. Chama humanoit_inspect antes de humanoit_wizard_poll com o wizardId da sessão atual e lê humanoit://wizard. Confirma o editor, o perfil e as sete vistas pela função indicada no wizard. Não confundas sete ficheiros com sete ângulos corretos. Preserva as aprovações do assistente. Trabalha numa cópia, por corpo, cabeça e cabelo. Mantém roupa e equipamento separados.
-3. Abre lado a lado as imagens originais e as capturas correspondentes. Com os mesmos nomes de vista executa a verificação abaixo. Lê pairs.json e inspeciona cada par à escala normal e em detalhe. O comando deteta vistas em falta, originais alterados e cópias idênticas. Não mede semelhança artística. Repete numa nova execução para cada revisão, preservando a anterior.
-4. Consulta [a receita da Raven](references/raven.md) para cabelo, materiais, exportação e provas no motor. Aplica apenas os detalhes compatíveis com o conceito atual. Para opções removíveis passa ID, base limpa, UV e aparência aprovada a [shadyport-customization](../shadyport-customization/SKILL.md). Para roupa e acessórios usa [shadyport-wardrobe](../shadyport-wardrobe/SKILL.md).
+1. Before creating or adapting 3D apply shadyport-graphics and the route in Assets.md. Use nano-banana-blender-pbr for the concept and the three passes when applicable. For authorisation of art direction and preview follow Previews.md, including Astra 6.3 low and desktop Chrome. Do not submit references to suppliers or spend credits on your own initiative. Apply the Tripo confirmation to each operation.
+2. In the Humanoit MCP read humanoit://guide. If necessary pair transiently without storing the code. Call humanoit_inspect before humanoit_wizard_poll with the wizardId of the current session and read humanoit://wizard. Confirm the editor, the profile and the seven views by the function shown in the wizard. Do not confuse seven files with seven correct angles. Preserve the wizard's approvals. Work on a copy, by body, head and hair. Keep clothing and equipment separate.
+3. Open the original images and the corresponding captures side by side. With the same view names run the check below. Read pairs.json and inspect each pair at normal scale and in detail. The command detects missing views, altered originals and identical copies. It does not measure artistic likeness. Repeat in a new run for each revision, preserving the previous one.
+4. Consult [the Raven recipe](references/raven.md) for hair, materials, export and engine proofs. Apply only the details compatible with the current concept. For removable options pass ID, clean base, UVs and approved appearance to [shadyport-customization](../shadyport-customization/SKILL.md). For clothing and accessories use [shadyport-wardrobe](../shadyport-wardrobe/SKILL.md).
 
 ~~~powershell
 python "$tools/character.py" compare male-01 $capturas
 ~~~
 
-## Integrar quando pedido
+## Integrate when requested
 
-Segue Bulk antes da escrita no jogo. Mantém a identidade separada do campo de sexo, preserva os IDs existentes, perfis, bots, replicação e substituição quando faltam recursos. Testa o retrato, a vista de rosto, o ciclo guardar e reabrir e a mesma seleção em partida. Confirma o equipamento em movimento. Verifica idiomas, catálogo e testes da área. Se a entrega for apenas um modelo, regista o que falta até à integração.
+Follow Bulk before writing to the game. Keep the identity separate from the sex field, preserve the existing IDs, profiles, bots, replication and substitution when resources are missing. Test the portrait, the face view, the save and reopen cycle and the same selection in a match. Confirm the equipment in motion. Check languages, catalogue and tests of the area. If the delivery is only a model, record what is missing for integration.
 
-Reporta separadamente as provas observadas, a aprovação visual, a disponibilidade local e a possibilidade de distribuição. A montagem privada da Raven no Editor não autoriza empacotar derivados. Não publiques assets privados no repositório.
+Report separately the observed proofs, the visual approval, the local availability and the possibility of distribution. The private assembly of Raven in the Editor does not authorise packaging derivatives. Do not publish private assets in the repository.

@@ -1,11 +1,11 @@
-# Shadyport · MK4A · imagens da preview com ações (Blender 4.5, EEVEE). Provisório até haver captura no Unreal.
+# Shadyport · MK4A · preview images with actions (Blender 4.5, EEVEE). Provisional until there is a capture in Unreal.
 #
-#   blender -b --factory-startup -P render_preview.py -- <modelo.glb|.blend> <pasta> <conjunto> [--res 1400]
+#   blender -b --factory-startup -P render_preview.py -- <model.glb|.blend> <folder> <set> [--res 1400]
 #
-# conjunto: spin    -> 0..47.png (rotação 360° em passos de 7,5°), 48.png (perfil), 49.png (topo)
-#           recarga -> r00..r30.png, 24 fps, contactos do Direto 06 nas imagens 6 (sai) e 20 (encaixa)
-#           disparo -> d00..d07.png, 24 fps, recuo e clarão na imagem 0
-# Convenção dos modelos: cano para -X, Z para cima (como a MK4A.glb). O carregador da MK4A é o objeto SM_MK4A_Mag.
+# set:      spin    -> 0..47.png (360° rotation in 7.5° steps), 48.png (profile), 49.png (top)
+#           recarga -> r00..r30.png, 24 fps, Direto 06 contacts on frames 6 (out) and 20 (seat)
+#           disparo -> d00..d07.png, 24 fps, recoil and flash on frame 0
+# Model convention: barrel towards -X, Z up (like MK4A.glb). The MK4A magazine is the SM_MK4A_Mag object.
 import bpy, sys, math
 from mathutils import Vector, Matrix, Euler
 
@@ -34,7 +34,7 @@ for o in meshes:
     o.parent = rig; o.matrix_parent_inverse = Matrix.Translation(-centre)
 mag = next((o for o in meshes if o.name.endswith('_Mag')), None)
 
-# Câmara ortográfica, ligeiramente acima, enquadramento 2:1 como o Estaleiro 07.
+# Orthographic camera, slightly above, 2:1 framing like Shipyard 07.
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(size.x, size.y) * 1.16
 cam.data.clip_end = 50
@@ -46,7 +46,7 @@ def aim(elev_deg, yaw_deg=0, top=False):
     cam.rotation_euler = (math.pi / 2 - e, 0, 0)
     rig.rotation_euler = (0, 0, math.radians(yaw_deg))
 
-# Luz de estúdio neutra.
+# Neutral studio light.
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (.62, .64, .63, 1)
 w.node_tree.nodes['Background'].inputs['Strength'].default_value = .75
@@ -71,7 +71,7 @@ if SET == 'spin':
     aim(0, 0, top=True); rig.rotation_euler = (0, 0, 0); shot(f'{OUT}/49.png')
 
 elif SET == 'recarga':
-    # Curvas da recarga reaproveitada da MK4A: inclina, solta (6), retira, novo carregador, encaixa (20), volta.
+    # Curves of the reused MK4A reload: tilts, releases (6), removes, new magazine, seats (20), returns.
     smooth = lambda t: t * t * (3 - 2 * t)
     def at(f):
         roll = 18 * smooth(min(1, f / 4)) if f < 22 else 18 * (1 - smooth(min(1, (f - 22) / 8)))
@@ -92,7 +92,7 @@ elif SET == 'recarga':
         shot(f'{OUT}/r{f:02d}.png')
 
 elif SET == 'disparo':
-    # Clarão: cone emissivo na boca do cano (o extremo -X do modelo, à altura do cano).
+    # Flash: emissive cone at the muzzle (the -X end of the model, at barrel height).
     muzzle_x = lo.x
     bore = [v.co for o in meshes for v in o.data.vertices if v.co.x < lo.x + .02]
     bz = sum(p.z for p in bore) / len(bore); by = sum(p.y for p in bore) / len(bore)

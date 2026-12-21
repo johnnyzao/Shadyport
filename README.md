@@ -222,7 +222,7 @@ Work goes directly to `main`. Pull before starting and run `.\Tools\Shadyport.ps
 
 ## Documentation
 
-Project guides are written in European Portuguese.
+Project guides are written in English.
 
 | Guide | Topic |
 | --- | --- |

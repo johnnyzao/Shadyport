@@ -1,4 +1,4 @@
-"""UE 5.9 commandlet. Resources for the main Shadyport project in /Game/Shadyport/Caldeira."""
+"""UE 5.9 commandlet. Resources for the main Shadyport project in /Game/Shadyport/Caldera."""
 import os, json
 from pathlib import Path
 import unreal as u
@@ -6,11 +6,14 @@ import unreal as u
 here=Path(__file__).resolve().parent
 models=here.parent/'Assets/Grenades/Caldera/Models'
 audio=here.parent/'Assets/Grenades/Caldera/Audio'
-folder='/Game/Shadyport/Caldeira'
+folder='/Game/Shadyport/Caldera'
 tools=u.AssetToolsHelpers.get_asset_tools()
 lib=u.EditorAssetLibrary
 ed=u.MaterialEditingLibrary
 P=u.MaterialProperty
+
+# Material slot stored in the pieces -> name of the instance
+NAMES={'Aco':'Steel','Agata':'Agate','Alcatrao':'Tar','Basalto':'Basalt','Cobre':'Copper','Lilas':'Lilac','Lima':'Lime','Marfim':'Ivory','Mel':'Honey','Menta':'Mint','Ouro':'Gold','Pano':'Cloth','Petroleo':'Petrol','Pinhal':'Pinewood','Rosa':'Rose','Tijolo':'Brick','Vermelho':'Red','Violeta':'Violet'}
 
 def ingest(file,options=None):
     task=u.AssetImportTask()
@@ -46,7 +49,7 @@ def save(m):
     assert lib.save_loaded_asset(m,False)
 
 if not os.environ.get('CALDERA_VFX_ONLY'):
-    m=material('M_Barro')
+    m=material('M_Clay')
     tint=node(u.MaterialExpressionVectorParameter,-600,0,parameter_name='Tint',default_value=u.LinearColor(.3,.3,.3,1))
     output(tint,P.MP_BASE_COLOR)
     bounce=node(u.MaterialExpressionMultiply,-300,-160,const_b=.24)
@@ -58,7 +61,7 @@ if not os.environ.get('CALDERA_VFX_ONLY'):
     def linear(v):return ((v/255+.055)/1.055)**2.4 if v>10 else v/3294.6
     palette={}
     for name,hexval in json.loads((models/'paleta.json').read_text(encoding='utf8')).items():
-        mi=asset('MI_'+name,u.MaterialInstanceConstant,u.MaterialInstanceConstantFactoryNew)
+        mi=asset('MI_'+NAMES.get(name,name),u.MaterialInstanceConstant,u.MaterialInstanceConstantFactoryNew)
         ed.set_material_instance_parent(mi,m)
         ed.set_material_instance_vector_parameter_value(mi,'Tint',u.LinearColor(*map(linear,bytes.fromhex(hexval[1:])),1))
         ed.update_material_instance(mi)
@@ -81,11 +84,11 @@ if not os.environ.get('CALDERA_VFX_ONLY'):
         wave=ingest(file)
         assert wave.get_editor_property('duration')>0
         u.log('CALDERA_AUDIO '+file.stem)
-    m=material('M_Brilho')
+    m=material('M_Gloss')
     prop(m,shading_model=u.MaterialShadingModel.MSM_UNLIT)
     output(node(u.MaterialExpressionVectorParameter,-450,0,parameter_name='Tint'),P.MP_EMISSIVE_COLOR)
     save(m)
-m=material('M_MareDensa_HD')
+m=material('M_DenseTide_HD')
 prop(m,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,shading_model=u.MaterialShadingModel.MSM_UNLIT,
      two_sided=True,disable_depth_test=True)
 params={

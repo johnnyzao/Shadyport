@@ -14,6 +14,7 @@
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportContact.h"
 #include "ShadyportShot.h"
+#include "ShadyportShoulderCover.h"
 #include "ShadyportShipyard.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
@@ -414,7 +415,7 @@ struct FShadyportDamageTest
         {
             const auto& Pattern=ShadyportFps::Patterns[Model];
             Falloff &= Pattern.Trigger==ShadyportFps::ETrigger::Tap && Pattern.Samples==7 &&
-                Pattern.Interval==(Model==2 ? .72 : .93);
+                Pattern.Interval==(Model==2 ? .72 : .25);
             for (int Sequence=0;Sequence<16;++Sequence)
             for (int Sample=0;Sample<7;++Sample)
             {
@@ -443,8 +444,8 @@ struct FShadyportDamageTest
         Target->Armor=0; // TestZone spawns wear a vest, these checks measure unarmoured damage.
         // Independent expected HP deltas in documentation order: head, chest, both arms, legs.
         constexpr int Expected[][5]={
-            {35,30,30,30,22},{27,20,20,20,15},{17,16,16,16,11},{150,95,95,95,62},
-            {35,28,28,28,21},{24,17,17,17,13},{16,15,15,15,8},{21,15,15,15,11},{55,36,36,36,26}
+            {35,30,30,30,22},{16,12,12,12,9},{17,16,16,16,11},{150,95,95,95,62},
+            {35,28,28,28,21},{24,17,17,17,13},{10,8,8,8,6},{21,15,15,15,11},{90,48,48,48,34}
         };
         int Passed=0;
         for (const float Half : {92.f,ShadyportLocomotion::CrouchHalfHeight})
@@ -496,7 +497,8 @@ struct FShadyportDamageTest
             const FVector Lens=Source->ShoulderCamera(Eye,Facing,1,1);
             const FVector AimPoint=Lens+Facing.Vector()*1200;
             Target->SetActorLocation(AimPoint-FVector(0,0,80));
-            NearBot->SetActorLocation(Eye+(AimPoint-Eye)*.13-FVector(0,0,68));
+            const FVector Gun=ShadyportShoulderCover::Gun(Eye,Lens,FRotationMatrix(Facing).GetUnitAxis(EAxis::Y));
+            NearBot->SetActorLocation(Gun+(AimPoint-Gun)*.13-FVector(0,0,68));
             Target->HP=NearBot->HP=100;
             Target->Armor=NearBot->Armor=0;
             FCollisionQueryParams Query(SCENE_QUERY_STAT(ShoulderTest),false,Source);
@@ -504,7 +506,7 @@ struct FShadyportDamageTest
             uint8 Surface=0;
             uint64 Key=0;
             ShadyportShot::Resolve(World,Lens,AimPoint+Facing.Vector()*100,Query,Sight,Surface,Key);
-            ShadyportShot::Resolve(World,Eye,Sight.ImpactPoint,Query,Path,Surface,Key);
+            ShadyportShot::Resolve(World,Gun,Sight.ImpactPoint,Query,Path,Surface,Key);
             auto Shoot=[&]()
             {
                 Source->ServerReady=0;
@@ -521,7 +523,7 @@ struct FShadyportDamageTest
             auto* Cover=NewObject<UBoxComponent>(Obstacle);
             Obstacle->SetRootComponent(Cover);
             Cover->InitBoxExtent(FVector(9,3,150));
-            Cover->SetWorldLocation(Eye+(AimPoint-Eye)*.35);
+            Cover->SetWorldLocation(Gun+(AimPoint-Gun)*.35);
             Cover->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
             Cover->SetCollisionResponseToAllChannels(ECR_Block);
             Cover->RegisterComponent();
@@ -530,11 +532,11 @@ struct FShadyportDamageTest
             Obstacle->Destroy();
             NearBot->SetActorLocation(Lens+Facing.Vector()*500-FVector(0,0,80));
             Shoot();
-            const bool Front=Target->HP==FarHP && NearBot->HP==73;
+            const bool Front=Target->HP==FarHP && NearBot->HP==100-Expected[1][0];
             ShoulderPassed=Clear && Protected && Front;
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SHOULDER %s sight=%d head=%d path=%d hp=%d wall=%d front=%d"),
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SHOULDER %s sight=%d head=%d path=%d hp=%d wall=%d front=%d near=%d"),
                 ShoulderPassed ? TEXT("PASS") : TEXT("FAIL"),Sight.GetActor()==Target,
-                ShadyportShot::IsHead(Sight),Path.GetActor()==NearBot,FarHP,Protected,Front);
+                ShadyportShot::IsHead(Sight),Path.GetActor()==NearBot,FarHP,Protected,Front,int(NearBot->HP));
             NearBot->Destroy();
             Source->bCompact=false;
             Source->SetActorLocation(Centre-Facing.Vector()*82);
@@ -578,7 +580,7 @@ struct FShadyportDamageTest
             Source->Charge=Source->Capacity();
             Source->ServerReady=0;
             Source->ServerAttempt_Implementation();
-            if (Target->HP==(Profile==2 ? 90 : 95)) ++Passed;
+            if (Target->HP==(Profile==2 ? 90 : 144)) ++Passed;
             else UE_LOG(LogTemp,Error,TEXT("SHADYPORT_DAMAGE fan=%d hp=%d"),Profile,Target->HP);
         }
         // A fired shell must hit the stationary target inside the cone and miss beyond reach.
@@ -603,7 +605,7 @@ struct FShadyportDamageTest
         Target->HP=100;
         const FVector Mixed[]={Centre,Centre+FVector(0,0,75),Centre-FVector(0,0,40)};
         Source->HitRunner(Target,Mixed);
-        if (Target->HP==61 && Source->Feedback.Damage==39 && Source->Feedback.Head) ++Passed;
+        if (Target->HP==76 && Source->Feedback.Damage==24 && Source->Feedback.Head) ++Passed;
         GS->StartSeconds=SavedStart;
         // Distance falloff measured from the shooter to each contact.
         struct FRange { int Profile; double Metres; bool Head; int Expected; };

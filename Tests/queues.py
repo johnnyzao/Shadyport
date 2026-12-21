@@ -3,8 +3,8 @@ import json, os, shutil, subprocess, sys, time, uuid
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-work = root / 'output' / f'filas-{uuid.uuid4().hex[:8]}'
-env = {k: v for k, v in os.environ.items() if k != 'SHADYPORT_TESTAR'}
+work = root / 'output' / f'queues-{uuid.uuid4().hex[:8]}'
+env = {k: v for k, v in os.environ.items() if k != 'SHADYPORT_IN_QUEUE'}
 runs = []
 
 
@@ -50,9 +50,9 @@ def copies():
 
     def call(*args):
         return subprocess.run([sys.executable, root / 'Tools/Copies.py', '--root', base, *args], capture_output=True, text=True)
-    taken = [call('reservar', f'job {i}') for i in range(4)]
+    taken = [call('reserve', f'job {i}') for i in range(4)]
     assert [r.returncode for r in taken] == [0, 0, 0, 3], [r.stdout + r.stderr for r in taken]
-    one = base / 'output/copias/1'
+    one = base / 'output/copies/1'
     assert (one / 'Content/map.umap').read_text() == 'm', 'Content link'
     kept = (one / 'Config/c.ini').stat().st_mtime_ns
     # A change with an old date must still look new to the compiler.
@@ -61,14 +61,14 @@ def copies():
     (base / 'Source/old.cpp').unlink()
     (one / 'Source/mine.cpp').write_text('unsaved work')
     before = time.time() - 1
-    assert call('atualizar', '1').returncode == 0
+    assert call('update', '1').returncode == 0
     assert (one / 'Source/a.cpp').read_text() == 'two' and (one / 'Source/a.cpp').stat().st_mtime > before
     assert not (one / 'Source/old.cpp').exists()
     assert (one / 'Config/c.ini').stat().st_mtime_ns == kept, 'unchanged files must keep their date'
-    assert [p.read_text() for p in (base / 'output/copias/arquivo').rglob('mine.cpp')] == ['unsaved work']
-    assert call('libertar', '1').returncode == 0 and call('reservar', 'next').returncode == 0
+    assert [p.read_text() for p in (base / 'output/copies/archive').rglob('mine.cpp')] == ['unsaved work']
+    assert call('release', '1').returncode == 0 and call('reserve', 'next').returncode == 0
     for i in '123':
-        os.rmdir(base / 'output/copias' / i / 'Content')  # The link only.
+        os.rmdir(base / 'output/copies' / i / 'Content')  # The link only.
     assert (base / 'Content/map.umap').exists()
 
 
@@ -94,7 +94,7 @@ finally:
     for run in runs:
         if run.poll() is None:
             run.kill()
-    for link in work.glob('root/output/copias/*/Content'):
+    for link in work.glob('root/output/copies/*/Content'):
         os.rmdir(link)
     time.sleep(0.3)
     shutil.rmtree(work, ignore_errors=True)

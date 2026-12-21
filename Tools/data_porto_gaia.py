@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pose = lambda q: f'{q["x"]:.3f},{q["y"]:.3f},{q["z"]:.3f},{(q["yaw"]+180)%360-180:.3f}'
-CITIES = {  # pasta: (prefixo, sítios que ficam no outro mapa, lojas e cais)
+CITIES = {  # folder: (prefix, places that stay on the other map, shops and quays)
     "PortoGaia":("Twin",{8,10,14,27,34},2),
     "Marina":("Marina",{7,9,13},1),
 }

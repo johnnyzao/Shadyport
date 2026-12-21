@@ -1,4 +1,4 @@
-"""Caldeira integration test. Live listen server and second local player, synthetic input via the normal controller.
+"""Caldera integration test. Live listen server and second local player, synthetic input via the normal controller.
 Only setup and cleanup use fixtures. Use --capture to see native HUD and effects.
 """
 import argparse

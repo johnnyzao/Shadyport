@@ -1,4 +1,4 @@
-"""Compare Gesto 10 owner and simulated proxy logs from a -ShadyportGestureNet session."""
+"""Compare Gesture 10 owner and simulated proxy logs from a -ShadyportGestureNet session."""
 from pathlib import Path
 import sys
 

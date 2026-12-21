@@ -1,4 +1,4 @@
-"""Anel da Foz. Duas pontes curtas e uma estrada sobre a Ilha do Meio."""
+"""Foz ring. Two short bridges and a road over the Middle Island."""
 from collections import defaultdict
 from math import atan2, cos, degrees, dist, hypot, pi, sin
 from foz_douro import margin
@@ -11,7 +11,7 @@ def axis(t):
 
 
 def curve(a, b, c, d, n, climb=0):
-    """Eixo em planta e concordâncias sem degrau nos encontros."""
+    """Plan axis and smooth joins without steps at the abutments."""
     result = []
     for i in range(n+1):
         t=i/n
@@ -24,7 +24,7 @@ def curve(a, b, c, d, n, climb=0):
 
 
 def stretches(port):
-    """Ponte do Porto, caminho em terra, ponte da Marina e alameda."""
+    """Porto bridge, dirt track, Marina bridge and avenue."""
     a=(-345,margin(-345,1)-14,4)
     d=(*port(-280,0),4)
     e=(*port(-225,85),4)
@@ -40,8 +40,8 @@ def return_road(port):
     return parts[0]+[v for section in parts[1:] for v in section[1:]]
 
 
-# Largura da vertente do mar, largura do lado da enseada e cota da crista.
-# A estrada tem uma plataforma horizontal contínua entre as duas margens.
+# Width of the sea slope, width of the cove side and elevation of the crest.
+# The road has a continuous horizontal platform between the two banks.
 PROFILES=[
     (19,17,6),(44,30,8),(60,44,12),(69,49,15),(87,58,18),
     (102,54,23),(113,51,24),(96,43,22),(93,39,20),
@@ -50,7 +50,7 @@ PROFILES=[
 
 
 def island():
-    """Triângulos em coordenadas globais. As duas faces internas são o leito da via."""
+    """Triangles in global coordinates. The two inner faces are the road bed."""
     faces=defaultdict(list)
     def band(a,b,c,d,color):
         faces[color].extend(((a,b,c),(a,c,d)))
@@ -60,7 +60,7 @@ def island():
         rows.append([(x-west-6,y,-5),(x-west,y,h*.49-2),(x-west+2,y,h*.49),
                      (x-west*.68,y,h),(x-12,y,5.94),(x+12,y,5.94),
                      (x+east*.81,y,4.4),(x+east,y,1.3),(x+east+5,y,-5)])
-    # A costa envolve as cabeceiras e a largura total da estrada na curva.
+    # The coast wraps the headlands and the full road width in the curve.
     rows.insert(0,[(x,y-4,z) for x,y,z in rows[0]])
     rows.append([(x,y+4,z) for x,y,z in rows[-1]])
     for a,b in zip(rows,rows[1:]):
@@ -83,7 +83,7 @@ def crossing(add,bar,port):
         yaw=degrees(atan2(dy,dx))
         slope=atan2(dz,run)
         x,y,z=((u+v)/2 for u,v in zip(a,b))
-        # As peças sobrepõem-se nas curvas. Na ilha só existe o pavimento.
+        # The pieces overlap in the curves. On the island only the pavement exists.
         add("Via da Foz",x,y,z-depth*(1+cos(slope))/2,dist(a,b)+1.55,
             width,depth,"shale",yaw,degrees(slope))
         if run>8:
@@ -101,7 +101,7 @@ def crossing(add,bar,port):
     for span in (north,south):
         for a,b in zip(span,span[1:]):
             asphalt(a,b,15.6,1.45,True)
-        # O vão central fica livre sobre o canal. Os pilares terminam em terra.
+        # The central span stays free over the channel. The pillars end on land.
         last=len(span)-1
         for i in (0,4,8,last-8,last-4,last):
             x,y,z=span[i]

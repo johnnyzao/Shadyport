@@ -1,367 +1,367 @@
-# Prompt · Plantação, bunker e fabrico de attachments
+# Prompt · Plantation, bunker and attachment manufacturing
 
-Antes de colar:
+Before pasting:
 
-1. Guarda o GLB da planta em `C:\Users\guiga\Downloads`, de preferência com o nome `coca_plant.glb`.
-2. Fecha o jogo, o editor e as sessões de que não precises. O PC tem 32 GB e cada Unreal ocupa cerca de 3,3 GB.
-3. Abre uma sessão nova do Codex na raiz do Shadyport e cola tudo o que está abaixo da linha.
+1. Save the plant GLB in `C:\Users\guiga\Downloads`, preferably under the name `coca_plant.glb`.
+2. Close the game, the editor and any sessions you do not need. The PC has 32 GB and each Unreal takes about 3.3 GB.
+3. Open a new Codex session at the Shadyport root and paste everything below the line.
 
-Os pontos **[assumido]** são escolhas de design que o jogador ainda não confirmou. Muda-os aqui antes de colar, se quiseres.
+The **[assumed]** points are design choices the player has not confirmed yet. Change them here before pasting, if you like.
 
 ---
 
-Implementa no Shadyport um sistema de plantação e fabrico. O jogador traz mudas e planos da Bahia, monta uma operação clandestina num bunker por baixo da base e volta mais tarde para recolher o que ela produziu, mesmo com o jogo fechado.
+Implement a plantation and manufacturing system in Shadyport. The player brings cuttings and blueprints from Bahia, sets up a clandestine operation in a bunker under the base and comes back later to collect what it produced, even with the game closed.
 
-**Isto não é trabalho para uma sessão.** És o orquestrador de um enxame. Abres várias sessões do Codex em paralelo, distribuis as frentes abaixo, integras o resultado e manténs esta conversa livre para o jogador. Não implementas as frentes: escreves os contratos e fazes as ligações ao código comum.
+**This is not work for one session.** You are the orchestrator of a swarm. You open several Codex sessions in parallel, hand out the workstreams below, integrate the result and keep this conversation free for the player. You do not implement the workstreams: you write the contracts and make the connections to the shared code.
 
-Trabalha até os critérios de aceitação passarem. Não pares para pedir confirmação de pontos **[assumido]**. Pára apenas se faltar uma decisão que torne o trabalho inútil ou se houver risco de perder trabalho de alguém.
+Work until the acceptance criteria pass. Do not stop to ask for confirmation of **[assumed]** points. Stop only if a decision is missing that makes the work useless or if there is a risk of losing someone's work.
 
-## A experiência
+## The experience
 
-1. Na Bahia, o jogador arranca uma **muda de coca** ou abre um **cofre de armas** e encontra um **plano**.
-2. Leva o plano ao **Zé Bitola**, um armeiro clandestino. Ele decifra-o e devolve uma **ficha de fabrico**.
-3. Sai pelo cais com as mudas e a ficha. Se morrer pelo caminho, perde-as.
-4. Na base, desce ao bunker: filas de vasos em cima de mesas, holofotes apontados às plantas, uma bancada de processamento, outra de armas e uma prateleira a encher.
-5. Planta a muda. Pode colher e processar à mão para render mais, ou ir-se embora e deixar a operação trabalhar sozinha.
-6. Mete a ficha na bancada de armas. A partir daí, a bancada sabe fabricar esse attachment e fá-lo sozinha.
-7. Volta no dia seguinte, encontra a prateleira cheia, escolhe o que leva para a Bahia e vende a cocaína ao Bitola, usa-a ou perde-a numa emboscada.
+1. In Bahia, the player pulls up a **coca cutting** or opens a **weapon safe** and finds a **blueprint**.
+2. They take the blueprint to **Zé Bitola**, a clandestine gunsmith. He deciphers it and returns a **job card**.
+3. They leave through the wharf with the cuttings and the card. If they die on the way, they lose them.
+4. At the base, they go down to the bunker: rows of pots on tables, floodlights aimed at the plants, a processing bench, another one for weapons and a shelf filling up.
+5. They plant the cutting. They can harvest and process by hand for a better yield, or walk away and let the operation work on its own.
+6. They put the card in the weapon bench. From then on, the bench knows how to manufacture that attachment and does it by itself.
+7. They come back the next day, find the shelf full, choose what to take to Bahia and sell the cocaine to Bitola, use it or lose it in an ambush.
 
-## Regras decididas pelo jogador
+## Rules decided by the player
 
-- **Produção com o jogo fechado.** Conta o tempo real até encher um armazém com limite. Ninguém tem de ficar na base.
-- **Trabalho manual opcional.** Fazer à mão rende mais. Deixar a operação sozinha rende menos, mas funciona sempre.
-- **Attachments são itens físicos.** Ocupam inventário, montam-se na arma, vão com ela e perdem-se na morte. A ficha de fabrico fica aprendida para sempre.
-- **Planta em 3D:** usa o GLB que o jogador deixou nas Transferências. É o único modelo fornecido. Constrói o resto no Blender, sem gastar créditos do Tripo.
-- **Mapa:** é o jogador que vai espalhar as plantas e os cofres pela Bahia. Tu entregas os objetos prontos a colocar e uma tabela de posições fácil de editar, com poucas posições provisórias para se poder testar.
-- **Cocaína:** o saco já existe no jogo, com modelo, ícone, som e animação. Não o refaças.
-- **Upgrades:** há equipamento para pôr à volta das plantas que aumenta a produção.
+- **Production with the game closed.** Real time counts until a storage with a limit is full. Nobody has to stay at the base.
+- **Optional manual work.** Doing it by hand yields more. Leaving the operation alone yields less, but always works.
+- **Attachments are physical items.** They take up inventory, are fitted to the weapon, go with it and are lost on death. The job card stays learned forever.
+- **3D plant:** use the GLB the player left in Downloads. It is the only model supplied. Build the rest in Blender, without spending Tripo credits.
+- **Map:** the player is the one who will spread the plants and safes around Bahia. You deliver the objects ready to place and an easily edited table of positions, with a few provisional positions so that it can be tested.
+- **Cocaine:** the bag already exists in the game, with model, icon, sound and animation. Do not redo it.
+- **Upgrades:** there is equipment to put around the plants that increases production.
 
-### Nomes
+### Names
 
-| Coisa | No jogo (inglês) | Em português |
+| Thing | In the game (English) | In Portuguese |
 | --- | --- | --- |
-| Planta apanhada na Bahia | Coca Cutting | Muda de coca |
-| Planta no vaso | Coca Plant | Planta de coca |
-| O que se colhe | Coca Leaves | Folhas de coca |
-| Produto final, já existente | Cocaine | Cocaína |
-| Plano encontrado no cofre | Weapon Blueprint | Plano de armas |
-| O que o armeiro devolve | Job Card | Ficha de fabrico |
-| Armeiro **[assumido]** | Zé Bitola | Zé Bitola |
-| Sala subterrânea **[assumido]** | The Basement | A Cave |
+| Plant picked up in Bahia | Coca Cutting | Muda de coca |
+| Plant in the pot | Coca Plant | Planta de coca |
+| What is harvested | Coca Leaves | Folhas de coca |
+| Final product, already existing | Cocaine | Cocaína |
+| Blueprint found in the safe | Weapon Blueprint | Plano de armas |
+| What the gunsmith returns | Job Card | Ficha de fabrico |
+| Gunsmith **[assumed]** | Zé Bitola | Zé Bitola |
+| Underground room **[assumed]** | The Basement | A Cave |
 
-O processamento é uma abstração de jogo: entram folhas, passa tempo, saem sacos. Não mostres nem escrevas receitas, reagentes, quantidades ou técnicas reais em textos, adereços, código ou documentação.
+Processing is a game abstraction: leaves go in, time passes, bags come out. Do not show or write recipes, reagents, quantities or real techniques in texts, props, code or documentation.
 
-## Números iniciais [assumido]
+## Initial numbers [assumed]
 
-Põe todos estes valores numa só tabela, em `ShadyportFarmRules.h`.
+Put all these values in a single table, in `ShadyportFarmRules.h`.
 
-### Plantação
+### Plantation
 
-| Regra | Valor |
+| Rule | Value |
 | --- | --- |
-| Vasos iniciais | 4 |
-| Oferta inicial | 1 muda, uma única vez, para experimentar logo o ciclo |
-| Crescimento | 60 min |
-| Colheita manual | 10 folhas por planta |
-| Colheita automática | 15 min depois de a planta estar pronta, 6 folhas |
-| Vida da planta | 24 colheitas, cerca de 30 horas sem ninguém. Depois seca e o vaso fica livre para outra muda |
-| Processamento automático | 5 folhas dão 1 saco em 5 min |
-| Processamento manual | Manter **Interagir** 3 s termina o saco em curso |
-| Armazém de folhas | 120 |
-| Prateleira | 40 sacos |
+| Initial pots | 4 |
+| Initial gift | 1 cutting, only once, to try the cycle straight away |
+| Growth | 60 min |
+| Manual harvest | 10 leaves per plant |
+| Automatic harvest | 15 min after the plant is ready, 6 leaves |
+| Plant life | 24 harvests, about 30 hours with nobody there. Then it dries out and the pot is free for another cutting |
+| Automatic processing | 5 leaves give 1 bag in 5 min |
+| Manual processing | Holding **Interact** for 3 s finishes the current bag |
+| Leaf storage | 120 |
+| Shelf | 40 bags |
 
-Com a colheita automática e os 4 vasos, isto dá cerca de 4,8 sacos a cada 75 minutos, e a prateleira enche em cerca de 11 horas. Com a prateleira cheia, o processamento pára. Com o armazém de folhas cheio, a colheita automática espera e as folhas não se perdem.
+With the automatic harvest and the 4 pots, this gives about 4.8 bags every 75 minutes, and the shelf fills in about 11 hours. With the shelf full, processing stops. With the leaf storage full, the automatic harvest waits and the leaves are not lost.
 
 ### Upgrades
 
-| Upgrade | Preço | Efeito | O que aparece no bunker |
+| Upgrade | Price | Effect | What appears in the bunker |
 | --- | ---: | --- | --- |
-| Mais vasos, 2 níveis | 5 000 cada | +4 vasos, até 12 | Outra mesa com vasos |
-| Holofotes fortes | 7 500 | Crescimento em 48 min | Armaduras maiores e luz mais intensa |
-| Ventilação | 5 000 | +1 folha por colheita automática | Ventoinhas e condutas |
-| Rega | 10 000 | +2 folhas por colheita automática | Depósito e tubos até aos vasos |
-| Segunda mesa de processamento | 12 000 | 1 saco em 2,5 min | Segunda bancada |
-| Prateleira grande | 8 000 | 80 sacos | Estante maior |
+| More pots, 2 levels | 5 000 each | +4 pots, up to 12 | Another table with pots |
+| Strong floodlights | 7 500 | Growth in 48 min | Larger fixtures and more intense light |
+| Ventilation | 5 000 | +1 leaf per automatic harvest | Fans and ducts |
+| Irrigation | 10 000 | +2 leaves per automatic harvest | Tank and pipes to the pots |
+| Second processing table | 12 000 | 1 bag in 2.5 min | Second bench |
+| Large shelf | 8 000 | 80 bags | Larger rack |
 
-### Itens no inventário
+### Items in the inventory
 
-| Item | Células | Pilha | Raridade | Na pouch |
+| Item | Cells | Stack | Rarity | In the pouch |
 | --- | --- | ---: | --- | --- |
-| Muda de coca | 1 × 2 | 1 | Incomum | Não |
-| Plano de armas | 2 × 1 | 1 | Rara | Não |
-| Ficha de fabrico | 1 × 1 | 1 | Épica | Não |
-| Attachment | 1 × 1 | 1 | Rara, ou épica para Astrolabe, Sunset e Low Mist | Não |
+| Coca cutting | 1 × 2 | 1 | Uncommon | No |
+| Weapon blueprint | 2 × 1 | 1 | Rare | No |
+| Job card | 1 × 1 | 1 | Epic | No |
+| Attachment | 1 × 1 | 1 | Rare, or epic for Astrolabe, Sunset and Low Mist | No |
 
-As folhas nunca saem da base, por isso não são um item de inventário. `FitsPouch` aceita hoje qualquer objeto de uma célula: exclui estes, para o transporte ter risco.
+The leaves never leave the base, so they are not an inventory item. `FitsPouch` today accepts any one-cell object: exclude these, so that transport carries risk.
 
-### Cocaína e economia
+### Cocaine and economy
 
-- O Bitola compra cada saco por **110 créditos**. A loja vende-o a 180 e o futuro black market pode vendê-lo com 30% de desconto, a 126. O preço de compra tem de ficar sempre abaixo do preço de venda mais baixo, para ninguém lucrar a revender. Escreve um teste para isso.
-- Os sacos levados da base entram na Bahia como itens de campo normais, com `bPersonal=false`. Ocupam espaço, empilham até 10, podem usar-se e perdem-se na morte.
+- Bitola buys each bag for **110 credits**. The shop sells it at 180 and the future black market may sell it at a 30% discount, at 126. The buying price must always stay below the lowest selling price, so that nobody profits from reselling. Write a test for that.
+- Bags taken from the base enter Bahia as normal field items, with `bPersonal=false`. They take up space, stack up to 10, can be used and are lost on death.
 
 ### Attachments
 
-| Regra | Valor |
+| Rule | Value |
 | --- | --- |
-| Decifrar um plano no Bitola | 500 créditos |
-| Plano de uma peça já aprendida | O Bitola compra-o por 500 créditos |
-| Fabrico | 90 min por peça |
-| Custo | 600 créditos por peça, pagos ao iniciar |
-| Fila | 3 peças, que podem ser repetidas |
-| Cacifo | 12 peças prontas |
+| Deciphering a blueprint at Bitola's | 500 credits |
+| Blueprint of a part already learned | Bitola buys it for 500 credits |
+| Manufacturing | 90 min per part |
+| Cost | 600 credits per part, paid on starting |
+| Queue | 3 parts, which can be repeated |
+| Locker | 12 finished parts |
 
-Usa as nove peças que já existem em `ShadyportAccessories`. Cada uma tem o seu plano, a sua ficha e o seu item.
+Use the nine parts that already exist in `ShadyportAccessories`. Each one has its own blueprint, card and item.
 
-| Linha | Peças | Efeito |
+| Line | Parts | Effect |
 | --- | --- | --- |
-| Mira | Buoy, Lighthouse Keeper, Astrolabe | Reduz o abanão visual ao disparar com mira: 10%, 15% e 20% |
-| Punho | Dockside Wrap, Double Stow, Sunset | Reduz a dispersão em movimento: 6%, 9% e 12% |
-| Boca | Seashell, Backwash, Low Mist | Reduz o abanão visual em 8% e 12%. A Low Mist abafa o disparo, como já faz |
+| Sight | Buoy, Lighthouse Keeper, Astrolabe | Reduces the visual shake when firing while aiming: 10%, 15% and 20% |
+| Grip | Dockside Wrap, Double Stow, Sunset | Reduces the spread on the move: 6%, 9% and 12% |
+| Muzzle | Seashell, Backwash, Low Mist | Reduces the visual shake by 8% and 12%. The Low Mist muffles the shot, as it already does |
 
-- O dano, a munição, a cadência e o campo de visão não mudam. A câmara é fixa em 94° e 85° por regra aprovada. Nenhuma peça altera a mira escolhida pelo jogador.
-- O efeito na dispersão tem de ser igual no servidor e no cliente.
-- A Crag já tem luneta própria e recusa miras. As restantes combinações têm de ser vistas e aprovadas uma a uma. Uma peça que não assente bem numa arma fica incompatível, com aviso, em vez de aparecer a flutuar.
+- Damage, ammunition, rate of fire and field of view do not change. The camera is fixed at 94° and 85° by approved rule. No part changes the crosshair chosen by the player.
+- The effect on the spread must be the same on the server and the client.
+- The Crag already has its own scope and refuses sights. The remaining combinations must be seen and approved one by one. A part that does not sit well on a weapon becomes incompatible, with a notice, instead of appearing to float.
 
-## O que já existe
+## What already exists
 
-Verificado a 19 de dezembro de 2026. Há trabalho ativo nestes ficheiros, por isso confirma cada referência antes de a usares.
+Checked on 19 December 2026. There is active work in these files, so confirm each reference before using it.
 
-- **Base:** `Core/ShadyportHomeMode.*`. É um terreno vazio no mapa `Menu`, criado por código, onde já se anda a pé. O HUD está desligado na base (`UI/ShadyportHUD.cpp`) e `Bay()` desliga lá o inventário de campo.
-- **Queda na base:** `AShadyportHomeMode::Tick` teletransporta quem estiver abaixo de Z −350, e o chão ocupa de Z −312 a −12. Um bunker subterrâneo precisa de mudar essa regra. Não abras um buraco no chão: usa uma porta ou um alçapão com uma passagem curta a negro.
-- **Cofre local:** `FBase` em `Gameplay/ShadyportBase.cpp` grava `Saved/SaveGames/Base-v1.txt`. O formato aceita só 4 ou 9 campos e 130 caracteres. Guarda créditos, mochila, colete e consumíveis. **Não metas a plantação neste ficheiro.**
-- **Bits do inventário comprado:** `ShadyportTradeRules.h` usa 4 bits por consumível em 64 bits. **Não acrescentes os itens novos ao enum `ShadyportTrade::Item`.** Usa tipos próprios em `ShadyportFieldGrid`, no intervalo **150 a 189**: uma muda, nove planos, nove fichas e nove attachments. A pouch acaba no 87 e o trabalho do loot reserva de 100 em diante. Confirma que o intervalo continua livre e acrescenta um `static_assert`.
-- **Itens de campo:** `FShadyportFieldItem` em `Gameplay/ShadyportFieldGrid.h`, com grelha de 6 × 5, pilhas, raridade e pouch. As transferências estão em `ShadyportFieldInventory.cpp`.
-- **Venda no cais:** há dois caminhos, `TradeStep` em `ShadyportTrade.cpp` e `CityTick` em `ShadyportCity.cpp`. Só começam se houver seda, relógio, dinheiro ou a mala do banco. `CityReward` com o perfil de ladrão abre logo o mapa da base no cliente. **Tudo o resto que estava na mochila desaparece.**
-- **Recipientes:** `AShadyportFieldCache`, com as posições em `ShadyportBay::LootSites`.
-- **Acessórios:** `Visuals/Characters/ShadyportAccessories.*`, com nove malhas em `/Game/Shadyport/Estaleiro/Acessorios/`. A escolha vem de um ficheiro de definições, por modelo de arma, em 6 bits. Chega ao servidor por `ServerAccessorySet` e fica bloqueada na visita. Hoje nenhum ecrã a permite mudar. Só a Low Mist tem efeito, no som.
-- **Encaixes:** as posições foram afinadas para armas que entretanto foram substituídas. Conta com ajustes em várias.
-- **Cocaína:** `ShadyportTrade::Cocaine`, com uso, som e gesto aprovados. A malha está em `/Game/Shadyport/Equipamento/Cocaine/SM_Cocaine`.
-- **Interface:** página de loja `UI/ShadyportStore.h` e linguagem visual do menu Tambor.
-- **Menu de Administrador:** `UI/ShadyportAdminMenu.cpp`, com `RefreshCatalog`, `Execute` e `Apply`.
-- **Nada disto existe ainda:** plantas, planos, armeiro, bancadas, produção com o tempo ou gravação de itens trazidos da Bahia.
+- **Base:** `Core/ShadyportHomeMode.*`. It is an empty plot on the `Menu` map, created by code, where you can already walk around. The HUD is off at the base (`UI/ShadyportHUD.cpp`) and `Bay()` turns off the field inventory there.
+- **Falling at the base:** `AShadyportHomeMode::Tick` teleports anyone below Z −350, and the floor goes from Z −312 to −12. An underground bunker needs to change that rule. Do not open a hole in the floor: use a door or a hatch with a short passage through black.
+- **Local vault:** `FBase` in `Gameplay/ShadyportBase.cpp` saves `Saved/SaveGames/Base-v1.txt`. The format accepts only 4 or 9 fields and 130 characters. It stores credits, backpack, vest and consumables. **Do not put the plantation in this file.**
+- **Bits of the purchased inventory:** `ShadyportTradeRules.h` uses 4 bits per consumable in 64 bits. **Do not add the new items to the `ShadyportTrade::Item` enum.** Use types of their own in `ShadyportFieldGrid`, in the range **150 to 189**: one cutting, nine blueprints, nine cards and nine attachments. The pouch ends at 87 and the loot work reserves from 100 onwards. Confirm that the range is still free and add a `static_assert`.
+- **Field items:** `FShadyportFieldItem` in `Gameplay/ShadyportFieldGrid.h`, with a 6 × 5 grid, stacks, rarity and pouch. The transfers are in `ShadyportFieldInventory.cpp`.
+- **Selling at the wharf:** there are two paths, `TradeStep` in `ShadyportTrade.cpp` and `CityTick` in `ShadyportCity.cpp`. They only start if there is silk, a watch, cash or the bank bag. `CityReward` with the thief profile opens the base map on the client straight away. **Everything else that was in the backpack disappears.**
+- **Containers:** `AShadyportFieldCache`, with the positions in `ShadyportBay::LootSites`.
+- **Attachments on weapons:** `Visuals/Characters/ShadyportAccessories.*`, with nine meshes in `/Game/Shadyport/Shipyard/Accessories/`. The choice comes from a settings file, per weapon model, in 6 bits. It reaches the server through `ServerAccessorySet` and is locked during the visit. Today no screen lets you change it. Only the Low Mist has an effect, on the sound.
+- **Fittings:** the positions were tuned for weapons that have since been replaced. Expect adjustments on several.
+- **Cocaine:** `ShadyportTrade::Cocaine`, with approved use, sound and gesture. The mesh is in `/Game/Shadyport/Equipment/Cocaine/SM_Cocaine`.
+- **Interface:** shop page `UI/ShadyportStore.h` and the visual language of the Drum menu.
+- **Admin menu:** `UI/ShadyportAdminMenu.cpp`, with `RefreshCatalog`, `Execute` and `Apply`.
+- **None of this exists yet:** plants, blueprints, gunsmith, benches, production over time or saving of items brought from Bahia.
 
-## Arquitetura obrigatória
+## Mandatory architecture
 
-### Regras puras e tempo
+### Pure rules and time
 
-- `Gameplay/Farm/ShadyportFarmRules.h` é C++ simples, sem Unreal, como `ShadyportTradeRules.h`. Uma única função avança o estado de um instante para outro. O jogo aberto, o regresso após horas e os testes usam todos essa função.
-- Avança por acontecimentos (planta pronta, colheita, saco feito, peça feita) e não por fotogramas. Uma ausência de uma semana calcula-se num instante.
-- Avançar 10 horas de uma vez dá exatamente o mesmo que avançar 600 vezes um minuto.
-- Guarda a hora em UTC. Se o relógio do PC recuar, conta zero e continua a partir da hora nova. Adiantar o relógio permite batota. É um limite aceite enquanto a gravação for local.
-- A produção continua durante uma visita à Bahia.
+- `Gameplay/Farm/ShadyportFarmRules.h` is plain C++, without Unreal, like `ShadyportTradeRules.h`. A single function advances the state from one instant to another. The open game, the return after hours and the tests all use that function.
+- Advance by events (plant ready, harvest, bag made, part made) and not by frames. An absence of a week is calculated in an instant.
+- Advancing 10 hours at once gives exactly the same as advancing one minute 600 times.
+- Store the time in UTC. If the PC clock goes back, count zero and continue from the new time. Moving the clock forward allows cheating. It is an accepted limit while saving is local.
+- Production continues during a visit to Bahia.
 
-### Gravação
+### Saving
 
-- Ficheiro próprio, `Saved/SaveGames/Farm-v1.json`, com versão. Respeita `-ShadyportBayProbe` nos testes, como `VaultFile()`, para nunca tocarem no perfil do jogador.
-- Escrita atómica, com ficheiro temporário e cópia anterior. Um ficheiro danificado nunca é substituído por um vazio: usa a cópia ou mostra um aviso e suspende a plantação.
-- Se outra janela do jogo mudou o ficheiro, recusa gravar por cima, como faz `LastSavedBase`.
-- Os créditos continuam no cofre existente. Comprar um upgrade ou fabricar mexe em dois ficheiros. Regista primeiro a operação pendente com o saldo antes e depois, debita e só então conclui. No arranque, compara o saldo e conclui ou cancela. Fechar o jogo a meio nunca cobra duas vezes nem oferece a peça.
-- Acede aos créditos e ao inventário por uma interface pequena. Se o perfil novo do enxame do lobby já existir na raiz, usa-o. Se não existir, usa `FBase`.
+- A file of its own, `Saved/SaveGames/Farm-v1.json`, with a version. Respect `-ShadyportBayProbe` in the tests, like `VaultFile()`, so that they never touch the player's profile.
+- Atomic writing, with a temporary file and the previous copy. A damaged file is never replaced by an empty one: use the copy or show a notice and suspend the plantation.
+- If another game window changed the file, refuse to save over it, as `LastSavedBase` does.
+- The credits stay in the existing vault. Buying an upgrade or manufacturing touches two files. First record the pending operation with the balance before and after, charge it and only then complete it. On startup, compare the balance and complete or cancel. Closing the game halfway never charges twice or gives the part away.
+- Access the credits and the inventory through a small interface. If the new profile from the lobby swarm already exists in the root, use it. If it does not, use `FBase`.
 
-### Da Bahia para a base e de volta
+### From Bahia to the base and back
 
-- **Sair pelo cais:** mudas, fichas, planos, attachments soltos e attachments montados em armas vão para o armazém da base. Sacos de cocaína por vender também voltam. Vale para os dois caminhos de venda e também para quem não leva nada que se venda.
-- O servidor envia ao dono um recibo com um identificador único **antes** de `CityReward`, porque essa chamada muda de mapa. O cliente grava-o e ignora recibos repetidos.
-- **Entrar na Bahia:** no bunker, o jogador prepara a carga numa lista. Ao entrar, o cliente retira-a do armazém e o servidor valida tipos, quantidades e espaço antes de a criar. Se a ligação falhar antes de o servidor aceitar, a carga volta.
-- Depois de aceite, morrer, ser detido, abandonar a visita ou fechar o jogo perde a carga. O que o jogador largou pode ser apanhado por outros, uma só vez.
-- A cidade continua a confiar no ficheiro local do jogador, como já faz com o cofre. Não tentes resolver isso aqui, mas limita tudo o que chega do cliente.
+- **Leaving through the wharf:** cuttings, cards, blueprints, loose attachments and attachments fitted to weapons go to the base storage. Unsold bags of cocaine also come back. This applies to both selling paths and also to anyone carrying nothing that sells.
+- The server sends the owner a receipt with a unique identifier **before** `CityReward`, because that call changes map. The client saves it and ignores repeated receipts.
+- **Entering Bahia:** in the bunker, the player prepares the cargo in a list. On entry, the client takes it out of the storage and the server validates types, quantities and space before creating it. If the connection fails before the server accepts, the load comes back.
+- Once accepted, dying, being arrested, abandoning the visit or closing the game loses the cargo. What the player dropped can be picked up by others, only once.
+- The city still trusts the player's local file, as it already does with the vault. Do not try to solve that here, but limit everything that arrives from the client.
 
-### Attachments nas armas
+### Attachments on weapons
 
-- Cada arma passa a guardar as suas três peças no próprio item, com os mesmos 6 bits de `ShadyportAccessories::Kit`. Inclui-as em `operator==` e na replicação.
-- Na Bahia, o servidor deriva `AccessorySet` das armas equipadas e ignora a escolha guardada no PC.
-- Arrastar uma peça para a arma monta-a. Se já houver outra, trocam. Desmontar exige espaço. Não se mexe em peças durante uma recarga.
-- As peças seguem a arma quando é largada, guardada na bagageira, saqueada ou trocada.
-- No Vestuário, na TestZone e nas salas Alpha, todas as peças estão disponíveis e nada é gravado.
+- Each weapon now stores its three parts in the item itself, with the same 6 bits of `ShadyportAccessories::Kit`. Include them in `operator==` and in the replication.
+- In Bahia, the server derives `AccessorySet` from the equipped weapons and ignores the choice saved on the PC.
+- Dragging a part onto the weapon fits it. If there is already another, they swap. Removing requires space. Parts are not touched during a reload.
+- The parts follow the weapon when it is dropped, stored in the trunk, looted or swapped.
+- In the Wardrobe, the TestZone and the Alpha rooms, all the parts are available and nothing is saved.
 
-## A planta: do GLB ao jogo
+## The plant: from the GLB to the game
 
-Aplica `Docs/Tripo-Polish.md` por inteiro, com o mesmo cuidado que tiveram a Ember, a Crag, a Northwind e o Lambo. Antes de começares, lê `Assets/Vehicles/Lambo/README.md` e um `HANDOFF.md` recente em `Assets/Equipment/Weapons/`. O jogador não pode ser quem descobre os defeitos.
+Apply `Docs/Tripo-Polish.md` in full, with the same care the Ember, the Crag, the Northwind and the Lambo received. Before you start, read `Assets/Vehicles/Lambo/README.md` and a recent `HANDOFF.md` in `Assets/Equipment/Weapons/`. The player cannot be the one who finds the defects.
 
-1. **Encontra o ficheiro** em `C:\Users\guiga\Downloads`. Procura `coca_plant.glb` e, se não existir, os GLB mais recentes com `coca`, `plant` ou `planta` no nome. Abre-o e confirma que é uma planta. `black duffel bag 3d model.glb` e `white sports car 3d model.glb` são de outros trabalhos. Se houver dúvida entre dois, pergunta ao jogador e continua o resto.
-2. **Se ainda não estiver lá,** usa uma planta provisória simples, avisa uma vez e volta a verificar em cada integração. Não geres uma no Tripo.
-3. **Guarda o original** intacto em `Assets/Environments/Farm/Coca/Original/`, com SHA-256 e origem. Copia, não movas. Trabalha sempre sobre cópias. Se o GLB usar `EXT_meshopt`, que o Blender 4.5 não lê, converte-o primeiro.
-4. **Inspeciona** de seis lados, em cinzento, só com a cor base e com luz rasante. Regista os defeitos no README antes de corrigires.
-5. **Separa** vaso, terra, caule, folhas e frutos, com materiais próprios e cortes pelos limites reais. O vaso e a terra são fixos. As folhas desaparecem na colheita.
-6. **Corrige** manchas de cor, sombras coladas na textura, fendas, faces invertidas, folhas soltas e brilho a mais. Dá às folhas material de duas faces, com alguma passagem de luz.
-7. **Cria cinco estados** a partir do mesmo modelo: muda, jovem, pronta, colhida e seca. Têm de se distinguir a 5 metros, sem texto.
-8. **Orçamento:** até 10 000 triângulos em LOD0, com LOD1 a LOD3. São 12 plantas na mesma sala, por isso usa instâncias.
-9. **Pivô** no centro da base do vaso, escala real (perto de 90 cm com vaso) e colisão simples. Para a Bahia, faz uma versão sem vaso, com a base assente no chão.
-10. **Movimento** muito leve das folhas, só com a ventilação ligada, feito no material.
-11. **Valida no Unreal** de perto, à distância, sob os holofotes do bunker e à luz da Bahia. Se aparecer um defeito, corrige a origem e repete a inspeção completa.
-12. **Entrega** `.blend`, `.glb`, `.fbx`, texturas, script reproduzível e README com os testes e os limites.
+1. **Find the file** in `C:\Users\guiga\Downloads`. Look for `coca_plant.glb` and, if it does not exist, the most recent GLBs with `coca`, `plant` or `planta` in the name. Open it and confirm that it is a plant. `black duffel bag 3d model.glb` and `white sports car 3d model.glb` belong to other work. If in doubt between two, ask the player and carry on with the rest.
+2. **If it is not there yet,** use a simple provisional plant, give notice once and check again on every integration. Do not generate one in Tripo.
+3. **Keep the original** intact in `Assets/Environments/Farm/Coca/Original/`, with SHA-256 and origin. Copy, do not move. Always work on copies. If the GLB uses `EXT_meshopt`, which Blender 4.5 does not read, convert it first.
+4. **Inspect** from six sides, in grey, with base colour only and with grazing light. Record the defects in the README before correcting them.
+5. **Separate** pot, soil, stem, leaves and fruit, with their own materials and cuts along the real boundaries. The pot and the soil are fixed. The leaves disappear on harvest.
+6. **Correct** colour stains, shadows baked into the texture, cracks, flipped faces, loose leaves and excess shine. Give the leaves a two-sided material, with some light passing through.
+7. **Create five states** from the same model: cutting, young, ready, harvested and dry. They must be distinguishable at 5 metres, without text.
+8. **Budget:** up to 10 000 triangles in LOD0, with LOD1 to LOD3. There are 12 plants in the same room, so use instances.
+9. **Pivot** at the centre of the pot base, real scale (close to 90 cm with the pot) and simple collision. For Bahia, make a version without a pot, with the base resting on the ground.
+10. **Movement** of the leaves, very slight, only with the ventilation on, done in the material.
+11. **Validate in Unreal** up close, at a distance, under the bunker floodlights and in the Bahia light. If a defect appears, correct the source and repeat the full inspection.
+12. **Deliver** `.blend`, `.glb`, `.fbx`, textures, reproducible script and README with the tests and the limits.
 
-## O bunker
+## The bunker
 
-Direção: a cave de alguém que começou com quatro vasos e perdeu a noção. É cinematográfico e exagerado, mas legível. Não é um laboratório limpo nem uma caverna.
+Direction: the basement of someone who started with four pots and lost all sense of proportion. It is cinematic and exaggerated, but readable. It is not a clean laboratory or a cavern.
 
-- **Entrada:** um alçapão ou uma porta metálica discreta à superfície. Dentro, uma escada curta e a sala inteira à vista logo no primeiro olhar.
-- **Forma:** cerca de 18 × 12 m, com 3,5 m de altura. Betão, colunas, canos, cabos à vista e poças de luz. A câmara de terceira pessoa tem de circular sem bater em nada. Corredores com 1,8 m no mínimo.
-- **Plantação, no centro:** mesas metálicas com vasos em filas e um lugar marcado para cada vaso por comprar. Holofotes em tripés e armaduras suspensas apontam às plantas, com luz quente magenta e branca, feixe visível e ventoinhas a rodar.
-- **Processamento, de um lado:** bancada comprida, balança, tabuleiros, sacos, fita, candeeiro baixo e uma caixa de notas. Nada que ensine um processo real.
-- **Armas, do outro lado:** bancada pesada com torno, painel de ferramentas, desenhos presos com fita e luz branca fria. A peça em fabrico aparece no torno.
-- **Prateleira:** mostra os sacos a acumular, em cinco níveis de enchimento. O cacifo mostra os attachments prontos.
-- **Quadro elétrico:** ponto onde se compram os upgrades. Cada compra muda a sala à vista do jogador.
-- **Vida:** zumbido dos transformadores, ventoinhas, gotas e um rádio ao longe. Reutiliza sons já aprovados do projeto. Não gastes créditos do ElevenLabs. Regista o que ficou por sonorizar.
-- **Cor:** segue a paleta Sal & Cobalto nos ecrãs e nas sinaléticas. O magenta fica reservado às plantas.
+- **Entrance:** a hatch or a discreet metal door on the surface. Inside, a short staircase and the whole room in view at first glance.
+- **Shape:** about 18 × 12 m, 3.5 m high. Concrete, columns, pipes, exposed cables and pools of light. The third person camera must move around without hitting anything. Corridors of 1.8 m at least.
+- **Plantation, in the centre:** metal tables with pots in rows and a marked place for each pot still to be bought. Floodlights on tripods and hanging fixtures aim at the plants, with warm magenta and white light, a visible beam and spinning fans.
+- **Processing, on one side:** long bench, scales, trays, bags, tape, low lamp and a box of banknotes. Nothing that teaches a real process.
+- **Weapons, on the other side:** heavy bench with a vice, tool panel, drawings held up with tape and cold white light. The part being manufactured appears in the vice.
+- **Shelf:** shows the bags piling up, in five fill levels. The locker shows the finished attachments.
+- **Electrical panel:** the point where upgrades are bought. Each purchase changes the room in the player's sight.
+- **Life:** transformer hum, fans, drips and a distant radio. Reuse sounds already approved in the project. Do not spend ElevenLabs credits. Record what was left without sound.
+- **Colour:** follow the Salt & Cobalt palette on the screens and signage. Magenta is reserved for the plants.
 
-Constrói o mobiliário no Blender, por peças modulares, com origem em `Assets/Environments/Farm/`. Orçamento de 2 000 a 10 000 triângulos por peça. Limita as luzes dinâmicas com sombra a quatro e usa as restantes sem sombra. Mede os FPS da base antes e depois, nas mesmas condições.
+Build the furniture in Blender, from modular parts, with sources in `Assets/Environments/Farm/`. Budget of 2 000 to 10 000 triangles per part. Limit dynamic lights with shadow to four and use the rest without shadow. Measure the base FPS before and after, under the same conditions.
 
-**Aprovação visual:** quando a sala tiver formas, luz e câmara certas, mostra ao jogador cinco capturas do Unreal com propostas de luz e disposição diferentes, dentro desta direção. Continua com a proposta 1 enquanto ele não responder. O jogador autoriza desde já o Astra 6.3 para este trabalho.
+**Visual approval:** when the room has the right shapes, light and camera, show the player five Unreal captures with different proposals for light and layout, within this direction. Carry on with proposal 1 while they do not answer. The player authorises Astra 6.3 for this work from now on.
 
-## Interação e ecrãs
+## Interaction and screens
 
-- **E** (Interagir) em cada ponto: alçapão, vaso, bancada de processamento, bancada de armas, prateleira, cacifo e quadro elétrico. Respeita a tecla reatribuída em **Teclas**.
-- Vaso vazio: plantar. Planta pronta: colher. Planta a crescer: mostra o tempo que falta. Planta seca: limpar.
-- Um painel por bancada, na linguagem do Tambor, com rato, teclado e **Esc**. Mostra o que está a ser feito, o tempo que falta, o limite e o motivo de uma paragem.
-- Ao entrar na base depois de uma ausência, mostra um resumo curto: folhas colhidas, sacos feitos, peças prontas e o que parou por falta de espaço.
-- O painel **Carga** prepara o que vai para a Bahia: sacos, attachments e planos por decifrar.
-- Nunca mostres um número que não venha do estado real.
-- Escreve os textos em inglês no código, com tradução para português de Portugal.
+- **E** (Interact) at each point: hatch, pot, processing bench, weapon bench, shelf, locker and electrical panel. Respect the key rebound in **Keys**.
+- Empty pot: plant. Plant ready: harvest. Plant growing: shows the time left. Dry plant: clear.
+- One panel per bench, in the language of the Drum, with mouse, keyboard and **Esc**. It shows what is being done, the time left, the limit and the reason for a stop.
+- On entering the base after an absence, show a short summary: leaves harvested, bags made, parts ready and what stopped for lack of space.
+- The **Cargo** panel prepares what goes to Bahia: bags, attachments and blueprints still to be deciphered.
+- Never show a number that does not come from the real state.
+- Write the texts in English in the code, with a translation into European Portuguese.
 
-## Na Bahia
+## In Bahia
 
-- **Planta selvagem:** **E** durante 2 s dá uma muda e o local fica vazio 20 minutos para todos. O servidor decide.
-- **Cofre de armas:** **E** durante 6 s, interrompido por dano ou por se afastar. Contém um plano ao acaso, com mais probabilidade para as peças simples, e saque normal. Volta a encher ao fim de 30 minutos. Não uses o cofre do banco nem mudes a missão dele.
-- **Zé Bitola:** personagem original e fictícia, feita com as personagens de rua já aprovadas, numa banca simples. Decifra planos, compra planos repetidos e compra cocaína. Não ataca nem pode morrer nesta fase.
-- **Quem pode:** só o perfil de ladrão. Se a máscara de bandido do enxame do lobby já existir, exige-a também. A detenção apreende mudas, planos, fichas, cocaína e attachments soltos.
-- **Vender ao Bitola** não pode usar `CityReward` com o perfil de ladrão, porque isso tira o jogador da cidade. Usa a via das compras, `ClientStatement` com o código −2.
-- **Posições:** uma só tabela, `Gameplay/Farm/ShadyportFarmSites.h`, com tipo, coordenadas e rotação. Põe três plantas, três cofres e um Bitola, provisórios, em locais acessíveis e a mais de 30 m das entradas. Explica no topo do ficheiro, em três linhas, como acrescentar outro. No Menu de Administrador, uma ação copia a posição atual já no formato da tabela, para o jogador os espalhar depressa.
-- As plantas e os cofres não aparecem no mapa.
+- **Wild plant:** **E** for 2 s gives a cutting and the site stays empty for 20 minutes for everyone. The server decides.
+- **Weapon safe:** **E** for 6 s, interrupted by damage or by moving away. It contains a random blueprint, with a higher probability for the simple parts, and normal loot. It refills after 30 minutes. Do not use the bank vault or change its mission.
+- **Zé Bitola:** an original, fictional character, made with the street characters already approved, at a simple stall. He deciphers blueprints, buys repeated blueprints and buys cocaine. He does not attack and cannot die in this phase.
+- **Who can:** only the thief profile. If the crook mask from the lobby swarm already exists, require it too. Arrest seizes cuttings, blueprints, cards, cocaine and loose attachments.
+- **Selling to Bitola** cannot use `CityReward` with the thief profile, because that takes the player out of the city. Use the purchase route, `ClientStatement` with code −2.
+- **Positions:** a single table, `Gameplay/Farm/ShadyportFarmSites.h`, with type, coordinates and rotation. Put three plants, three safes and one Bitola, provisional, in accessible places more than 30 m from the entries. Explain at the top of the file, in three lines, how to add another. In the Admin menu, an action copies the current position already in the table format, so that the player can spread them quickly.
+- The plants and the safes do not appear on the map.
 
-## Execução em enxame
+## Swarm execution
 
-### Autorizações do jogador, só para esta execução
+### Player authorisations, for this run only
 
-- Até **11 sessões** em simultâneo: tu e as dez frentes. Substitui o limite de dois agentes do `AGENTS.md` e das instruções globais.
-- Uso do Astra 6.3 (`gpt-6.3-astra`) nas previews, na direção artística e no som, sem novo pedido.
-- Commits na `main` e envio para `origin/main`, uma vez por etapa validada.
-- Tudo o resto do `AGENTS.md` mantém-se: sem branches, sem stashes, três cópias fixas, `Tools/Build.ps1`, `Tools/RunTest.py`, anatomia, câmara e língua.
+- Up to **11 sessions** at the same time: you and the ten workstreams. It replaces the limit of two agents in `AGENTS.md` and in the global instructions.
+- Use of Astra 6.3 (`gpt-6.3-astra`) in the previews, the art direction and the sound, without asking again.
+- Commits on `main` and push to `origin/main`, once per validated stage.
+- Everything else in `AGENTS.md` stands: no branches, no stashes, three fixed copies, `Tools/Build.ps1`, `Tools/RunTest.py`, anatomy, camera and language.
 
-### Outros enxames podem estar a correr
+### Other swarms may be running
 
-Há mais dois trabalhos, cada um com a sua sessão, que podem correr na mesma noite. **São independentes.** Não implementes nada deles, não esperes que acabem e não lhes mexas nos ficheiros.
+There are two more pieces of work, each with its own session, that may run on the same night. **They are independent.** Do not implement anything from them, do not wait for them to finish and do not touch their files.
 
-| Documento em `Docs/Future/` | O que faz | Pasta |
+| Document in `Docs/Future/` | What it does | Folder |
 | --- | --- | --- |
-| `Prompt-Lobby-Shop-BlackMarket.md` | Lobby, perfil gravado, casa, máscara e black market. Quer as três cópias | `output/enxame-1219/` |
-| `Prompt-Loot-Bay.md` | Assaltos, recipientes, missões e interiores na Bahia | `output/loot-bahia/` |
+| `Prompt-Lobby-Shop-BlackMarket.md` | Lobby, saved profile, house, mask and black market. Wants the three copies | `output/enxame-1219/` |
+| `Prompt-Loot-Bay.md` | Heists, containers, missions and interiors in Bahia | `output/loot-bahia/` |
 
-- Os teus cofres de armas são objetos próprios. Se o sistema de recipientes do loot já estiver na raiz, usa-o por baixo e junta-lhe só o plano no conteúdo. Se ele tiver uma função única que decide quem pode roubar, usa-a também.
-- Não graves `Baia.umap`. As plantas, os cofres e o Bitola nascem por código, a partir da tabela de posições.
-- Verifica essas duas pastas, os processos do Codex e `python Tools/Copies.py status` ao arrancar e antes de cada integração.
-- **Reserva no máximo uma cópia.** Se não houver nenhuma livre, avança com tudo o que não precisa dela: regras puras com testes nativos, planta, mobiliário, ecrãs e textos, guardados em `output/farm-1219/`. Volta a tentar a cada 10 minutos. Não retires uma cópia a ninguém.
-- Não ponhas código incompleto na raiz, nem em ficheiros novos. O Unreal compila tudo o que lá estiver e partirias a compilação dos outros.
-- Se um ficheiro comum estiver a ser alterado por outro enxame, prepara a tua ligação como um bloco pequeno em `output/farm-1219/ligacoes/`, combina a ordem com o orquestrador desse trabalho e aplica-a quando o ficheiro estiver livre.
-- Se a casa nova já estiver na raiz, a entrada do bunker fica nela. Se não, fica na base atual. Isola o ponto de entrada numa só função, para se mudar depois numa linha.
+- Your weapon safes are objects of their own. If the loot container system is already in the root, use it underneath and add only the blueprint to the contents. If it has a single function that decides who can rob, use it too.
+- Do not save `Baia.umap`. The plants, the safes and Bitola are spawned by code, from the table of positions.
+- Check those two folders, the Codex processes and `python Tools/Copies.py status` at startup and before each integration.
+- **Reserve one copy at most.** If none is free, go ahead with everything that does not need it: pure rules with native tests, plant, furniture, screens and texts, kept in `output/farm-1219/`. Try again every 10 minutes. Do not take a copy from anyone.
+- Do not put incomplete code in the root, not even in new files. Unreal compiles everything there and you would break the others' build.
+- If a shared file is being changed by another swarm, prepare your connection as a small block in `output/farm-1219/ligacoes/`, agree the order with the orchestrator of that work and apply it when the file is free.
+- If the new house is already in the root, the bunker entrance goes in it. If not, it goes in the current base. Isolate the entry point in a single function, so that it can be changed later in one line.
 
-### Como abrir sessões
+### How to open sessions
 
-Cada frente é uma sessão própria, lançada com `codex exec` em segundo plano. Cria `output/farm-1219/<frente>/` e escreve lá o `pedido.md`.
+Each workstream is a session of its own, launched with `codex exec` in the background. Create `output/farm-1219/<frente>/` and write the `pedido.md` there.
 
 ```powershell
 $f='C:\Users\guiga\Projects\Shadyport\output\farm-1219\F1'
-$dir='C:\Users\guiga\Projects\Shadyport\output\copias\2'  # a cópia que reservaste
+$dir='C:\Users\guiga\Projects\Shadyport\output\copies\2'  # the copy you reserved
 $p=Start-Process codex.exe -PassThru -WindowStyle Hidden -ArgumentList @('exec','-C',"`"$dir`"",'--skip-git-repo-check','-m','gpt-6.3-astra','-c','model_reasoning_effort=high','-o',"`"$f\final.md`"",'-') -RedirectStandardInput "$f\pedido.md" -RedirectStandardOutput "$f\sessao.log" -RedirectStandardError "$f\erros.log"
 $p.Id | Set-Content "$f\pid.txt"
 ```
 
-- Lança uma sessão, confirma no registo que arrancou e só depois lança as outras, com 5 segundos de intervalo.
-- Se uma parar, lança outra com o mesmo pedido e o último `estado.md`. Termina apenas processos que lançaste, pelo número guardado.
-- Se o Codex recusar mais sessões por limite de uso, reduz o número e segue a ordem de prioridade.
-- Cada `pedido.md` basta por si: caminho deste documento, frente, pasta, ficheiros de que é dona, contratos, critérios de aceitação e regras de convivência.
+- Launch one session, confirm in the log that it started and only then launch the others, 5 seconds apart.
+- If one stops, launch another with the same request and the latest `estado.md`. Only end processes you launched, by the saved number.
+- If Codex refuses more sessions because of a usage limit, reduce the number and follow the order of priority.
+- Each `pedido.md` stands on its own: path of this document, workstream, folder, files it owns, contracts, acceptance criteria and coexistence rules.
 
-### Frentes e donos
+### Workstreams and owners
 
-Cada ficheiro tem um só dono. Confirma a tabela contra o código antes de lançares.
+Each file has a single owner. Check the table against the code before launching.
 
-| Frente | Esforço | Missão | Ficheiros de que é dona |
+| Workstream | Effort | Mission | Files it owns |
 | --- | --- | --- | --- |
-| **F1 · Regras** | high | Tempo, plantação, processamento, fabrico e upgrades, com testes nativos | `Gameplay/Farm/ShadyportFarmRules.h`, `Tests/FarmRules.cpp` |
-| **F2 · Gravação** | high | Ficheiro da plantação, operações pendentes, recibos e carga | `Gameplay/Farm/ShadyportFarmStore.*` |
-| **F3 · Bunker** (capitã da cópia) | high | Sala, entrada, luzes, objetos com que se interage e estados visuais | `Gameplay/Farm/ShadyportBunker.*`, `Gameplay/Farm/ShadyportFarmStations.*` |
-| **F4 · Ecrãs** | high | Painéis das bancadas, upgrades, carga e resumo do regresso | `UI/ShadyportFarmPanel.*` |
-| **F5 · Bahia** | high | Planta selvagem, cofre, Bitola e tabela de posições | `Gameplay/Farm/ShadyportFarmWorld.*`, `Gameplay/Farm/ShadyportFarmSites.h` |
-| **F6 · Attachments** | high | Itens, montagem, efeitos e encaixe em cada arma | `Gameplay/Farm/ShadyportAttachments.*`, `Visuals/Characters/ShadyportAccessories.*` |
-| **F7 · Planta** | low | GLB das Transferências, polimento, estados e importação | `Assets/Environments/Farm/Coca/`, `Content/Shadyport/Ambientes/Farm/Coca/` |
-| **F8 · Mobiliário** | low | Mesas, holofotes, bancadas, upgrades, cofre, banca, planos e ícones | Resto de `Assets/Environments/Farm/` e de `Content/Shadyport/Ambientes/Farm/` |
-| **F9 · Testes e textos** | medium | Inclusão de `Tests/FarmRules.cpp` em `Tests/rules.cpp`, ensaios no Unreal e em rede, traduções e documentação | `Tests/farm*.py`, `Docs/Plantation.md`, textos em `output/farm-1219/textos/` |
-| **F10 · Revisor** | high | Só leitura. Procura duplicação, perdas, confiança no cliente e corridas entre ficheiros | Nenhum |
+| **F1 · Rules** | high | Time, plantation, processing, manufacturing and upgrades, with native tests | `Gameplay/Farm/ShadyportFarmRules.h`, `Tests/FarmRules.cpp` |
+| **F2 · Saving** | high | Plantation file, pending operations, receipts and cargo | `Gameplay/Farm/ShadyportFarmStore.*` |
+| **F3 · Bunker** (captain of the copy) | high | Room, entrance, lights, interactive objects and visual states | `Gameplay/Farm/ShadyportBunker.*`, `Gameplay/Farm/ShadyportFarmStations.*` |
+| **F4 · Screens** | high | Bench panels, upgrades, cargo and return summary | `UI/ShadyportFarmPanel.*` |
+| **F5 · Bahia** | high | Wild plant, safe, Bitola and table of positions | `Gameplay/Farm/ShadyportFarmWorld.*`, `Gameplay/Farm/ShadyportFarmSites.h` |
+| **F6 · Attachments** | high | Items, fitting, effects and seating on each weapon | `Gameplay/Farm/ShadyportAttachments.*`, `Visuals/Characters/ShadyportAccessories.*` |
+| **F7 · Plant** | low | GLB from Downloads, polish, states and import | `Assets/Environments/Farm/Coca/`, `Content/Shadyport/Environments/Farm/Coca/` |
+| **F8 · Furniture** | low | Tables, floodlights, benches, upgrades, safe, stall, blueprints and icons | Rest of `Assets/Environments/Farm/` and of `Content/Shadyport/Environments/Farm/` |
+| **F9 · Tests and texts** | medium | Inclusion of `Tests/FarmRules.cpp` in `Tests/rules.cpp`, trials in Unreal and over the network, translations and documentation | `Tests/farm*.py`, `Docs/Plantation.md`, texts in `output/farm-1219/textos/` |
+| **F10 · Reviewer** | high | Read only. Looks for duplication, losses, trust in the client and races between files | None |
 
-F7 e F8 usam esforço `low` porque o `AGENTS.md` o pede para direção artística. Compensa com inspeções repetidas.
+F7 and F8 use `low` effort because `AGENTS.md` asks for it for art direction. Compensate with repeated inspections.
 
-**Só o orquestrador altera os ficheiros comuns:** `ShadyportFieldGrid.*`, `ShadyportFieldInventory.cpp`, `ShadyportFieldInventoryUI.*`, `ShadyportTrade.cpp`, `ShadyportCity.cpp`, `ShadyportConnection.*`, `ShadyportHomeMode.*`, `ShadyportHUD.cpp`, `ShadyportCharacter.*`, `ShadyportCombat.cpp`, `ShadyportRig.cpp`, `ShadyportAdminMenu.*`, `ShadyportPortuguese.inl` e `AGENTS.md`. As frentes entregam-lhe cada ligação como um bloco exato, com o sítio e o motivo. Mantém essas alterações pequenas: chamam o código novo, não o contêm.
+**Only the orchestrator changes the shared files:** `ShadyportFieldGrid.*`, `ShadyportFieldInventory.cpp`, `ShadyportFieldInventoryUI.*`, `ShadyportTrade.cpp`, `ShadyportCity.cpp`, `ShadyportConnection.*`, `ShadyportHomeMode.*`, `ShadyportHUD.cpp`, `ShadyportCharacter.*`, `ShadyportCombat.cpp`, `ShadyportRig.cpp`, `ShadyportAdminMenu.*`, `ShadyportPortuguese.inl` and `AGENTS.md`. The workstreams hand it each connection as an exact block, with the place and the reason. Keep those changes small: they call the new code, they do not contain it.
 
-### Ordem
+### Order
 
-1. **Arranque.** Lê `AGENTS.md`, `Docs/OpenBay.md`, `Docs/Economy.md`, `Docs/Tripo-Polish.md`, `Docs/Identity/Menu.md`, `Docs/Identity/HUD.md`, `Docs/Identity/Camera.md` e `Docs/Identity/Icons.md`. A raiz tem muito trabalho por commitar e a `main` local estava 25 commits atrás de `origin/main`. Esclarece isso primeiro, com cópia de segurança em `output/` e sem perder nenhum dos lados. F7 e F8 podem arrancar já.
-2. **Contratos.** Escreve e compila só as interfaces partilhadas: estado da plantação, função de avanço, operações de gravação, recibo, carga, tipos de item e montagem de peças. Guarda-as em `output/farm-1219/contratos.md`. Depois de as frentes arrancarem, só tu as mudas.
-3. **Frentes em paralelo.** F1 e F6 primeiro, depois F2 a F5, F9 e F10.
-4. **Primeira integração jogável:** plantar, esperar com o tempo acelerado, colher, processar e encontrar sacos na prateleira depois de reiniciar o jogo.
-5. **Segunda:** Bahia, cais e regresso. **Terceira:** attachments. **Quarta:** arte final, upgrades e acabamento.
+1. **Startup.** Read `AGENTS.md`, `Docs/OpenBay.md`, `Docs/Economy.md`, `Docs/Tripo-Polish.md`, `Docs/Identity/Menu.md`, `Docs/Identity/HUD.md`, `Docs/Identity/Camera.md` and `Docs/Identity/Icons.md`. The root has a lot of uncommitted work and the local `main` was 25 commits behind `origin/main`. Sort that out first, with a backup in `output/` and without losing either side. F7 and F8 can start right away.
+2. **Contracts.** Write and compile only the shared interfaces: plantation state, advance function, saving operations, receipt, cargo, item types and fitting of parts. Save them in `output/farm-1219/contratos.md`. Once the workstreams have started, only you change them.
+3. **Workstreams in parallel.** F1 and F6 first, then F2 to F5, F9 and F10.
+4. **First playable integration:** plant, wait with accelerated time, harvest, process and find bags on the shelf after restarting the game.
+5. **Second:** Bahia, wharf and return. **Third:** attachments. **Fourth:** final art, upgrades and finish.
 
-**Se a quota não chegar,** vale esta ordem: ciclo da plantação na base, gravação e produção com o jogo fechado, planta final, mudas da Bahia e venda, attachments, upgrades. Mais vale uma plantação completa do que seis sistemas a meio.
+**If the quota runs short,** this order applies: plantation cycle at the base, saving and production with the game closed, final plant, Bahia cuttings and selling, attachments, upgrades. A complete plantation is worth more than six half-done systems.
 
-### Regras de convivência, a copiar para todos os pedidos
+### Coexistence rules, to be copied into every request
 
-- Edita só os ficheiros de que és dono. Para mudar outro, deixa o pedido exato em `output/farm-1219/<dona>/pedidos/` e continua com o contrato.
-- Só a capitã da cópia compila. As outras avisam quando os seus ficheiros estão coerentes.
-- Não corras `Tools/Copies.py update` a meio do trabalho, porque substitui o teu código pelo da raiz. `Content` é comum a todas as cópias. Só o dono de um asset o grava.
-- Textos novos: inglês no código e tradução em `output/farm-1219/textos/<frente>.txt`.
-- Atualiza `estado.md` a cada 10 minutos: feito, a fazer, bloqueio e ficheiros prontos. Não esperes mais de 5 minutos por uma resposta.
-- Não abras outras sessões, não faças commits e não desfaças alterações alheias.
-- Guarda temporários só em `output/farm-1219/` e limpa os teus no fim.
+- Edit only the files you own. To change another one, leave the exact request in `output/farm-1219/<dona>/pedidos/` and carry on with the contract.
+- Only the captain of the copy compiles. The others give notice when their files are coherent.
+- Do not run `Tools/Copies.py update` in the middle of the work, because it replaces your code with the root's. `Content` is shared by all the copies. Only the owner of an asset saves it.
+- New texts: English in the code and translation in `output/farm-1219/textos/<frente>.txt`.
+- Update `estado.md` every 10 minutes: done, to do, blocker and files ready. Do not wait more than 5 minutes for an answer.
+- Do not open other sessions, do not make commits and do not undo other people's changes.
+- Keep temporary files only in `output/farm-1219/` and clean yours up at the end.
 
-### Máquina
+### Machine
 
-- Compila só com `Tools/Build.ps1`, juntando alterações. Nunca chames `Build.bat` nem mates compilações de outros.
-- Abre o Unreal de teste só com `Tools/RunTest.py`. O limite de quatro é da máquina inteira, incluindo os outros enxames. Usa no máximo dois enquanto algum deles estiver ativo. Abaixo de 5 GB de RAM livre, não abras mais nenhum.
-- As regras puras testam-se sem o Unreal. É por aí que se começa.
-- A janela em que o jogador estiver a jogar não se fecha.
+- Compile only with `Tools/Build.ps1`, grouping changes. Never call `Build.bat` or kill other people's builds.
+- Open the test Unreal only with `Tools/RunTest.py`. The limit of four is for the whole machine, including the other swarms. Use two at most while any of them is active. Below 5 GB of free RAM, do not open any more.
+- The pure rules are tested without Unreal. That is where you start.
+- The window in which the player is playing is not to be closed.
 
-### Integração
+### Integration
 
-1. No arranque, guarda a lista e o SHA-256 dos ficheiros da cópia.
-2. Leva para a raiz só os ficheiros alterados pelos seus donos. Se a raiz mudou no mesmo ficheiro, junta as duas versões à mão.
-3. Compila a raiz, corre `Tests/check.ps1` e o ensaio da etapa. Se falhar, devolve à dona e conserva na raiz a última versão boa.
-4. Um commit por etapa validada, só com ficheiros deste trabalho. Integra o remoto sem forçar, envia e confirma que `origin/main` tem os commits.
+1. At the start, save the list and SHA-256 of the files in the copy.
+2. Take to the root only the files changed by their owners. If the root changed in the same file, merge the two versions by hand.
+3. Compile the root, run `Tests/check.ps1` and the stage trial. If it fails, return it to the owner and keep the last good version in the root.
+4. One commit per validated stage, only with files from this work. Integrate the remote without forcing, push and confirm that `origin/main` has the commits.
 
-## Aceite quando
+## Accept when
 
-**Plantação**
-- Um perfil novo planta a muda oferecida, colhe à mão, processa e fica com cocaína utilizável, sem consola.
-- Com o jogo fechado 10 horas, simuladas pelo relógio de teste, o resultado é igual ao de o ter deixado aberto. Com uma semana, pára nos limites e nada fica negativo.
-- Recuar o relógio não dá produção nem bloqueia a plantação.
-- Fechar o processo durante uma compra, uma colheita e uma gravação não perde nem duplica nada.
+**Plantation**
+- A new profile plants the gift cutting, harvests by hand, processes and ends up with usable cocaine, without a console.
+- With the game closed for 10 hours, simulated by the test clock, the result is the same as leaving it open. With a week, it stops at the limits and nothing goes negative.
+- Setting the clock back gives no production and does not block the plantation.
+- Closing the process during a purchase, a harvest and a save neither loses nor duplicates anything.
 
-**Bahia**, com servidor e dois clientes
-- Dois jogadores arrancam a mesma planta ao mesmo tempo e só um recebe a muda.
-- Quem sai pelo cais só com uma muda, sem nada para vender, encontra-a no bunker. Um recibo repetido não a duplica.
-- Quem morre perde a carga, o outro recolhe-a e leva-a para a sua base.
-- Vender ao Bitola paga 110 por saco e o jogador continua na cidade.
+**Bahia**, with a server and two clients
+- Two players pull up the same plant at the same time and only one receives the cutting.
+- Anyone who leaves through the wharf with only a cutting, with nothing to sell, finds it in the bunker. A repeated receipt does not duplicate it.
+- Anyone who dies loses the cargo, the other picks it up and takes it to their base.
+- Selling to Bitola pays 110 per bag and the player stays in the city.
 
 **Attachments**
-- O percurso completo funciona: cofre, plano, Bitola, ficha, cais, bancada, 90 minutos, peça no cacifo, arma na Bahia e perda na morte.
-- O outro jogador vê a peça certa, na arma certa, incluindo quem entra a meio.
-- Há uma captura de cada combinação permitida de peça e arma, nos dois ombros e a apontar, sem peças a flutuar nem a atravessar a arma ou a mão.
-- A TestZone e as salas Alpha continuam a dar tudo e não gravam nada.
+- The full journey works: safe, blueprint, Bitola, card, wharf, bench, 90 minutes, part in the locker, weapon in Bahia and loss on death.
+- The other player sees the right part, on the right weapon, including anyone who joins halfway.
+- There is a capture of each permitted combination of part and weapon, on both shoulders and aiming, with no parts floating or clipping through the weapon or the hand.
+- The TestZone and the Alpha rooms still give everything and save nothing.
 
-**Bunker e planta**
-- Os cinco estados da planta e cada upgrade distinguem-se à vista. Há capturas de perto e à distância.
-- A câmara não atravessa paredes e o jogador não fica preso, com a sala no nível máximo.
-- Há medição de FPS antes e depois, com as condições registadas.
+**Bunker and plant**
+- The five states of the plant and each upgrade can be told apart at a glance. There are captures up close and at a distance.
+- The camera does not go through walls and the player does not get stuck, with the room at the maximum level.
+- There is an FPS measurement before and after, with the conditions recorded.
 
-**Geral**
-- Mudas, planos, fichas, attachments, planta, cofre e mobiliário aparecem no Menu de Administrador (`K`). Aí também se pode avançar o tempo da plantação em 1 e 10 horas. Esse avanço não existe na versão final para jogadores.
-- `python Tests/languages.py`, `Tests/check.ps1` e `Tests/field_inventory.py` passam.
-- `Docs/Plantation.md` explica as regras e onde mudar os números. `Docs/Economy.md`, que diz não haver receitas de fabrico, fica atualizado.
+**General**
+- Cuttings, blueprints, cards, attachments, plant, safe and furniture appear in the Admin menu (`K`). There the plantation time can also be advanced by 1 and 10 hours. That advance does not exist in the final version for players.
+- `python Tests/languages.py`, `Tests/check.ps1` and `Tests/field_inventory.py` pass.
+- `Docs/Plantation.md` explains the rules and where to change the numbers. `Docs/Economy.md`, which says there are no manufacturing recipes, is updated.
 
-## Fora do âmbito
+## Out of scope
 
-Outras plantas, rusgas à base, roubo da plantação de outro jogador, trabalhadores contratados, qualidade do produto, vício, contas online, proteção contra edição dos ficheiros locais, lobby, casa e black market. Deixa o tipo de planta numa tabela, para se acrescentar outra mais tarde, mas não cries nenhuma.
+Other plants, raids on the base, stealing another player's plantation, hired workers, product quality, addiction, online accounts, protection against editing the local files, lobby, house and black market. Leave the plant type in a table, so that another can be added later, but do not create any.
 
-## Entrega
+## Delivery
 
-Abre o jogo na base com `Tools/Shadyport.ps1 Live -Base`, em Development, e diz ao jogador onde é o alçapão. Começa a mensagem por uma tabela com cada etapa e o seu estado: validada, por validar ou por fazer. Para cada uma, diz como experimentar, que testes correram e com que resultado. Mostra a planta antes e depois do polimento. Lista os pontos **[assumido]** para ele confirmar e as posições provisórias que tem de mudar no mapa.
+Open the game at the base with `Tools/Shadyport.ps1 Live -Base`, in Development, and tell the player where the hatch is. Start the message with a table of each stage and its state: validated, to validate or to do. For each one, say how to try it, which tests ran and with what result. Show the plant before and after the polish. List the **[assumed]** points for them to confirm and the provisional positions they have to change on the map.
 
-No fim, liberta a cópia, confirma que nenhuma sessão ou Unreal que lançaste ficou aberto e guarda em `output/farm-1219/continuar.md` o que falta. Não lances nenhuma versão para os testers.
+At the end, free the copy, confirm that no session or Unreal you launched was left open and save in `output/farm-1219/continuar.md` what is missing. Do not release any version to the testers.

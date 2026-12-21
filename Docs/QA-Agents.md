@@ -1,8 +1,8 @@
-# QA com agentes
+# QA with agents
 
-Na raiz do Shadyport, usa Python com `-B` e Windows PowerShell. Estas ferramentas complementam as regras de [desenvolvimento](Rules/Development.md). A seleção por ficheiros é uma ajuda. Mantém as validações específicas da área e a suite de lançamento.
+In the Shadyport root, use Python with `-B` and Windows PowerShell. These tools complement the [development](Rules/Development.md) rules. Selection by files is an aid. Keep the validations specific to the area and the release suite.
 
-## Antes de editar
+## Before editing
 
 ```powershell
 python -B Tools/Doctor.py
@@ -11,11 +11,11 @@ python -B Tools/Context.py vehicles --json
 python -B Tools/QA.py list
 ```
 
-O diagnóstico indica a referência Git local de origin/main, datas dos binários, registos Bulk, pedidos da fila, processos com porta MCP e o relatório de QA mais recente. Uma data não garante que o executável está atualizado. A lista de processos não confirma uma ligação MCP. Os registos da fila podem incluir pedidos abandonados. O diagnóstico não os remove. Usa --json para consumir o resultado.
+The diagnosis shows the local Git reference of origin/main, binary dates, Bulk records, queue requests, processes with an MCP port and the most recent QA report. A date does not guarantee that the executable is up to date. The process list does not confirm an MCP connection. The queue records may include abandoned requests. The diagnosis does not remove them. Use --json to consume the result.
 
-O índice consulta os caminhos no Git e inclui ficheiros locais novos. Aceita uma área ou uma parte do nome. As regras sugeridas são um ponto de partida. Para acrescentar áreas ou testes, atualiza AREAS em Tools/Context.py e CHECKS em Tools/QA.py.
+The index queries the paths in Git and includes new local files. It accepts an area or part of the name. The suggested rules are a starting point. To add areas or tests, update AREAS in Tools/Context.py and CHECKS in Tools/QA.py.
 
-## Selecionar e executar
+## Selecting and running
 
 ```powershell
 python -B Tools/QA.py affected
@@ -27,33 +27,33 @@ python -B Tools/QA.py run pele amplitudes --capture output/minha-captura
 python -B Tools/QA.py run pele --capture output/minha-captura --release reload:0.4:0.7
 ```
 
-Por defeito, affected só apresenta o plano. Compara a árvore de trabalho com HEAD, incluindo alterações preparadas, ficheiros novos e eliminados. Em sessões concorrentes passa os caminhos relativos da tua tarefa. Para um ficheiro desconhecido com impacto potencial, a seleção inclui regras, TestZone e rede e exige revisão manual. As correspondências usam nomes de caminhos, sem análise das dependências C++.
+By default, affected only presents the plan. It compares the working tree with HEAD, including staged changes and new and deleted files. In concurrent sessions pass the relative paths of your task. For an unknown file with potential impact, the selection includes rules, TestZone and network and requires manual review. The matches use path names, without analysing C++ dependencies.
 
-Com --run, os cenários Unreal passam por Tools/RunTest.py. Walkthrough, Gallery e teams também usam a fila quando chamados diretamente. Quando houver uma reserva exterior, esta tem de cobrir o máximo de processos simultâneos do comando completo. Para os outros scripts Unreal mantém a chamada explícita por Testar.py. --offline omite os cenários Unreal e mantém a execução incompleta se os houver.
+With --run, the Unreal scenarios go through Tools/RunTest.py. Walkthrough, Gallery and teams also use the queue when called directly. When there is an outer reservation, it has to cover the maximum number of simultaneous processes of the complete command. For the other Unreal scripts keep the explicit call through Testar.py. --offline skips the Unreal scenarios and keeps the run incomplete if there are any.
 
-O modo normal exige o manifesto e o módulo do editor. Durante uma compilação o manifesto pode estar ausente. Usa --package apenas para testar explicitamente o pacote existente. O relatório regista o SHA-256 e volta a conferi-lo no final. O resultado do pacote só vale para esse executável.
+Normal mode requires the manifest and the editor module. During a build the manifest may be missing. Use --package only to explicitly test the existing package. The report records the SHA-256 and checks it again at the end. The package result is only valid for that executable.
 
-Pele e amplitudes precisam de uma captura do caso em análise. Na pele, uma folga acima de 1,2 cm falha o teste. Para uma largada intencional especifica o caso e o intervalo em segundos com --release, repetível. As colisões continuam a ser verificadas nesse intervalo. O teste só conhece os objetos registados na captura. Confirma separadamente os modelos esperados e as combinações obrigatórias.
+Pele and amplitudes need a capture of the case under analysis. In pele, a gap above 1.2 cm fails the test. For an intentional release specify the case and the interval in seconds with --release, repeatable. Collisions are still checked in that interval. The test only knows the objects recorded in the capture. Confirm the expected models and the mandatory combinations separately.
 
-## Ler o resultado
+## Reading the result
 
-Em output/qa cada execução tem uma pasta própria. result.json contém o estado global, a revisão, os motivos de seleção, a invocação e os resultados individuais com comando, duração e log. Usa invocation na pasta cwd para reproduzir e confirma que os ficheiros e binários se mantêm. Uma execução interrompida permanece INCOMPLETE.
+In output/qa each run has its own folder. result.json contains the overall state, the revision, the selection reasons, the invocation and the individual results with command, duration and log. Use invocation in the cwd folder to reproduce and confirm that the files and binaries are unchanged. An interrupted run stays INCOMPLETE.
 
-| Estado | Código global | Significado |
+| State | Overall code | Meaning |
 |---|---|---|
-| PASS | 0 | Todos os testes selecionados confirmaram sucesso |
-| FAIL | 1 | Pelo menos uma verificação falhou |
-| ERROR | 2 | Erro de execução ou infraestrutura |
-| INCOMPLETE | 3 | Faltou evidência, cobertura ou revisão |
-| SKIP | 3 | Teste individual omitido |
+| PASS | 0 | All selected tests confirmed success |
+| FAIL | 1 | At least one check failed |
+| ERROR | 2 | Execution or infrastructure error |
+| INCOMPLETE | 3 | Evidence, coverage or review was missing |
+| SKIP | 3 | Individual test skipped |
 
-Prevalece ERROR, depois FAIL e por fim INCOMPLETE. Walkthrough e Gallery guardam os últimos 1000 registos de cada log em caso de falha durante o cenário. teams conserva os últimos 128 KiB por processo. Os relatórios permanecem locais. A limpeza de uma execução não elimina evidências de outra.
+ERROR prevails, then FAIL and finally INCOMPLETE. Walkthrough and Gallery keep the last 1000 records of each log if a failure occurs during the scenario. teams keeps the last 128 KiB per process. The reports stay local. Cleaning up one run does not delete evidence from another.
 
-## MCP do Atelier
+## Atelier MCP
 
 ```powershell
 .\Tools\Atelier\Mcp.ps1 Sessions
 .\Tools\Atelier\Mcp.ps1 Get -Port 18592 -Name Shadyport.Jump
 ```
 
-Escolhe a porta listada para a janela pretendida. Os alternadores exigem -Port e só escrevem numa sessão Live Development do projeto. Por exemplo, para ativar a variante GASP nessa janela, usa `./Tools/Atelier/Jump.ps1 GASP -Port 18592`. O cliente verifica o processo e a porta. O alternador volta a ler o valor após a alteração.
+Choose the port listed for the window you want. The switchers require -Port and only write to a Live Development session of the project. For example, to activate the GASP variant in that window, use `./Tools/Atelier/Jump.ps1 GASP -Port 18592`. The client checks the process and the port. The switcher reads the value again after the change.

@@ -7,9 +7,9 @@
         "Saved": true,
         "output": true,
         ".artifacts": true,
-        "Tools/Caldeira/Binaries": true,
-        "Tools/Caldeira/DerivedDataCache": true,
-        "Tools/Caldeira/Intermediate": true,
-        "Tools/Caldeira/Saved": true
+        "Tools/Caldera/Binaries": true,
+        "Tools/Caldera/DerivedDataCache": true,
+        "Tools/Caldera/Intermediate": true,
+        "Tools/Caldera/Saved": true
     }
 }

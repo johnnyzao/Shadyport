@@ -1,8 +1,8 @@
-# Fontes das camadas sonoras de Lambda
+# Sources of the Lambda sound layers
 
-Amostras CC0 do [catálogo de Robj1925](https://github.com/Robj1925/free-sfx-library/blob/main/LICENSE-NOTES.md). Os nomes dos pacotes e os caminhos de origem seguem o catálogo. As cópias de trabalho estão em WAV mono a 48 kHz, alinhadas pelo ataque e recortadas. A montagem, o desenho tonal e as misturas do FUGA estão em `studio.py`.
+CC0 samples from the [Robj1925 catalogue](https://github.com/Robj1925/free-sfx-library/blob/main/LICENSE-NOTES.md). The package names and the source paths follow the catalogue. The working copies are in WAV mono at 48 kHz, aligned by the attack and trimmed. The assembly, the tonal design and the FUGA mixes are in `studio.py`.
 
-| Camada | Origem |
+| Layer | Origin |
 | --- | --- |
 | s1.wav | [sounds/lavender-cc0-sounds/25-CC0-bang-sfx/shot_01.ogg](https://github.com/Robj1925/free-sfx-library/blob/main/sounds/lavender-cc0-sounds/25-CC0-bang-sfx/shot_01.ogg) |
 | s2.wav | [sounds/lavender-cc0-sounds/25-CC0-bang-sfx/shot_02.ogg](https://github.com/Robj1925/free-sfx-library/blob/main/sounds/lavender-cc0-sounds/25-CC0-bang-sfx/shot_02.ogg) |

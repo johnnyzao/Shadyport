@@ -31,7 +31,7 @@ Reach=52.5
 copy=readable_copy(clip)
 try:
     st=Usd.Stage.Open(copy)
-    skel=UsdSkel.Skeleton(st.GetPrimAtPath('/World/SK_Rua_M_UE/Node_0/SK_Rua_M/Skeleton'))
+    skel=UsdSkel.Skeleton(st.GetPrimAtPath('/World/SK_Street_M_UE/Node_0/SK_Street_M/Skeleton'))
     joints=list(skel.GetJointsAttr().Get()); rest=list(skel.GetRestTransformsAttr().Get())
     name={j.split('/')[-1]:i for i,j in enumerate(joints)}
     par={n:(joints[i].split('/')[-2] if '/' in joints[i] else None) for n,i in name.items()}

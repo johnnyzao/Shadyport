@@ -42,7 +42,7 @@ snapshot_download(
     allow_patterns=['model.safetensors', 'model_config.json', 't5gemma-b-b-ul2/*', 'LICENSE*', 'NOTICE'],
 )
 '@ | & $python -B -
-    & $python -c 'import torch; assert torch.cuda.is_available(), "CUDA indisponível"; print(torch.cuda.get_device_name())'
+    & $python -c 'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print(torch.cuda.get_device_name())'
 } finally {
     Pop-Location
 }

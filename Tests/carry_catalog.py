@@ -5,10 +5,10 @@ import struct
 import argparse
 
 WEAPONS = 'SM_MK4A SM_PX9S SM_R880 SM_AWX SM_KA47 SM_MX7 SM_GR12 SM_VX9 SM_DesertHawk'.split()
-MODELS = WEAPONS + 'Nevoa_HD Sismo_HD Lume_HD Alga_HD'.split()
+MODELS = WEAPONS + 'Mist_HD Tremor_HD Glare_HD Kelp_HD'.split()
 LEGACY = WEAPONS[:8] + 'Nevoa Sismo Lume Breu Farol Alga Eco'.split()
 CASES = {name + suffix for name in ('idle','run','sprint','aim','aim_fwd') for suffix in ('','_l')}
-KITS = ('Boia DobraCais Concha', 'VigiaFarol EstivaDupla Rebojo', 'Astrolabio PorDoSol BrumaBaixa')
+KITS = ('Buoy DocksideWrap Seashell', 'LighthouseKeeper DoubleStow Backwash', 'Astrolabe Sunset LowMist')
 
 
 def inspect(folder, models=MODELS, *, kit=None, transitions=False, full_skin=False):
@@ -52,7 +52,7 @@ def inspect(folder, models=MODELS, *, kit=None, transitions=False, full_skin=Fal
                 chosen = i%3+1 if kit is None else kit
                 if chosen:
                     expected.update('SM_'+part for part in KITS[chosen-1].split())
-                    if chosen>1: expected.add(('','SM_TagFarol','SM_TagMare')[chosen-1])
+                    if chosen>1: expected.add(('','SM_TagLighthouse','SM_TagTide')[chosen-1])
                     # The detachable magazine leaves the gun during reload.
                     # Its presence before and after the split is checked separately.
                     if fixed:

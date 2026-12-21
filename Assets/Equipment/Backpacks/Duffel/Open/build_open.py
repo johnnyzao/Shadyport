@@ -1,8 +1,8 @@
-"""Mala às costas com tampa de abrir. A partir da raiz:
-blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Backpacks/Duffel/Open/build_open.py [-- pasta-das-vistas]
+"""Backpack with an opening lid. From the root:
+blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Backpacks/Duffel/Open/build_open.py [-- views-folder]
 
-Corta a tampa de Duffel.blend pelo fecho desenhado, sem mexer no resto: fechada é a mala de sempre.
-SM_Duffel_Open leva o corpo com a boca e o forro. SM_Duffel_Lid leva a tampa e as pegas, com o pivô na dobra.
+Cuts the lid from Duffel.blend along the designed clasp, without touching the rest: closed it is the usual bag.
+SM_Duffel_Open carries the body with the mouth and the lining. SM_Duffel_Lid carries the lid and the handles, with the pivot at the fold.
 """
 import sys
 from math import cos, sin, pi, copysign
@@ -16,7 +16,7 @@ views = Path(sys.argv[sys.argv.index('--') + 1]).resolve() if '--' in sys.argv e
 bpy.ops.wm.open_mainfile(filepath=str(out.parent / 'Duffel.blend'))
 bpy.context.preferences.filepaths.save_version = 0
 scene = bpy.context.scene
-# Espaço nivelado em cm, o mesmo de Drop/drop.py: X ao longo da mala, Y para os bolsos, Z para a tampa.
+# Levelled space in cm, same as Drop/drop.py: X along the bag, Y towards the pockets, Z towards the lid.
 ROT = Matrix.Rotation(.439, 3, 'Y')
 def level(p): return .864 * (ROT @ (p * 100 - Vector((0, 0, 19))) + Vector((0, -3.1, 11)))
 def worn(p): return (ROT.transposed() @ (p / .864 - Vector((0, -3.1, 11))) + Vector((0, 0, 19))) * .01
@@ -63,7 +63,7 @@ def part(source, name, keep):
 
 FLOOR = 14.
 def cut(o):
-    """Divide as faces do topo pela linha do fecho. As UV e as cores interpolam-se."""
+    """Splits the top faces along the clasp line. UVs and colours are interpolated."""
     b = bmesh.new()
     b.from_mesh(o.data)
     bmesh.ops.triangulate(b, faces=[f for f in b.faces if max(v.co.z for v in f.verts) > FLOOR])
@@ -93,7 +93,7 @@ for name, o in objects.items():
         shell.append(part(o, name + '_Saco', lambda f: not inside(f)))
         lid.append(part(o, name + '_Tampa', inside))
     elif name.startswith('Handle_'):
-        # As pegas sobem com a tampa. O que desce pelos lados, abaixo ou para lá da dobra, fica na mala.
+        # The handles rise with the lid. What drops down the sides, below or beyond the fold, stays on the bag.
         b = bmesh.new()
         b.from_mesh(o.data)
         bmesh.ops.bisect_plane(b, geom=list(b.verts) + list(b.edges) + list(b.faces), plane_co=(0, 0, 17.6), plane_no=(0, 0, 1), dist=1e-5)
@@ -122,7 +122,7 @@ def make(name, verts, faces, mat, smooth=False, facing=0):
     b = bmesh.new()
     b.from_mesh(mesh)
     bmesh.ops.recalc_face_normals(b, faces=list(b.faces))
-    # Folhas abertas: a última face (fundo ou centro) diz de que lado se veem.
+    # Open sheets: the last face (bottom or centre) tells which side they are seen from.
     b.faces.ensure_lookup_table()
     if facing and b.faces[-1].normal.z * facing < 0: bmesh.ops.reverse_faces(b, faces=list(b.faces))
     b.to_mesh(mesh)
@@ -132,12 +132,12 @@ def make(name, verts, faces, mat, smooth=False, facing=0):
     scene.collection.objects.link(o)
     return o
 
-# Altura do bordo, lida na própria mala e alisada ao longo da boca.
+# Rim height, read from the bag itself and smoothed along the mouth.
 N = 96
 rim = [top(*ring(1, i, N)) for i in range(N)]
 assert all(z is not None and z > 13 for z in rim), rim
 for _ in range(3): rim = [(rim[i - 1] + 2 * rim[i] + rim[(i + 1) % N]) / 4 for i in range(N)]
-# Forro: prende por fora do bordo, dobra por cima e desce até ao fundo.
+# Lining: attaches outside the rim, folds over the top and drops to the bottom.
 profile = [(1.035, -1.1, None), (1.015, -.35, None), (.995, -.12, None), (.965, -.18, None), (.945, -.7, None), (.93, 0, 12), (.9, 0, 4), (.8, 0, 3)]
 verts, faces = [], []
 for j, (k, dz, z) in enumerate(profile):
@@ -147,7 +147,7 @@ for j, (k, dz, z) in enumerate(profile):
         if j: faces.append(((j - 1) * N + i, (j - 1) * N + (i + 1) % N, j * N + (i + 1) % N, j * N + i))
 faces.append(tuple(range(len(verts) - N, len(verts))))
 shell.append(make('Forro_Boca', verts, faces, inner, True, 1))
-# Debrum da tampa, com a mesma linha, e o avesso liso da tampa à altura do bordo, que esconde as costuras.
+# Lid binding, with the same line, and the smooth underside of the lid at rim height, which hides the seams.
 verts, faces = [], []
 for i in range(N):
     x, y = ring(1, i, N)
@@ -166,7 +166,7 @@ for j in range(M + 1):
         if j: faces.append(((j - 1) * N + i, (j - 1) * N + (i + 1) % N, j * N + (i + 1) % N, j * N + i))
 faces.append(tuple(range(len(verts) - N, len(verts))))
 lid.append(make('Avesso_Tampa', verts, faces, inner, True, -1))
-# Dentes do fecho no bordo, afastados por igual.
+# Clasp teeth on the rim, evenly spaced.
 def teeth(name, k, dz):
     line = [Vector((*ring(k, i, N), rim[i] + dz)) for i in range(N)]
     spans = [(line[(i + 1) % N] - line[i]).length for i in range(N)]
@@ -177,7 +177,7 @@ def teeth(name, k, dz):
         across = along.cross(Vector((0, 0, 1))).normalized()
         while rest < span:
             c, s = a + along * rest, len(points)
-            if c.y < CY + B * .86:  # sem dentes na dobra
+            if c.y < CY + B * .86:  # no teeth at the fold
                 for h in (-.09, .09):
                     points += [c + along * (u * .17) + across * (v * .17) + Vector((0, 0, h)) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
                 quads += [tuple(s + q for q in f) for f in [(0, 3, 2, 1), (4, 5, 6, 7)] + [(q, (q + 1) % 4, (q + 1) % 4 + 4, q + 4) for q in range(4)]]
@@ -186,7 +186,7 @@ def teeth(name, k, dz):
     return make(name, points, quads, metal)
 shell.append(teeth('Dentes_Boca', .975, -.1))
 
-# A dobra fica do lado dos bolsos: a tampa abre para fora, longe das costas.
+# The fold sits on the pockets side: the lid opens outwards, away from the back.
 HINGE = Vector((CX, CY + B, sum(rim[i] for i in range(N) if ring(1, i, N)[1] > CY + B * .97) / sum(ring(1, i, N)[1] > CY + B * .97 for i in range(N))))
 MOUTH = Vector((CX, CY, sum(rim) / N))
 

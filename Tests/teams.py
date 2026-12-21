@@ -239,12 +239,12 @@ if __name__ == "__main__":
     parser.add_argument("--pictures", type=capture_directory)
     parser.add_argument("--solo", action="store_true")
     args = parser.parse_args()
-    if not os.environ.get("SHADYPORT_TESTAR"):
-        sys.exit(subprocess.call([sys.executable, "-B", ROOT / "Tools/Testar.py",
+    if not os.environ.get("SHADYPORT_IN_QUEUE"):
+        sys.exit(subprocess.call([sys.executable, "-B", ROOT / "Tools/RunTest.py",
                                   "-n", "1" if args.solo else "4", "--", __file__, *sys.argv[1:]]))
     app = args.executable.resolve()
     if not app.is_file():
-        parser.error(f"Executável do jogo em falta: {app}")
+        parser.error(f"Missing game executable: {app}")
     if not args.solo:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.bind(("127.0.0.1", args.port))

@@ -1,7 +1,7 @@
-# Bica · Saída durante a derrapagem · 15/12/2026
+# Bica · Exit during a slide · 15/12/2026
 
-A referência local é Bica-exit-1512.html. Para repetir no Unreal, abre o projeto em modo de jogo com /Game/Shadyport/Maps/PortoGaia?Garagem=1 -game -BicaExit em Development, a solo.
+The local reference is Bica-exit-1512.html. To repeat it in Unreal, open the project in game mode with /Game/Shadyport/Maps/PortoGaia?Garagem=1 -game -BicaExit in Development, solo.
 
-Entra com F. Acelera com W, larga W e vira com A ou D e Espaço. Prime F durante a derrapagem. Repete com S antes de sair. Acima de 12 graus de desvio, em marcha para a frente e sem travagem com S, o carro segue a trajetória de deslizamento. A travagem com S tem prioridade.
+Get in with F. Accelerate with W, release W and turn with A or D and Space. Press F during the slide. Repeat with S before getting out. Above 12 degrees of deviation, in forward motion and without braking with S, the car follows the slide path. Braking with S takes priority.
 
-O ponto amarelo assinala a saída. O rasto azul e a primeira distância acompanham o centro do carro. A segunda distância é a separação horizontal atual entre a personagem e o centro do Bica. O ensaio no jogo mantém as colisões e as regras de dano. A referência HTML assume piso livre e personagem imóvel.
+The yellow dot marks the exit. The blue trail and the first distance follow the centre of the car. The second distance is the current horizontal separation between the character and the centre of the Bica. The in-game trial keeps the collisions and the damage rules. The HTML reference assumes clear ground and a stationary character.

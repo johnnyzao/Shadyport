@@ -1,14 +1,14 @@
-"""MK4A · exporta a M4 HD original do Tripo (sem retopologia) para o Unreal, para entrar com Nanite.
+"""MK4A · exports the original HD M4 from Tripo (no retopology) to Unreal, to enter with Nanite.
 
-Uso (Blender 4.5, em background, caminhos absolutos):
+Usage (Blender 4.5, in background, absolute paths):
     blender -b <...>/HD/MK4A.blend --python <...>/export_unreal_hd.py
 
-O MK4A_HD.blend sai do finish_MK4A.py corrido sobre o GLB HD descodificado (escala, pivot na palma e
-carregador separado, sem tocar na malha nem nas UV). Escreve em Unreal_HD/:
-- SM_MK4A.fbx (arma inteira), SM_MK4A_Fixed.fbx (corpo) e SM_MK4A_Piece.fbx (carregador);
-- as texturas do Tripo em PNG: T_MK4A_HD_BaseColor, T_MK4A_HD_Normal (OpenGL) e T_MK4A_HD_RM
-  (G = roughness, B = metálico).
-Mesma transformação que Tools/export_shipyard.py: 180° em Z e eixos -Y/Z.
+MK4A_HD.blend comes out of finish_MK4A.py run on the decoded HD GLB (scale, pivot at the palm and
+separated magazine, without touching the mesh or the UVs). Writes to Unreal_HD/:
+- SM_MK4A.fbx (whole weapon), SM_MK4A_Fixed.fbx (body) and SM_MK4A_Piece.fbx (magazine);
+- the Tripo textures as PNG: T_MK4A_HD_BaseColor, T_MK4A_HD_Normal (OpenGL) and T_MK4A_HD_RM
+  (G = roughness, B = metallic).
+Same transform as Tools/export_shipyard.py: 180° on Z and -Y/Z axes.
 """
 import bpy, math, os
 from mathutils import Matrix
@@ -18,7 +18,7 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(bpy.data.filepath)), 'Unreal_
 os.makedirs(OUT, exist_ok=True)
 body, mag = bpy.data.objects['SM_MK4A_Body'], bpy.data.objects['SM_MK4A_Mag']
 
-# Texturas: identifica cada imagem pela entrada do BSDF a que liga.
+# Textures: identifies each image by the BSDF input it connects to.
 mat = body.data.materials[0]
 nt = mat.node_tree
 bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')

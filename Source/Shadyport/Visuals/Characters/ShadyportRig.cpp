@@ -97,6 +97,7 @@ void AShadyportCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME_CONDITION(AShadyportCharacter,Charge,COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(AShadyportCharacter,SpareCharge,COND_OwnerOnly);
     DOREPLIFETIME(AShadyportCharacter,ReloadUntil);
+    DOREPLIFETIME(AShadyportCharacter,bReloadChain);
     DOREPLIFETIME(AShadyportCharacter,EquipUntil);
     DOREPLIFETIME(AShadyportCharacter,BotNumber);
     DOREPLIFETIME(AShadyportCharacter,bBotEast);
@@ -181,6 +182,10 @@ void AShadyportCharacter::ServerPendant_Implementation()
     Pendant=(Pendant+1)%UE_ARRAY_COUNT(Shipyard::Tags);
     ForceNetUpdate();
 }
+bool AShadyportCharacter::CanBreakReload() const
+{
+    return ReloadUntil>0 && !IsBot() && Ammo()>0 && ShadyportFps::LoadsByShell(DesignIndex());
+}
 void AShadyportCharacter::ServerReload_Implementation()
 {
     if (Utility || FShadyportBlockShop::EmptyHands(*this)) return;
@@ -190,7 +195,8 @@ void AShadyportCharacter::ServerReload_Implementation()
         if (auto* PC=Cast<AShadyportPlayerController>(GetController())) PC->CityNotice(TEXT("No ammo for this weapon"));
         return;
     }
-    ReloadUntil=Clock()+ShadyportFps::MatchSlot(bCompact).ReloadSeconds;
+    bReloadChain=ShadyportFps::LoadsByShell(DesignIndex()) && Ammo()==0 && ShellFollows();
+    ReloadUntil=Clock()+ShadyportFps::ReloadSeconds(DesignIndex());
     ForceNetUpdate();
 }
 void AShadyportCharacter::LoadRig()
@@ -238,8 +244,9 @@ void AShadyportCharacter::LoadRig()
         for (const TCHAR* Key : ShadyportWeaponAudio::PulpImpacts[0])
             PulpImpacts.Add(ShadyportSfx::Load(Key));
     }
-    auto* Body=LoadObject<USkeletalMesh>(nullptr,
-        ShadyportStreet::Driver);
+    auto* Body=LoadObject<USkeletalMesh>(nullptr,ShadyportStreet::Driver,nullptr,LOAD_NoWarn);
+    // A public checkout has no street characters: the Epic mannequin stands in for the driver.
+    if (!Body) Body=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple"));
     GetMesh()->SetSkeletalMesh(Body);
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender() && ShadyportStreet::Available())
         ShadyportStreet::Hide(*GetMesh());
@@ -366,7 +373,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
             FCollisionShape::MakeSphere(9.),FCollisionQueryParams(SCENE_QUERY_STAT(WeaponPullback),false,this));
     }
     TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bRetract ? 1.f : 0.f,Dt,bRetract ? 8.f : 6.f) : 0.f;
-    const float ActionSeconds=Action==2 ? float(ShadyportFps::MatchSlot(bCompact).ReloadSeconds) : .47f;
+    const float ActionSeconds=Action==2 ? float(ShadyportFps::ReloadSeconds(Design)) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
     const int32 DisplayId=Releasing ? 100 : Utility ? 100+Utility : Design;
@@ -430,6 +437,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
     }
     if ((ReloadAudioStart.IsValid() || ReloadAudio.IsValid()) &&
         (!Local || !bGun || (Action!=2 && Now<ReloadAudioUntil))) StopReloadAudio();
+    if (Local)
+        if (const int32 Cue=CastChecked<UShadyportBodyMesh>(GetMesh())->TakePumpCue()) PlayPumpAudio(Cue>0 && bGun ? Design : INDEX_NONE);
     if (Pose!=LastPose)
     {
         const int32 PreviousPose=LastPose;
@@ -473,6 +482,12 @@ void AShadyportCharacter::UpdateRig(float Dt)
             Part->SetPlayRate(Carry || bStride ? 1.f : Rate);
         }
     }
+    else if (Action==2 && bGun && ReloadUntil!=ReloadCycleUntil && ShadyportFps::LoadsByShell(Design))
+    {
+        // The next shell: UShadyportBodyMesh drives the hands through the new cycle.
+        if (Local) PlayReloadAudio(Design,Phase,ActionSeconds);
+    }
+    ReloadCycleUntil=ReloadUntil;
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
         const float State=bGun && Action==2 ? Phase : -1.f;
@@ -556,7 +571,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // Shooting on the move: the torso holds the sight pose over the stepping legs.
         // The simulated proxy must also raise and lower the pose without a shot.
         const double ShotAt=Local ? LastShotAt : RemoteAt;
-        const bool bShooting=bReady && !Sprinting() && (Now-ShotAt<ShadyportFps::ShotHold || (Local ? (bFiring || bAiming) : bAimPose));
+        const bool bShooting=bReady && !Sprinting() && (Now-ShotAt<ShadyportFps::ShotHoldSeconds(Design) || (Local ? (bFiring || bAiming) : bAimPose));
         // Short visible kick for the shoulder view and other players, scaled by the model's recoil.
         const float Recoil=bReady ? Style.Motion*FMath::Square(FMath::Clamp(1.f-float(Now-ShotAt)/.13f,0.f,1.f)) : 0.f;
         Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
@@ -706,8 +721,19 @@ void AShadyportCharacter::RunnerImpact_Implementation(FVector_NetQuantize10 Poin
     if (Gain>0.f) UGameplayStatics::PlaySoundAtLocation(this,PulpImpacts[Slot],Point,Gain);
 }
 
+// The approved take of the cycle, at its own speed: back and forward with the fore-end (ShadyportPump::Cue).
+void AShadyportCharacter::PlayPumpAudio(int32 Design)
+{
+    if (auto* Voice=PumpAudio.Get()) Voice->FadeOut(.025f,0.f);
+    PumpAudio.Reset();
+    const int32 Slot=Design==INDEX_NONE ? INDEX_NONE : ShadyportWeaponAudio::ReloadSlot(Design,false);
+    if (PulpReloads.IsValidIndex(Slot) && PulpReloads[Slot] && ShadyportSfx::CanPlay(GetWorld()))
+        PumpAudio=UGameplayStatics::SpawnSound2D(this,PulpReloads[Slot],.75f);
+}
+
 void AShadyportCharacter::StopReloadAudio()
 {
+    PlayPumpAudio(INDEX_NONE);
     if (ReloadAudioStart.IsValid()) GetWorldTimerManager().ClearTimer(ReloadAudioStart);
     if (auto* Voice=ReloadAudio.Get()) Voice->FadeOut(.025f,0.f);
     ReloadAudio.Reset();
@@ -769,12 +795,12 @@ void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQua
                 const FVector Barrel=MuzzlePoint();
                 const FVector Eye=ShotOrigin();
                 const FVector Right=FRotationMatrix(GetBaseAimRotation()).GetUnitAxis(EAxis::Y);
-                const double Offset=(bLeftHold ? -1. : 1.)*GetCapsuleComponent()->GetScaledCapsuleRadius();
+                const double Side=bLeftHold ? -1. : 1.;
                 for (const auto& EndPoint:EndPoints)
                 {
-                    const FVector Join=ShadyportShoulderCover::TrailJoin(*GetWorld(),*this,Barrel,EndPoint,Eye,Right,Offset);
-                    if (!Join.Equals(Barrel)) State->ShowTrail(Barrel,Join,DesignIndex());
-                    State->ShowTrail(Join,EndPoint,DesignIndex());
+                    const FVector Origin=ShadyportShoulderCover::RemoteOrigin(*GetWorld(),*this,Eye,EndPoint,Right,Side);
+                    State->ShowTrail(ShadyportShoulderCover::TrailStart(*GetWorld(),*this,Barrel,EndPoint,Origin),
+                        EndPoint,DesignIndex());
                 }
             }
             else if (ShadyportRewind::Testing())

@@ -602,7 +602,7 @@ bool FShadyportFarmStorageTest::RunTest(const FString& Parameters)
     using namespace ShadyportFarm;
     FString Project=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
     FPaths::NormalizeDirectoryName(Project);
-    const int32 Copy=Project.Find(TEXT("/output/copias/"));
+    const int32 Copy=Project.Find(TEXT("/output/copies/"));
     if (Copy!=INDEX_NONE) Project.LeftInline(Copy);
     const FString Folder=Project/TEXT("output/farm-1219")/FGuid::NewGuid().ToString();
     const FString File=Folder/TEXT("Farm-v1.json");

@@ -1,35 +1,35 @@
-# Equipamento da Baía · revisão 03
+# Bay equipment · revision 03
 
-**Aprovação final.** As cinco mochilas desta revisão foram aprovadas para a Baía. O [guia de comércio](../Economy.md) substitui as hipóteses anteriores de aquisição e queda. A descrição abaixo regista o estudo original.
+**Final approval.** The five backpacks of this revision were approved for the Bay. The [trade guide](../Economy.md) replaces the earlier hypotheses about acquisition and dropping. The description below records the original study.
 
-[Comparar as mochilas](../../Assets/Equipment/Revision-03/index.html#mareta) · [Inventário e decisões](../../Assets/Equipment/Revision-03/inventory.csv) · [Kit do estúdio](../../Assets/Equipment/Revision-03/kit.zip) · [Revisão anterior](Equipment-02.md)
+[Compare the backpacks](../../Assets/Equipment/Revision-03/index.html#ripple) · [Inventory and decisions](../../Assets/Equipment/Revision-03/inventory.csv) · [Studio kit](../../Assets/Equipment/Revision-03/kit.zip) · [Previous revision](Equipment-02.md)
 
-Em 12 de dezembro de 2026, o jogador aprovou a revisão 02 com um pedido de acabamento para as cinco mochilas. A ligadura Dobra mantém a versão aprovada (saiu do jogo a 20 de dezembro de 2026). As cinco peças conservam as cores e a construção geral. **Antes** e **Agora** comparam as duas gerações no ângulo selecionado. As imagens são capturas do Unreal 5.9. O enquadramento adapta-se aos novos volumes, pelo que pode haver pequenas diferenças de escala aparente.
+On 12 December 2026, the player approved revision 02 with a request for finishing work on the five backpacks. The Dobra bandage keeps the approved version (it left the game on 20 December 2026). The five pieces keep their colours and general construction. **Before** and **Now** compare the two generations at the selected angle. The images are Unreal 5.9 captures. The framing adapts to the new volumes, so there may be small differences in apparent scale.
 
-| Modelo | Onde ver a diferença |
+| Model | Where to see the difference |
 | --- | --- |
-| [Mareta](../../Assets/Equipment/Revision-03/index.html#mareta) | A manta ganhou duas ourelas. Na pala e no bolso, o pesponto acompanha a dobra do tecido. As correias têm furos e presilhas. |
-| [Bica](../../Assets/Equipment/Revision-03/index.html#bica) | Dois puxadores em pele correm no fecho oblíquo. A costura acompanha a aba e, atrás, vê-se o passe a sair do bolso. |
-| [Vazante](../../Assets/Equipment/Revision-03/index.html#vazante) | A costura soldada segue a curva do saco. Duas presilhas seguram a boca enrolada. A graduação desce até à base de borracha. |
-| [Giro](../../Assets/Equipment/Revision-03/index.html#giro) | A guia de entrega encaixa numa bolsa debruada. As fixações levam costura em cruz e o bolso frontal tem pespontos azuis. |
-| [Calafate](../../Assets/Equipment/Revision-03/index.html#oficina) | Cantoneiras de cobre protegem a madeira. Os rebites prendem as travessas e pequenos entalhes marcam a rosa dos ventos. |
+| [Mareta](../../Assets/Equipment/Revision-03/index.html#ripple) | The blanket gained two selvedges. On the flap and the pocket, the topstitching follows the fold of the fabric. The straps have holes and loops. |
+| [Bica](../../Assets/Equipment/Revision-03/index.html#bica) | Two leather pulls run on the oblique zip. The stitching follows the flap and, at the back, the pass can be seen sticking out of the pocket. |
+| [Vazante](../../Assets/Equipment/Revision-03/index.html#ebb) | The welded seam follows the curve of the bag. Two loops hold the rolled mouth. The graduation runs down to the rubber base. |
+| [Giro](../../Assets/Equipment/Revision-03/index.html#spin) | The delivery note fits into a piped pouch. The fastenings have cross stitching and the front pocket has blue topstitching. |
+| [Calafate](../../Assets/Equipment/Revision-03/index.html#workshop) | Copper corner pieces protect the wood. The rivets hold the crosspieces and small notches mark the compass rose. |
 
-## Seleção e movimento
+## Selection and movement
 
-A lista mantém as 20 peças aprovadas visualmente. Ficaram 18 selecionadas. O Facho e a Volta estão em reserva, fora da carga, dos conjuntos sugeridos e da implementação prevista. As restantes condições de desenho da revisão 02 continuam válidas.
+The list keeps the 20 visually approved pieces. 18 remained selected. The Facho and the Volta are in reserve, outside the load, the suggested sets and the planned implementation. The remaining design conditions of revision 02 are still valid.
 
-Para vestir o colete ou aplicar uma cura, a raridade da peça que se está a usar determina se o jogador precisa de parar. Abaixo de épico, a aplicação exige imobilidade. Um épico ou lendário admite andar, sem correr. A regra termina com a aplicação. Não se aplica à locomoção normal com o colete vestido. Um colete épico não torna uma ligadura comum utilizável a andar.
+To put on the vest or apply a heal, the rarity of the piece being used determines whether the player needs to stop. Below epic, the application requires standing still. An epic or legendary allows walking, without running. The rule ends with the application. It does not apply to normal locomotion with the vest on. An epic vest does not make a common bandage usable while walking.
 
-| Durante a aplicação | Itens atuais |
+| During the application | Current items |
 | --- | --- |
-| Parado | Lota, Barra, Turno, Dobra, Posto 9 e Conserva |
-| Parado ou a andar | Vigia e Ribeira |
+| Standing still | Lota, Barra, Turno, Dobra, Posto 9 and Conserva |
+| Standing still or walking | Vigia and Ribeira |
 
-A Conserva exige parar para comer. A recuperação gradual continua em movimento depois de comer. Não foi criada uma cura épica. A raridade da Dobra e do Posto 9 mantém-se. O Turno reduz o tempo das duas primeiras aplicações da Dobra, mas não permite andar durante a cura.
+The Conserva requires stopping to eat. The gradual recovery continues in movement after eating. No epic heal was created. The rarity of the Dobra and the Posto 9 stays the same. The Turno reduces the time of the first two applications of the Dobra, but does not allow walking during the heal.
 
-## Alcance e reprodução
+## Scope and reproduction
 
-A galeria permite experimentar as regras de movimento na comparação de curas e consultar a condição ao escolher o colete. A simulação é local. Não foram alterados código, inventário jogável, colisões, perfis, regeneração de vida ou rede. Os cinco GLB são modelos de estudo, ainda sem simplificação para jogo ou ajuste às personagens.
+The gallery lets you try the movement rules in the comparison of heals and check the condition when choosing the vest. The simulation is local. Code, playable inventory, collisions, profiles, health regeneration and network were not changed. The five GLBs are study models, not yet simplified for the game or fitted to the characters.
 
-O [gerador Blender](../../Assets/Equipment/build_models.py) e o [inventário](../../Assets/Equipment/inventory.json) são as fontes da revisão 03. Usar Blender 4.5 em segundo plano numa cópia da pasta ou seguir as instruções do kit. A variável PECAS pode limitar o processo a `mareta,bica,vazante,giro,oficina`. O kit contém os FBX, a paleta, o material M_Clay e a cena configurada por script. O ficheiro LEIA-ME.md descreve os passos. A versão completa oferece 24 vistas por volta mais perfil e topo. A lateral tem 12 vistas por volta mais perfil e topo.
+The [Blender generator](../../Assets/Equipment/build_models.py) and the [inventory](../../Assets/Equipment/inventory.json) are the sources of revision 03. Use Blender 4.5 in the background on a copy of the folder or follow the kit instructions. The PECAS variable can limit the process to `ripple,bica,ebb,spin,workshop`. The kit contains the FBX files, the palette, the M_Clay material and the scene configured by script. The file LEIA-ME.md describes the steps. The full version offers 24 views per turn plus profile and top. The side one has 12 views per turn plus profile and top.
 

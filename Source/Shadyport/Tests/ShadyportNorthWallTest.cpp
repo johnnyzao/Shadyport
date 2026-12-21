@@ -19,7 +19,7 @@ static FAutoConsoleCommand NorthWallTest(TEXT("Shadyport.TestNorthWall"),TEXT("D
         {
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
-            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Baia"))) return false;
+            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Bay"))) return false;
             FString Shot;
             FParse::Value(FCommandLine::Get(),TEXT("NorthShot="),Shot);
             auto Floor=[&](FVector P)

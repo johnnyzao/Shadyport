@@ -1,16 +1,16 @@
-# Tipografia · Contentor
+# Typography · Contentor
 
-Aprovada pelo jogador em 16 de dezembro de 2026, no [estudo da entrada 02](../../.runtime/previews/shadyport-entrada-02/index.html). Substitui a Bricolage Grotesque e a Roboto nos menus e no HUD.
+Approved by the player on 16 December 2026, in [entry study 02](../../.runtime/previews/shadyport-entrada-02/index.html). It replaces Bricolage Grotesque and Roboto in the menus and in the HUD.
 
-| Papel | Fonte | Onde |
+| Role | Font | Where |
 | --- | --- | --- |
-| Título | Archivo Black | Nome de página e de painel. Nunca em botões nem em valores. |
-| Etiqueta | Barlow Condensed Bold | Botões, separadores, nomes, preços, munições, distâncias e teclas. |
-| Texto | Barlow Medium | Frases, descrições, avisos e ajuda. |
+| Title | Archivo Black | Page and panel name. Never on buttons or values. |
+| Label | Barlow Condensed Bold | Buttons, tabs, names, prices, ammunition, distances and keys. |
+| Text | Barlow Medium | Sentences, descriptions, notices and help. |
 
-- Os papéis estão em [ShadyportFonts.h](../../Source/Shadyport/UI/ShadyportFonts.h), no espaço `ShadyportType`. Nos painéis usa `Label`, `Title` e `Note` ou, no HUD Bruma, `Say`, `SayTitle` e `SayNote`. Nos menus, `Bold`, `Black` e `Regular` dão Etiqueta, Título e Texto.
-- Todos os algarismos têm a mesma largura, para as munições e os preços não dançarem.
-- Para maiúsculas usa `ShadyportType::Upper`. O `ToUpper` do Unreal deixa as letras acentuadas em minúsculas.
-- Os originais e a licença SIL OFL estão em `Assets/Interface/Fonts`. `python Tools/build_fonts.py` volta a gerar os ficheiros de `Content/Slate/Fonts`, com os algarismos fixos e as setas.
+- The roles are in [ShadyportFonts.h](../../Source/Shadyport/UI/ShadyportFonts.h), in the `ShadyportType` namespace. In the panels use `Label`, `Title` and `Note` or, in the Haze HUD, `Say`, `SayTitle` and `SayNote`. In the menus, `Bold`, `Black` and `Regular` give Label, Title and Text.
+- All the digits have the same width, so that the ammunition and the prices do not dance.
+- For capitals use `ShadyportType::Upper`. Unreal's `ToUpper` leaves accented letters in lower case.
+- The originals and the SIL OFL licence are in `Assets/Interface/Fonts`. `python Tools/build_fonts.py` regenerates the files in `Content/Slate/Fonts`, with the fixed-width digits and the arrows.
 
-Ficam de fora os algarismos Ubuntu dos acertos, aprovados à parte, e os letreiros 3D do cenário.
+The Ubuntu digits of the hits, approved separately, and the 3D signs in the scenery are left out.

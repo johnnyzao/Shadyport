@@ -1,12 +1,12 @@
-# Gravações de foley de Lambda
+# Lambda foley recordings
 
-Fontes [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). O gerador usa gravações isoladas de objetos e tecido e combina-as com ressonâncias e reflexões criadas para FUGA.
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) sources. The generator uses isolated recordings of objects and fabric and combines them with resonances and reflections created for FUGA.
 
-| WAV incluídos | Autor e página de origem |
+| Included WAVs | Author and source page |
 | --- | --- |
 | `clank1.wav`, `lightclunk1.wav`, `lightclunk2.wav`, `rattle1.wav`, `squeakyclick1.wav`, `squeakyclick2.wav`, `mechanical1.wav`, `mechanical2.wav`, `typewriter.wav` | Brian MacIntosh (BMacZero), [Mechanical Sounds](https://opengameart.org/content/mechanical-sounds) |
 | `clink2.wav`, `clink3.wav`, `thud2.wav`, `thud3.wav` | Brian MacIntosh (BMacZero), [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) |
 | `zipper-1.wav` | AntumDeluge, [Zipper](https://opengameart.org/content/zipper) |
-| `cloth.wav` | Iochi Glaucus, [Fabric Rustling](https://opengameart.org/content/fabric-rustling). Excerto de `rustling.ogg` entre 6,90249 e 7,70249 segundos, convertido para WAV mono PCM 16 bits a 44,1 kHz com fades de 12 ms. |
+| `cloth.wav` | Iochi Glaucus, [Fabric Rustling](https://opengameart.org/content/fabric-rustling). Excerpt of `rustling.ogg` between 6.90249 and 7.70249 seconds, converted to WAV mono PCM 16 bit at 44.1 kHz with 12 ms fades. |
 
-Os restantes WAV foram descarregados das páginas de origem sem conversão. O render converte todas as gravações para 48 kHz antes da mistura.
+The remaining WAVs were downloaded from the source pages without conversion. The render converts all the recordings to 48 kHz before the mix.

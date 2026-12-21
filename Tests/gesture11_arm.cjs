@@ -47,7 +47,7 @@ const output=fs.mkdtempSync(path.resolve('output/arm-reference-'))
  const fps=process.argv.includes('--30fps')?30:60
  const render=dx12?['-d3d12','-RenderOffscreen','-windowed','-ResX=640','-ResY=360']:['-nullrhi']
  const result=require('child_process').spawnSync(exe,[
-  path.resolve('Shadyport.uproject'),'/Game/Shadyport/Maps/Baia','-game','-unattended','-nosound',
+  path.resolve('Shadyport.uproject'),'/Game/Shadyport/Maps/Bay','-game','-unattended','-nosound',
   '-NoLiveCoding','-NoP4','-Multiprocess','-NoSteam','-NoSaveConfig',...render,
   '-benchmark','-fps='+fps,'-ShadyportAimPoseTest','-abslog='+log,'-Gesture11ArmReference='+data
  ],{windowsHide:true,stdio:'ignore',timeout:dx12?600000:120000})

@@ -1,4 +1,4 @@
-// Corre o banco no Chrome sem janela (CDP) e guarda o relatório e as capturas. Descartável.
+// Runs the bench in windowless Chrome (CDP) and saves the report and captures. Disposable.
 import {spawn} from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'

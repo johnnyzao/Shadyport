@@ -1,12 +1,12 @@
-# Arquivador · bloco técnico
+# Filing cabinet · technical block
 
-Medidas L × P × A em cm · 48 × 62 × 130. Origem central no chão, frente −X no Blender e +X no Unreal. Materiais neutros. Sem aprovação final ou integração.
+Measurements W × D × H in cm · 48 × 62 × 130. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
 
-Blender 4.5.15 LTS · GLB reimportado, 20 caixas, 240 triângulos, erro máximo 0.000005 cm. SHA-256 3e2ff21ccfe76020026a76538e2f9eac6d8cde1db4997c2f93f0f1c12fb7ece0.
+Blender 4.5.15 LTS · GLB reimported, 20 boxes, 240 triangles, maximum error 0.000005 cm. SHA-256 3e2ff21ccfe76020026a76538e2f9eac6d8cde1db4997c2f93f0f1c12fb7ece0.
 
-Cada caixa é também um volume de colisão proposto. Movimentos em boxes.json, no referencial UE. Testes no jogo, folgas de abertura, colisões dinâmicas e leitura à distância pendentes.
+Each box is also a proposed collision volume. Movements in boxes.json, in the UE reference frame. In-game tests, opening clearances, dynamic collisions and readability at a distance pending.
 
-|Caixa|Grupo|Material|
+|Box|Group|Material|
 |---|---|---|
 |Side_00|fixed|body|
 |Side_01|fixed|body|

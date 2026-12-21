@@ -1,4 +1,4 @@
-"""Foz · geometria comum da cidade e do voo livre. Coordenadas em metros."""
+"""Foz · common geometry of the city and the free flight. Coordinates in metres."""
 from collections import defaultdict
 from math import atan2, cos, degrees, dist, hypot, pi, radians, sin
 from random import Random
@@ -26,13 +26,13 @@ port = frame(*frame(-115,830,HEADING)(0,LIGHT),HEADING)
 
 
 def core():
-    # A marginal de saída substitui o limite sul e o oceano cobre todo o nível.
+    # The exit boulevard replaces the south limit and the ocean covers the whole level.
     return [p for p in district() if p.label != "Baía" and
             not (p.label == "Muralha" and p.y > 0)]
 
 
-# Apenas a estrutura recebe colisão. Marcas, janelas, cabos, copas e água
-# ficam fora da física, mesmo que partilhem material com uma superfície sólida.
+# Only the structure receives collision. Markings, windows, cables, canopies and water
+# stay outside the physics, even if they share a material with a solid surface.
 STRUCTURE = LOTS | {
     "Porta da Baía", "Guarda", "Transversal", "Largo de saída", "Saída",
     "Tabuleiro", "Longarina", "Pé", "Plinto", "Ponte da Luz", "Viga", "Torre",
@@ -91,7 +91,7 @@ def build(ambience=None, *, playable=False):
         if not p.solid:
             continue
         if playable:
-            # O núcleo mantém atores individuais com os identificadores originais.
+            # The core keeps individual actors with the original identifiers.
             if p.label in LOTS:
                 ambience.lots.append((p.label,p.x,p.y,p.z,p.dx,p.dy,p.dz,0))
             continue

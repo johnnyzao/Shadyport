@@ -1,4 +1,4 @@
-"""Compara GLB estáticos sem compressão, ignorando materiais e imagens."""
+"""Compares uncompressed static GLBs, ignoring materials and images."""
 import argparse
 import json
 import struct
@@ -10,15 +10,15 @@ def geometry(path):
     size = struct.unpack_from("<I", data, 12)[0]
     doc = json.loads(data[20:20 + size])
     if doc.get("skins") or doc.get("animations") or doc.get("extensionsRequired"):
-        raise ValueError("Confirmar manualmente extensões, rig ou animação")
+        raise ValueError("Confirm extensions, rig or animation manually")
     if len(doc["buffers"]) != 1 or "uri" in doc["buffers"][0]:
-        raise ValueError("É necessário um GLB autónomo")
+        raise ValueError("A standalone GLB is required")
 
     def read(index):
         acc = doc["accessors"][index]
         view = doc["bufferViews"][acc["bufferView"]]
         if "sparse" in acc or view.get("extensions"):
-            raise ValueError("Accessor esparso ou comprimido")
+            raise ValueError("Sparse or compressed accessor")
         kind = acc["componentType"]
         width = {5120:1, 5121:1, 5122:2, 5123:2, 5125:4, 5126:4}[kind]
         width *= {"SCALAR":1, "VEC2":2, "VEC3":3, "VEC4":4}[acc["type"]]
@@ -33,7 +33,7 @@ def geometry(path):
     for m, mesh in enumerate(doc["meshes"]):
         for p, prim in enumerate(mesh["primitives"]):
             if prim.get("targets") or prim.get("extensions"):
-                raise ValueError("Morph targets ou extensão de malha")
+                raise ValueError("Morph targets or mesh extension")
             key = f"{m}/{p}"
             result[key] = prim.get("mode", 4)
             if "indices" in prim:
@@ -51,5 +51,5 @@ if __name__ == "__main__":
     a, b = geometry(args.anterior), geometry(args.novo)
     changes = sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
     if changes:
-        raise SystemExit("Diferenças a investigar: " + ", ".join(changes))
-    print("Geometria, atributos, nós e cenas idênticos.")
+        raise SystemExit("Differences to investigate: " + ", ".join(changes))
+    print("Geometry, attributes, nodes and scenes identical.")

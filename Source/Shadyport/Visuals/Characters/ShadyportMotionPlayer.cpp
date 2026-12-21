@@ -83,7 +83,7 @@ namespace Gesture11
         bool Load()
         {
             TArray<uint8> Bytes;
-            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Gesto11.bin")))) return false;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Gesture11.bin")))) return false;
             FMemoryReader Reader(Bytes);
             uint32 Magic=0,Version=0,Bones=0,Num=0;
             float Hz=0;
@@ -148,7 +148,7 @@ namespace Gesture11
 
     // Alternative air clips for comparison (Salto A/B): jump, fall, landing and running jump baked
     // from another source onto the same tracks as Gesture 11, with their own cut points.
-    // Content/Shadyport/Motion/SaltoGASP.bin: 'GASP', version 1, the Gesture 11 track names in order,
+    // Content/Shadyport/Motion/JumpGASP.bin: 'GASP', version 1, the Gesture 11 track names in order,
     // ten cut points and the looping flag, then the clips (id, duration, frames, samples).
     struct FOverlay
     {
@@ -157,7 +157,7 @@ namespace Gesture11
         FAirTiming Air;
         FDateTime Stamp;
 
-        static FString Path() { return FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/SaltoGASP.bin"); }
+        static FString Path() { return FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/JumpGASP.bin"); }
 
         bool Load(const FLibrary& Base)
         {
@@ -202,7 +202,7 @@ namespace Gesture11
 
 #if !UE_BUILD_SHIPPING
     TAutoConsoleVariable<int32> CVarJump(TEXT("Shadyport.Jump"),1,
-        TEXT("Air clips: 1 SaltoGASP.bin (approved 2026-12-18, default), 0 the old Gesture 11 for comparison. Toggling to 1 reloads a changed file."));
+        TEXT("Air clips: 1 JumpGASP.bin (approved 2026-12-18, default), 0 the old Gesture 11 for comparison. Toggling to 1 reloads a changed file."));
 #endif
 
     // Called once per update on the game thread.
@@ -243,7 +243,7 @@ namespace Gesture11
     // Alternative ground loops for comparison (Locomocao A/B): one stride per gait from the Game Animation
     // Sample, baked onto the Gesture 11 tracks by Tools/Atelier/BakeLocomotionGASP.py, each starting on the
     // left foot's plant and carrying the speed of its source so the cadence can follow the capsule.
-    // Content/Shadyport/Motion/LocomocaoGASP.bin: 'GASL', version 1, the Gesture 11 track names in order,
+    // Content/Shadyport/Motion/LocomotionGASP.bin: 'GASL', version 1, the Gesture 11 track names in order,
     // then the clips (id, source speed in cm/s, duration, frames, samples).
     enum : int32 { LowBack=SlotCount, LowFL, LowFR, LowBL, LowBR, GroundCount };
     static_assert(LowBack==28, "Keep BakeLocomocaoGASP slots aligned");
@@ -258,7 +258,7 @@ namespace Gesture11
         bool Has[GroundCount]={};
         FDateTime Stamp;
 
-        static FString Path() { return FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/LocomocaoGASP.bin"); }
+        static FString Path() { return FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/LocomotionGASP.bin"); }
         static bool Allowed(int32 Id)
         {
             return (Id>=Idle && Id<=LowRight) || Id==TurnLeft || Id==TurnRight || Id==DiagonalLeft || Id==DiagonalRight || Id==RunBack;
@@ -330,7 +330,7 @@ namespace Gesture11
     TAutoConsoleVariable<int32> CVarRepair(TEXT("Shadyport.RepairGASP"),1,
         TEXT("Repair: GASP stance with two tool contacts. 0 keeps the original Clay Graph gesture."));
     TAutoConsoleVariable<int32> CVarLocomotion(TEXT("Shadyport.Locomotion"),0,
-        TEXT("Ground loops: 1 LocomocaoGASP.bin (Game Animation Sample, under review), 0 the approved Gesture 11. Toggling to 1 reloads a changed file."));
+        TEXT("Ground loops: 1 LocomotionGASP.bin (Game Animation Sample, under review), 0 the approved Gesture 11. Toggling to 1 reloads a changed file."));
 #endif
 
     // Called once per update on the game thread. Development only until the player approves it.

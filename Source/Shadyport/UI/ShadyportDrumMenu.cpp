@@ -13,9 +13,9 @@ namespace ShadyportDrumMenu
         UTexture2D* Sheet(ESheet Id)
         {
             static TStrongObjectPtr<UTexture2D> Loaded[Sheets];
-            constexpr const TCHAR* Names[Sheets]={TEXT("T_UiTambor"),TEXT("T_UiMoeda"),TEXT("T_UiBala"),TEXT("T_Nota")};
+            constexpr const TCHAR* Names[Sheets]={TEXT("T_UiDrum"),TEXT("T_UiCoin"),TEXT("T_UiBullet"),TEXT("T_Note")};
             if (!Loaded[Id].IsValid())
-                Loaded[Id].Reset(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Menu/Tambor/%s.%s"),Names[Id],Names[Id]),nullptr,LOAD_NoWarn));
+                Loaded[Id].Reset(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Menu/Drum/%s.%s"),Names[Id],Names[Id]),nullptr,LOAD_NoWarn));
             return Loaded[Id].Get();
         }
 

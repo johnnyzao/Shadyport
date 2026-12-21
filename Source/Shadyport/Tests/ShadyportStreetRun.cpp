@@ -55,6 +55,11 @@ struct FShadyportStreetRun
             UE_LOG(LogTemp,Display,TEXT("STREET_RUN hero=%d %s ms=%.2f"),Who,Name,Frames ? 1000.*Spent/Frames : 0.);
             FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("run%d-%s.png"),Who,Name),false,false);
         };
+        const auto Fail=[&](const TCHAR* What)
+        {
+            ++Failures;
+            UE_LOG(LogTemp,Display,TEXT("STREET_RUN hero=%d missing %s step=%d"),Who,What,Step-1);
+        };
         switch (Step++%10)
         {
             case 0:
@@ -74,7 +79,7 @@ struct FShadyportStreetRun
             case 5:
                 Car=World->SpawnActor<AShadyportCar>(Runner.GetActorLocation()+FVector(0,700,0),FRotator::ZeroRotator);
                 if (Car.IsValid()) { Runner.RideSeat=0; Runner.Ride=Car.Get(); Car->Driver=&Runner; }
-                else ++Failures;
+                else Fail(TEXT("car"));
                 break;
             case 6: break;
             case 7:
@@ -83,15 +88,17 @@ struct FShadyportStreetRun
                 break;
             case 8:
                 if (Car.IsValid()) Car->Destroy();
+                // The first hit only knocks the character down.
                 Runner.UtilityDamage(400,&Runner,Runner.GetActorLocation()+FVector(100,0,0));
-                if (!Runner.Out()) ++Failures;
+                if (Runner.Downed()) Runner.UtilityDamage(400,&Runner,Runner.GetActorLocation()+FVector(100,0,0));
+                if (!Runner.Out()) Fail(TEXT("not down"));
                 break;
             case 9: Shot(TEXT("fall")); Next=Now+7; break;
         }
         Frames=0;
         Spent=0;
         for (USceneComponent* Child : Runner.GetMesh()->GetAttachChildren())
-            if (auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(ShadyportStreet::WornTag) && Part->bOwnerNoSee!=Runner.GetMesh()->bOwnerNoSee) ++Failures;
+            if (auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(ShadyportStreet::WornTag) && Part->bOwnerNoSee!=Runner.GetMesh()->bOwnerNoSee) Fail(*GetNameSafe(Part->GetSkeletalMeshAsset()));
     }
 };
 void ShadyportStreetRunTick(AShadyportCharacter& Runner)

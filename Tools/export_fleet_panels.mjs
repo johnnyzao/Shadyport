@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import {splitTruck} from './split_truck.mjs';
 const source='Assets/Vehicles/Models/Fleet';
-const destination=process.argv[2] || 'Content/Shadyport/Frota';
+const destination=process.argv[2] || 'Content/Shadyport/Fleet';
 const liners=JSON.parse(fs.readFileSync(path.join(source,'liners.json')));
 const engines=JSON.parse(fs.readFileSync(path.join(source,'bays.json')));
 
@@ -126,7 +126,7 @@ for (const name of selected ? [selected] : fleet) {
     if(name==='trovao'){
         // Six wheels + shell + bonnet use all eight network panel IDs.
         // Store the tailgate with the accessory parts instead.
-        const tail=splitTruck(path.join(destination,'trovao.fvc'),file);
+        const tail=splitTruck(path.join(destination,'thunder.fvc'),file);
         extra.set('Boot',{origin:[tail.origin[1]/100,tail.origin[2]/100,-tail.origin[0]/100],sections:tail.slots});
     }
     write(extra,name+'Bay');

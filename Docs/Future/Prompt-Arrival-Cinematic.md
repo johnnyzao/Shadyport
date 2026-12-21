@@ -1,100 +1,100 @@
-# Prompt · Cinemática inicial: a chegada à cidade
+# Prompt · Opening cinematic: the arrival in the city
 
-Cola numa sessão nova, na raiz do Shadyport, tudo o que está abaixo da linha.
+Paste into a new session, in the Shadyport root, everything below the line.
 
 ---
 
-Muda a primeira entrada no Shadyport. Hoje o jogador cai numa esquadra, escreve o nome numa placa e já é um criminoso. Passa a ser assim:
+Change the first entry into Shadyport. Today the player lands in a police station, writes the name on a plate and is already a criminal. It becomes this:
 
-1. **Cria a personagem.** É a primeira coisa que vê.
-2. **Vê essa personagem na cinemática.** Um corpo fictício da cena recebe a aparência que ele acabou de criar.
-3. **Entra no mundo.**
+1. **They create the character.** It is the first thing they see.
+2. **They see that character in the cinematic.** A fictional body in the scene receives the look they have just created.
+3. **They enter the world.**
 
-A cinemática conta a chegada de uma pessoa à cidade: avião, aeroporto, passaporte, fotografia para o bilhete de identidade e saída para a rua. É alguém que chega, não um bandido. Tem a mesma força da cena da prisão, mas sem prisão. Quero uma coisa fora da caixa, com realização a sério, e não uma sequência de planos parados.
+The cinematic tells the arrival of a person in the city: plane, airport, passport, photograph for the identity card and exit to the street. It is someone arriving, not a crook. It has the same strength as the prison scene, but without the prison. I want something out of the box, with serious directing, and not a sequence of still shots.
 
-Segue o `AGENTS.md`. Usa as skills que já temos, quando servirem: `cinema` para planos, luz e ritmo, `clay-graph-animation` para gestos e mãos, `gaming-motion` para impactos e transições, `shadyport-ui` (em `.agents/skills/`) para a interface e `game-playtest` para testar o percurso. Lê cada uma antes da fase em que a usas.
+Follow `AGENTS.md`. Use the skills we already have, when they help: `cinema` for shots, light and rhythm, `clay-graph-animation` for gestures and hands, `gaming-motion` for impacts and transitions, `shadyport-ui` (in `.agents/skills/`) for the interface and `game-playtest` to test the journey. Read each one before the phase in which you use it.
 
-## O que existe hoje
+## What exists today
 
-Confirma no código antes de mexer:
+Confirm in the code before touching anything:
 
-- `Source/Shadyport/UI/ShadyportBooking.h/.cpp` é a cinemática atual. Toca um filme já renderizado, `Content/Movies/Ficha.mp4`, e por isso **não pode receber a personagem do jogador**. A nova tem de ser em 3D, em tempo real no Unreal.
-- O nome fica em `Saved/Ficha.ini` e lê-se com `StoredName()`, usado em `ShadyportGuild.cpp` e `ShadyportGuildPage.cpp`. A regra é de 3 a 10 caracteres: letras, números, `_` ou `-`.
-- `AShadyportGallery::SwitchView` decide se corre a Ficha e `StartOpening()` abre o Tambor. `ShadyportGalleryUI.cpp` encaminha a pintura, as teclas e o rato.
-- O editor da personagem é o Vestuário: `OpenWardrobe()`, em `ShadyportGalleryInspect.cpp`, e `ShadyportGalleryStreet.cpp`. Grava em `Saved/Rua.ini`.
-- `ShadyportStreet::Wear(Corpo, Look)` veste a aparência do jogador sobre o esqueleto `SK_Ladrao`. É assim que o corpo da cena a recebe.
-- A mala Duffel (`ShadyportWearPack`) pode servir de bagagem. `UShadyportDuffelPart::Dress` só precisa do corpo.
-- As personagens não têm ossos nem morphs de expressão facial. Não conseguem sorrir: o final vive do gesto, da cabeça e do olhar.
-- O lobby ainda não existe.
+- `Source/Shadyport/UI/ShadyportBooking.h/.cpp` is the current cinematic. It plays an already rendered film, `Content/Movies/Booking.mp4`, and so **it cannot receive the player's character**. The new one has to be in 3D, in real time in Unreal.
+- The name is in `Saved/Booking.ini` and is read with `StoredName()`, used in `ShadyportGuild.cpp` and `ShadyportGuildPage.cpp`. The rule is 3 to 10 characters: letters, numbers, `_` or `-`.
+- `AShadyportGallery::SwitchView` decides whether the Booking runs and `StartOpening()` opens the Drum. `ShadyportGalleryUI.cpp` routes the painting, the keys and the mouse.
+- The character editor is the Wardrobe: `OpenWardrobe()`, in `ShadyportGalleryInspect.cpp`, and `ShadyportGalleryStreet.cpp`. It saves in `Saved/Street.ini`.
+- `ShadyportStreet::Wear(Corpo, Look)` dresses the player's look over the `SK_Driver` skeleton. That is how the body in the scene receives it.
+- The Duffel bag (`ShadyportWearPack`) can serve as luggage. `UShadyportDuffelPart::Dress` only needs the body.
+- The characters have no bones or morphs for facial expression. They cannot smile: the ending lives from the gesture, the head and the gaze.
+- The lobby does not exist yet.
 
-## Percurso do jogador
+## Player journey
 
-- **Primeira entrada:** abre logo a criação da personagem, com o Vestuário que já temos. Sem «Back», o Esc não sai e o botão passa a «Continue». Ao continuar, grava a aparência e começa a cinemática.
-- **Nome:** escreve-se durante a cinemática, dentro do próprio passaporte.
-- **Fim:** passa para o menu por uma única função, para mais tarde abrir o lobby. O lobby não aparece na cinemática.
-- **Perfis antigos:** quem já passou pela primeira entrada não repete nada e mantém o nome.
-- **Esc:** antes da assinatura salta para o nome, que é obrigatório. Depois da assinatura termina a cinemática.
-- **Ficha:** deixa de correr na primeira entrada. Guarda o código e os ficheiros, acessíveis com `-ShadyportFicha`.
-- **Testes existentes:** os que usam `-NoShadyportFicha` também têm de saltar a criação e a chegada.
+- **First entry:** it opens the character creation straight away, with the Wardrobe we already have. No «Back», Esc does not exit and the button becomes «Continue». On continuing, it saves the look and starts the cinematic.
+- **Name:** it is written during the cinematic, inside the passport itself.
+- **End:** it passes to the menu through a single function, to open the lobby later on. The lobby does not appear in the cinematic.
+- **Old profiles:** whoever has already been through the first entry repeats nothing and keeps the name.
+- **Esc:** before the signature it jumps to the name, which is mandatory. After the signature it ends the cinematic.
+- **Booking:** it stops running on the first entry. Keep the code and the files, accessible with `-ShadyportBooking`.
+- **Existing tests:** those that use `-NoShadyportBooking` also have to skip the creation and the arrival.
 
-## Guião de partida
+## Starting script
 
-Cerca de 30 segundos, mais o tempo que o jogador demorar a escrever. Melhora-o à vontade, desde que mantenhas a ordem e os momentos.
+About 30 seconds, plus the time the player takes to write. Improve it freely, as long as you keep the order and the moments.
 
-| Tempo | Momento | O que se vê |
+| Time | Moment | What is seen |
 | --- | --- | --- |
-| 0–6 s | Aterragem | Fim de tarde. O avião toca na pista, sai fumo dos pneus e a cidade aparece ao fundo. |
-| 6–10 s | Aeroporto | Corte para os pés e a mala, depois a personagem de frente, a andar para o controlo. |
-| 10–14 s | Balcão | Entrega o passaporte ao agente. Trocam um olhar e uma frase curta. |
-| 14–18 s | Passaporte | Grande plano da página. A cena espera enquanto o jogador escreve e cada letra aparece no papel. Assina, o carimbo cai e a tinta fica. |
-| 18–22 s | Fotografia | Cabina vista pela mira da câmara, com contagem e flash. |
-| 22–25 s | Bilhete de identidade | Sai da impressora com a fotografia e o nome do jogador. |
-| 25–30 s | Cidade | As portas abrem, a luz entra e a personagem sai. A câmara aproxima-se da cara e ela faz o gesto final. |
+| 0–6 s | Landing | Late afternoon. The plane touches the runway, smoke comes off the tyres and the city appears in the background. |
+| 6–10 s | Airport | Cut to the feet and the bag, then the character from the front, walking to the control. |
+| 10–14 s | Counter | They hand the passport to the officer. They exchange a look and a short line. |
+| 14–18 s | Passport | Close-up of the page. The scene waits while the player writes and each letter appears on the paper. They sign, the stamp falls and the ink stays. |
+| 18–22 s | Photograph | Booth seen through the camera viewfinder, with countdown and flash. |
+| 22–25 s | Identity card | It comes out of the printer with the player's photograph and name. |
+| 25–30 s | City | The doors open, the light comes in and the character walks out. The camera moves in on the face and they make the final gesture. |
 
-Três coisas não podem ser a fingir:
+Three things cannot be faked:
 
-- **O nome** fica mesmo escrito no passaporte e no bilhete, e guardado no perfil.
-- **A fotografia** é tirada à personagem do jogador, na cabina, naquele instante.
-- **A personagem** é a que ele criou em todos os planos: corpo, cara, cabelo, barba, marcas e tatuagens.
+- **The name** is really written in the passport and on the card, and saved in the profile.
+- **The photograph** is taken of the player's character, in the booth, at that instant.
+- **The character** is the one they created in every shot: body, face, hair, beard, marks and tattoos.
 
-**Gesto final:** gostei muito do zoom na cara do bandido e quero manter essa ideia, sem cara de mau. A minha sugestão é dois dedos à testa, em continência descontraída para a câmara, com um aceno de cabeça. Propõe outro se for melhor.
+**Final gesture:** I really liked the zoom on the crook's face and want to keep that idea, without the mean face. My suggestion is two fingers to the forehead, in a relaxed salute to the camera, with a nod. Propose another if it is better.
 
-## Realização
+## Directing
 
-- **Câmara:** cada plano tem uma razão e um movimento. Usa profundidade de campo nos planos próximos e cortes ligados pela ação, como o carimbo ou o flash.
-- **Corpo:** andar e parar partem do mocap do GASP. `Content/Shadyport/Motion/LocomocaoGASP.bin` já tem o repouso e o andar. Os gestos das mãos entram por cima e cumprem as amplitudes do `AGENTS.md`.
-- **Contactos:** a mão segura mesmo o passaporte e o agente segura mesmo o carimbo. Nada flutua nem atravessa.
-- **Luz:** a exposição automática está desligada e não há Lumen. Os interiores precisam de luzes próprias. Repõe o sol do menu no fim.
-- **Interface:** Sal & Cobalto e as letras da casa. O título Shadyport fica sozinho, sem slogans. Textos em inglês no código, com tradução em `ShadyportPortuguese.inl`.
-- **Nome da cidade:** usa «Bahia» nos letreiros e documentos.
-- **Som:** começa pelos sons do projeto. Não gastes créditos no ElevenLabs nem no Tripo sem eu autorizar.
+- **Camera:** each shot has a reason and a movement. Use depth of field in close shots and cuts linked by the action, such as the stamp or the flash.
+- **Body:** walking and stopping start from the GASP mocap. `Content/Shadyport/Motion/LocomotionGASP.bin` already has the idle and the walk. The hand gestures go on top and respect the ranges of `AGENTS.md`.
+- **Contacts:** the hand really holds the passport and the officer really holds the stamp. Nothing floats or goes through anything.
+- **Light:** automatic exposure is off and there is no Lumen. The interiors need lights of their own. Restore the menu sun at the end.
+- **Interface:** Salt & Cobalt and the house typefaces. The title Shadyport stands alone, without slogans. Texts in English in the code, with translation in `ShadyportPortuguese.inl`.
+- **City name:** use «Bahia» on the signs and documents.
+- **Sound:** start with the project's sounds. Do not spend credits in ElevenLabs or Tripo without my authorisation.
 
-## Material já começado
+## Material already started
 
-Outra sessão deixou uma base. Podes usá-la, corrigi-la ou deitá-la fora:
+Another session left a base. You can use it, correct it or throw it away:
 
-- **Modelos provisórios feitos no Blender:** avião, pista com cidade, sala de chegadas, cabina, passaporte, carimbo, bilhete, impressora e saída. As malhas estão em `Assets/Interface/Arrival/` e o importado em `Content/Shadyport/Art/Chegada/`. Geram-se com `Tools/Arrival/models.py` e importam-se com `Tools/Arrival/import_arrival.py`. Ainda ninguém os viu com luz no Unreal.
-- **Rascunho de C++:** está em `output/chegada-1219/rascunho/`, com um corpo que mistura o GASP com gestos do braço direito. Está incompleto e nunca foi compilado.
-- **Medidas do esqueleto:** `output/chegada-1219/medidas.json`.
+- **Provisional models made in Blender:** plane, runway with city, arrivals hall, booth, passport, stamp, card, printer and exit. The meshes are in `Assets/Interface/Arrival/` and the imported ones in `Content/Shadyport/Art/Arrival/`. They are generated with `Tools/Arrival/models.py` and imported with `Tools/Arrival/import_arrival.py`. Nobody has seen them lit in Unreal yet.
+- **C++ draft:** it is in `output/chegada-1219/rascunho/`, with a body that mixes GASP with right-arm gestures. It is incomplete and was never compiled.
+- **Skeleton measurements:** `output/chegada-1219/medidas.json`.
 
-## Coordenação
+## Coordination
 
-`Docs/Future/Prompt-Lobby-Shop-BlackMarket.md` descreve um enxame de sessões que pode estar a correr. A cinemática inicial está fora dele e é a versão A. A frente D6 faz uma versão B só para comparar: não lhe mexas. Confirma quem está ativo e avisa que ficas com `ShadyportFicha.*`, `ShadyportGallery.*`, `ShadyportGalleryUI.cpp`, `ShadyportGalleryStreet.cpp` e os ficheiros novos da chegada. A escolha da máscara no editor pertence à frente B3. O enxame já reserva estes ficheiros para a sessão da cinemática. As mudanças de que B3 e C2 precisem neles ficam em `output/enxame-1219/cinematica/` e só se aplicam depois de eu dizer que a cinemática acabou. As traduções em `ShadyportPortuguese.inl` combinam-se com a frente D4.
+`Docs/Future/Prompt-Lobby-Shop-BlackMarket.md` describes a swarm of sessions that may be running. The opening cinematic is outside it and is version A. Front D6 makes a version B only for comparison: do not touch it. Confirm who is active and let them know that you take `ShadyportBooking.*`, `ShadyportGallery.*`, `ShadyportGalleryUI.cpp`, `ShadyportGalleryStreet.cpp` and the new arrival files. The choice of the mask in the editor belongs to front B3. The swarm already reserves these files for the cinematic session. The changes that B3 and C2 need in them stay in `output/enxame-1219/cinematica/` and are only applied after I say that the cinematic is finished. The translations in `ShadyportPortuguese.inl` are agreed with front D4.
 
-## Como avançar
+## How to proceed
 
-1. **Guião em imagens.** Monta os planos no Unreal, com luz e câmara, e mostra-me uma captura de cada um com a personagem. Diz o que mudarias no guião e **pára aqui** até eu aprovar.
-2. **Cinemática completa.** Faz o movimento, o passaporte, a fotografia, o bilhete, o som e a ligação à criação da personagem.
-3. **Afinação.** Vê-a do princípio ao fim no jogo, corrige o que estiver mal e abre-a para eu a ver.
+1. **Script in images.** Assemble the shots in Unreal, with light and camera, and show me a capture of each one with the character. Say what you would change in the script and **stop here** until I approve.
+2. **Complete cinematic.** Do the movement, the passport, the photograph, the card, the sound and the connection to the character creation.
+3. **Tuning.** Watch it from beginning to end in the game, fix what is wrong and open it for me to see.
 
-## Está pronto quando
+## It is ready when
 
-- Um perfil novo passa pela criação, pela cinemática e pelo menu, sem ecrãs mortos nem saltos.
-- Testaste homem e mulher, corpos Lean e Slim e aparências muito diferentes. A cara fica sempre bem enquadrada e as mãos no sítio.
-- Testaste nomes de 3 e de 10 caracteres, nomes inválidos, apagar letras e Esc antes e depois da assinatura.
-- O nome e a fotografia aparecem certos no passaporte e no bilhete, e o nome continua lá depois de reiniciar.
-- Um perfil antigo entra direto no menu, com o nome intacto.
-- Viste todos os planos no Unreal, em 16:9 e em ultrawide, em inglês e em português.
-- `python Tests/languages.py` passa e atualizaste `Docs/Identity/Entry.md`.
+- A new profile goes through the creation, the cinematic and the menu, without dead screens or jumps.
+- You tested man and woman, Lean and Slim bodies and very different looks. The face is always well framed and the hands are in place.
+- You tested names of 3 and of 10 characters, invalid names, deleting letters and Esc before and after the signature.
+- The name and the photograph appear correctly in the passport and on the card, and the name is still there after restarting.
+- An old profile enters the menu directly, with the name intact.
+- You saw all the shots in Unreal, in 16:9 and in ultrawide, in English and in Portuguese.
+- `python Tests/languages.py` passes and you updated `Docs/Identity/Entry.md`.
 
-No fim, diz-me como voltar a ver a cinemática sem apagar o meu perfil, o que testaste, o que ficou provisório e que modelos ou sons valeria a pena refazer com créditos. Não faças commit sem eu pedir.
+At the end, tell me how to see the cinematic again without deleting my profile, what you tested, what is still provisional and which models or sounds would be worth redoing with credits. Do not commit unless I ask.

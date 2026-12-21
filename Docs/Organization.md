@@ -1,23 +1,24 @@
-# Shadyport · Jogar e desenvolver
+# Shadyport · Playing and developing
 
-## Abrir o jogo
+## Opening the game
 
-Faz duplo clique em **Play Shadyport** na raiz. O Unreal arranca em modo de jogo com Live Coding. O menu dá acesso a Jogar, à Base, ao Vestuário, à TestZone e às Definições.
+Double-click **Play Shadyport** in the root. Unreal starts in game mode with Live Coding. The menu gives access to Play, the Base, the Wardrobe, the TestZone and Settings.
 
-| Objetivo | A partir da raiz |
+| Goal | From the root |
 |---|---|
-| Abrir o menu de desenvolvimento | `.\Tools\Shadyport.ps1 Live -Menu` |
-| Criar ou atualizar o atalho neste PC | `.\Tools\Shortcuts.ps1` |
-| Entrar diretamente na Base | `.\Tools\Shadyport.ps1 Live -Base` |
-| Abrir a edição Windows já instalada | `Builds\Shadyport\Windows\Shadyport.exe` |
+| Open the development menu | `.\Tools\Shadyport.ps1 Live -Menu` |
+| Create or update the shortcut on this PC | `.\Tools\Shortcuts.ps1` |
+| Go straight into the Base | `.\Tools\Shadyport.ps1 Live -Base` |
+| Open the Windows edition already installed | `Builds\Shadyport\Windows\Shadyport.exe` |
 
-Para criar também os 7 atalhos técnicos em `Tools/Shortcuts/`, executa `.\Tools\Shortcuts.ps1 -Technical`. São locais a cada PC e podem apontar para estudos separados. Num clone novo, segue a [instalação inicial](../README.md#getting-started). O instalador cria a entrada principal. Os destinos de teste também estão disponíveis por [comando](../Tools/Shadyport.ps1).
+To also create the 7 technical shortcuts in `Tools/Shortcuts/`, run `.\Tools\Shortcuts.ps1 -Technical`. They are local to each PC and can point to separate studies. In a new clone, follow the [initial installation](../README.md#getting-started). The installer creates the main entry. The test destinations are also available by [command](../Tools/Shadyport.ps1).
 
-## Atalhos técnicos
+<a id="atalhos-técnicos"></a>
+## Technical shortcuts
 
-O menu é suficiente para o uso diário. Os atalhos opcionais servem para saltar diretamente para um teste. Os comandos abaixo funcionam também sem instalar os atalhos.
+The menu is enough for daily use. The optional shortcuts serve to jump straight to a test. The commands below also work without installing the shortcuts.
 
-| Atalho | Comando |
+| Shortcut | Command |
 |---|---|
 | Shadyport Live | `Tools/Shadyport.ps1 Live -Base` |
 | Shadyport Editor | `Tools/Shadyport.ps1 Live` |
@@ -25,51 +26,52 @@ O menu é suficiente para o uso diário. Os atalhos opcionais servem para saltar
 | Shadyport Simulação | `Tools/Shadyport.ps1 Live -Simulation` |
 | Shadyport Treino de equipas | `Tools/Shadyport.ps1 Live -Training` |
 | Shadyport - Caldeira na Baia | `Tools/Shadyport.ps1 Live -Simulation -SimulationProfile 0` |
-| Shadyport Caldeira | `Tools/Caldeira/Caldeira.ps1 Jogar` após compilar o estudo |
+| Shadyport Caldeira | `Tools/Caldera/Caldera.ps1 Jogar` after compiling the study |
 
-## Encontrar os originais
+<a id="encontrar-os-originais"></a>
+## Finding the originals
 
-Em [Assets](../Assets/) começa pela família. Os materiais de estudo ficam separados dos ficheiros em uso. Mantém créditos e licenças com os originais.
+In [Assets](../Assets/) start with the family. Study materials are kept separate from the files in use. Keep credits and licences with the originals.
 
-| Família | Pastas de trabalho |
+| Family | Working folders |
 |---|---|
-| Armas | [Estaleiro](../Assets/Weapons/Shipyard/) reúne modelos, acessórios, áudio e o [estúdio Lambda](../Assets/Weapons/Shipyard/Audio/Lambda/README.md). |
-| Granadas e utilitários | [Caldeira](../Assets/Grenades/Caldera/) contém modelos, paleta e áudio. A [sala de estudo](../Tools/Caldeira/README.md) tem projeto próprio. |
-| Veículos | [Veículos](../Assets/Vehicles/) contém Garagem, Maré, áudio e estudos da frota. |
-| Personagens | [Personagens](../Assets/Characters/) contém os modelos editáveis, os ficheiros de importação e o perfil do atelier. |
-| Vestuário | [Vestuário](../Assets/Wardrobe/Models/) reúne os conjuntos exportados. |
-| Equipamento | [Equipamento](../Assets/Equipment/) conserva as três revisões e os kits. |
-| Ambientes | [Foz](../Assets/Environments/Foz/) reúne as formas de barro e o som do porto. |
-| Interface | [Interface](../Assets/Interface/) reúne menu, HUD, Bruma e os sons de navegação. |
-| Recursos comuns | [Partilhados](../Assets/Shared/) inclui a cena Blender com várias coleções e os sons comuns. |
+| Weapons | [Shipyard](../Assets/Weapons/Shipyard/) gathers models, accessories, audio and the [Lambda studio](../Assets/Weapons/Shipyard/Audio/Lambda/README.md). |
+| Grenades and utilities | [Caldera](../Assets/Grenades/Caldera/) contains models, palette and audio. The [study room](../Tools/Caldera/README.md) has its own project. |
+| Vehicles | [Vehicles](../Assets/Vehicles/) contains Garage, Tide, audio and fleet studies. |
+| Characters | [Characters](../Assets/Characters/) contains the editable models, the import files and the atelier profile. |
+| Wardrobe | [Wardrobe](../Assets/Wardrobe/Models/) gathers the exported outfits. |
+| Equipment | [Equipment](../Assets/Equipment/) keeps the three revisions and the kits. |
+| Environments | [Foz](../Assets/Environments/Foz/) gathers the clay shapes and the harbour sound. |
+| Interface | [Interface](../Assets/Interface/) gathers menu, HUD, Haze and the navigation sounds. |
+| Common resources | [Shared](../Assets/Shared/) includes the Blender scene with several collections and the common sounds. |
 
-Os [importadores](../Tools/) levam os originais para [Content/Shadyport](../Content/Shadyport/). Mantém os caminhos internos `/Game/Shadyport/…` quando mudares a organização dos originais. As cidades ficam em `PortoGaia.umap` e `Marina.umap`. O menu, a base e o Vestuário usam `Menu.umap` e a TestZone usa `TestZone.umap`. Os módulos `Tools/foz_*.py` fornecem as peças aos geradores das plantas das cidades.
+The [importers](../Tools/) bring the originals into [Content/Shadyport](../Content/Shadyport/). Keep the internal paths `/Game/Shadyport/…` when you change the organisation of the originals. The cities are in `PortoGaia.umap` and `Marina.umap`. The menu, the base and the Wardrobe use `Menu.umap` and the TestZone uses `TestZone.umap`. The `Tools/foz_*.py` modules supply the pieces to the generators of the city plans.
 
-## Alterar o jogo
+## Changing the game
 
-O Unreal Engine 5.9 está instalado fora do repositório. O [módulo Shadyport](../Source/Shadyport/Shadyport.Build.cs) mantém a configuração de compilação na raiz e organiza o código por responsabilidade.
+Unreal Engine 5.9 is installed outside the repository. The [Shadyport module](../Source/Shadyport/Shadyport.Build.cs) keeps the build configuration in the root and organises the code by responsibility.
 
-| Pasta | Responsabilidade |
+| Folder | Responsibility |
 |---|---|
-| [Core](../Source/Shadyport/Core/) | Sessão, ligação, definições e tempo jogado. |
-| [Gameplay](../Source/Shadyport/Gameplay/) | Regras, personagens, cidade, economia, modos, veículos e equipamento. |
-| [Visuals](../Source/Shadyport/Visuals/) | Cenários, aparência, animação e apresentação dos veículos. |
-| [UI](../Source/Shadyport/UI/) | Menu, HUD e painéis. |
-| [Audio](../Source/Shadyport/Audio/) | Reprodução e integração dos sons. |
-| [Tests](../Source/Shadyport/Tests/) | Cenários de teste compilados com o jogo. Os scripts externos ficam em [Tests na raiz](../Tests/). |
+| [Core](../Source/Shadyport/Core/) | Session, connection, settings and time played. |
+| [Gameplay](../Source/Shadyport/Gameplay/) | Rules, characters, city, economy, modes, vehicles and equipment. |
+| [Visuals](../Source/Shadyport/Visuals/) | Scenery, appearance, animation and vehicle presentation. |
+| [UI](../Source/Shadyport/UI/) | Menu, HUD and panels. |
+| [Audio](../Source/Shadyport/Audio/) | Playback and integration of the sounds. |
+| [Tests](../Source/Shadyport/Tests/) | Test scenarios compiled with the game. The external scripts are in [Tests in the root](../Tests/). |
 
-No VS Code, a vista de ficheiros omite pastas geradas. `Binaries` guarda módulos e executáveis, `Build` contém dados de compilação, `Intermediate` e `DerivedDataCache` são áreas de trabalho do Unreal. `Saved` também pode conter perfis. Os testes usam uma pasta por execução em `output`.
+In VS Code, the file view hides generated folders. `Binaries` holds modules and executables, `Build` contains build data, `Intermediate` and `DerivedDataCache` are Unreal work areas. `Saved` can also contain profiles. The tests use one folder per run in `output`.
 
-Para verificar a organização, executa `python -B Tests/test_layout.py` e `.\Tests\ShadyportLaunch.ps1`. O segundo comando simula arranques e valida o atalho sem abrir o motor. Para testar no Unreal, compila e executa `.\Tests\Gallery.ps1` com a configuração em uso.
+To check the organisation, run `python -B Tests/test_layout.py` and `.\Tests\ShadyportLaunch.ps1`. The second command simulates launches and validates the shortcut without opening the engine. To test in Unreal, compile and run `.\Tests\Gallery.ps1` with the configuration in use.
 
 ### Blender MCP
 
-Na raiz do Shadyport, confirma o servidor com `codex mcp get blender`. A configuração local está em `.codex/config.toml`. Se a sessão não apresentar as ferramentas, liga um cliente MCP por `stdio` com o comando e o ambiente dessa configuração.
+In the Shadyport root, confirm the server with `codex mcp get blender`. The local configuration is in `.codex/config.toml`. If the session does not show the tools, connect an MCP client over `stdio` with the command and environment from that configuration.
 
-Para trabalhar sem interface, usa `get_blendfile_summary_datablocks_for_cli` e depois `execute_blender_code_for_cli`. Passa em `blend_file` o caminho absoluto do original ou, para um trabalho novo, de `%LOCALAPPDATA%\Programs\Shadyport\BlenderMCP\Vazio.blend`. Expande a variável antes da chamada e guarda o resultado noutro ficheiro.
+To work without an interface, use `get_blendfile_summary_datablocks_for_cli` and then `execute_blender_code_for_cli`. Pass in `blend_file` the absolute path of the original or, for a new job, of `%LOCALAPPDATA%\Programs\Shadyport\BlenderMCP\Vazio.blend`. Expand the variable before the call and save the result to another file.
 
-Neste PC, a instalação portátil usa Blender 5.2.5 LTS e o [servidor do Blender Lab](https://projects.blender.org/lab/blender_mcp) na revisão `dbbf836ad4`. A cópia local de `blender_cli.py` lança o Blender com `stdin=subprocess.DEVNULL` para evitar o bloqueio da entrada do MCP no Windows. Volta a testar a leitura e a exportação depois de atualizar o servidor.
+On this PC, the portable installation uses Blender 5.2.5 LTS and the [Blender Lab server](https://projects.blender.org/lab/blender_mcp) at revision `dbbf836ad4`. The local copy of `blender_cli.py` launches Blender with `stdin=subprocess.DEVNULL` to avoid blocking the MCP input on Windows. Test reading and exporting again after updating the server.
 
-## Entregas Windows
+## Windows deliveries
 
-Mantém uma versão validada em `Builds/Shadyport/Windows` e o ZIP com a soma SHA-256 em `Builds/Shadyport`. O lançador e o binário interno pertencem à mesma instalação. Os executáveis, preferências e atalhos locais ficam fora do Git. As referências visuais aprovadas ficam em [Docs/Identity](Identity/).
+Keep one validated version in `Builds/Shadyport/Windows` and the ZIP with the SHA-256 sum in `Builds/Shadyport`. The launcher and the internal binary belong to the same installation. The executables, preferences and local shortcuts stay out of Git. The approved visual references are in [Docs/Identity](Identity/).

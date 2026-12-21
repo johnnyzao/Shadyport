@@ -57,6 +57,40 @@ public:
     }
 #endif
     float HandMirror() const { return MirrorWeight; }
+    // The R-880's shell by shell reload as shown (UpdateLoad). Hand and Shell are in the held model's space.
+    struct FShellLoad
+    {
+        bool bOn=false, bEmpty=false, bStroke=false, bShell=false, bFalling=false;
+        int32 Shells=0;
+        double Until=0., Start=0., Ended=-1., Tick=0.;
+        double Phase=0., Weight=0., StartWeight=0., EndWeight=0., Fore=0., Down=0., Rise=0., RiseFrom=0., Body=0., Lag=0., Back=0., Stroke=0.;
+        // Weight is the hand on the shells and Fore how much of the rest of it is on the fore-end.
+        FTransform Hand=FTransform::Identity, From=FTransform::Identity, Shell=FTransform::Identity, Drop=FTransform::Identity;
+        FVector Speed=FVector::ZeroVector;
+        // The free arm as the reload found it, joint by joint.
+        TArray<FQuat> Arm;
+        bool bArmRight=false;
+    };
+    const FShellLoad& Shells() const { return Load; }
+    // The R-880's shells are on screen: loading, closing or one still falling.
+    bool HandlingShells() const { return Load.bOn || Load.Ended>=0.; }
+    // The same, or the pump is worked after a shot: the fore-end is a part of its own.
+    bool LoadingShells() const { return HandlingShells() || ShotPump.At>=0. || ShotPump.Back>0.; }
+    // How far back the R-880's fore-end is as shown, in centimetres.
+    double PumpBack() const { return FMath::Max(Load.Back,ShotPump.Back); }
+    // The sound of the pump, once: 1 to start it, -1 to cut it short.
+    int32 TakePumpCue() { const int32 Cue=PumpCue; PumpCue=0; return Cue; }
+    // The AWX's reload as shown: the support hand with the magazine. Part is its middle in the held model's space.
+    struct FMagLoad
+    {
+        bool bOn=false;
+        double Phase=0., Weight=0., Until=0., Tick=0.;
+        FTransform Part=FTransform::Identity, Last=FTransform::Identity;
+    };
+    const FMagLoad& Mag() const { return Magazine; }
+    // True when the body has the magazine in hand and places it itself.
+    bool SetMagParts(class UStaticMeshComponent* Piece,class UStaticMeshComponent* Style,const FTransform& Bind);
+    void SetShellParts(class UStaticMeshComponent* Fore,class UStaticMeshComponent* Hull,class UStaticMeshComponent* Head);
     // Free hand of the current cash pickup: the weapon is in the left hand and the right one reaches.
     bool bCashMirror=false;
     // The held model. While it is attached to the component root, the body places it in the
@@ -117,8 +151,23 @@ private:
     TBitArray<> MirrorUpper;
     int32 MirrorHips=INDEX_NONE, MirrorSpine=INDEX_NONE;
     int32 GripBone=INDEX_NONE, GripPartner=INDEX_NONE;
-    // When the R-880's last reload ended, for the support hand to let go of the fore-end.
-    double PumpDone=-1., FistDone=-1.;
+    double FistDone=-1.;
+    FShellLoad Load;
+    void UpdateLoad(const class AShadyportCharacter& Runner);
+    TWeakObjectPtr<class UStaticMeshComponent> ForeEnd, ShellHull, ShellHead;
+    void PlaceShell();
+    // The R-880's pump after a shot. At is that shot, until its stroke is done or a reload takes it over.
+    struct FShotPump { double At=-1., Seen=-1., Back=0., Tick=0.; bool bCued=false; };
+    FShotPump ShotPump;
+    bool bLoadCued=false;
+    int32 PumpCue=0;
+    void UpdateShotPump(const class AShadyportCharacter& Runner);
+    FMagLoad Magazine;
+    void UpdateMag(const class AShadyportCharacter& Runner);
+    TWeakObjectPtr<class UStaticMeshComponent> MagPiece, MagStyle;
+    FTransform MagBind=FTransform::Identity;
+    // Back on the fore-end or working the pump, also after a shot: the weapon stays at the shoulder until the hand is done.
+    bool ClosingPump() const;
     FTransform GripRight;
     FMatrix GripLeft=FMatrix::Identity;
     TWeakObjectPtr<const class UAnimSequence> ShootClip;

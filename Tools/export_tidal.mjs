@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 // Rebuild the Poente and its engine assembly from the approved sources.
-const output=process.argv[2] || 'Content/Shadyport/Frota';
+const output=process.argv[2] || 'Content/Shadyport/Fleet';
 fs.mkdirSync(output,{recursive:true});
-const b=fs.readFileSync('Assets/Vehicles/Models/Tide/mare.glb'),len=b.readUInt32LE(12);
+const b=fs.readFileSync('Assets/Vehicles/Models/Tide/tide.glb'),len=b.readUInt32LE(12);
 const g=JSON.parse(b.toString('utf8',20,20+len));
 function accessor(k){
  const a=g.accessors[k],v=g.bufferViews[a.bufferView];
@@ -200,5 +200,5 @@ function write(name,parts){
  }
  fs.writeFileSync(path.join(output,name+'.fvc'),Buffer.concat(buffers));
 }
-write('mare',shell);write('mareBay',bay);
+write('mare',shell);write('tideBay',bay);
 

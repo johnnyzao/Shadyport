@@ -43,7 +43,7 @@ namespace ShadyportCashCadence
         bool Load()
         {
             TArray<uint8> Bytes;
-            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/DinheiroOmbro.bin")))) return false;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/ShoulderCash.bin")))) return false;
             FMemoryReader R(Bytes);
             ANSICHAR Magic[4]={};
             uint32 Version=0,Count=0,Total=0,Kinds=0;
@@ -83,7 +83,7 @@ namespace ShadyportCashCadence
             {
                 auto* Loaded=new FClip;
                 if (Loaded->Load()) return Loaded;
-                UE_LOG(LogTemp,Error,TEXT("CashCadence: invalid or missing Shadyport/Motion/DinheiroOmbro.bin"));
+                UE_LOG(LogTemp,Error,TEXT("CashCadence: invalid or missing Shadyport/Motion/ShoulderCash.bin"));
                 delete Loaded;
                 return nullptr;
             }();
@@ -172,7 +172,7 @@ namespace ShadyportCashCadence
 
     void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double T,double Floor,const FVector& Spot,bool bMirror)
     {
-        // Solved on the joints of SK_Ladrao. Rotations are component-space changes from bind,
+        // Solved on the joints of SK_Driver. Rotations are component-space changes from bind,
         // so neither the FBX bone roll nor the game root is baked twice.
         const auto* Clip=FClip::Get();
         if (!Clip) return;

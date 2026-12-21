@@ -2,9 +2,9 @@ const get=id=>items.find(o=>o.id===id)
 const fmt=n=>n.toLocaleString('pt-PT',{maximumFractionDigits:2})
 const lab=$('testlab')
 const presets={
- ladrao:['bica','turno',{penso:1,bule:1,navegante:1}],
- policia:['mareta','cabrestante',{fonia:1,socorro:1,macaco:1,penso:1}],
- civil:['giro','lota',{lata:1,penso:1,macaco:1,fonia:1,navegante:1}],
+ ladrao:['bica','shift',{bandage:1,teapot:1,navigator:1}],
+ policia:['ripple','capstan',{phone:1,aid:1,jack:1,bandage:1}],
+ civil:['spin','fishmarket',{can:1,bandage:1,jack:1,phone:1,navigator:1}],
  limpar:['','',{}]
 }
 let stock={},ticker
@@ -32,16 +32,16 @@ function calc(){
  const pack=get($('pack').value), vest=get($('vest').value)
  $('wearHint').textContent=vest?('Vestir '+vest.nome+' · '+vest.movimento.toLowerCase()+'. A regra diz respeito a vestir o colete, não a usá-lo depois.'):'Sem colete equipado.'
  const cap=(pack?.v||2)+(vest?.v||0)
- const spent=portable.reduce((s,o)=>s+(stock[o.id]||0)*o.v,0)-((pack?.id==='oficina'&&stock.macaco)?2:0)
+ const spent=portable.reduce((s,o)=>s+(stock[o.id]||0)*o.v,0)-((pack?.id==='workshop'&&stock.jack)?2:0)
  const over=spent>cap
  $('space').innerHTML='<b>'+spent+' / '+cap+' espaços</b><span>'+(over?'Retira '+(spent-cap)+' para caber':spent===cap?'Carga completa':(cap-spent)+' livres')+'</span>'
  $('space').classList.toggle('over',over)
  $('blocks').innerHTML=Array.from({length:Math.max(cap,spent)},(_,i)=>'<i class="'+(i>=cap?'excess':i<spent?'filled':'')+'"></i>').join('')
- const fast=vest?.id==='turno'?2:pack?.id==='bica'?1:0
- $('trade').textContent=[pack?.id==='oficina'?'Primeira Estiva por 1 espaço.':'',fast?'Dobras rápidas disponíveis nesta carga × '+Math.min(fast,stock.penso||0)+'.':'',pack?.id==='mareta'&&spent>6?'Carga pesada. +0,5 s por consumível fora dos bolsos rápidos.':'',vest?.id==='lota'?'+1 espaço da Lota.':''].filter(Boolean).join(' ')||'A raridade não determina a capacidade.'
+ const fast=vest?.id==='shift'?2:pack?.id==='bica'?1:0
+ $('trade').textContent=[pack?.id==='workshop'?'Primeira Estiva por 1 espaço.':'',fast?'Dobras rápidas disponíveis nesta carga × '+Math.min(fast,stock.bandage||0)+'.':'',pack?.id==='ripple'&&spent>6?'Carga pesada. +0,5 s por consumível fora dos bolsos rápidos.':'',vest?.id==='fishmarket'?'+1 espaço da Lota.':''].filter(Boolean).join(' ')||'A raridade não determina a capacidade.'
  for(const o of portable){
- const row=$('qty-'+o.id),n=stock[o.id]||0,cost=o.id==='macaco'&&pack?.id==='oficina'&&!n?1:o.v
- row.querySelector('span').textContent=o.id==='macaco'&&pack?.id==='oficina'&&n?'Próxima · 3 espaços':cost+(cost===1?' espaço':' espaços')
+ const row=$('qty-'+o.id),n=stock[o.id]||0,cost=o.id==='jack'&&pack?.id==='workshop'&&!n?1:o.v
+ row.querySelector('span').textContent=o.id==='jack'&&pack?.id==='workshop'&&n?'Próxima · 3 espaços':cost+(cost===1?' espaço':' espaços')
  row.querySelector('output').value=n
  const [less,more]=row.querySelectorAll('button')
  less.disabled=n===0; more.disabled=spent+cost>cap
@@ -98,7 +98,7 @@ function tryIt(id){
  const selected=get(id)
  if(selected?.categoria==='Mochilas'){$('pack').value=id;calc()}
  if(selected?.categoria==='Coletes'){$('vest').value=id;calc()}
- tab(['penso','lata','socorro'].includes(id)?'vida':['bule','cantaro'].includes(id)?'corrida':['navegante','fonia'].includes(id)?'ferry':'carga')
+ tab(['bandage','can','aid'].includes(id)?'vida':['teapot','jug'].includes(id)?'corrida':['navigator','phone'].includes(id)?'ferry':'carga')
  lab.showModal()
 }
 $('demo').onclick=()=>tryIt(items[index].id)

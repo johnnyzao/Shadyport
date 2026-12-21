@@ -1,36 +1,36 @@
-# Ficha de prova
+# Proof sheet
 
-Regista ID, versão, original, licença, destino, evidência de aprovação e referências. Por detalhe anota vista, região, dimensão, material, defeito inicial, correção, antes/depois e estado. Mantém vistas comparáveis de frente, perfil, costas, interior e em movimento.
+Record ID, version, original, licence, destination, evidence of approval and references. Per detail note view, region, dimension, material, initial defect, correction, before/after and state. Keep comparable views of front, profile, back, inside and in motion.
 
-## Controlos locais
+## Local controls
 
-Na raiz executa python .agents/skills/shadyport-wardrobe/scripts/measure.py para medir os dois corpos de referência. Os dados Rua locais não são redistribuíveis. Para um novo molde deriva a forma dos FBX atuais e confirma que correspondem à cache.
+In the root run python .agents/skills/shadyport-wardrobe/scripts/measure.py to measure the two reference bodies. The local Rua data cannot be redistributed. For a new mould derive the shape from the current FBX files and confirm that they match the cache.
 
-Os comandos seguintes são regressões do conjunto original. O importador wardrobe.py substitui as peças originais e não serve para estrear outro ID.
+The following commands are regressions of the original set. The importer wardrobe.py replaces the original pieces and is not suitable for introducing another ID.
 
-- python Tools/Street/Clothing/fit_stage.py --check-only verifica as entradas do estudo original.
-- python Tools/Street/Clothing/fit_stage.py mede as poses base do casaco e máscara originais.
-- python Tools/RunTest.py -n 1 -- Tests/StreetWardrobe.ps1 testa o Vestuário existente. Para outra peça acrescenta verificações do ID real F/M, componente, Leader Pose, visibilidade e combinações. Confirma as capturas e pesquisa avisos de material e esqueleto.
-- python Tests/languages.py valida textos.
+- python Tools/Street/Clothing/fit_stage.py --check-only checks the inputs of the original study.
+- python Tools/Street/Clothing/fit_stage.py measures the base poses of the original jacket and mask.
+- python Tools/RunTest.py -n 1 -- Tests/StreetWardrobe.ps1 tests the existing Wardrobe. For another piece add checks of the real ID on the man and on Raven, component, Leader Pose, visibility and combinations. Confirm the captures and search for material and skeleton warnings.
+- python Tests/languages.py validates texts.
 
-## Matriz por peça nova
+## Matrix per new piece
 
-Regista cada corpo F/M, forma corporal e rosto aplicável, ação, instante, combinação de roupa, ombro, profundidade máxima em mm, contacto proibido, captura e resultado. Conta os casos em falta. Mede na malha deformada após reimportar. Em contactos de pele aplica o teto de 12 mm do projeto. Rejeita sempre pele visível através do tecido, olhos tapados, objetos suspensos ou perda de detalhe.
+Record the male body and Raven, applicable body shape and face, action, instant, clothing combination, shoulder, maximum depth in mm, forbidden contact, capture and result. Count the missing cases. Measure on the deformed mesh after reimporting. For skin contacts apply the project's 12 mm ceiling. Always reject skin visible through fabric, covered eyes, suspended objects or loss of detail.
 
-Inclui repouso, corrida, agachamento, sprint, mira bilateral e rotação da cabeça, com transições. Para o rosto verifica pálpebras, sobrancelhas, têmporas, cabelo, orelhas e correias. Para mangas verifica cotovelos, axilas, mãos e pegas. Para calças verifica anca, entrepernas, joelhos e calçado. Mede triângulos, materiais e LOD do conjunto vestido. A referência de LOD0 da personagem completa é 35–65 mil triângulos. Assinala desvios e não extrapoles uma aprovação do Vestuário para partida.
+Include rest, running, crouching, sprint, aiming on both sides and head rotation, with transitions. For the face check eyelids, eyebrows, temples, hair, ears and straps. For sleeves check elbows, armpits, hands and grips. For trousers check hip, crotch, knees and footwear. Measure triangles, materials and LOD of the dressed set. The LOD0 reference for the complete character is 35–65 thousand triangles. Flag deviations and do not extrapolate a Wardrobe approval to a match.
 
-## Prova estática no Blender
+## Static proof in Blender
 
-Abre uma cópia com corpo Rua e peça ligados à mesma armadura na pose de referência. Os nomes das chaves Corpo_ e Cara_ têm de corresponder nas duas malhas quando a peça segue essas variações. Executa a partir da raiz, substituindo caminhos e nomes. Repete para M.
+Open a copy with the Street body and the piece bound to the same armature in the reference pose. The names of the Corpo_ and Cara_ keys must match on both meshes when the piece follows those variations. Run from the root, replacing paths and names.
 
 ```powershell
-blender -b output/wardrobe-onda-01/SK_Onda_F.blend --python-exit-code 1 -P .agents/skills/shadyport-wardrobe/scripts/contacts.py -- --piece SK_Onda_F --csv output/wardrobe-onda-01/F.csv
+blender -b output/wardrobe-onda-01/SK_Wave_M.blend --python-exit-code 1 -P .agents/skills/shadyport-wardrobe/scripts/contacts.py -- --piece SK_Wave_M --csv output/wardrobe-onda-01/M.csv
 ```
 
-O teste soma os deltas de corpo e rosto na pose de ligação e cruza as superfícies trianguladas. Cada linha conta pares de triângulos em interseção. Investiga contactos intencionais. Zero pares não mede folga, objetos totalmente contidos, cabelo separado, modificadores, animação ou fidelidade do FBX. Verifica cada um à parte.
+The test adds the body and face deltas in the bind pose and intersects the triangulated surfaces. Each line counts pairs of intersecting triangles. Investigate intentional contacts. Zero pairs does not measure clearance, fully contained objects, separate hair, modifiers, animation or FBX fidelity. Check each one separately.
 
-## Regressão da Onda
+## Wave regression
 
-Em malhas esqueléticas não concluas que um material está aplicado por existir o respetivo ficheiro. Uma primeira importação da Onda deixou os três slots vazios. Atribui por material_slot_name, confirma material_interface por slot e guarda a malha. Reabre num novo processo, verifica o nome e a cor em cada tamanho, com e sem casaco. Espera pela compilação dos shaders e repete a primeira seleção. Um teste que apenas confere o esqueleto também passa com o material cinzento de substituição.
+On skeletal meshes do not conclude that a material is applied because its file exists. A first import of the Wave left the three slots empty. Assign by material_slot_name, confirm material_interface per slot and save the mesh. Reopen in a new process, check the name and the colour in each size, with and without a jacket. Wait for the shaders to compile and repeat the first selection. A test that only checks the skeleton also passes with the grey replacement material.
 
-A Onda ocupa o mesmo lugar da máscara de tecido. O teste RuaWardrobe inclui a sequência adicional só quando existem ambas as malhas SK_Onda_F e SK_Onda_M. Exige as quatro capturas wave-0, wave-1, wave-coat-0 e wave-coat-1 para validar essa instalação. Não confundas o sucesso do percurso antigo com cobertura do novo acessório.
+The Wave takes the same slot as the fabric mask. The StreetWardrobe test includes the additional sequence only when the mesh SK_Wave_M exists. It requires the four captures wave-0, wave-1, wave-coat-0 and wave-coat-1 to validate that installation. Do not confuse the success of the old route with coverage of the new accessory.

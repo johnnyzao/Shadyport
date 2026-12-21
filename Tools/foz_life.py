@@ -1,4 +1,4 @@
-"""Implantação da vida de rua. Coordenadas dos próprios volumes do estudo, em metros."""
+"""Placement of street life. Coordinates of the study's own volumes, in metres."""
 from collections import defaultdict
 from math import atan2, cos, degrees, dist, hypot, radians, sin
 from random import Random
@@ -16,17 +16,17 @@ def local(x,y,a):
 
 
 def reach(name):
-    if name in ("Telha","Barro"):
+    if name in ("Rooftile","Clay"):
         return 0
-    if name.startswith("Janela"):
+    if name.startswith("Window"):
         return 185
-    if name in ("Poste","Led","Paragem"):
+    if name in ("Post","Led","Stop"):
         return 235
-    if name=="Correio":
+    if name=="Mailbox":
         return 58
-    if name=="Fumo":
+    if name=="Smoke":
         return 155
-    return 125 if name.startswith(("Sinal","Porta")) else 195
+    return 125 if name.startswith(("Sign","Door")) else 195
 
 
 class Ambience:
@@ -41,7 +41,7 @@ class Ambience:
         self.models[name].append((x,y,z,w,d,h,yaw,0,0))
 
     def fume(self,x,y,z):
-        self.part("Fumo",x,y,z)
+        self.part("Smoke",x,y,z)
 
     def street(self,add,port,bearing):
         self.housing(add)
@@ -61,7 +61,7 @@ class Ambience:
             large=bay or warehouse or front or label=="Residências do jardim"
             elevation=z+h
             if island:
-                # A porta e a cantaria já pertencem à casa. As portadas acompanham o vão.
+                # The door and the stonework already belong to the house. The shutters follow the opening.
                 face=1 if x<axis((y-554)/168)[0] else -1
                 for s in (-1,1):
                     for k in range(round(h/3.35)):
@@ -70,30 +70,30 @@ class Ambience:
                                 continue
                             v=d*j*.30
                             variety=(n+j+2*k+(s+1))%5
-                            put("Janela"+str(variety),*xy(s*(w/2+.18),v),z+.93+3.35*k,a-s*90,.93,1,.84)
-                put("Correio",*xy(face*(w/2+.1),1.29),z+1.15,a-face*90)
+                            put("Window"+str(variety),*xy(s*(w/2+.18),v),z+.93+3.35*k,a-s*90,.93,1,.84)
+                put("Mailbox",*xy(face*(w/2+.1),1.29),z+1.15,a-face*90)
                 if n%3==0:
                     self.fume(*xy(-1.3,2.4),elevation+w*.19+1.61)
                 continue
             if douro:
-                # Os dois planos de telha existentes passam a ter as empenas fechadas.
-                put("Barro" if n%3 else "Telha",x,y,elevation-.14,a,w,d*.982,(w+.16)*.177)
+                # The two existing roof planes get closed gables.
+                put("Clay" if n%3 else "Rooftile",x,y,elevation-.14,a,w,d*.982,(w+.16)*.177)
                 ridge=elevation+w*.18
                 if n%3==1:
                     cx,cy=xy(-.08*w,d*.24)
-                    put("Chamine",cx,cy,ridge-.22,a)
+                    put("Chimney",cx,cy,ridge-.22,a)
                     if n%15==1:
                         self.fume(cx,cy,ridge+1.68)
             elif encosta or label=="Apartamentos em semicírculo":
                 ridge=rng.uniform(1.46,2.62)
-                put("Telha" if n%3 else "Barro",x,y,elevation+(.52 if encosta else -.02),a,w+.26,d+.3,ridge)
+                put("Rooftile" if n%3 else "Clay",x,y,elevation+(.52 if encosta else -.02),a,w+.26,d+.3,ridge)
                 if n%2==0:
                     cx,cy=xy(-w*.1,.25*d)
-                    put("Chamine",cx,cy,elevation+ridge*(.79 if encosta else .62)+.34,a)
+                    put("Chimney",cx,cy,elevation+ridge*(.79 if encosta else .62)+.34,a)
                     if n%12==0:
                         self.fume(cx,cy,elevation+ridge*(.79 if encosta else .62)+2.24)
             elif large:
-                # Subdivisão visual da cobertura. As ruas e os volumes da Baía mantêm-se.
+                # Visual subdivision of the roof. The streets and volumes of the Baía stay.
                 count=max(2,round(w/(13 if warehouse else 10)))
                 rows=max(1,round(d/19))
                 width=w/count
@@ -107,19 +107,19 @@ class Ambience:
                         add("Remate de casa",cx,cy,bottom-.15,width-.08,d/rows-.16,step+.16,
                             rng.choice(("pearl","ivory","sky","pink")),a)
                         ridge=min(2.85,width*rng.uniform(.15,.23))
-                        put("Telha" if (n+i+j)%3 else "Barro",cx,cy,bottom+step,a,width*.974,d/rows*.988,ridge)
+                        put("Rooftile" if (n+i+j)%3 else "Clay",cx,cy,bottom+step,a,width*.974,d/rows*.988,ridge)
                         if (n+i+2*j)%3==0:
                             sx,sy=xy(u+.1*width,v-.17*d/rows)
-                            put("Chamine",sx,sy,bottom+step+ridge*.73,a)
+                            put("Chimney",sx,sy,bottom+step+ridge*.73,a)
                             if (n+i+2*j)%12==0:
                                 self.fume(sx,sy,bottom+step+ridge*.73+1.9)
-            # Frente principal do casario. As casas isoladas e os grandes lotes
-            # recebem fachadas nas quatro orientações, com portas viradas à rua.
+            # Main front of the housing. Isolated houses and large lots
+            # get facades in the four orientations, with doors facing the street.
             faces=[(0,d/2,a,w)]
             if douro:
                 s=1 if y<495 else -1
                 faces=[(0,s*d/2,a+(180 if s<0 else 0),w)]
-                # Só os topos expostos dão para as escadas laterais e para o rio.
+                # Only exposed ends give onto the side stairs and the river.
                 for side in (-1,1):
                     tx,ty=xy(side*(w/2+1.4),0)
                     if not any(other=="Lote" and abs(ox-tx)<ow*.56 and
@@ -152,35 +152,35 @@ class Ambience:
                         for i in range(columns):
                             mid=middle+(i+.5)*delta-stride/2
                             if not k and i==entry and door:
-                                put("Porta"+str((n+f+j)%3),*pos(mid,depth+.02),z+.08,rot,1.26 if warehouse else 1)
+                                put("Door"+str((n+f+j)%3),*pos(mid,depth+.02),z+.08,rot,1.26 if warehouse else 1)
                                 if not warehouse and not f:
-                                    put("Correio",*pos(mid+(-1.17 if i else 1.17),depth+.01),z+1.17,rot)
+                                    put("Mailbox",*pos(mid+(-1.17 if i else 1.17),depth+.01),z+1.17,rot)
                                 continue
                             variety=rng.choices(range(5),(17,39,12,17,15))[0]
                             if warehouse and k>0:
                                 variety=1
-                            put("Janela"+str(variety),*pos(mid,depth),z+k*level+level*.24,
+                            put("Window"+str(variety),*pos(mid,depth),z+k*level+level*.24,
                                 rot,min(1.16,delta*.38),1,min(1.12,level*.29))
                         if k>0 and (front or (n+j+f+k)%5==0) and not warehouse and (not douro or f==0):
-                            put("Varanda",*pos(middle,depth),z+k*level+.21,rot,min(1.7,stride*.20))
+                            put("Balcony",*pos(middle,depth),z+k*level+.21,rot,min(1.7,stride*.20))
                     if (douro and z<5 and not f or front or bay) and f<2 and (j+n+f)%3!=0:
-                        put("Toldo"+str((j+n)%3),*pos(middle,depth),z+2.86,rot,min(1.82,stride*.234))
+                        put("Awning"+str((j+n)%3),*pos(middle,depth),z+2.86,rot,min(1.82,stride*.234))
 
     def gear(self,add,port,bearing):
         put=self.part
         def post(x,y,z,angle,cold=False,lit=True):
-            put("Led" if cold else "Poste",x,y,z,angle)
+            put("Led" if cold else "Post",x,y,z,angle)
             if lit:
                 self.lamps.append((*local(x,y,angle)(0,1.87),z+6.05,cold))
         def via(point,angle,base,side,kind):
-            # A frente +Y olha para a faixa de rodagem.
+            # The +Y front faces the carriageway.
             rot=angle if side<0 else angle+180
             if kind=="poste":
                 post(*point,base,rot)
             elif kind=="paragem":
-                put("Paragem",*point,base,rot)
+                put("Stop",*point,base,rot)
             else:
-                put("Sinal"+str(kind),*point,base,angle+side*90)
+                put("Sign"+str(kind),*point,base,angle+side*90)
         for flank in (1,2):
             s=1 if flank==1 else -1
             def coast(x,off,kind):
@@ -194,14 +194,14 @@ class Ambience:
                 coast(x,8.35,"paragem")
             for x,k in ((-328,2),(-219,1),(-113,1),(67,1),(152,2)):
                 coast(x,7.13,k)
-        put("Sinal0",146,23,0,90)
-        put("Sinal0",146,-23,0,90)
-        put("Sinal0",*port(177,195),4.01,bearing-90)
+        put("Sign0",146,23,0,90)
+        put("Sign0",146,-23,0,90)
+        put("Sign0",*port(177,195),4.01,bearing-90)
         for x,y,z in [(-101,246,3.83),(-101,311,3.83),(-101,348,3.83),
                       (-101,668,3.83),(-101,708,3.83),(-101,774,3.83)]:
             post(x+7.61,y,z,90)
         for x,y in [(-109,356),(-109,694),(-109,784)]:
-            put("Sinal1",x,y,3.83,180)
+            put("Sign1",x,y,3.83,180)
         for z,lo,hi in ((4,415,578),(48,300,704)):
             for j,y in enumerate(range(lo,hi,40)):
                 s=(-1)**j
@@ -225,18 +225,18 @@ class Ambience:
             for y in (-186,-138,-66,57,126,180):
                 post(x,y,0,-90 if x!=43 else 90,True)
         for x,y,s in ((-109,-77,1),(44,84,-1),(119,-84,1)):
-            put("Paragem",x,y,.02,-90*s)
+            put("Stop",x,y,.02,-90*s)
         for x,y,a in ((-94,26,180),(29,-26,0),(118,28,180),(-108,-24,0)):
-            put("Sinal1",x,y,0,a)
+            put("Sign1",x,y,0,a)
         for j,x in enumerate((-205,-173,-132,-98,-64,-34,29,59,93,136)):
             y=87+max(0,2-abs(x+78)*.034)
             post(*port(x,y-6.64),4,bearing,True)
         for x in (-178,-49,100):
-            put("Paragem",*port(x,79.8),3.99,bearing)
+            put("Stop",*port(x,79.8),3.99,bearing)
         for x,y,s in ((-24,94,0),(23,80,180),(-239,114,-90),(-8,66,90)):
-            put("Sinal1",*port(x,y),4,bearing+s+90)
+            put("Sign1",*port(x,y),4,bearing+s+90)
         for x,y in ((0,82),(-4.3,89.5),(4.3,89.5)):
-            put("Sinal2",*port(x,y),4.47,bearing+degrees(atan2(y-87,x))-90)
+            put("Sign2",*port(x,y),4.47,bearing+degrees(atan2(y-87,x))-90)
         for x in range(-201,203,42):
             post(*port(x,295.8),3.97,bearing,True)
         for x in (-172,-131,-92,-49,-10,38,77):

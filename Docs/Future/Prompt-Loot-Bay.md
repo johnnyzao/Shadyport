@@ -1,338 +1,338 @@
-# Prompt · Loot, assaltos e missões na Bahia
+# Prompt · Loot, heists and missions in Bahia
 
-Abre uma sessão nova do Codex na raiz do Shadyport e cola tudo o que está abaixo da linha. Os pontos marcados **[assumido]** ainda não foram decididos pelo jogador. Apaga ou muda o que não quiseres antes de colar.
+Open a new Codex session at the Shadyport root and paste everything below the line. The points marked **[assumed]** have not yet been decided by the player. Delete or change whatever you do not want before pasting.
 
 ---
 
-Implementa no Shadyport o sistema de loot da Bahia: sítios para assaltar, recipientes para abrir, ferramentas, alarmes, missões e o valor de tudo isto na economia. Usa nomes, formas e regras próprias.
+Implement the Bahia loot system in Shadyport: sites to rob, containers to open, tools, alarms, missions and the value of all this in the economy. The inspiration is the heist genre, with its own names, shapes and rules.
 
-## O que o jogador deve conseguir fazer
+## What the player must be able to do
 
-1. Entra num servidor e abre o mapa. Vê sítios para assaltar, com o risco e a ferramenta que cada um pede, e as missões disponíveis.
-2. Começa por uma casa ou uma mercearia. Entra por uma porta a sério, abre gavetas, armários e um cofre pequeno, e escolhe o que cabe na mochila.
-3. Encontra uma ferramenta, uma chave ou um cartão que lhe abre um sítio melhor.
-4. Faz disparar um alarme. Os polícias do servidor recebem o aviso e ele tem de fugir.
-5. Vende no cais, melhora o equipamento e tenta a joalharia, o hospital, a esquadra e o banco.
+1. They enter a server and open the map. They see sites to rob, with the risk and the tool each one asks for, and the missions available.
+2. They start with a house or a corner store. They go in through a real door, open drawers, wardrobes and a small safe, and choose what fits in the backpack.
+3. They find a tool, a key or a pass that opens a better site.
+4. They set off an alarm. The police on the server receive the alert and they have to run.
+5. They sell at the wharf, improve their equipment and try the jewelry store, the hospital, the police station and the bank.
 
-**O ciclo:** sítio fácil → ferramenta ou informação → sítio difícil → fuga → venda no cais.
+**The cycle:** easy site → tool or information → hard site → escape → sale at the wharf.
 
-## Decisões do jogador
+## Player decisions
 
-- **O mapa fica como está.** A Bahia continua geométrica e sem texturas. Não mexas em ruas, relevo, água, pontes, entradas dos jogadores nem iluminação, e não faças acabamento artístico da cidade.
-- **Os interiores são salas reais dentro da cidade**, em blocos simples, com portas e sem ecrã de carregamento. Os outros jogadores e a polícia entram atrás do ladrão.
-- **Os recipientes são planeados já.** Todos ficam jogáveis em formas simples feitas no Blender, com conceito 2D e ficha. O **Tripo só entra depois de o jogador aprovar os conceitos**, porque gasta créditos dele.
-- **Saquear é abrir um inventário e escolher.** O jogador abre o armário, o cofre ou a gaveta, vê o que está lá dentro ao lado da sua mochila e **clica no que quer levar**. O objeto passa para a mochila dele. O resto fica no recipiente, para ele ou para outro jogador. Vale para todos os recipientes deste documento. Nada entra sozinho na mochila.
-- **Não há NPCs.** Nem lojistas, nem guardas, nem clientes, nem quem dê missões. As únicas pessoas na cidade são jogadores. As missões aceitam-se no mapa ou num quadro, e as entregas fazem-se em caixas e cacifos.
-- **A defesa faz-se com alarmes, câmaras, tempo e avisos aos jogadores polícias.**
+- **The map stays as it is.** Bahia remains geometric and untextured. Do not touch streets, relief, water, bridges, player entries or lighting, and do not do any artistic finishing of the city.
+- **The interiors are real rooms inside the city**, in simple blocks, with doors and no loading screen. The other players and the police go in after the thief.
+- **The containers are planned now.** All of them become playable in simple shapes made in Blender, with a 2D concept and a sheet. **Tripo only comes in after the player approves the concepts**, because it spends their credits.
+- **Looting is opening an inventory and choosing.** The player opens the wardrobe, the safe or the drawer, sees what is inside next to their backpack and **clicks on what they want to take**. The object moves to their backpack. The rest stays in the container, for them or for another player. This applies to every container in this document. Nothing enters the backpack by itself.
+- **There are no NPCs.** No shopkeepers, no guards, no customers, nobody to hand out missions. The only people in the city are players. Missions are accepted on the map or at a board, and deliveries are made at boxes and lockers.
+- **The defence is made of alarms, cameras, time and alerts to the police players.**
 
-### Autorizações para esta execução
+### Authorisations for this run
 
-- Podes usar até **6 sessões em simultâneo**, contigo incluído. Substitui, só aqui, o limite de dois especialistas do `AGENTS.md` e das instruções globais.
-- Autorizo o Astra 6.3 (`gpt-6.3-astra`) para os conceitos, as previews e o som deste trabalho, sem novo pedido.
-- Não gastes créditos do Tripo, do ElevenLabs nem de outro serviço pago. Prepara os pedidos e deixa-os prontos.
-- O resto do `AGENTS.md` mantém-se: trabalho na `main`, sem branches nem stashes, três cópias fixas, `Tools/Build.ps1` e `Tools/RunTest.py`.
+- You can use up to **6 sessions at the same time**, yourself included. It replaces, only here, the limit of two specialists in `AGENTS.md` and in the global instructions.
+- I authorise Astra 6.3 (`gpt-6.3-astra`) for the concepts, the previews and the sound of this work, without asking again.
+- Do not spend credits on Tripo, ElevenLabs or any other paid service. Prepare the requests and leave them ready.
+- The rest of `AGENTS.md` stands: work on `main`, no branches or stashes, three fixed copies, `Tools/Build.ps1` and `Tools/RunTest.py`.
 
-## Outras sessões
+## Other sessions
 
-Este trabalho é independente do que está em `Docs/Future/Prompt-Lobby-Shop-BlackMarket.md` (lobby, loja, casa, máscara e perfil). Não o implementes nem esperes por ele. Os dois mexem em ficheiros próximos, por isso:
+This work is independent of what is in `Docs/Future/Prompt-Lobby-Shop-BlackMarket.md` (lobby, shop, house, mask and profile). Do not implement it or wait for it. Both touch nearby files, so:
 
-- No arranque, vê que sessões estão ativas, `git status`, `git log main..origin/main` e `python Tools/Copies.py status`. Se a `main` local estiver atrás do remoto, integra primeiro, com cópia de segurança em `output/`, sem perder trabalho de ninguém.
-- Põe quase tudo em **ficheiros novos**, em `Source/Shadyport/Gameplay/Heists/`. Nos ficheiros existentes, faz só ligações pequenas. Se outra sessão estiver a alterar um deles, combina a ordem com ela e continua noutra parte.
-- Concentra numa só função a pergunta «este jogador pode roubar?». Hoje a resposta é o perfil `Thief`. Se a máscara já estiver integrada, passa a ser o bandido com a máscara posta. O resto do código não precisa de saber qual das regras está em vigor.
-- O mesmo vale para a loja, o saldo e o perfil: usa o que existir na `main` quando chegares lá. Não cries uma segunda loja nem um segundo perfil.
-- Se o sorteio dos recipientes já tiver sido feito pela outra sessão, aproveita-o como base e alarga-o.
+- At the start, see which sessions are active, `git status`, `git log main..origin/main` and `python Tools/Copies.py status`. If the local `main` is behind the remote, integrate first, with a backup in `output/`, without losing anyone's work.
+- Put almost everything in **new files**, in `Source/Shadyport/Gameplay/Heists/`. In the existing files, make only small connections. If another session is changing one of them, agree the order with it and carry on elsewhere.
+- Concentrate the question "can this player rob?" in a single function. Today the answer is the `Thief` profile. If the mask is already integrated, it becomes the crook with the mask on. The rest of the code does not need to know which of the rules is in force.
+- The same goes for the shop, the balance and the profile: use what exists on `main` when you get there. Do not create a second shop or a second profile.
+- If the container draw has already been made by the other session, use it as a base and extend it.
 
-## O que já existe
+## What already exists
 
-Confirma estas referências antes de as usares.
+Confirm these references before using them.
 
-- **Recipientes:** `Gameplay/ShadyportFieldCache.*` tem cinco tipos (`House`, `Locker`, `Crate`, `Safe`, `Person`), representados por cubos. Abrem com **E** e mostram uma grelha.
-- **Conteúdo:** `SpawnFieldCaches` em `Gameplay/ShadyportFieldInventory.cpp` cria dez caixas na rua e três recipientes junto às lojas. O conteúdo é **fixo e não se repõe**.
-- **Posições das caixas:** `LootSites` em `Gameplay/ShadyportBay.h`. As entradas têm de ficar a pelo menos 75 m delas.
-- **Lojas assaltáveis:** só a `FABRIC SHOP` e a `JEWELRY STORE`, em `Raids` de `Gameplay/ShadyportCity.h`. São balcões sem sala, que metem logo um item na mochila com **E**. Repõem-se ao fim de 60 segundos (`RefillAt` em `Gameplay/ShadyportTrade.cpp`). `Gameplay/ShadyportPort.cpp` desenha-os. Passam a ter recipientes onde se escolhe.
-- **Banco:** `Vault`, `Card` e a cifra de três símbolos estão em `ShadyportCity.*`. Na Bahia essa missão está **desativada**. O mesmo código serve a TestZone, onde tem de continuar a funcionar. O balcão civil do banco continua ativo.
-- **Saque vendável:** `Silk` (450), `Watch` (950) e `Cash` (1 por nota), em `ShadyportFieldGrid.*`. Há também contadores antigos `Cloth` e `Watches` no jogador. `IsValuable`, `FieldLootValue` e `SellFieldPouch` decidem o que se vende no cais.
-- **Inventário:** a mochila do jogador e cada recipiente têm a sua própria grelha, e já se passam objetos entre as duas. Reutiliza esse ecrã (`UI/ShadyportFieldInventoryUI.*` e `UI/ShadyportFieldInventoryInput.cpp`) e **não mudes o espaço da mochila**.
-- **Números dos itens:** 1–20 comércio, 32 em diante armas, 64–67 saque, 70–76 utilitários, 80–84 munições, 85–87 pouch. Usa um intervalo livre a partir de 100.
-- **Procurado e denúncias:** `bWanted`, `Report` e `ReportUntil`. Uma denúncia marca uma posição fixa durante 30 segundos.
-- **Edifícios:** são fachadas sem interior, geradas por `Tools/foz*.py` e `Tools/build_baia.py`, que apaga e volta a criar os atores com a marca `ShadyportGenerated`.
-- **Testes:** `Tests/check.ps1`, `Tests/economy.py`, `Tests/field_inventory.py`, `Tests/open_bay.py` e `Tests/languages.py`.
+- **Containers:** `Gameplay/ShadyportFieldCache.*` has five types (`House`, `Locker`, `Crate`, `Safe`, `Person`), represented by cubes. They open with **E** and show a grid.
+- **Contents:** `SpawnFieldCaches` in `Gameplay/ShadyportFieldInventory.cpp` creates ten crates in the street and three containers next to the shops. The contents are **fixed and do not restock**.
+- **Crate positions:** `LootSites` in `Gameplay/ShadyportBay.h`. The entries must be at least 75 m away from them.
+- **Robbable shops:** only the `FABRIC SHOP` and the `JEWELRY STORE`, in `Raids` of `Gameplay/ShadyportCity.h`. They are counters without a room, which put an item straight into the backpack with **E**. They restock after 60 seconds (`RefillAt` in `Gameplay/ShadyportTrade.cpp`). `Gameplay/ShadyportPort.cpp` draws them. They now get containers where you choose.
+- **Bank:** `Vault`, `Card` and the three-symbol cipher are in `ShadyportCity.*`. In Bahia that mission is **disabled**. The same code serves the TestZone, where it must keep working. The civilian counter of the bank remains active.
+- **Sellable loot:** `Silk` (450), `Watch` (950) and `Cash` (1 per note), in `ShadyportFieldGrid.*`. There are also old counters `Cloth` and `Watches` on the player. `IsValuable`, `FieldLootValue` and `SellFieldPouch` decide what is sold at the wharf.
+- **Inventory:** the player's backpack and each container have their own grid, and objects can already be passed between the two. Reuse that screen (`UI/ShadyportFieldInventoryUI.*` and `UI/ShadyportFieldInventoryInput.cpp`) and **do not change the backpack space**.
+- **Item numbers:** 1–20 trade, 32 onwards weapons, 64–67 loot, 70–76 utilities, 80–84 ammunition, 85–87 pouch. Use a free range from 100 onwards.
+- **Wanted and reports:** `bWanted`, `Report` and `ReportUntil`. A report marks a fixed position for 30 seconds.
+- **Buildings:** they are façades without an interior, generated by `Tools/foz*.py` and `Tools/build_baia.py`, which deletes and recreates the actors with the `ShadyportGenerated` tag.
+- **Tests:** `Tests/check.ps1`, `Tests/economy.py`, `Tests/field_inventory.py`, `Tests/open_bay.py` and `Tests/languages.py`.
 
-## Sítios para assaltar
+## Sites to rob
 
-Os nomes em inglês são os que o jogador vê. Os valores são o total médio de um assalto completo, em créditos. **[assumido]** Todos os valores, tempos e quantidades são de ensaio e ficam numa única tabela.
+The English names are the ones the player sees. The values are the average total of a complete heist, in credits. **[assumed]** All the values, times and quantities are for trial and are kept in a single table.
 
-| Nível | Sítio | Quantos | O que lá está | Precisa de | Alarme | Valor médio | Volta em |
+| Tier | Site | How many | What is there | Needs | Alarm | Average value | Back in |
 | --- | --- | ---: | --- | --- | --- | ---: | ---: |
-| 1 | **Rua** · caixotes, cacifos e multibancos | 10 + 4 | As caixas atuais e quatro multibancos | Nada. Pé de cabra nos multibancos | Só multibancos | 300–900 | 6 min |
-| 1 | **Small House** | 6 | Gavetas, roupeiro, cozinha e mealheiro | Porta aberta ou gazua | Silencioso, 1 em 3 | 1 200 | 10 min |
-| 1 | **Corner Store** | 3 | Caixa registadora, prateleiras e cofre atrás do balcão | Nada. Chave para o cofre | Sensor, 20 s depois do primeiro roubo | 1 500 | 8 min |
-| 1 | **Gas Station** | 2 | Caixa registadora, expositor, oficina com ferramentas | Nada. Pé de cabra na oficina | Sensor | 1 300 | 8 min |
-| 2 | **Townhouse** | 3 | Escritório com cofre de parede escondido, quarto com joias | Gazua | Painel: 30 s para o desligar | 3 500 | 15 min |
-| 2 | **Fabric Shop** (a atual) | 1 | Rolos de seda, caixa e armazém | Nada. Gazua no armazém | Sensor | 2 500 | 10 min |
-| 2 | **Electronics Store** | 1 | Vitrinas, armário de telemóveis, servidor das câmaras | Pé de cabra | Vidro | 3 800 | 12 min |
-| 2 | **Pawn Shop** | 1 | Objetos sorteados de todos os níveis e armário de armas | Gazua ou chave | Sensor | 4 000 | 15 min |
-| 3 | **Hospital** | 1 | Farmácia, gabinetes, bloco operatório e arquivo | Cartão médico | Silencioso na farmácia | 6 000 | 20 min |
-| 3 | **Jewelry Store** (a atual) | 1 | Vitrinas rápidas e cofre nas traseiras | Pé de cabra, broca no cofre | Sonoro, logo no primeiro vidro | 8 000 | 20 min |
-| 3 | **Dock Warehouse** | 1 | Contentores, paletes e escritório do despacho | Pé de cabra, código do dia | Câmaras | 7 000 | 20 min |
-| 3 | **Marina Yacht** | 1 | Camarotes, bar e cofre do dono | Gazua, broca | Silencioso | 7 500 | 25 min |
-| 4 | **Police Station** | 1 | Sala de provas, cacifos e armaria | Cartão da polícia | Sonoro e aviso imediato | 12 000 | 35 min |
-| 4 | **Bay Bank** | 1 | Caixas, cofres de aluguer e casa-forte | Cartão do banco, broca | Silencioso, depois sonoro | 30 000 | 45 min |
+| 1 | **Street** · crates, lockers and ATMs | 10 + 4 | The current crates and four ATMs | Nothing. Crowbar for the ATMs | ATMs only | 300–900 | 6 min |
+| 1 | **Small House** | 6 | Drawers, wardrobe, kitchen and piggy bank | Open door or lockpick | Silent, 1 in 3 | 1 200 | 10 min |
+| 1 | **Corner Store** | 3 | Cash register, shelves and safe behind the counter | Nothing. Key for the safe | Sensor, 20 s after the first theft | 1 500 | 8 min |
+| 1 | **Gas Station** | 2 | Cash register, display stand, workshop with tools | Nothing. Crowbar in the workshop | Sensor | 1 300 | 8 min |
+| 2 | **Townhouse** | 3 | Office with a hidden wall safe, bedroom with jewels | Lockpick | Panel: 30 s to turn it off | 3 500 | 15 min |
+| 2 | **Fabric Shop** (the current one) | 1 | Rolls of silk, till and storeroom | Nothing. Lockpick in the storeroom | Sensor | 2 500 | 10 min |
+| 2 | **Electronics Store** | 1 | Display cases, phone cabinet, camera server | Crowbar | Glass | 3 800 | 12 min |
+| 2 | **Pawn Shop** | 1 | Objects drawn from every tier and a gun cabinet | Lockpick or key | Sensor | 4 000 | 15 min |
+| 3 | **Hospital** | 1 | Pharmacy, offices, operating theatre and archive | Medical pass | Silent in the pharmacy | 6 000 | 20 min |
+| 3 | **Jewelry Store** (the current one) | 1 | Quick display cases and a safe at the back | Crowbar, drill for the safe | Audible, on the very first glass | 8 000 | 20 min |
+| 3 | **Dock Warehouse** | 1 | Containers, pallets and dispatch office | Crowbar, code of the day | Cameras | 7 000 | 20 min |
+| 3 | **Marina Yacht** | 1 | Cabins, bar and the owner's safe | Lockpick, drill | Silent | 7 500 | 25 min |
+| 4 | **Police Station** | 1 | Evidence room, lockers and armoury | Police pass | Audible and immediate alert | 12 000 | 35 min |
+| 4 | **Bay Bank** | 1 | Tills, safe deposit boxes and vault | Bank pass, drill | Silent, then audible | 30 000 | 45 min |
 
-Cada sítio tem de ter a sua decisão, para não serem todos a mesma sala com outro nome:
+Each site must have its own decision, so that they are not all the same room under another name:
 
-- **Small House:** pode estar vazia. Pela janela vê-se se já foi assaltada.
-- **Corner Store:** levar a caixa e sair logo, ou arriscar mais tempo pelo cofre.
-- **Townhouse:** procurar o painel e desligar o alarme, ou fugir com o que der em 30 segundos.
-- **Electronics Store:** desligar o servidor das câmaras apaga também as câmaras dos sítios vizinhos durante 3 minutos.
-- **Hospital:** entra-se livremente pela receção, sem ser procurado. O crime só começa ao passar a porta reservada. Dá sobretudo material médico, que serve para usar ou vender.
-- **Jewelry Store:** rápida e barulhenta. Cada vitrina partida mostra o que tem para levar e faz mais ruído. O cofre obriga a ficar.
-- **Dock Warehouse:** a carga valiosa é grande e vai na bagageira. Vale a pena levar carro.
-- **Police Station:** está no território dos adversários. A sala de provas contém parte do saque apreendido nas detenções dessa sessão.
-- **Bay Bank:** feito a pensar em três pessoas, mas possível para uma. Descreve-se abaixo.
+- **Small House:** it may be empty. Through the window you can see whether it has already been robbed.
+- **Corner Store:** take the till and leave at once, or risk more time for the safe.
+- **Townhouse:** look for the panel and turn the alarm off, or run with whatever you can get in 30 seconds.
+- **Electronics Store:** turning off the camera server also turns off the cameras of the neighbouring sites for 3 minutes.
+- **Hospital:** you walk in freely through reception, without being wanted. The crime only begins on going through the restricted door. It mainly gives medical supplies, to use or to sell.
+- **Jewelry Store:** quick and noisy. Each broken display case shows what there is to take and makes more noise. The safe forces you to stay.
+- **Dock Warehouse:** the valuable cargo is large and goes in the trunk. It is worth bringing a car.
+- **Police Station:** it is in the opponents' territory. The evidence room contains part of the loot seized in the arrests of that session.
+- **Bay Bank:** designed with three people in mind, but possible for one. It is described below.
 
-### O banco, por fases
+### The bank, by phases
 
-1. **Preparar:** obter o cartão do banco e uma broca. O cartão aparece no hospital, na Townhouse e numa missão.
-2. **Entrar:** pela porta principal, com alarme ao fim de 30 segundos, ou pelas traseiras com o cartão, com mais 60 segundos de silêncio.
-3. **Átrio:** caixas registadoras e 12 cofres de aluguer, abertos um a um com gazua.
-4. **Casa-forte:** a cifra de três símbolos que já existe abre a grade. A broca demora 90 segundos, pode encravar duas vezes e avisa com som e luz.
-5. **Saída:** o ouro é pesado. Quem o leva na mão não corre e não dispara. Precisa de um carro ou de várias viagens.
+1. **Prepare:** get the bank pass and a drill. The pass appears in the hospital, in the Townhouse and in a mission.
+2. **Enter:** through the main door, with an alarm after 30 seconds, or through the back with the pass, with 60 more seconds of silence.
+3. **Lobby hall:** cash registers and 12 safe deposit boxes, opened one by one with a lockpick.
+4. **Vault:** the three-symbol cipher that already exists opens the gate. The drill takes 90 seconds, can jam twice and warns with sound and light.
+5. **Exit:** the gold is heavy. Whoever carries it in hand cannot run or shoot. They need a car or several trips.
 
-O balcão do civil funciona sempre, menos durante o alarme. Ninguém fica preso dentro do banco quando ele volta a fechar.
+The civilian counter always works, except during the alarm. Nobody gets trapped inside the bank when it closes again.
 
-## Recipientes e peças dos interiores
+## Containers and interior pieces
 
-Esta é a lista para o design. Cada peça tem **ficha** (medidas, partes móveis, pivot, colisão e triângulos), **conceito 2D** e **versão em blocos jogável**. Os estados são fechado, a abrir, aberto, vazio e, quando fizer sentido, partido. O estado vê-se à distância, sem texto.
+This is the list for the design. Each piece has a **sheet** (measurements, moving parts, pivot, collision and triangles), a **2D concept** and a **playable block version**. The states are closed, opening, open, empty and, where it makes sense, broken. The state can be seen at a distance, without text.
 
-| Peça | Grelha | Abrir | Com quê | Ruído | Onde |
+| Piece | Grid | Open | With what | Noise | Where |
 | --- | ---: | ---: | --- | --- | --- |
-| Gaveteiro | 4 | 1 s | Mãos | Baixo | Casas, hospital |
-| Mesa de cabeceira | 2 | 1 s | Mãos | Baixo | Casas, iate |
-| Roupeiro de duas portas | 8 | 2 s | Mãos | Baixo | Casas, iate |
-| Armário de cozinha | 4 | 1 s | Mãos | Baixo | Casas, iate |
-| Frigorífico | 4 | 1 s | Mãos | Baixo | Casas, mercearia |
-| Estante de livros | 4 | 2 s | Mãos | Baixo | Casas. Pode esconder o cofre de parede |
-| Quadro com cofre de parede | 6 | 25 s | Gazua ou chave | Médio | Townhouse, iate |
-| Cofre pequeno | 6 | 20 s | Gazua ou chave | Médio | Casas, lojas |
-| Cofre grande | 12 | 60 s | Broca | Alto | Joalharia, casa de penhores |
-| Caixa registadora | 2 | 3 s | Mãos | Médio | Lojas, banco |
-| Prateleira de loja | 6 | 2 s | Mãos | Baixo | Mercearia, bomba |
-| Vitrina de vidro | 2 | 1 s | Pé de cabra | Alto | Joalharia, eletrónica |
-| Balcão de joalharia | 4 | 2 s | Pé de cabra | Alto | Joalharia |
-| Multibanco | 4 | 25 s | Pé de cabra | Alto | Rua |
-| Cacifo metálico | 6 | 4 s | Gazua | Médio | Esquadra, hospital, armazém |
-| Arquivador | 4 | 2 s | Mãos | Baixo | Escritórios, hospital |
-| Secretária com gaveta trancada | 4 | 5 s | Gazua | Baixo | Escritórios |
-| Armário de farmácia | 8 | 6 s | Cartão médico ou pé de cabra | Baixo ou alto | Hospital |
-| Carrinho de enfermagem | 4 | 1 s | Mãos | Baixo | Hospital |
-| Caixa de provas | 6 | 3 s | Mãos | Baixo | Esquadra |
-| Armário de armas | 8 | 30 s | Cartão da polícia ou broca | Alto | Esquadra, casa de penhores |
-| Caixote de madeira | 12 | 4 s | Pé de cabra | Médio | Armazém, rua |
-| Contentor marítimo | 30 | 10 s | Código do dia ou broca | Alto | Armazém |
-| Parede de 12 cofres de aluguer | 2 cada | 4 s cada | Gazua | Médio | Banco |
-| Porta da casa-forte | – | 90 s | Broca | Alto | Banco |
-| Carrinho de ouro | 12 | 2 s | Mãos | Baixo | Banco |
+| Chest of drawers | 4 | 1 s | Hands | Low | Houses, hospital |
+| Nightstand | 2 | 1 s | Hands | Low | Houses, yacht |
+| Double wardrobe | 8 | 2 s | Hands | Low | Houses, yacht |
+| Kitchen cabinet | 4 | 1 s | Hands | Low | Houses, yacht |
+| Fridge | 4 | 1 s | Hands | Low | Houses, corner store |
+| Bookcase | 4 | 2 s | Hands | Low | Houses. It may hide the wall safe |
+| Painting with wall safe | 6 | 25 s | Lockpick or key | Medium | Townhouse, yacht |
+| Small safe | 6 | 20 s | Lockpick or key | Medium | Houses, shops |
+| Large safe | 12 | 60 s | Drill | High | Jewelry store, pawn shop |
+| Cash register | 2 | 3 s | Hands | Medium | Shops, bank |
+| Shop shelf | 6 | 2 s | Hands | Low | Corner store, gas station |
+| Glass display | 2 | 1 s | Crowbar | High | Jewelry store, electronics |
+| Jewelry counter | 4 | 2 s | Crowbar | High | Jewelry store |
+| ATM | 4 | 25 s | Crowbar | High | Street |
+| Metal locker | 6 | 4 s | Lockpick | Medium | Police station, hospital, warehouse |
+| Filing cabinet | 4 | 2 s | Hands | Low | Offices, hospital |
+| Office desk with locked drawer | 4 | 5 s | Lockpick | Low | Offices |
+| Pharmacy cabinet | 8 | 6 s | Medical pass or crowbar | Low or high | Hospital |
+| Nursing cart | 4 | 1 s | Hands | Low | Hospital |
+| Evidence box | 6 | 3 s | Hands | Low | Police station |
+| Gun cabinet | 8 | 30 s | Police pass or drill | High | Police station, pawn shop |
+| Wooden crate | 12 | 4 s | Crowbar | Medium | Warehouse, street |
+| Shipping container | 30 | 10 s | Code of the day or drill | High | Warehouse |
+| Wall of 12 safe deposit boxes | 2 each | 4 s each | Lockpick | Medium | Bank |
+| Vault door | – | 90 s | Drill | High | Bank |
+| Gold cart | 12 | 2 s | Hands | Low | Bank |
 
-**Peças que não guardam nada, mas fazem falta:** porta simples, porta trancada, porta com leitor de cartão, janela que se parte, grade, painel de alarme, sirene, câmara, servidor das câmaras, sensor de alarme, balcão, cama, sofá, mesa, cama de hospital e quadro de missões.
+**Pieces that hold nothing, but are needed:** simple door, locked door, card reader door, breakable window, gate, alarm panel, siren, camera, camera server, alarm sensor, counter, bed, sofa, table, hospital bed and mission board.
 
-Constrói um **kit** e não peças soltas: mesma grelha de 10 cm, mesmas dobradiças, puxadores e fechaduras. Orçamento de 2 a 10 mil triângulos no modelo final. Guarda fontes em `Assets/Environments/Interiors/<Peca>/` e importa para `/Game/Shadyport/Ambientes/Interiores/`. Cada uma aparece no Menu de Administrador.
+Build a **kit** and not loose pieces: the same 10 cm grid, the same hinges, handles and locks. Budget of 2 to 10 thousand triangles in the final model. Keep sources in `Assets/Environments/Interiors/<Peca>/` and import to `/Game/Shadyport/Environments/Interiores/`. Each one appears in the Admin menu.
 
-## Saque
+## Loot
 
-**[assumido]** Cerca de 30 itens novos. O tamanho na mochila é parte da decisão: um item grande tem de valer a viagem.
+**[assumed]** About 30 new items. The size in the backpack is part of the decision: a large item must be worth the trip.
 
-| Raridade | Itens | Espaço | Valor |
+| Rarity | Items | Space | Value |
 | --- | --- | --- | ---: |
-| Verde | Talheres de prata, rádio, garrafa de licor, tabaco, perfume, seda | 1–2 | 60–450 |
-| Azul | Telemóvel, câmara fotográfica, anel, consola, caixa de medicamentos | 1–2 | 450–800 |
-| Roxo | Relógio, colar, portátil, moedas antigas, material cirúrgico, documentos | 1–4 | 900–2 200 |
-| Vermelho | Diamantes, quadro, estatueta, servidor, caixa de antibióticos | 1–6 | 2 500–5 000 |
-| Dourado | Barra de ouro, violino antigo, coroa da Bahia | 2–6 | 6 000–15 000 |
+| Green | Silver cutlery, portable radio, bottle of liquor, tobacco, perfume, silk | 1–2 | 60–450 |
+| Blue | Mobile phone, digital camera, ring, game console, medicine box | 1–2 | 450–800 |
+| Purple | Watch, necklace, laptop, antique coins, surgical supplies, documents | 1–4 | 900–2 200 |
+| Red | Diamonds, painting, statuette, server, antibiotics crate | 1–6 | 2 500–5 000 |
+| Gold | Gold bar, antique violin, Bahia crown | 2–6 | 6 000–15 000 |
 
-- Seda e relógio mantêm os valores atuais. Converte os contadores antigos `Cloth` e `Watches` para a grelha, se isso não partir o perfil nem os testes. Caso contrário, regista-o.
-- Os sítios dão também dinheiro vivo, munições e consumíveis. **Armas** só na casa de penhores e na esquadra, e raramente.
-- Deixa de haver mochilas douradas em caixas da rua.
-- Há uma lista por tipo de recipiente e por nível do sítio. Cada recipiente sorteia o conteúdo no servidor quando o sítio se repõe. Um frigorífico nunca tem diamantes, salvo se for uma piada rara e intencional.
-- Cada item tem ícone provisório legível a 64 px, peso visual claro na grelha e nome em inglês com tradução.
+- Silk and watch keep their current values. Convert the old counters `Cloth` and `Watches` to the grid, if that does not break the profile or the tests. Otherwise, record it.
+- The sites also give cash, ammunition and consumables. **Weapons** only in the pawn shop and the police station, and rarely.
+- There are no longer gold backpacks in street crates.
+- There is a list per type of container and per site tier. Each container draws its contents on the server when the site restocks. A fridge never has diamonds, unless it is a rare and intentional joke.
+- Each item has a provisional icon readable at 64 px, a clear visual weight in the grid and a name in English with a translation.
 
-### Ferramentas e chaves
+### Tools and keys
 
-| Item | Espaço | Gasta-se | Onde se arranja |
+| Item | Space | Used up | Where to get it |
 | --- | ---: | --- | --- |
-| Pé de cabra | 2 | Não | Bomba, armazém, caixotes |
-| Gazua | 1 | Uma por fechadura, em pilhas de 5 | Casas, mercearia, caixotes |
-| Broca | 4 | Três utilizações | Armazém, casa de penhores e missões |
-| Chave de cofre | 1 | Sim. Diz de que sítio é | Gavetas de outros sítios |
-| Cartão médico | 1 | Sim | Casas, gabinetes do hospital |
-| Cartão da polícia | 1 | Sim | Hospital, missões |
-| Cartão do banco | 1 | Sim | Townhouse, hospital, missões |
-| Código do dia | – | Muda em cada reposição | Escritório do despacho |
+| Crowbar | 2 | No | Gas station, warehouse, crates |
+| Lockpick | 1 | One per lock, in stacks of 5 | Houses, corner store, crates |
+| Drill | 4 | Three uses | Warehouse, pawn shop and missions |
+| Safe key | 1 | Yes. It says which site it belongs to | Drawers of other sites |
+| Medical pass | 1 | Yes | Houses, hospital offices |
+| Police pass | 1 | Yes | Hospital, missions |
+| Bank pass | 1 | Yes | Townhouse, hospital, missions |
+| Code of the day | – | Changes on each restock | Dispatch office |
 
-**[assumido]** Pé de cabra, gazuas e broca entram no catálogo de compra que existir, por 400, 100 e 6 000. Todos os sítios de nível 1 se fazem sem ferramentas, para ninguém ficar bloqueado a zeros.
+**[assumed]** Crowbar, lockpicks and drill go into whichever purchase catalogue exists, for 400, 100 and 6 000. All the tier 1 sites can be done without tools, so that nobody gets stuck at zero.
 
-## Regras dos assaltos
+## Heist rules
 
-- **Manda o servidor:** posição, linha de vista, ferramenta, tempo, sorteio e posse. O cliente só mostra.
-- **Abrir demora.** Mantém-se **E**. Largar, levar dano ou afastar-se interrompe. O progresso das fechaduras recua devagar e o da broca fica guardado, porque trabalha sozinha depois de montada.
-- **Abrir e escolher são dois passos.** Primeiro abre-se a porta, a fechadura ou o vidro, com o tempo da tabela. Depois aparece o inventário do recipiente ao lado da mochila. **Um clique** passa o objeto inteiro, com a pilha, e arrastar continua a servir para escolher a posição. Se não couber, fica onde está e o jogo diz porquê. Também se pode pôr objetos no recipiente.
-- **Um recipiente aberto é de quem chegar.** Dois jogadores podem vê-lo ao mesmo tempo e nunca recebem o mesmo item.
-- **Crime:** entrar numa casa ou loja não é crime. É crime abrir, partir, arrombar ou passar uma porta reservada. A partir daí o jogador fica procurado.
-- **Alarme silencioso:** os polícias recebem o sítio ao fim de 15 segundos. O ladrão não ouve nada, mas vê uma luz no painel se olhar para ele.
-- **Alarme sonoro:** ouve-se até 120 m e mostra logo o sítio no mapa dos polícias. Dura 90 segundos.
-- **Câmaras:** se virem um crime, marcam a última posição do ladrão. Partem-se com um tiro.
-- **Sem polícias ligados:** os tempos e alarmes funcionam na mesma. O alarme fecha as portas automáticas dos sítios de nível 3 e 4 ao fim de 60 segundos, que depois só abrem por dentro. Nunca prendem ninguém.
-- **Polícia:** **E** no painel de um sítio em alarme, depois de o ladrão sair ou ser detido, fecha a ocorrência e paga **[assumido]** 200. Só uma vez por alarme e só se tiver havido crime de outro jogador. Uma detenção mantém os 450 atuais.
-- **Civil:** pode entrar nos sítios e denunciar. Não abre recipientes.
-- **Reposição:** só começa depois do último roubo e só acontece sem jogadores a menos de 80 m. Portas, vidros, alarmes e conteúdo voltam juntos. O sítio mostra no mapa se está pronto, assaltado ou em alarme.
-- **Distância:** nenhum sítio fica tão perto de uma entrada que permita assaltar no segundo em que se nasce. Revê as entradas com a regra atual dos 75 m.
-- **Morte, detenção e saída** seguem as regras que estiverem em vigor na `main`.
+- **The server is in charge:** position, line of sight, tool, time, draw and ownership. The client only shows.
+- **Opening takes time.** **E** is held. Releasing, taking damage or moving away interrupts. The progress of locks slowly goes back and that of the drill is kept, because it works alone once mounted.
+- **Opening and choosing are two steps.** First the door, the lock or the glass is opened, with the time in the table. Then the container inventory appears next to the backpack. **One click** moves the whole object, with its stack, and dragging still serves to choose the position. If it does not fit, it stays where it is and the game says why. Objects can also be put into the container.
+- **An open container belongs to whoever arrives.** Two players can view it at the same time and never receive the same item.
+- **Crime:** entering a house or shop is not a crime. It is a crime to open, break, force or go through a restricted door. From then on the player is wanted.
+- **Silent alarm:** the police receive the site after 15 seconds. The thief hears nothing, but sees a light on the panel if they look at it.
+- **Audible alarm:** it is heard up to 120 m away and shows the site on the police map at once. It lasts 90 seconds.
+- **Cameras:** if they see a crime, they mark the thief's last position. They break with one shot.
+- **With no police online:** the times and alarms work all the same. The alarm closes the automatic doors of tier 3 and 4 sites after 60 seconds, which then only open from the inside. They never trap anyone.
+- **Police:** **E** on the panel of a site in alarm, after the thief leaves or is arrested, closes the incident and pays **[assumed]** 200. Only once per alarm and only if there was a crime by another player. An arrest keeps the current 450.
+- **Civilian:** can enter the sites and report. Does not open containers.
+- **Restock:** it only starts after the last theft and only happens with no players within 80 m. Doors, glass, alarms and contents come back together. The site shows on the map whether it is ready, robbed or in alarm.
+- **Distance:** no site is so close to an entry that it allows robbing the second you spawn. Review the entries with the current 75 m rule.
+- **Death, arrest and exit** follow the rules in force on `main`.
 
-## Missões
+## Missions
 
-**[assumido]** Uma missão pessoal ativa de cada vez, mais um acontecimento da cidade visível para todos. Aceitam-se numa página do mapa (**M**) ou nos quadros da cidade, sem tecla nova. A esquadra partilha o progresso e cada membro recebe a sua parte. O servidor oferece três à escolha, adequadas ao perfil e ao que o jogador leva. Quem cancela espera 2 minutos.
+**[assumed]** One active personal mission at a time, plus one city event visible to everyone. They are accepted on a page of the map (**M**) or at the boards in the city, without a new key. The squad shares progress and each member receives their part. The server offers three to choose from, suited to the profile and to what the player carries. Anyone who cancels waits 2 minutes.
 
-### Ladrão
+### Thief
 
-| Missão | O que se faz | Prémio |
+| Mission | What you do | Reward |
 | --- | --- | ---: |
-| **First Night** | Assaltar uma casa e vender no cais. É o tutorial | 500 e 3 gazuas |
-| **Shopping List** | Trazer três itens indicados, de sítios diferentes | 1 500 |
-| **Quiet Hands** | Limpar uma casa sem disparar o alarme | 1 200 |
-| **Smash and Run** | Partir quatro vitrinas e sair da joalharia em 45 segundos | 2 500 |
-| **Night Shift** | Tirar uma caixa de antibióticos do hospital sem ser visto por uma câmara | 3 000 e cartão da polícia |
-| **The Wrong Painting** | Encontrar o quadro certo entre três casas, pela descrição | 2 800 |
-| **Special Delivery** | Levar um contentor pequeno numa carrinha, sem amolgar a carga | 3 500 |
-| **Lost Evidence** | Recuperar um saco na sala de provas da esquadra | 5 000 |
-| **Inside Job** | Três passos que terminam com o cartão do banco | Cartão e 1 000 |
-| **Captain's Safe** | Entrar no iate, abrir o cofre e sair pela Marina | 4 000 |
+| **First Night** | Rob a house and sell at the wharf. It is the tutorial | 500 and 3 lockpicks |
+| **Shopping List** | Bring three given items, from different sites | 1 500 |
+| **Quiet Hands** | Clean out a house without setting off the alarm | 1 200 |
+| **Smash and Run** | Break four display cases and leave the jewelry store in 45 seconds | 2 500 |
+| **Night Shift** | Take an antibiotics crate out of the hospital without being seen by a camera | 3 000 and police pass |
+| **The Wrong Painting** | Find the right painting among three houses, from the description | 2 800 |
+| **Special Delivery** | Take a small container in a van, without denting the cargo | 3 500 |
+| **Lost Evidence** | Recover a bag from the evidence room at the police station | 5 000 |
+| **Inside Job** | Three steps that end with the bank pass | Pass and 1 000 |
+| **Captain's Safe** | Board the yacht, open the safe and leave through the Marina | 4 000 |
 
-### Polícia
+### Police
 
-| Missão | O que se faz | Prémio |
+| Mission | What you do | Reward |
 | --- | --- | ---: |
-| **Patrol** | Passar por quatro sítios marcados, a pé ou de carro | 600 |
-| **Alarm Response** | Chegar a um alarme em menos de 60 segundos | 500 |
-| **Recovered Goods** | Devolver saque apreendido à esquadra | 10% do valor |
-| **Stakeout** | Guardar um sítio apontado como próximo alvo durante 3 minutos | 900 |
+| **Patrol** | Pass through four marked sites, on foot or by car | 600 |
+| **Alarm Response** | Reach an alarm in less than 60 seconds | 500 |
+| **Recovered Goods** | Return seized loot to the police station | 10% of the value |
+| **Stakeout** | Guard a site named as the next target for 3 minutes | 900 |
 
-### Civil
+### Civilian
 
-| Missão | O que se faz | Prémio |
+| Mission | What you do | Reward |
 | --- | --- | ---: |
-| **Bank Parcel** | A encomenda atual, do banco ao cais | 300 |
-| **Pharmacy Run** | Levar medicamentos do hospital às caixas de entrega de duas casas | 500 |
-| **Shop Restock** | Levar mercadoria do cais ao armazém de uma loja assaltada, que se repõe mais cedo | 600 |
-| **Good Witness** | Denunciar um crime que acabe em detenção | 400 |
+| **Bank Parcel** | The current package, from the bank to the wharf | 300 |
+| **Pharmacy Run** | Take medicines from the hospital to the delivery boxes of two houses | 500 |
+| **Shop Restock** | Take goods from the wharf to the storeroom of a robbed shop, which restocks sooner | 600 |
+| **Good Witness** | Report a crime that ends in an arrest | 400 |
 
-### Acontecimentos da cidade
+### City events
 
-Um a cada 12 a 15 minutos, anunciado 60 segundos antes.
+One every 12 to 15 minutes, announced 60 seconds before.
 
-- **Armoured Van:** uma carrinha parada com a porta encravada, num de cinco sítios. Broca de 60 segundos e 10 000 créditos.
-- **Blackout:** as câmaras e os alarmes de uma zona ficam desligados durante 3 minutos.
-- **Hot Goods:** uma categoria de saque vale mais 50% no cais durante 10 minutos.
-- **Auction Night:** aparece um item dourado na casa de penhores e todos sabem.
-- **Shipment:** chega um contentor ao armazém com o código escondido noutro ponto do mapa.
+- **Armoured Van:** a stopped van with its door jammed, in one of five sites. A 60-second drill and 10 000 credits.
+- **Blackout:** the cameras and alarms of one area are off for 3 minutes.
+- **Hot Goods:** one category of loot is worth 50% more at the wharf for 10 minutes.
+- **Auction Night:** a gold item appears in the pawn shop and everyone knows.
+- **Shipment:** a container arrives at the warehouse with the code hidden at another point of the map.
 
-Cada missão tem de se poder acabar. Se o sítio estiver em reposição, escolhe outro. Se o objetivo desaparecer ou for destruído, termina sem castigo. O mesmo prémio nunca é pago duas vezes.
+It must be possible to finish every mission. If the site is restocking, choose another. If the objective disappears or is destroyed, it ends without penalty. The same reward is never paid twice.
 
-## Economia
+## Economy
 
-**[assumido]** Metas para afinar a tabela:
+**[assumed]** Targets for tuning the table:
 
-| Jogador | Ganho por hora, já com perdas |
+| Player | Earnings per hour, losses included |
 | --- | ---: |
-| Novo, sozinho, sem ferramentas | 12 000–18 000 |
-| Com mochila e ferramentas, sozinho | 25 000–35 000 |
-| Esquadra de três, por pessoa | 30 000–45 000 |
-| Polícia ativo | 12 000–20 000 |
-| Civil ativo | 8 000–12 000 |
+| New, alone, without tools | 12 000–18 000 |
+| With backpack and tools, alone | 25 000–35 000 |
+| Squad of three, per person | 30 000–45 000 |
+| Active police | 12 000–20 000 |
+| Active civilian | 8 000–12 000 |
 
-- Cria uma simulação sem Unreal, com semente fixa e pelo menos 10 000 assaltos por sítio. Mostra valor médio, pior e melhor décimo, ganho por minuto com viagem incluída, espaço ocupado e tempo até comprar cada mochila.
-- Nenhum sítio pode render mais por minuto do que outro de risco superior. Se um de nível 1 for a melhor forma de ganhar dinheiro, a tabela está errada.
-- A simulação usa as **mesmas tabelas** do jogo.
-- Se os valores acima não respeitarem as metas, muda-os e explica a mudança. As metas mandam nos valores.
+- Create a simulation without Unreal, with a fixed seed and at least 10 000 heists per site. Show average value, worst and best tenth, earnings per minute with travel included, space taken and time until each backpack can be bought.
+- No site may yield more per minute than another of higher risk. If a tier 1 site is the best way to earn money, the table is wrong.
+- The simulation uses the **same tables** as the game.
+- If the values above do not meet the targets, change them and explain the change. The targets rule the values.
 
-## Interiores na cidade
+## Interiors in the city
 
-1. **Levantamento primeiro.** Propõe um local para cada sítio, distribuído por Porto, Gaia, Marina e cais, com coordenadas, área, acesso de carro, duas saídas e distância às entradas e ao cais. Mostra-o numa vista aérea da carta.
-2. Usa espaço livre ou um edifício simples que já lá esteja. Se for preciso abrir uma fachada, retira só esse volume no gerador e põe uma casca com as mesmas medidas exteriores. A silhueta da cidade mantém-se.
-3. Constrói as salas com módulos: parede, porta, janela, chão, teto e degrau. Corredores com pelo menos 1,5 m, portas com 1,2 m e teto com 3 m, para a câmara sobre o ombro caber nos dois lados.
-4. Todos os sítios de nível 2 ou superior têm duas saídas.
-5. As posições dos recipientes ficam numa tabela, com marcas no interior. Recriar a cidade com `build_baia.py` não pode apagar este trabalho.
-6. `Baia.umap` só tem um dono de cada vez. Verifica que mais ninguém o está a alterar antes de o gravar.
+1. **Survey first.** Propose a location for each site, spread over Porto, Gaia, Marina and wharf, with coordinates, area, car access, two exits and distance to the entries and to the wharf. Show it on an aerial view of the chart.
+2. Use free space or a simple building already there. If a façade has to be opened, remove only that volume in the generator and put in a shell with the same outer measurements. The city's silhouette is kept.
+3. Build the rooms with modules: wall, door, window, floor, ceiling and step. Corridors of at least 1.5 m, doors of 1.2 m and a ceiling of 3 m, so that the over-the-shoulder camera fits on both sides.
+4. All sites of tier 2 or higher have two exits.
+5. The container positions are kept in a table, with marks in the interior. Rebuilding the city with `build_baia.py` must not erase this work.
+6. `Baia.umap` has only one owner at a time. Check that nobody else is changing it before saving it.
 
-## Organização do trabalho
+## Organisation of the work
 
-Tu és o orquestrador: escreves os contratos, juntas, compilas a raiz, fazes os commits e respondes ao jogador. Abre as outras sessões com `codex exec`, em segundo plano, com um `pedido.md` completo em `output/loot-bahia/<frente>/`. Arranca primeiro uma e confirma que funciona.
+You are the orchestrator: you write the contracts, merge, compile the root, make the commits and answer the player. Open the other sessions with `codex exec`, in the background, with a complete `pedido.md` in `output/loot-bahia/<frente>/`. Start one first and confirm that it works.
 
-| Frente | Missão | Dona de |
+| Workstream | Mission | Owner of |
 | --- | --- | --- |
-| **L1 · Regras** | Sítios, recipientes, sorteio, ferramentas, alarmes e reposição. Regras puras, testáveis sem Unreal | Novos `Gameplay/Heists/*`, `ShadyportFieldCache.*` |
-| **L2 · Missões** | Missões, acontecimentos, prémios e partilha na esquadra | Novos `Gameplay/Heists/Missions/*` |
-| **L3 · Interface** | Mapa, missões, progresso de abertura, alarmes, ícones provisórios e Menu de Administrador | Novos `UI/ShadyportHeist*`, ligações na UI |
-| **L4 · Peças e salas** | Fichas, kit em blocos, módulos, levantamento e montagem dos interiores | `Assets/Environments/Interiors/`, novos scripts em `Tools/`, `Baia.umap` |
-| **L5 · Conceitos e testes** | Primeiro os conceitos 2D e a preview, com Astra em `low`. Depois a simulação e os testes de rede | `output/loot-bahia/`, novos ficheiros em `Tests/` |
+| **L1 · Rules** | Sites, containers, draw, tools, alarms and restock. Pure rules, testable without Unreal | New `Gameplay/Heists/*`, `ShadyportFieldCache.*` |
+| **L2 · Missions** | Missions, events, rewards and sharing within the squad | New `Gameplay/Heists/Missions/*` |
+| **L3 · Interface** | Map, missions, opening progress, alarms, provisional icons and Admin menu | New `UI/ShadyportHeist*`, connections in the UI |
+| **L4 · Pieces and rooms** | Sheets, block kit, modules, survey and assembly of the interiors | `Assets/Environments/Interiors/`, new scripts in `Tools/`, `Baia.umap` |
+| **L5 · Concepts and tests** | First the 2D concepts and the preview, with Astra on `low`. Then the simulation and the network tests | `output/loot-bahia/`, new files in `Tests/` |
 
-- Cada ficheiro tem um só dono. As ligações em `ShadyportFieldGrid.*`, `ShadyportFieldInventory.cpp`, `ShadyportTrade.cpp`, `ShadyportCity.*`, `ShadyportPort.cpp` e `ShadyportPortuguese.inl` são tuas.
-- Antes de lançares as frentes, escreve e compila os contratos: definição de sítio, de recipiente e de item, estado do alarme, «pode roubar?», acontecimentos que as missões ouvem e a operação única de pagar um prémio.
-- Usa esforço `high` em L1 e L2 e `medium` em L3, L4 e nos testes. As frentes não abrem outras sessões e não fazem commits.
-- Compila em conjunto, não a cada ficheiro. Com menos de 5 GB de RAM livre não abras outro Unreal.
-- Cada frente atualiza o seu `estado.md`. Se parar, relança-a a partir daí. Termina só processos que tu lançaste.
+- Each file has a single owner. The connections in `ShadyportFieldGrid.*`, `ShadyportFieldInventory.cpp`, `ShadyportTrade.cpp`, `ShadyportCity.*`, `ShadyportPort.cpp` and `ShadyportPortuguese.inl` are yours.
+- Before launching the workstreams, write and compile the contracts: definition of site, of container and of item, alarm state, "can rob?", events the missions listen to and the single operation of paying a reward.
+- Use `high` effort in L1 and L2 and `medium` in L3, L4 and the tests. The workstreams do not open other sessions and do not make commits.
+- Compile together, not for every file. With less than 5 GB of free RAM do not open another Unreal.
+- Each workstream updates its `estado.md`. If it stops, relaunch it from there. Only end processes you launched.
 
-## Etapas
+## Stages
 
-Trabalha por fatias jogáveis. Não passes à seguinte sem a anterior validada no Unreal. Os conceitos e as peças podem ir avançando em paralelo.
+Work in playable slices. Do not move on to the next one without the previous one validated in Unreal. The concepts and the pieces can progress in parallel.
 
-### 1 · Uma casa do princípio ao fim
-Uma Small House com porta, gaveteiro, roupeiro e cofre pequeno. Conteúdo sorteado, gazua, alarme silencioso, reposição e venda no cais.
+### 1 · One house from beginning to end
+A Small House with a door, chest of drawers, wardrobe and small safe. Drawn contents, lockpick, silent alarm, restock and sale at the wharf.
 
-**Aceite quando:** com dois clientes, um ladrão abre um armário, clica em dois objetos e deixa o resto, o outro abre o mesmo armário e vê só o que sobrou, nenhum item se duplica quando ambos tiram ao mesmo tempo, um polícia recebe o aviso, o ladrão vende com o valor certo e a casa volta a encher.
+**Accept when:** with two clients, a thief opens a wardrobe, clicks on two objects and leaves the rest, the other opens the same wardrobe and sees only what was left, no item is duplicated when both take at the same time, a police officer receives the alert, the thief sells at the right value and the house fills again.
 
-### 2 · Nível 1 completo
-Rua, seis casas, mercearias, bombas e o kit das suas peças. A simulação da economia já funciona.
+### 2 · Tier 1 complete
+Street, six houses, corner stores, gas stations and the kit of their pieces. The economy simulation already works.
 
-**Aceite quando:** um jogador novo, a zeros e sem ferramentas, consegue fazer três assaltos diferentes e comprar a primeira mochila em menos de 15 minutos.
+**Accept when:** a new player, at zero and without tools, manages to do three different heists and buy the first backpack in less than 15 minutes.
 
-### 3 · Nível 2 e missões base
-Townhouse, Fabric Shop, Electronics Store e Pawn Shop. Página de missões com **First Night**, **Shopping List**, **Quiet Hands**, **Patrol**, **Alarm Response** e **Pharmacy Run**, esta com entregas provisórias até haver hospital.
+### 3 · Tier 2 and basic missions
+Townhouse, Fabric Shop, Electronics Store and Pawn Shop. Mission page with **First Night**, **Shopping List**, **Quiet Hands**, **Patrol**, **Alarm Response** and **Pharmacy Run**, the last one with provisional deliveries until there is a hospital.
 
-**Aceite quando:** cada perfil aceita, cumpre, cancela e falha uma missão, e entrar ou sair um jogador não reinicia as dos outros.
+**Accept when:** each profile accepts, completes, cancels and fails a mission, and a player joining or leaving does not restart those of the others.
 
-### 4 · Nível 3
-Hospital, Jewelry Store, Dock Warehouse e Marina Yacht, com câmaras e portas automáticas.
+### 4 · Tier 3
+Hospital, Jewelry Store, Dock Warehouse and Marina Yacht, with cameras and automatic doors.
 
-**Aceite quando:** cada sítio foi feito por um jogador sozinho e por dois, com e sem polícia, e todas as saídas funcionam durante o alarme.
+**Accept when:** each site was done by one player alone and by two, with and without police, and every exit works during the alarm.
 
-### 5 · Esquadra, banco e acontecimentos
-Nível 4, restantes missões e os cinco acontecimentos.
+### 5 · Police station, bank and events
+Tier 4, remaining missions and the five events.
 
-**Aceite quando:** três clientes fazem o banco completo, com uma broca encravada, um ladrão eliminado a meio com ouro na mão e um a entrar no servidor durante o assalto. A TestZone mantém o seu assalto antigo.
+**Accept when:** three clients do the complete bank, with a jammed drill, a thief eliminated halfway with gold in hand and one joining the server during the heist. The TestZone keeps its old heist.
 
-### 6 · Conceitos para aprovação
-- Uma preview pela base do Estaleiro 07, só para PC, com todas as peças, medidas e estados. Painel de ações para abrir, fechar, arrombar e esvaziar.
-- **Cinco linguagens de forma** para o kit, mostradas no cofre pequeno, no roupeiro e na vitrina. Depois de o jogador escolher uma, aplica-a às restantes.
-- Para cada peça, o conceito limpo em fundo liso e o pedido para o Tripo, já escrito, com a estimativa de créditos se for possível consultá-la sem gastar.
-- Lista dos sons necessários, com os pedidos prontos. Nesta fase usa só sons que já existam no projeto.
+### 6 · Concepts for approval
+- A preview on the Shipyard 07 base, PC only, with every piece, measurement and state. Actions panel to open, close, force and empty.
+- **Five shape languages** for the kit, shown on the small safe, the wardrobe and the display case. After the player chooses one, apply it to the rest.
+- For each piece, the clean concept on a plain background and the request for Tripo, already written, with the credit estimate if it can be consulted without spending.
+- List of the sounds needed, with the requests ready. In this phase use only sounds that already exist in the project.
 
-**Paragem obrigatória:** espera pela escolha do jogador antes de gerar qualquer modelo final. As etapas 1 a 5 não dependem disto.
+**Mandatory stop:** wait for the player's choice before generating any final model. Stages 1 to 5 do not depend on this.
 
-### 7 · Fecho
-- Textos em inglês, com tradução em `ShadyportPortuguese.inl`. Corre `python Tests/languages.py`.
-- Menu de Administrador: criar qualquer recipiente, item ou ferramenta, repor um sítio, disparar e parar um alarme, iniciar uma missão e um acontecimento.
-- Testes de regras, sorteio, capacidade, pilhas, corrida entre dois jogadores, prémio repetido, desligar a meio, entrada tardia, morte, detenção e reposição. Corre também os testes antigos de economia e inventário.
-- FPS e tempo de servidor antes e depois, no mesmo percurso e com os mesmos jogadores. Recipientes distantes não podem custar atualizações constantes.
-- Atualiza `Docs/Economy.md` e `Docs/OpenBay.md`, e cria `Docs/Heists.md` com as tabelas e a forma de acrescentar um sítio.
+### 7 · Closing
+- Texts in English, with the translation in `ShadyportPortuguese.inl`. Run `python Tests/languages.py`.
+- Admin menu: create any container, item or tool, restock a site, set off and stop an alarm, start a mission and an event.
+- Tests of rules, draw, capacity, stacks, race between two players, repeated reward, disconnecting halfway, late entry, death, arrest and restock. Also run the old economy and inventory tests.
+- FPS and server time before and after, on the same route and with the same players. Distant containers must not cost constant updates.
+- Update `Docs/Economy.md` and `Docs/OpenBay.md`, and create `Docs/Heists.md` with the tables and the way to add a site.
 
-## Se sobrar quota
+## If quota is left over
 
-Por esta ordem: corrigir falhas encontradas; segunda revisão independente da duplicação de itens e da autoridade do servidor; sessões completas com três clientes e atraso simulado de 60 e 120 ms; segunda variante de planta para as casas; afinar a economia com os tempos medidos no jogo; mais três missões por perfil. Não repitas trabalho nem lances sessões só para gastar.
+In this order: correct failures found; second independent review of item duplication and server authority; full sessions with three clients and simulated latency of 60 and 120 ms; second floor plan variant for the houses; tune the economy with the times measured in the game; three more missions per profile. Do not repeat work or launch sessions just to spend.
 
-## Fora do âmbito
+## Out of scope
 
-Texturas e acabamento da cidade, NPCs de qualquer tipo, lobby, casa do jogador, black market, máscara, assaltos a bases, fabrico de itens, contas online e modelos finais sem aprovação. Não lances nenhuma versão para os testers.
+Textures and finish of the city, NPCs of any kind, lobby, player's house, black market, mask, heists on bases, item manufacturing, online accounts and final models without approval. Do not release any version to the testers.
 
-## Entrega
+## Delivery
 
-Começa por uma tabela com as etapas e o estado de cada uma: validada, por validar ou por fazer. Para cada sítio, diz como lá chegar e o que experimentar. Junta o resultado dos testes e da simulação, a lista dos pontos **[assumido]** com os valores finais, e o que precisa de decisão do jogador. Faz um commit por etapa validada, só com os ficheiros deste trabalho, e envia para `origin/main` sem forçar. Liberta as cópias, confirma que nada do que lançaste ficou aberto e deixa em `output/loot-bahia/continuar.md` o que falta.
+Start with a table of the stages and the state of each one: validated, to validate or to do. For each site, say how to get there and what to try. Attach the result of the tests and the simulation, the list of **[assumed]** points with the final values, and what needs a decision from the player. Make one commit per validated stage, only with the files from this work, and push to `origin/main` without forcing. Free the copies, confirm that nothing you launched was left open and leave in `output/loot-bahia/continuar.md` what is missing.

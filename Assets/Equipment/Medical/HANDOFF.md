@@ -1,65 +1,76 @@
-# Itens médicos HD · Medkit, Syringe e Pills
+# HD medical items · Medkit, Syringe and Pills
 
-Integração de 20/12/2026 dos três estudos PBR aprovados. O Medkit é o `MedicKit` (id 17) e a Syringe é a `Syringe` (id 20). Os Pills são o item novo `ShadyportTrade::Pills` (id 21), acrescentado no fim da lista para não mexer nos bits dos perfis guardados. O jogador escolheu esta opção na conversa.
+Integration of 20/12/2026 of the three approved PBR studies. The Medkit is the `MedicKit` (id 17) and the Syringe is the `Syringe` (id 20). The Pills are the new item `ShadyportTrade::Pills` (id 21), added at the end of the list so as not to touch the bits of the saved profiles. The player chose this option in the conversation.
 
-## Origens
+## Sources
 
-| Item | Conceito (Nano Banana) | Modelo Blender PBR | Estudo de origem |
+| Item | Concept (Nano Banana) | Blender PBR model | Source study |
 | --- | --- | --- | --- |
 | Medkit | `Fontes/MedicKit/kit.png` | `Fontes/MedicKit/kit-pbr.glb`, `kit.blend` | `output/med-pbr` |
 | Pills | `Fontes/Pills/pills.png` | `Fontes/Pills/pills-pbr.glb`, `pills.blend` | `output/med-pbr` |
 | Syringe | `Fontes/Syringe/syringe.png` | `Fontes/Syringe/syringe-pbr.glb`, `syringe.blend` | `output/syringe-pbr` |
 
-Usei apenas as versões finais `-pbr`, nunca os modelos Antes (`-blender`, `bob`). As cópias mantêm os bytes. SHA-256: kit `98e8204f…441806`, pills `5cc7c12e…ce6159`, syringe `43767a70…67cedd`. As receitas (`kit.json`, `pills.json`, `steel.json`), os scripts de pintura e os README dos estudos acompanham cada fonte. VibeTextureDesigner 0.1.0 MIT, revisão `cd2ed2f5`. Blender 4.5.15. Não houve Tripo nem créditos.
+I used only the final `-pbr` versions, never the Before models (`-blender`, `bob`). The copies keep the bytes. SHA-256: kit `98e8204f…441806`, pills `5cc7c12e…ce6159`, syringe `43767a70…67cedd`. The recipes (`kit.json`, `pills.json`, `steel.json`), the painting scripts and the READMEs of the studies go with each source. VibeTextureDesigner 0.1.0 MIT, revision `cd2ed2f5`. Blender 4.5.15. There was no Tripo and no credits.
 
-## Peças, pivôs e limites
+## Parts, pivots and limits
 
-| Malha Unreal | Uso | Referencial | Triângulos | Nanite |
+| Unreal mesh | Use | Reference frame | Triangles | Nanite |
 | --- | --- | --- | ---: | --- |
-| `MedicKit/SM_MedicKit_Kit` | Caixa no gesto B (Costelas) | O mesmo de antes. A dobradiça de `SM_MedicKit_Lid` em (0, −9,5, 2,5) cm, eixo X | 57 520 | Sim |
-| `MedicKit/SM_MedicKit_Lid` | Tampa articulada | Pivô no eixo da dobradiça. A tampa estende-se para +Y | 26 036 | Sim |
-| `MedicKit/SM_MedicKit_Closed` | Kit fechado na mão (gesto A) | Frame da caixa, com colisão `UBX` | 83 556 | Sim |
-| `Pills/SM_Pills` | Frasco na mão | Centro da caixa, +Z para cima, 87 mm | 88 236 | Sim |
-| `Syringe/SM_Syringe` | Syringe inteira (gesto A) | Centro da syringe montada, +X para a agulha, 136 mm | 31 106 | Não (vidro) |
-| `Syringe/SM_SyringeBarrel` | Corpo fixo (gesto GASP) | Mesmo pivô da montada | 17 496 | Não |
-| `Syringe/SM_SyringePlunger` | Êmbolo móvel, +X ao injetar | Mesmo pivô da montada | 13 610 | Não |
+| `MedicKit/SM_MedicKit_Kit` | Box in gesture B (Costelas) | The same as before. The hinge of `SM_MedicKit_Lid` at (0, −9.5, 2.5) cm, X axis | 57 520 | Yes |
+| `MedicKit/SM_MedicKit_Lid` | Hinged lid | Pivot on the hinge axis. The lid extends towards +Y | 26 036 | Yes |
+| `MedicKit/SM_MedicKit_Closed` | Closed kit in the hand (gesture A) | Frame of the box, with `UBX` collision | 83 556 | Yes |
+| `Pills/SM_Pills` | Bottle in the hand | Centre of the box, +Z up, 87 mm | 88 236 | Yes |
+| `Syringe/SM_Syringe` | Whole syringe (gesture A) | Centre of the assembled syringe, +X towards the needle, 136 mm | 31 106 | No (glass) |
+| `Syringe/SM_SyringeBarrel` | Fixed body (GASP gesture) | Same pivot as the assembled one | 17 496 | No |
+| `Syringe/SM_SyringePlunger` | Moving plunger, +X when injecting | Same pivot as the assembled one | 13 610 | No |
 
-- **Kit**: escala uniforme de 0,8 para manter o vão de 26 cm do kit anterior e o raio da tampa animada pelo `MedicKit.bin`. As peças acima do eixo da dobradiça abrem com a tampa. As duas guardas frontais atravessam a junta e foram cortadas pelo plano da dobradiça, com tampas nos cortes, para a metade de cima acompanhar a tampa. As dobradiças ficam na caixa. Limite: no kit novo a pega fica na frente, do lado omedickit à dobradiça. No anterior ficava no topo lateral (+X). Os contactos da mão esquerda do gesto B foram gravados para a pega antiga e têm de ser revistos na animação.
-- **Syringe**: o referencial é o de `Tools/Atelier/SyringePartes.py`. O êmbolo leva a haste, o batente de borracha, os anéis de nitrilo, o colar superior, o serrilhado e o polegar com a cruz. O corpo leva o vidro, o soro, as bolhas, as graduações, o colar inferior, a flange e a agulha. O vidro, o soro âmbar e o ar das bolhas são materiais translúcidos separados (`M_Syringe_Glass`, `_Amber`, `_Air`) com iluminação por píxel. Os opacos são metais com mapas próprios ou constantes. Limite: o avanço de 1,1 cm do êmbolo no gesto GASP faz o batente entrar no soro, que não encolhe.
-- **Pills**: a etiqueta mantém a folha curva de 0,16 mm com o canto levantado. O âmbar é opaco, como no estudo.
+- **Kit**: uniform scale of 0.8 to keep the 26 cm span of the previous kit and the radius of the lid animated by `MedicKit.bin`. The parts above the hinge axis open with the lid. The two front guards cross the joint and were cut by the hinge plane, with caps on the cuts, so the upper half goes with the lid. The hinges stay on the box. Limit: in the new kit the handle is at the front, on the side opposite the hinge. In the previous one it was at the side top (+X). The left-hand contacts of gesture B were recorded for the old handle and have to be reviewed in the animation.
+- **Syringe**: the reference frame is that of `Tools/Atelier/SyringePartes.py`. The plunger carries the rod, the rubber stopper, the nitrile rings, the upper collar, the knurling and the thumb rest with the cross. The body carries the glass, the serum, the bubbles, the graduations, the lower collar, the flange and the needle. The glass, the amber serum and the air of the bubbles are separate translucent materials (`M_Syringe_Glass`, `_Amber`, `_Air`) with per-pixel lighting. The opaque ones are metals with their own maps or constants. Limit: the 1.1 cm advance of the plunger in the GASP gesture makes the stopper enter the serum, which does not shrink.
+- **Pills**: the label keeps the curved 0.16 mm sheet with the raised corner. The amber is opaque, as in the study.
 
-Materiais: Base Color em sRGB e normal OpenGL do estudo com o verde invertido uma única vez no Unreal (DirectX). O RM é linear, com G para rugosidade e B para metalicidade, ligado sem remapeamento. O kit e os Pills usam atlas de 2048 px e a syringe mapas de 1024 px. Os opacos são todos `BLEND_OPAQUE`.
+Materials: Base Color in sRGB and OpenGL normal from the study with the green inverted only once in Unreal (DirectX). The RM is linear, with G for roughness and B for metallic, connected without remapping. The kit and the Pills use 2048 px atlases and the syringe 1024 px maps. The opaque ones are all `BLEND_OPAQUE`.
 
-## Ícones
+## Icons
 
-`../Weapons/Icons2D/build_weapon_cards.py` reutiliza o pipeline Sombra das munições. Escreve cutouts transparentes (inventário e barra rápida, `T_Field_17/20/21`) e cartões neutros Sombra (Menu K e loja, `T_Supply_<Item>_Card`). O conceito do kit foi pintado num chão claro com shadow de contacto: o chão ligado à margem passa a #18181B antes do recorte. Sem números nas imagens.
+`../Weapons/Icons2D/build_weapon_cards.py` reuses the Sombra pipeline of the ammunition. It writes transparent cutouts (inventory and hotbar, `T_Field_17/20/21`) and neutral Sombra cards (K menu and shop, `T_Supply_<Item>_Card`). The concept of the kit was painted on a light floor with a contact shadow: the floor connected to the edge becomes #18181B before the cutout. No numbers in the images.
 
-## Jogo
+## Game
 
-- **Pills**: raridade Incomum (1), 1×1, pilha de 5, 150 cr na loja legal e 105 cr no mercado negro. Usa-se em 2 s com o gesto Eat e dá +25 HP. Não se usa com a vida cheia. Entra no atalho 6 com os outros curativos e nos cacifos e caixotes de campo, em vez de uma lata de Sardines em cada lista. Som provisório: reutiliza a mistura aprovada das Sardines até haver uma tomada própria aprovada. Os assaltos da Bahia (`Gameplay/Heists/`) não foram alterados porque pertenciam a outra sessão por commitar.
-- **Medkit e Syringe**: jogabilidade, preços, raridades, tempos e clips inalterados. Só mudam as malhas e os ícones.
+- **Pills**: Uncommon rarity (1), 1×1, stack of 5, 150 cr in the legal shop and 105 cr on the black market. They are used in 2 s with the Eat gesture and give +25 HP. They cannot be used at full health. They go into shortcut 6 with the other healing items and into the field lockers and crates, in place of one can of Sardines in each list. Provisional sound: it reuses the approved Sardines mix until there is an approved take of its own. The Bahia heists (`Gameplay/Heists/`) were not changed because they belonged to another session with uncommitted work.
+- **Medkit and Syringe**: gameplay, prices, rarities, times and clips unchanged. Only the meshes and the icons change.
 
-## Reproduzir
+## Painkillers · Lançado gesture
 
-A partir da raiz:
+The player chose proposal 5 of the preview `.runtime/previews/shadyport-painkillers-01` on 21 December 2026. The thumb opens the cap, a flick of the wrist tosses the pill and the mouth catches it. It uses only the right hand and fits in the 2 s of the use, with stowing and drawing the weapon. A shot brings the weapon back at once and the use continues, as in the repair and the cocaine.
+
+- `Sources/Painkillers/open.py` generates `pills-open.glb` from the approved `pills-pbr.glb`, which stays intact. `export_pills.py` and `import_pills.py` create `SM_Pills_Bottle`, `SM_Pills_Cap` and `SM_Pills_Pill`. `SM_Pills` still serves the other uses.
+- `node Tools/Atelier/BakeGestures.cjs` writes `Assets/Characters/Motion/PillsToss.bin`, which the [converter](../../Characters/Motion/README.md) passes to the game. With `--check` it confirms that it is up to date.
+- `ShadyportMedkit::PillProps` places the bottle and the cap in the hand and calculates the arc of the pill to the mouth of the body in game. `Shadyport.PillScale` changes only the size of the pill in flight.
+- The mouth opens slightly before catching the pill and closes right after, with the `Mouth` morph of the heads ([how to create it](../../Characters/Models/Street/README.md#abrir-a-boca)). A mesh without that morph does the gesture with the mouth closed.
+- `python Tests/plate_gesture.py <pasta> --gesture pills --face` films the face up close at 60 fps.
+- The sound is still the provisional one.
+
+## Reproduce
+
+From the root:
 
 ```powershell
 blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Medical/finish_hd.py -- output/medicos-hd
 python Assets/Equipment/Medical/Icons2D/build_cards.py
 $engine = (Get-ItemProperty 'HKLM:\SOFTWARE\EpicGames\Unreal Engine\5.9').InstalledDirectory
 $root = (Get-Location).Path
-python Tools/Testar.py -n 1 -- "$engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$root\Shadyport.uproject" -run=pythonscript "-script=$root\Assets\Equipment\Medical\import_hd.py" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics "-abslog=$root\output\medicos-hd\unreal.log"
+python Tools/RunTest.py -n 1 -- "$engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$root\Shadyport.uproject" -run=pythonscript "-script=$root\Assets\Equipment\Medical\import_hd.py" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics "-abslog=$root\output\medicos-hd\unreal.log"
 ```
 
-Para só verificar os assets gravados, acrescenta `-MedicalVerify` à última linha.
+To only check the saved assets, add `-MedicalVerify` to the last line.
 
-## Verificações
+## Checks
 
 2026-12-20, Unreal 5.9 Development:
 
-- Compilação partilhada do lote pelo Bulk: `Result: Succeeded`. Três tentativas anteriores falharam por motivos alheios a este trabalho (DLL presa por um Unreal aberto, ficheiro de hot reload preso, erro em `ShadyportFitting.cpp` de outra sessão).
-- `import_hd.py`: as 7 malhas passaram no confronto de limites com o manifesto (0,05 cm) e nos materiais por slot. Os ícones foram reimportados com `-MedicalPictures` quando não havia nenhum Unreal aberto, porque um jogo aberto prende `T_Field_*`.
-- `Tests/medkit.py --mode A` e `--mode B`: PASS, com as 9 fases capturadas.
-- Pills (id 21, 2 s) e Syringe (id 20, 4 s) passaram com `-PoseSupply` em `ShadyportPoseMotionTest`: 9 fases capturadas e malhas carregadas no jogo. A câmara fica atrás do ombro e o corpo tapa a mão, por isso as capturas não mostram o objeto de perto. A mão ainda precisa de ser revista em jogo ou com uma câmara frontal.
-- `python Tests/languages.py`: PASS com 0 problemas. `Tests/check.ps1`: C++ rules OK.
-- `Tests/journey_rules.py` está bloqueado porque falta `Gameplay/Modes/Home/ShadyportStorage.h`, trabalho de outra sessão.
+- Shared build of the batch through Bulk: `Result: Succeeded`. Three earlier attempts failed for reasons unrelated to this work (DLL locked by an open Unreal, hot reload file locked, error in `ShadyportFitting.cpp` from another session).
+- `import_hd.py`: the 7 meshes passed the comparison of bounds with the manifest (0.05 cm) and of materials per slot. The icons were reimported with `-MedicalPictures` when no Unreal was open, because an open game locks `T_Field_*`.
+- `Tests/medkit.py --mode A` and `--mode B`: PASS, with the 9 phases captured.
+- Pills (id 21, 2 s) and Syringe (id 20, 4 s) passed with `-PoseSupply` in `ShadyportPoseMotionTest`: 9 phases captured and meshes loaded in the game. The camera is behind the shoulder and the body covers the hand, so the captures do not show the object up close. The hand still needs to be reviewed in game or with a front camera.
+- `python Tests/languages.py`: PASS with 0 problems. `Tests/check.ps1`: C++ rules OK.
+- `Tests/journey_rules.py` is blocked because `Gameplay/Modes/Home/ShadyportStorage.h` is missing, work of another session.

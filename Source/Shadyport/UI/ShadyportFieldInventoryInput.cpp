@@ -42,12 +42,12 @@ namespace
         {
             if (IsVest(Kind))
             {
-                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Equipamento/Colete/T_Vest.T_Vest"));
+                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Equipment/Vest/T_Vest.T_Vest"));
                 return Entry.Get();
             }
             if (Kind>=ShadyportTrade::Duffel1 && Kind<=ShadyportTrade::Duffel5)
             {
-                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/T_Duffel_Icon2D.T_Duffel_Icon2D"));
+                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/T_Duffel_Icon2D.T_Duffel_Icon2D"));
                 return Entry.Get();
             }
             const auto Asset=FString::Printf(TEXT("T_Field_%d"),Kind);
@@ -55,7 +55,7 @@ namespace
                 Kind==ShadyportTrade::Pills ? TEXT("/Game/Shadyport/Equipment/Pills/Icons2D/T_Supply_Painkillers.T_Supply_Painkillers") :
                 Kind==ShadyportTrade::MedicKit ? TEXT("/Game/Shadyport/Equipment/MedicKit/Icons2D/T_Supply_MedicKit.T_Supply_MedicKit") :
                 Kind==ShadyportTrade::RepairKit ? TEXT("/Game/Shadyport/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
-                *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/%s.%s"),*Asset,*Asset));
+                *FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/%s.%s"),*Asset,*Asset));
         }
         return Entry.Get();
     }

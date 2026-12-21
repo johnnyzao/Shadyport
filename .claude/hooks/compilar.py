@@ -15,7 +15,7 @@ else:
     text = '\n'.join(l for l in call.get('command', '').splitlines() if not READ.match(l))
 if DIRECT.search(text) and TOOL.search(text):
     sys.stderr.reconfigure(encoding='utf-8')
-    print('Não chames o Build.bat nem o UnrealBuildTool diretamente: prendem as outras sessões. Usa '
-          'Tools/Build.ps1 (com -Project <cópia>/Shadyport.uproject numa cópia). Ver AGENTS.md, '
-          '«Compilações em paralelo».', file=sys.stderr)
+    print('Do not call Build.bat or UnrealBuildTool directly: they block the other sessions. Use '
+          'Tools/Build.ps1 (with -Project <copy>/Shadyport.uproject on a copy). See Docs/Rules/Development.md, '
+          '«Parallel builds».', file=sys.stderr)
     sys.exit(2)

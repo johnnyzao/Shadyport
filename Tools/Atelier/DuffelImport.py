@@ -1,7 +1,7 @@
-"""Script Python do Unreal 5.9: importa o Duffel acabado para /Game/Shadyport/Equipamento/Saco.
+"""Unreal 5.9 Python script: imports the finished Duffel into /Game/Shadyport/Equipment/Duffel.
 
-Correr depois de Duffel.py e DuffelTextures.py. Os LOD precisam dos subsistemas do editor, por isso
-corre-se com UnrealEditor-Cmd, -RenderOffscreen e -ExecutePythonScript=, sem -run nem -NullRHI. Só toca nessa pasta.
+Run after Duffel.py and DuffelTextures.py. The LODs need the editor subsystems, so
+run with UnrealEditor-Cmd, -RenderOffscreen and -ExecutePythonScript=, without -run or -NullRHI. It only touches that folder.
 """
 from pathlib import Path
 import json
@@ -10,7 +10,7 @@ import time
 
 ROOT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 SRC = ROOT / 'Assets/Equipment/Backpacks/Duffel'
-DEST = '/Game/Shadyport/Equipamento/Saco'
+DEST = '/Game/Shadyport/Equipment/Duffel'
 LIB, TOOLS, EDIT = u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools(), u.MaterialEditingLibrary
 MP = u.MaterialProperty
 u.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
@@ -32,18 +32,18 @@ def load(file, options=None):
 
 
 def save(o):
-    # Um jogo aberto pode ter o ficheiro preso durante uns segundos.
+    # An open game may hold the file for a few seconds.
     for _ in range(20):
         if LIB.save_loaded_asset(o, False): return
         time.sleep(2)
-    raise AssertionError(f'{o} está em uso por outro Unreal')
+    raise AssertionError(f'{o} is in use by another Unreal')
 
 
 def texture(name, kind):
     t = load(SRC / f'{name}.png')
     C = u.TextureCompressionSettings
     put(t, srgb=kind == 'color', compression_settings={'color': C.TC_DEFAULT, 'normal': C.TC_NORMALMAP, 'mask': C.TC_MASKS}[kind])
-    if kind == 'normal': put(t, flip_green_channel=True)   # OpenGL para DirectX
+    if kind == 'normal': put(t, flip_green_channel=True)   # OpenGL to DirectX
     save(t)
     return t
 
@@ -69,7 +69,7 @@ def material(name, color, rough, metal=0., normal=None, skinned=False, two_sided
     else: value(rough, MP.MP_ROUGHNESS, 300)
     value(metal, MP.MP_METALLIC, 420)
     if normal: assert EDIT.connect_material_property(sample(normal, S.SAMPLERTYPE_NORMAL, 600), 'RGB', MP.MP_NORMAL)
-    if skinned:    # sem MORPH_TARGETS, o jogo troca a correia pelo material cinzento de origem
+    if skinned:    # without MORPH_TARGETS, the game swaps the strap for the original grey material
         for use in (u.MaterialUsage.MATUSAGE_SKELETAL_MESH, u.MaterialUsage.MATUSAGE_MORPH_TARGETS): EDIT.set_material_usage(m, use)
     EDIT.recompile_material(m)
     save(m)
@@ -77,7 +77,7 @@ def material(name, color, rough, metal=0., normal=None, skinned=False, two_sided
 
 
 fabric = material('M_Duffel', texture('T_Duffel_Color', 'color'), texture('T_Duffel_RM', 'mask'), normal=texture('T_Duffel_Normal', 'normal'),
-                  two_sided=True)   # uma fresta que escape ao forro mostra o avesso do tecido, também nos LOD
+                  two_sided=True)   # a slit that escapes the lining shows the back of the fabric, in the LODs too
 web = material('M_Duffel_Webbing', texture('T_Duffel_Webbing_Color', 'color'), .82, normal=texture('T_Duffel_Webbing_Normal', 'normal'), skinned=True)
 metal = material('M_Duffel_Metal', (.075, .078, .082), .36, .9, skinned=True)
 SLOTS = {'M_Duffel': fabric, 'M_Duffel_Webbing': web, 'M_Duffel_Metal': metal}
@@ -114,7 +114,7 @@ for name in ('SM_Duffel', 'SM_Duffel_Display'):
     SM.add_simple_collisions(mesh, u.ScriptCollisionShapeType.BOX)
     save(mesh)
     b = mesh.get_bounds()
-    u.log(f'DUFFEL {name} slots={len(slots)} tris={[mesh.get_num_triangles(i) for i in range(len(LODS))]} centro={b.origin} extensão={b.box_extent}')
+    u.log(f'DUFFEL {name} slots={len(slots)} tris={[mesh.get_num_triangles(i) for i in range(len(LODS))]} centre={b.origin} extent={b.box_extent}')
     assert 20 < b.box_extent.x < 32, 'escala'
 
 for sex in 'MF':
@@ -127,14 +127,14 @@ for sex in 'MF':
     put(mesh, materials=slots)
     morphs = [str(m) for m in mesh.get_all_morph_target_names()]
     assert len(morphs) == 4, morphs
-    # Um só nível de detalhe. São 2 mil triângulos e o reduzido aparecia ao pé da câmara, aos bicos.
+    # A single level of detail. It is 2 thousand triangles and the reduced one showed up next to the camera, jagged.
     assert SK.get_lod_count(mesh) == 1
     save(mesh)
     save(mesh.get_editor_property('skeleton'))
     rest = u.AnimPoseExtensions.get_reference_pose(mesh.get_editor_property('skeleton'))
     root = u.AnimPoseExtensions.get_ref_bone_pose(rest, 'root', u.AnimPoseSpaces.WORLD)
-    assert abs(root.scale3d.x - 1) < 1e-3, f'raiz com escala {root.scale3d.x}: a correia não se veria no jogo'
+    assert abs(root.scale3d.x - 1) < 1e-3, f'root with scale {root.scale3d.x}: the strap would not be visible in the game'
     b = mesh.get_bounds()
-    u.log(f'DUFFEL {mesh.get_name()} formas={morphs} centro={b.origin} extensão={b.box_extent}')
+    u.log(f'DUFFEL {mesh.get_name()} morphs={morphs} centre={b.origin} extent={b.box_extent}')
 u.log('DUFFEL_OK')
 u.SystemLibrary.quit_editor()

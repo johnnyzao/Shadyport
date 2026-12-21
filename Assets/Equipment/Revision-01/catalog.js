@@ -1,6 +1,6 @@
 window.catalogo=[
   {
-    "id": "mareta",
+    "id": "ripple",
     "nome": "Mareta",
     "categoria": "Mochilas",
     "raridade": "Épico",
@@ -18,7 +18,7 @@ window.catalogo=[
     "uso": "Levar os essenciais junto ao corpo."
   },
   {
-    "id": "vazante",
+    "id": "ebb",
     "nome": "Vazante",
     "categoria": "Mochilas",
     "raridade": "Pouco comum",
@@ -27,7 +27,7 @@ window.catalogo=[
     "uso": "Manter a carga seca junto ao cais."
   },
   {
-    "id": "giro",
+    "id": "spin",
     "nome": "Giro",
     "categoria": "Mochilas",
     "raridade": "Raro",
@@ -36,7 +36,7 @@ window.catalogo=[
     "uso": "Separar encomendas dos objetos pessoais."
   },
   {
-    "id": "oficina",
+    "id": "workshop",
     "nome": "Calafate",
     "categoria": "Mochilas",
     "raridade": "Lendário",
@@ -45,7 +45,7 @@ window.catalogo=[
     "uso": "Transportar o material de reparação da equipa."
   },
   {
-    "id": "lota",
+    "id": "fishmarket",
     "nome": "Lota",
     "categoria": "Coletes",
     "raridade": "Comum",
@@ -54,7 +54,7 @@ window.catalogo=[
     "uso": "Guardar pequenos objetos à cintura."
   },
   {
-    "id": "barra",
+    "id": "harbor",
     "nome": "Barra",
     "categoria": "Coletes",
     "raridade": "Pouco comum",
@@ -63,7 +63,7 @@ window.catalogo=[
     "uso": "Apoiar as travessias na água."
   },
   {
-    "id": "turno",
+    "id": "shift",
     "nome": "Turno",
     "categoria": "Coletes",
     "raridade": "Raro",
@@ -72,7 +72,7 @@ window.catalogo=[
     "uso": "Organizar consumíveis por bolso."
   },
   {
-    "id": "cabrestante",
+    "id": "capstan",
     "nome": "Vigia",
     "categoria": "Coletes",
     "raridade": "Épico",
@@ -81,7 +81,7 @@ window.catalogo=[
     "uso": "Proteger o tronco em colisões na Baía."
   },
   {
-    "id": "azulejo",
+    "id": "tile",
     "nome": "Ribeira",
     "categoria": "Coletes",
     "raridade": "Lendário",
@@ -90,7 +90,7 @@ window.catalogo=[
     "uso": "Identificar a tripulação nas regatas do porto."
   },
   {
-    "id": "facho",
+    "id": "torch",
     "nome": "Facho",
     "categoria": "Utilitários",
     "raridade": "Comum",
@@ -99,7 +99,7 @@ window.catalogo=[
     "uso": "Iluminar passagens escuras."
   },
   {
-    "id": "volta",
+    "id": "turn",
     "nome": "Volta",
     "categoria": "Utilitários",
     "raridade": "Pouco comum",
@@ -108,7 +108,7 @@ window.catalogo=[
     "uso": "Ajudar um colega a subir ao pontão."
   },
   {
-    "id": "fonia",
+    "id": "phone",
     "nome": "Escuta",
     "categoria": "Utilitários",
     "raridade": "Raro",
@@ -117,7 +117,7 @@ window.catalogo=[
     "uso": "Comunicar um ponto de encontro à equipa."
   },
   {
-    "id": "macaco",
+    "id": "jack",
     "nome": "Estiva",
     "categoria": "Utilitários",
     "raridade": "Épico",
@@ -126,7 +126,7 @@ window.catalogo=[
     "uso": "Voltar a pôr um carro em circulação."
   },
   {
-    "id": "navegante",
+    "id": "navigator",
     "nome": "Norteiro",
     "categoria": "Utilitários",
     "raridade": "Lendário",
@@ -135,7 +135,7 @@ window.catalogo=[
     "uso": "Orientar a equipa até ao ferry."
   },
   {
-    "id": "cantaro",
+    "id": "jug",
     "nome": "Fonte",
     "categoria": "Consumíveis",
     "raridade": "Comum",
@@ -144,7 +144,7 @@ window.catalogo=[
     "uso": "Recuperar o fôlego numa pausa."
   },
   {
-    "id": "penso",
+    "id": "bandage",
     "nome": "Dobra",
     "categoria": "Consumíveis",
     "raridade": "Comum",
@@ -153,7 +153,7 @@ window.catalogo=[
     "uso": "Tratar pequenos ferimentos."
   },
   {
-    "id": "lata",
+    "id": "can",
     "nome": "Conserva",
     "categoria": "Consumíveis",
     "raridade": "Pouco comum",
@@ -162,7 +162,7 @@ window.catalogo=[
     "uso": "Repor energia entre corridas."
   },
   {
-    "id": "socorro",
+    "id": "aid",
     "nome": "Posto 9",
     "categoria": "Consumíveis",
     "raridade": "Raro",
@@ -171,7 +171,7 @@ window.catalogo=[
     "uso": "Ajudar um colega ferido."
   },
   {
-    "id": "bule",
+    "id": "teapot",
     "nome": "Meia-noite",
     "categoria": "Consumíveis",
     "raridade": "Épico",

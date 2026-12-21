@@ -1,10 +1,10 @@
-"""Foz · frente ribeirinha. Estudo de proporções observado no Google Maps em 3D.
-Coordenadas próprias do jogo em metros. O eixo da ponte serve de referência.
+"""Foz · riverfront. Proportion study observed in Google Maps 3D.
+The game's own coordinates in metres. The bridge axis serves as a reference.
 """
 from math import atan2, cos, degrees, hypot, radians, sin
 from random import Random
 
-# (X, cais da cidade, cais das caves). O estreitamento está junto ao arco.
+# (X, city quay, caves quay). The narrowing is next to the arch.
 BANKS = [(-356,379,663),(-287,391,666),(-214,413,659),(-163,419,647),
            (-112,418,633),(-69,416,620),(-15,410,605),(42,402,596),
            (67,405,586),(93,405,584),(137,390,578),(191,374,559),
@@ -46,8 +46,8 @@ def douro(add, bar, crown, rock):
         def direction(x):
             return degrees(atan2(y(x+3)-y(x-3),6))
 
-        # Faixa contínua com bordo poligonal. O muro e a rua seguem a mesma
-        # diretriz, mas os edifícios recuam nas praças e nas entradas da ponte.
+        # Continuous strip with a polygonal edge. The wall and the street follow the same
+        # guideline, but the buildings step back at the squares and the bridge entrances.
         for x in range(-352,320,8):
             shore = y(x,5)
             add("Margem",x,(background+shore)/2,-5,8,abs(background-shore),8.83,"biscuit")
@@ -66,8 +66,8 @@ def douro(add, bar, crown, rock):
             line("Eixo de ligação",(x,y(x,14)),(x,target),13,3.83,.17,"shale")
         line("Tabuleiro baixo",(80,y(80,0)),(80,y(80,14)),14,3.86,.14,"shale",1)
 
-        # Altura progressiva, em caminhos desalinhados. Quarteirões estreitos a
-        # norte e armazéns com cumeeiras longas, perpendiculares ao cais, a sul.
+        # Progressive height, in misaligned paths. Narrow blocks to the
+        # north and warehouses with long ridges, perpendicular to the quay, to the south.
         blocks = ([(-341,-300),(-291,-221),(-200,-148),(-141,-116),(-84,-44),
                    (-37,14),(20,57),(114,157),(164,214),(223,297)]
                   if city else
@@ -117,7 +117,7 @@ def douro(add, bar, crown, rock):
                     d=far-near-rng.uniform(.4,2.4)
                     house(x,pos,z,step,d,rng.choice((11,13,16,19,21)) if city else rng.uniform(6,10),angle,wall)
         if city:
-            # Quebra no casario da praça e plataforma dos antigos pilares.
+            # Break in the square's housing and platform of the old pillars.
             for x,w,depth in [(-104,35,16),(-244,53,13),(48,39,12)]:
                 add("Largo",x,y(x,2),-4,w,depth,7.9,"pearl",direction(x))
             for x in (47,59):
@@ -131,7 +131,7 @@ def douro(add, bar, crown, rock):
                     crown(x,y(x,24),3.82,rng.uniform(3.5,5))
             for x in (-260,-156,-60):
                 add("Terreiro",x,y(x,2),-4,38,12,7.92,"pearl",direction(x))
-        # Pontões baixos desiguais, com embarcações paralelas à margem.
+        # Uneven low pontoons, with boats parallel to the bank.
         for x in ((-311,-254,-183,-142,-89,-14) if city else (-325,-235,-174,-62,-5)):
             a=direction(x)
             length=rng.choice((17,21,28))
@@ -140,8 +140,8 @@ def douro(add, bar, crown, rock):
             add("Rabelo",x,y(x,-18),-2.1,length*.88,4.2,2.2,"ink",a,shape="Cylinder")
             add("Cabina",x+4,y(x+4,-18),.05,5,3,1.6,"pearl",a)
 
-        # A subida junta-se à rua alta no fim do tabuleiro. Sobre o vale a
-        # estrada continua em viaduto para a rua da Baía passar por baixo.
+        # The ramp joins the high street at the end of the deck. Over the valley the
+        # road continues as a viaduct so the Baía street can pass underneath.
         stop = 285 if city else 705
         start = 272 if city else 720
         route = [(-210,start,4),(-161,start,10),(-117,start+s*9,17),
@@ -160,7 +160,7 @@ def douro(add, bar, crown, rock):
             add("Socalco alto",x,pos,3.83,25,24,h-3.83,"biscuit")
             for k in (-1,0,1):
                 house(x+k*7.7,pos,h,7.6,17,rng.uniform(10,16),0,"pearl")
-        # A zona alta nasce na escarpa, em vez de assentar numa placa isolada.
+        # The high area starts at the escarpment, instead of sitting on an isolated plate.
         add("Encontro",130,stop+s*14,3.83,114,42,43.89,"sand")
         add("Mirante",130,stop+s*14,47.72,114,42,.16,"biscuit")
         if city:
@@ -179,7 +179,7 @@ def douro(add, bar, crown, rock):
             bar("Ribeira Negra",(36,380,3.3),(1,343,15),8,1.4,"shale")
             bar("Ribeira Negra",(1,343,15),(-35,309,27),8,1.4,"shale")
         else:
-            # Serra do Pilar, corpo longitudinal com rotunda, e Jardim do Morro.
+            # Serra do Pilar, longitudinal body with roundabout, and Jardim do Morro.
             for x,u,w,d,h in [(139,631,95,95,32),(153,666,117,129,47),(206,631,110,147,29),
                               (242,598,116,94,22),(277,598,114,127,13)]:
                 rock(x,u,w,d,h,"sand",-24)

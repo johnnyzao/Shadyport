@@ -43,7 +43,7 @@ def mesh(name):
         d.set_editor_property(k, v)
     t = u.AssetImportTask()
     t.filename = str(out / (name + ".fbx"))
-    t.destination_path = "/Game/Shadyport/Pessoas/Rua/Clothing"
+    t.destination_path = "/Game/Shadyport/People/Street/Clothing"
     t.options = o
     t.automated = True
     t.save = False
@@ -57,7 +57,7 @@ def mesh(name):
 
 
 library = u.EditorAssetLibrary
-dest = "/Game/Shadyport/Pessoas/Rua/Clothing/M_RuaFit"
+dest = "/Game/Shadyport/People/Street/Clothing/M_StreetFit"
 material = library.load_asset(dest) if library.does_asset_exist(dest) else library.duplicate_asset("/Engine/BasicShapes/BasicShapeMaterial",dest)
 assert material and material.get_path_name().startswith(dest)
 material.set_editor_property("two_sided", True)
@@ -68,7 +68,7 @@ u.SystemLibrary.execute_console_command(None,"Editor.AsyncAssetCompilationFinish
 assert library.save_loaded_asset(material,False)
 u.log('RUA_MATERIAL_PASS')
 
-for sex in "FM":
+for sex in "M":
     for part in ("Jacket", "Mask"):
         obj = mesh("SK_" + part + "_" + sex)
         morphs = [m.get_name() for m in obj.get_editor_property("morph_targets")]
@@ -77,6 +77,6 @@ for sex in "FM":
         if part == "Jacket":
             assert sum("Fit_" in t for t in morphs) == 28
             assert sum("AdjustA_" in t for t in morphs) == 24
-            assert sum("AdjustB_" in t for t in morphs) == (34 if sex == "M" else 24)
+            assert sum("AdjustB_" in t for t in morphs) == 34
         assert u.EditorAssetLibrary.save_loaded_asset(obj, False)
 log("PASS")

@@ -37,13 +37,13 @@ namespace
         };
         static_assert(UE_ARRAY_COUNT(Tints)==ShadyportSC::CosmeticCount);
         if (!Mesh.GetStaticMesh() || !Mesh.GetNumMaterials()) return;
-        auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Equipamento/Armas/M_MareFinish.M_MareFinish"));
+        auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Equipment/Weapons/M_TideFinish.M_TideFinish"));
         if (!Base) return;
         const TCHAR* Weapon=Shipyard::IdForName(ShadyportSC::Products()[Id].Weapon);
         auto* Paint=UMaterialInstanceDynamic::Create(Base,&Mesh);
         for (const TCHAR* Map:{TEXT("BaseColor"),TEXT("Normal"),TEXT("RM")})
         {
-            const FString Path=FString::Printf(TEXT("/Game/Shadyport/Equipamento/Armas/%s/T_%s_%s.T_%s_%s"),Weapon,Weapon,Map,Weapon,Map);
+            const FString Path=FString::Printf(TEXT("/Game/Shadyport/Equipment/Weapons/%s/T_%s_%s.T_%s_%s"),Weapon,Weapon,Map,Weapon,Map);
             auto* Texture=LoadObject<UTexture2D>(nullptr,*Path);
             if (!Texture) return;
             Paint->SetTextureParameterValue(FName(Map),Texture);

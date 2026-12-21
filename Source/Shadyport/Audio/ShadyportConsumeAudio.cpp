@@ -7,16 +7,16 @@
 namespace
 {
     // One finished mix per actual server duration. Never pitch-shift the repeating gestures.
-    struct FSliceClip { int32 Item, Tenths, Family; const TCHAR* Stem; const TCHAR* Folder=TEXT("Recorte09"); int32 Takes=3; };
+    struct FSliceClip { int32 Item, Tenths, Family; const TCHAR* Stem; const TCHAR* Folder; int32 Takes=3; };
     constexpr int32 MaxTakes=3;
     constexpr FSliceClip SliceClips[]={
         // Cocaine: the approved Discreta sniff, two takes that alternate. The sniff starts at 1.20 s, fist at the nose.
-        {ShadyportTrade::Cocaine,32,0,TEXT("Cocaine"),TEXT("GestoArma"),2},
-        // Pills use the approved Sardines mix (same Eat gesture and length) until a take of their own is approved.
-        {ShadyportTrade::Pills,20,2,TEXT("Conserva")}, {ShadyportTrade::Pills,25,2,TEXT("Conserva")},
-        {ShadyportTrade::MedicKit,50,4,TEXT("Kit"),TEXT("PlacaKit")}, {ShadyportTrade::MedicKit,55,4,TEXT("Kit"),TEXT("PlacaKit")},
-        {ShadyportTrade::RepairKit,60,5,TEXT("RepairKit"),TEXT("GestoArma")}, {ShadyportTrade::RepairKit,65,5,TEXT("RepairKit"),TEXT("GestoArma")},
-        {ShadyportTrade::Plate,20,6,TEXT("Placa"),TEXT("PlacaKit")}, {ShadyportTrade::Harbor,20,7,TEXT("Colete"),TEXT("GestoArma")}
+        {ShadyportTrade::Cocaine,32,0,TEXT("Cocaine"),TEXT("WeaponGesture"),2},
+        // Pills, medkit and plate: only the main actions, with silence between them.
+        {ShadyportTrade::Pills,20,2,TEXT("Pills"),TEXT("Consumables")}, {ShadyportTrade::Pills,25,2,TEXT("Pills"),TEXT("Consumables")},
+        {ShadyportTrade::MedicKit,50,4,TEXT("Kit"),TEXT("Consumables")}, {ShadyportTrade::MedicKit,55,4,TEXT("Kit"),TEXT("Consumables")},
+        {ShadyportTrade::RepairKit,60,5,TEXT("RepairKit"),TEXT("WeaponGesture")}, {ShadyportTrade::RepairKit,65,5,TEXT("RepairKit"),TEXT("WeaponGesture")},
+        {ShadyportTrade::Plate,20,6,TEXT("Plate"),TEXT("Consumables")}, {ShadyportTrade::Harbor,20,7,TEXT("Vest"),TEXT("WeaponGesture")}
     };
 }
 
@@ -78,5 +78,6 @@ void AShadyportCharacter::UpdateConsumeAudio()
     AudioUseStart=ConsumeStart;
     AudioUseGroup=Group;
     if (auto* Cue=ConsumeBank[Group*MaxTakes+Last-1].Get())
-        ConsumeVoice=UGameplayStatics::SpawnSound2D(this,Cue,.58f,1.f,float(Age));
+        // Well under the shots and reloads: the master limiter evens out anything louder.
+        ConsumeVoice=UGameplayStatics::SpawnSound2D(this,Cue,.14f,1.f,float(Age));
 }

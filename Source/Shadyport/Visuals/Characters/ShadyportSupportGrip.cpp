@@ -10,8 +10,9 @@ namespace
     // Where the support hand holds each model, in the model's own space (X along the barrel, Z up).
     // X is the palm's place along the handguard; Yaw turns the fingers from the barrel towards the far
     // side; Roll tilts the palm from straight below towards the near side. The handguard section at X is
-    // a rounded box with centre (Y, Z) and half sizes A, B.
-    struct FSupportGrip { double X, Yaw, Roll, Y, Z, A, B, Swing, Power=4.; };
+    // a rounded box with centre (Y, Z) and half sizes A, B. Gap keeps the palm that far from it.
+    // Fixed counts Yaw from the part itself and not from the forearm, for a part that travels in the hand.
+    struct FSupportGrip { double X, Yaw, Roll, Y, Z, A, B, Swing, Power=4., Gap=.1; FVector Thumb=FVector::ZeroVector; bool bFixed=false; };
     bool Grip(int32 Design,FSupportGrip& Out)
     {
         // MK4-A (final M4: quad rail X 26..40, Y +-3.7, Z 9.8..17.3), AWX (stock X 29..40, Y +-3.1,
@@ -26,18 +27,25 @@ namespace
             {31.,20.,10.,0.,5.52,3.01,3.1,30.},{17.,20.,10.,0.,6.85,3.14,3.1,30.},{36.,20.,60.,0.,11.45,3.4,5.,0.},
             {35.,20.,10.,0.,11.65,2.97,2.87,30.},
             // Not weapons: the GR-12's drum (a cylinder, hence Power 2) and its charging handle, for the reload.
-            {19.,0.,80.,0.,-2.75,10.1,9.9,20.,2.},{32.,0.,90.,-4.,14.,2.2,1.2,40.}};
+            {19.,0.,80.,0.,-2.75,10.1,9.9,20.,2.},{32.,0.,90.,-4.,14.,2.2,1.2,40.},
+            // The R-880's shell lies along the fingers with the thumb behind the brass, ready to push.
+            {-8.,2.,20.,0.,0.,1.1,1.1,20.,2.,2.5,FVector(-3.6,-.8,.7)},
+            // The AWX's magazine, 3.8 cm wide and 6.6 tall: low enough for the fingertips to stay under the stock.
+            {-3.,32.,0.,0.,0.,1.9,3.3,0.,4.,2.3,FVector(4.,-3.,-2.),true},
+            // Its bolt's knob, from the outside.
+            {0.,10.,90.,0.,0.,1.,1.,0.,2.,1.,FVector(.5,-1.5,1.5)}};
         if (Design<0 || Design>=UE_ARRAY_COUNT(Grips) || Grips[Design].A<=0) return false;
         Out=Grips[Design];
 #if !UE_BUILD_SHIPPING
-        // -SupportGrip="X Yaw Roll Y Z A B Swing" overrides the table while tuning.
+        // -SupportGrip="X Yaw Roll Y Z A B Swing Power Gap ThumbX ThumbY ThumbZ" overrides the table while tuning.
         FString Text;
         if (FParse::Value(FCommandLine::Get(),Design==ShadyportSupportGrip::Drum ? TEXT("DrumGrip=") :
-            Design==ShadyportSupportGrip::DrumHandle ? TEXT("HandleGrip=") : TEXT("SupportGrip="),Text,false))
+            Design==ShadyportSupportGrip::DrumHandle ? TEXT("HandleGrip=") :
+            Design==ShadyportSupportGrip::Shell ? TEXT("ShellGrip=") : Design==ShadyportSupportGrip::Mag ? TEXT("MagGrip=") : Design==ShadyportSupportGrip::Handle ? TEXT("KnobGrip=") : TEXT("SupportGrip="),Text,false))
         {
             TArray<FString> Parts;
             Text.TrimQuotes().ParseIntoArrayWS(Parts);
-            double* Fields[]={&Out.X,&Out.Yaw,&Out.Roll,&Out.Y,&Out.Z,&Out.A,&Out.B,&Out.Swing};
+            double* Fields[]={&Out.X,&Out.Yaw,&Out.Roll,&Out.Y,&Out.Z,&Out.A,&Out.B,&Out.Swing,&Out.Power,&Out.Gap,&Out.Thumb.X,&Out.Thumb.Y,&Out.Thumb.Z};
             for (int32 I=0;I<Parts.Num() && I<UE_ARRAY_COUNT(Fields);++I) *Fields[I]=FCString::Atod(*Parts[I]);
         }
 #endif
@@ -141,10 +149,11 @@ namespace
             const double M=.5*(In+Out);
             (Outside(G,Centre-Into*M,0.)<0. ? In : Out)=M;
         }
-        const FVector Contact=Centre-Into*(Out+.1);
+        const FVector Contact=Centre-Into*(Out+G.Gap);
         // The fingers point where the forearm leads, turned by Yaw towards the far side: the wrist bends up or
         // down but hardly sideways. The forearm depends on where the hand goes, so settle both together.
         FVector Fore=FVector::VectorPlaneProject(FVector(1.,0.,0.),Into).GetSafeNormal();
+        if (G.bFixed) Fore=FQuat(Into,Yaw).RotateVector(Fore);
         FQuat NewHand=HandRot;
         FVector Target=Wrist;
         for (int32 Pass=0;Pass<5;++Pass)
@@ -156,7 +165,7 @@ namespace
             const FVector Bend=Knee(Pose,Top,Mid,Hand,Target,G.Swing*Side,Reached);
             const FVector Arm=Weapon.InverseTransformVectorNoScale(Reached-Bend).GetSafeNormal();
             const FVector Lead=FVector::VectorPlaneProject(Arm,Into).GetSafeNormal();
-            if (!Lead.IsNearlyZero()) Fore=FQuat(Into,Yaw).RotateVector(Lead);
+            if (!Lead.IsNearlyZero() && !G.bFixed) Fore=FQuat(Into,Yaw).RotateVector(Lead);
         }
         const FVector Way=FMath::Lerp(Wrist,Target,W)+Weapon.TransformVectorNoScale(FVector(0.,-Side,0.))*(4.*Away*W*(1.-W));
         // Out of reach: the collarbone brings the shoulder forward, up to Shrug degrees.
@@ -199,14 +208,18 @@ namespace
             for (int32 J=0;J<3;++J)
             {
                 const FVector Joint=Pose[C[J]].GetLocation();
-                const FVector Next=J<2 ? Pose[C[J+1]].GetLocation() : Tip(C);
+                // On a small part the knuckle stops when any of the straight finger touches it: the joints above only close.
+                const bool bWhole=J==0 && !G.Thumb.IsZero();
+                const FVector Next=J<2 && !bWhole ? Pose[C[J+1]].GetLocation() : Tip(C);
                 const FVector Dir=(Next-Joint).GetSafeNormal();
                 const double Length=(Next-Joint).Size();
                 const auto Gap=[&](double Angle)
                 {
                     const FVector D=FQuat(Bend,FMath::DegreesToRadians(Angle)).RotateVector(Dir);
-                    return FMath::Min(Outside(G,ToModel.TransformPosition(Joint+D*Length),FingerSkin),
+                    double Near=FMath::Min(Outside(G,ToModel.TransformPosition(Joint+D*Length),FingerSkin),
                         Outside(G,ToModel.TransformPosition(Joint+D*Length*.5),FingerSkin));
+                    if (bWhole) for (double Part:{.35,.65,.8}) Near=FMath::Min(Near,Outside(G,ToModel.TransformPosition(Joint+D*Length*Part),FingerSkin));
+                    return Near;
                 };
                 // Joint limits: knuckle 90, middle 110, last 80 degrees.
                 const double Limit=J==0 ? 90. : J==1 ? 110. : 80.;
@@ -240,7 +253,8 @@ namespace
             // Forward along the side at the guard's mid height, a little outside its surface, well past the thumb's
             // length so every joint lines up behind the base.
             const FVector Ahead(Base.X+12.,G.Y-Side*(G.A+ThumbSkin+.15),G.Z-.1*G.B);
-            const FVector Goal=Weapon.TransformPosition(Ahead);
+            // Or the pad on a given point of a small part.
+            const FVector Goal=Weapon.TransformPosition(G.Thumb.IsZero() ? Ahead : FVector(G.Thumb.X,Side*G.Thumb.Y,G.Thumb.Z));
             for (int32 J=0;J<3;++J)
             {
                 const FVector Joint=Pose[C[J]].GetLocation();

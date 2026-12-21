@@ -43,7 +43,7 @@ bool FShadyportSCOutfitsTest::RunTest(const FString& Parameters)
             return false;
         }
         const int32 Dock = Wardrobe.List(Thief)[0].Id;
-        TestTrue(TEXT("Rename outfit"), Wardrobe.Rename(Thief, Dock, TEXT("Cais")) == EResult::Ok);
+        TestTrue(TEXT("Rename outfit"), Wardrobe.Rename(Thief, Dock, TEXT("Wharf")) == EResult::Ok);
         TestTrue(TEXT("Duplicate outfit"), Wardrobe.Duplicate(Thief, Dock) == EResult::Ok);
         if (!TestEqual(TEXT("Two outfits following duplication"), Wardrobe.List(Thief).Num(), 2))
         {

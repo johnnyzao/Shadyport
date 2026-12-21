@@ -18,4 +18,4 @@ const tiles = names.map((name, i) => {
 });
 const sheet = `<svg xmlns="http://www.w3.org/2000/svg" width="${columns * cell}" height="${rows * cell}">${tiles.join('')}</svg>`;
 const image = new Resvg(sheet, { font: { loadSystemFonts: false } }).render();
-fs.writeFileSync(path.join(hud, 'BrumaIcons.png'), image.asPng());
+fs.writeFileSync(path.join(hud, 'HazeIcons.png'), image.asPng());

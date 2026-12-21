@@ -1,7 +1,7 @@
-"""Monta os sons da entrada Tambor e dos menus a partir das gravações CC0 do projeto.
+"""Monta os sons da entrada Drum e dos menus a partir das gravações CC0 do projeto.
 
-Cada ficheiro começa no instante do gesto que acompanha. AShadyportIntro dispara-os
-pelo relógio da animação. Com --previa junta tudo num WAV, ao ritmo do jogo.
+Each file starts at the instant of the gesture it accompanies. AShadyportIntro fires them
+by the animation clock. With --previa it joins everything into one WAV, at the game's pace.
 """
 from pathlib import Path
 import sys
@@ -19,7 +19,7 @@ EXIT = ROOT / "Assets/Interface/Menu/Drum/Audio"
 R = 48000
 rng = np.random.default_rng(1572)
 
-# Os mesmos tempos de Source/Shadyport/UI/ShadyportIntro.cpp, a contar do último encaixe.
+# The same timings as Source/Shadyport/UI/ShadyportIntro.cpp, counting from the last latch.
 SHOT, BETWEEN, FLIGHT = .4, .1, .13
 EXITS, FALLS = 1.22, 2.02
 LETTERS = [-2.3746, -1.79, -1.1757, -.5705, .0182, .6031, 1.1749, 1.7941, 2.3626]
@@ -137,7 +137,7 @@ def shot(i):
     f.put(tail(real, .5 if last else .045), 0, 1., side * .5)
     f.put(tail(sound(f"Samples/{['bang2', 'bang4', 'bang6', 'bang7', 'bang9', 'bang10', 'bang4', 'bang2'][i]}"), .06), 0, .5, side * .5)
     f.put(bass(58, .5 if last else .12), 0, .8)
-    # A letra bate 0,13 s depois do tiro.
+    # The letter hits 0.13 s after the shot.
     rises = 2 ** ([0, 2, 3, 5, 7, 8, 10, 12][i] / 12)
     f.put(tone(sound("Samples/plate"), .62 * rises), FLIGHT, .6, side)
     f.put(tone(sound("Foley/clank1"), .9), FLIGHT, .3, side)
@@ -182,7 +182,7 @@ def finial():
     return f.room(.5, 1.9).end(.88, .6)
 
 
-# Sons dos menus. São curtos e baixos, porque se ouvem muitas vezes seguidas.
+# Menu sounds. They are short and low, because they are heard many times in a row.
 def turns(v):
     """O tambor avança uma câmara."""
     f = Band(.24)
@@ -266,28 +266,28 @@ def fires(v):
 
 def main():
     EXIT.mkdir(parents=True, exist_ok=True)
-    sounds = {"Tambor_Abre": opening(), "Tambor_Giro": spin(), "Tambor_Notas": notes(), "Tambor_Moeda": coin(), "Tambor_Remate": finial()}
-    sounds |= {f"Tambor_Bala{v + 1}": bullet(v) for v in range(4)}
-    sounds |= {f"Tambor_Tiro{i + 1}": shot(i) for i in range(8)}
-    sounds |= {f"Tambor_Vira{v + 1}": turns(v) for v in range(4)} | {f"Tambor_Aba{v + 1}": tab(v) for v in range(2)}
-    sounds |= {f"Tambor_Valor{v + 1}": value(v) for v in range(3)} | {f"Tambor_Liga{v + 1}": starts(v) for v in range(2)}
-    sounds |= {f"Tambor_Dispara{v + 1}": fires(v) for v in range(2)} | {"Tambor_Volta": lap(), "Tambor_Destino": target()}
+    sounds = {"Drum_Open": opening(), "Drum_Spin": spin(), "Drum_Notes": notes(), "Drum_Coin": coin(), "Drum_Finish": finial()}
+    sounds |= {f"Drum_Bullet{v + 1}": bullet(v) for v in range(4)}
+    sounds |= {f"Drum_Shot{i + 1}": shot(i) for i in range(8)}
+    sounds |= {f"Drum_Turn{v + 1}": turns(v) for v in range(4)} | {f"Drum_Tab{v + 1}": tab(v) for v in range(2)}
+    sounds |= {f"Drum_Value{v + 1}": value(v) for v in range(3)} | {f"Drum_Start{v + 1}": starts(v) for v in range(2)}
+    sounds |= {f"Drum_Fire{v + 1}": fires(v) for v in range(2)} | {"Drum_Lap": lap(), "Drum_Target": target()}
     for name, x in sounds.items():
         wavfile.write(EXIT / f"{name}.wav", R, np.round(x * 32767).astype(np.int16))
         print(f"{name:15s} {len(x) / R:.2f} s  pico {np.abs(x).max():.2f}")
     if "--previa" in sys.argv:
         f = Band(8)
-        f.put(sounds["Tambor_Abre"], .12, 1)
+        f.put(sounds["Drum_Open"], .12, 1)
         entra = [.38 + .1 * i for i in range(8)]
         for i, e in enumerate(entra):
-            f.put(tone(sounds[f"Tambor_Bala{i % 4 + 1}"][:, 0], 1 + .035 * i), e + .13, 1)
+            f.put(tone(sounds[f"Drum_Bullet{i % 4 + 1}"][:, 0], 1 + .035 * i), e + .13, 1)
         fire = entra[-1] + .16
-        f.put(sounds["Tambor_Giro"], fire, 1)
+        f.put(sounds["Drum_Spin"], fire, 1)
         for i in range(8):
-            f.put(sounds[f"Tambor_Tiro{i + 1}"], fire + SHOT + BETWEEN * i, 1)
-        f.put(sounds["Tambor_Notas"], fire + SHOT + FLIGHT, 1)
-        f.put(sounds["Tambor_Moeda"], fire + EXITS, 1)
-        f.put(sounds["Tambor_Remate"], fire + FALLS, 1)
+            f.put(sounds[f"Drum_Shot{i + 1}"], fire + SHOT + BETWEEN * i, 1)
+        f.put(sounds["Drum_Notes"], fire + SHOT + FLIGHT, 1)
+        f.put(sounds["Drum_Coin"], fire + EXITS, 1)
+        f.put(sounds["Drum_Finish"], fire + FALLS, 1)
         x = f.x / np.abs(f.x).max() * .9
         wavfile.write(sys.argv[sys.argv.index("--previa") + 1], R, np.round(x * 32767).astype(np.int16))
 

@@ -1,7 +1,7 @@
-"""Writes Content/Shadyport/Motion/SaltoGASP.bin, the alternative air clips for the Salto A/B.
+"""Writes Assets/Characters/Motion/JumpGASP.bin, the alternative air clips for the Salto A/B.
 
 The game reads it with Shadyport.Jump 1 (or -JumpGASP) in FShadyportMotionPlayer. It holds
-Jump (14), Fall (15), Land (25) and RunningJump (27) on the exact Gesto 11 tracks, plus the cut
+Jump (14), Fall (15), Land (25) and RunningJump (27) on the exact Gesture 11 tracks, plus the cut
 points the state machine follows:
 
   JumpTakeoff JumpSpan FallSpan RunTakeoff RunSpan RunLand RunEnd RunCommit LandEnd LandCommit FallLoops
@@ -10,11 +10,11 @@ Jump and RunningJump reach the apex at half their span after takeoff and touch d
 RunEnd and RunCommit end and lock the running jump's recovery, LandEnd and LandCommit the landing's.
 
 Sources:
-  --gasp gasp.json --thief ladrao.json   Game Animation Sample mocap retargeted onto SK_Ladrao.
+  --gasp gasp.json --thief Tools/Atelier/StudyRig.json   Game Animation Sample mocap retargeted onto the study rig.
       gasp.json comes from JumpGASPExport.py run on the GASP project, ladrao.json from
       Gesture11Ref.py run on Shadyport (SHADYPORT_GESTURE11_REF names the output).
   --from-gesto11   copies the approved air clips and cut points: an A/B with that file must look
-      identical to Gesto 11, which checks the loader and the toggle without any new animation.
+      identical to Gesture 11, which checks the loader and the toggle without any new animation.
 
 --report writes the anatomy and floor check of every baked frame next to the output.
 """
@@ -27,8 +27,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GESTURE = ROOT / "Content/Shadyport/Motion/Gesto11.bin"
-TARGET = ROOT / "Content/Shadyport/Motion/SaltoGASP.bin"
+GESTURE = ROOT / "Assets/Characters/Motion/Gesture11.bin"
+TARGET = ROOT / "Assets/Characters/Motion/JumpGASP.bin"
 JUMP, FALL, LAND, RUNNING = 14, 15, 25, 27
 SLOTS = (JUMP, FALL, LAND, RUNNING)
 CUTS = ("JumpTakeoff", "JumpSpan", "FallSpan", "RunTakeoff", "RunSpan", "RunLand", "RunEnd",
@@ -101,11 +101,11 @@ def lerp(a, b, t):
     return [x + (y - x) * t for x, y in zip(a, b)]
 
 
-# ---------------------------------------------------------------- Gesto 11 file
+# ---------------------------------------------------------------- Gesture 11 file
 def read_gesture():
     data = GESTURE.read_bytes()
     magic, version, bones, count, hz = struct.unpack_from("<IIIIf", data, 0)
-    assert magic == 0x42313147 and version == 1 and hz == 60, "unexpected Gesto11.bin"
+    assert magic == 0x42313147 and version == 1 and hz == 60, "unexpected Gesture11.bin"
     at = 20
     names = []
     for _ in range(bones):
@@ -434,7 +434,7 @@ def write(path, names, clips, timing):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--gasp", type=Path, help="JSON from JumpGASPExport.py")
-    parser.add_argument("--thief", type=Path, help="SK_Ladrao reference from Gesture11Ref.py")
+    parser.add_argument("--thief", type=Path, help="Reference pose, StudyRig.json")
     parser.add_argument("--from-gesto11", action="store_true", help="copy the approved air clips (A/B identity test)")
     parser.add_argument("--out", type=Path, default=TARGET)
     parser.add_argument("--report", type=Path, help="write the anatomy and floor check here")

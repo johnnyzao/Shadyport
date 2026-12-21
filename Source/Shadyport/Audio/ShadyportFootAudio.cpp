@@ -16,7 +16,7 @@ struct FShadyportFootSamples
                 for (int32 Take=0;Take<4;++Take)
                 {
                     const FString Name=FString::Printf(TEXT("M12_%s_%s_%d"),Names[I],Floor ? TEXT("Sand") : TEXT("Hard"),Take+1);
-                    const FString Path=FString::Printf(TEXT("/Game/Shadyport/Audio/Movimento12/%s.%s"),*Name,*Name);
+                    const FString Path=FString::Printf(TEXT("/Game/Shadyport/Audio/Movement12/%s.%s"),*Name,*Name);
                     auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
                     ShadyportSfx::Route(Wave);
                     Waves[I][Floor][Take].Reset(Wave);

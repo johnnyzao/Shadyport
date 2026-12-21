@@ -1,270 +1,271 @@
-# Identidade dos veículos
+# Vehicle identity
 
-## Aterragem da WindShape RS e da Faísca 600 · 21 de dezembro de 2026
+## Landing of the WindShape RS and the Spark 600 · 21 December 2026
 
-A suspensão reage ao contacto de cada roda. O condutor acompanha a compressão da forquilha e do amortecedor traseiro. Durante o cavalinho, a roda traseira mantém a direção limitada. Em voo, nenhum veículo pode mudar de direção com A/D.
+The suspension reacts to the contact of each wheel. The rider follows the compression of the fork and the rear shock absorber. During a wheelie, the rear wheel keeps the steering limited. In flight, no vehicle can change direction with A/D.
 
-Em Development 5858, os 36 ensaios BIKEAIR a 30, 60 e 120 Hz confirmaram um único regresso ao solo e compressão nos dois eixos. O teste local com servidor e cliente verificou 266 fotogramas do condutor. Para testar em conjunto, o servidor e todos os clientes precisam da mesma versão de ServerDrive.
+In Development 5858, the 36 BIKEAIR trials at 30, 60 and 120 Hz confirmed a single return to the ground and compression on both axles. The local test with server and client checked 266 frames of the rider. To test together, the server and all the clients need the same version of ServerDrive.
 
-## Laterais das rampas e queda após recuperação · 21 de dezembro de 2026
+## Sides of the ramps and falling after recovery · 21 December 2026
 
-Na TestZone, a carroçaria encontra uma parede ao entrar de fora pela lateral das rampas. O tampo continua a ser resolvido pelos apoios das rodas e da carroçaria. A recuperação deixa de travar a rotação quando a queda já é mais rápida do que a assistência e larga o chassis aos cerca de 35° em piso plano.
+In the TestZone, the bodywork meets a wall when entering from outside through the side of the ramps. The top is still resolved by the supports of the wheels and the bodywork. The recovery stops braking the rotation when the fall is already faster than the assistance, and releases the chassis at about 35° on flat ground.
 
-Development 2465, `output/rampSolid5/patio.log`, 547 ensaios a solo sem renderização. SIDEWALL mede a folga das caixas de colisão do Lambo e a saída em sentido contrário nas duas rampas. SCRAPE inclui 30 entradas diagonais a 75 km/h sem assistência, de 10° a 18°. A velocidade inicial é definida antes da subida. Estes percursos não reproduzem os comandos exatos do vídeo.
+Development 2465, `output/rampSolid5/patio.log`, 547 solo trials without rendering. SIDEWALL measures the clearance of the Lambo's collision boxes and the exit in the opposite direction on both ramps. SCRAPE includes 30 diagonal entries at 75 km/h without assistance, from 10° to 18°. The initial speed is set before the climb. These routes do not reproduce the exact inputs of the video.
 
-## Arrasto após capotamento · 21 de dezembro de 2026
+## Dragging after a rollover · 21 December 2026
 
-A carroçaria em contacto com o chão dissipa velocidade horizontal em função da carga e da velocidade de deslizamento. A resistência adicional diminui perto da paragem e termina sem apoio. O impulso localizado continua a determinar a rotação.
+Bodywork in contact with the ground dissipates horizontal speed according to the load and the sliding speed. The additional resistance decreases near the stop and ends without support. The localised impulse still determines the rotation.
 
-Na TestZone, Development 3570, passaram 433 ensaios em `output/scrapeRamp4/patio.log`. Os 42 casos SCRAPE de Shadyport.TestRollRecovery largam o Lambo a 60, 80, 100, 110, 120, 130 e 140 km/h nas duas margens, a 30, 60 e 120 Hz, sem pedais. A distância começa no primeiro impacto registado em porta ou tejadilho e termina na imobilização ou na devolução do controlo às rodas. Seis passagens não registaram esse impacto. Na margem direita a 60 Hz, a entrada a 100 km/h deu 33,52 m até parar, contra 47,22 m em `output/scrapeRamp2/patio.log`.
+In the TestZone, Development 3570, 433 trials passed in `output/scrapeRamp4/patio.log`. The 42 SCRAPE cases of Shadyport.TestRollRecovery release the Lambo at 60, 80, 100, 110, 120, 130 and 140 km/h on both edges, at 30, 60 and 120 Hz, without pedals. The distance starts at the first impact recorded on a door or the roof and ends when the car stops or control returns to the wheels. Six passes did not record that impact. On the right edge at 60 Hz, the entry at 100 km/h gave 33.52 m to a stop, against 47.22 m in `output/scrapeRamp2/patio.log`.
 
-## Controlo em voo e recuperação em andamento · 21 de dezembro de 2026
+## Control in flight and recovery on the move · 21 December 2026
 
-Nas duas motas, Shift levanta a frente e Ctrl baixa a frente em voo. Shift mantém a mesma força com ou sem W. As duas teclas de inclinação juntas anulam-se. W e S atuam nos pedais e A/D só permite virar com apoio no chão. Em andamento no chão, Shift pede o cavalinho quando a velocidade permite. Os comandos usam as ações reatribuíveis da condução. A velocidade angular responde progressivamente de acordo com a massa e a distância entre eixos. A inclinação está limitada a 34° no sentido longitudinal e 30° para cada lado. A trajetória do centro segue o salto. No contacto com o solo contam os pneus e os extremos da carenagem.
+On both motorcycles, Shift raises the front and Ctrl lowers the front in flight. Shift keeps the same force with or without W. The two tilt keys together cancel each other out. W and S act on the pedals and A/D only allows turning with support on the ground. When moving on the ground, Shift asks for a wheelie when the speed allows it. The inputs use the rebindable driving actions. The angular velocity responds progressively according to the mass and the wheelbase. The tilt is limited to 34° longitudinally and 30° to each side. The trajectory of the centre follows the jump. On contact with the ground, the tyres and the ends of the fairing count.
 
-Nos carros, a direção atua nas rodas da frente e o acelerador move as rodas motrizes mesmo de lado ou invertido. A rotação livre é visual e não dá tração ao tejadilho. A recuperação pode ser pedida enquanto o carro já está de lado ou invertido, mesmo em movimento. A assistência precisa de contacto com o chão. Quando há deslizamento, a orientação do veículo pode mudar e a direção de rotação é relativa ao chassis.
+In the cars, the steering acts on the front wheels and the throttle moves the driven wheels even on their side or upside down. The free rotation is visual and gives no traction to the roof. Recovery can be requested while the car is already on its side or upside down, even when moving. The assistance needs contact with the ground. When there is sliding, the orientation of the vehicle can change and the direction of rotation is relative to the chassis.
 
-A recuperação com W e A/D aplica rotação mais lenta e reduz progressivamente a velocidade horizontal durante o apoio. Em saltos inclinados, a perda de apoio lateral passa para o cálculo de impactos mesmo que as rodas já tenham deixado a margem. O amortecimento adicional só atua com pneus dos dois lados ao alcance da suspensão.
+Recovery with W and A/D applies slower rotation and progressively reduces the horizontal speed during the support. On tilted jumps, the loss of lateral support passes to the impact calculation even if the wheels have already left the edge. The additional damping only acts with tyres on both sides within reach of the suspension.
 
-Na TestZone, Development 6924, passaram 391 ensaios a solo sem renderização em `output/bikeFlight5/patio.log`. Incluem 36 voos das duas motas, 96 recuperações e seis aterragens do Lambo a partir de 104 km/h com 18° de inclinação para cada lado a 30, 60 e 120 Hz. Estes seis casos começam em voo e verificam a retoma da condução ao fim de dois segundos. Os comandos foram simulados diretamente nos veículos.
+In the TestZone, Development 6924, 391 solo trials without rendering passed in `output/bikeFlight5/patio.log`. They include 36 flights of the two motorcycles, 96 recoveries and six landings of the Lambo from 104 km/h with 18° of tilt to each side at 30, 60 and 120 Hz. These six cases start in flight and check that driving resumes after two seconds. The inputs were simulated directly on the vehicles.
 
-## Contacto no cume e suspensão por carga · 21 de dezembro de 2026
+## Contact at the crest and load-based suspension · 21 December 2026
 
-Em capotamento, o contacto dos cantos é complementado por uma varredura das caixas orientadas da carroçaria. Assim, a união de dois planos pode apoiar a parte central de uma porta ou do tejadilho. Os retrovisores continuam fora das caixas.
+In a rollover, the contact of the corners is complemented by a sweep of the oriented boxes of the bodywork. This way, the join of two planes can support the middle part of a door or the roof. The mirrors remain outside the boxes.
 
-As molas e o amortecimento usam a massa da afinação de jogo por apoio e a repartição de carga. O Trovão distribui a carga pelos três eixos. As motas têm 16 cm de extensão e 13 cm de compressão nas rodas e conservam a velocidade vertical na saída da rampa. Para subir um lancil verificam a altura do topo, a folga acima do chassis e a passagem em frente.
+The springs and the damping use the game tuning mass per support and the load distribution. The Thunder distributes the load over the three axles. The motorcycles have 16 cm of extension and 13 cm of compression at the wheels and keep the vertical speed when leaving the ramp. To climb a kerb they check the height of the top, the clearance above the chassis and the passage ahead.
 
-Na TestZone, Development 9507 a solo, passaram 301 casos em `output/crestFleet3/patio.log`. Incluem 32 quedas de lado até ao primeiro contacto no cume, 60 passagens frontais dos dez veículos e seis testes de lancil. A Wind RS e a Spark 600 atravessaram 6 e 12 cm e pararam aos 30 cm a cerca de 23 km/h. A captura nativa `output/crestShot2/crest.png` mostra o primeiro contacto do Lambo na rampa alta. Não cobre todos os ângulos, os percursos da cidade ou a replicação.
+In the TestZone, Development 9507 solo, 301 cases passed in `output/crestFleet3/patio.log`. They include 32 falls on the side up to the first contact at the crest, 60 head-on passes of the ten vehicles and six kerb tests. The Wind RS and the Spark 600 crossed 6 and 12 cm and stopped at 30 cm at about 23 km/h. The native capture `output/crestShot2/crest.png` shows the first contact of the Lambo on the high ramp. It does not cover all the angles, the city routes or replication.
 
-## Arranque ao volante · 20 de dezembro de 2026
+## Starting at the wheel · 20 December 2026
 
-O servidor bloqueia a aceleração e a marcha-atrás durante 1,5 segundos sempre que alguém assume o volante de um carro, incluindo ao voltar a entrar ou ao mudar de lugar. A direção e o travão continuam disponíveis. O carro conserva a inércia e, se o jogador mantiver o acelerador premido, arranca sem precisar de voltar a carregar. Na Wind RS e na Spark 600, o bloqueio dura 1,2 segundos (`BikeIgnitionSeconds`) sempre que o jogador assume a condução. As gravações em `Assets/Vehicles/Audio/Motorbikes/*_KeyStart.wav` prolongam a cadência de cada motor de arranque, mantendo o tom, o clique e a combustão originais. Importam-se com `Tools/Audio/import_bike_key_start.py`.
+The server blocks acceleration and reverse for 1.5 seconds whenever someone takes the wheel of a car, including when getting back in or changing seat. Steering and brakes remain available. The car keeps its inertia and, if the player keeps the throttle held down, it sets off without needing to press again. On the Wind RS and the Spark 600, the block lasts 1.2 seconds (`BikeIgnitionSeconds`) whenever the player takes over the driving. The recordings in `Assets/Vehicles/Audio/Motorbikes/*_KeyStart.wav` extend the cadence of each starter motor, keeping the original pitch, click and combustion. They are imported with `Tools/Audio/import_bike_key_start.py`.
 
-Nos sete carros, o motor pega ao fim de 1,5 segundos, quando o servidor desbloqueia o acelerador (`CarIgnitionSeconds`). As gravações `*_KeyStart.wav` em `Assets/Vehicles/Audio/Engines/` prolongam apenas o motor de arranque. O clique inicial e a passagem para o motor a trabalhar ouvem-se uma vez, à velocidade e no tom originais. Se a espera mudar, ajustar também os WAV e voltar a importá-los com `Tools/Audio/import_key_start.py`.
+In the seven cars, the engine catches after 1.5 seconds, when the server unlocks the throttle (`CarIgnitionSeconds`). The `*_KeyStart.wav` recordings in `Assets/Vehicles/Audio/Engines/` extend only the starter motor. The initial click and the transition to the running engine are heard once, at the original speed and pitch. If the wait changes, also adjust the WAVs and import them again with `Tools/Audio/import_key_start.py`.
 
-## Aceleração da garagem · 19 de dezembro de 2026
+## Garage acceleration · 19 December 2026
 
-Em `FleetProfile`, a curva por variante já inclui o efeito pretendido do peso e da tração. O Apex e o Regente pesam ambos 1,40 vezes o GT. O Apex aproveita a tração integral no arranque e perde força mais cedo. O Regente, de tração traseira, recupera melhor dos 50 aos 100. Os três desportivos de massa relativa 1,00 distinguem-se pela força do motor. A travagem mantém a calibração anterior.
+In `FleetProfile`, the curve per variant already includes the intended effect of weight and traction. The Apex and the Regent both weigh 1.40 times the GT. The Apex takes advantage of all-wheel drive off the line and loses strength earlier. The Regent, with rear-wheel drive, recovers better from 50 to 100. The three sports cars of relative mass 1.00 differ in engine power. The braking keeps the previous calibration.
 
-| Variante | 0–50 km/h | 0–100 km/h | Máxima |
+| Variant | 0–50 km/h | 0–100 km/h | Top speed |
 |---|---:|---:|---:|
-| GT original (0) | 1,88 s | 5,05 s | 130 km/h |
-| Apex (4) | 2,00 s | 6,06 s | 110 km/h |
-| Regente (5) | 2,04 s | 5,59 s | 120 km/h |
-| Tidal GT (6) | 1,75 s | 4,67 s | 130 km/h |
-| Lambo (7) | 1,40 s | 3,59 s | 150 km/h |
+| Original GT (0) | 1.88 s | 5.05 s | 130 km/h |
+| Apex (4) | 2.00 s | 6.06 s | 110 km/h |
+| Regent (5) | 2.04 s | 5.59 s | 120 km/h |
+| Tidal GT (6) | 1.75 s | 4.67 s | 130 km/h |
+| Lambo (7) | 1.40 s | 3.59 s | 150 km/h |
 
-Medições de `Advance` a 120 Hz em linha reta, sem danos, a fundo. Para a garagem, estes valores prevalecem sobre as referências de classe abaixo.
+Measurements of `Advance` at 120 Hz in a straight line, undamaged, flat out. For the garage, these values prevail over the class references below.
 
-## Recuperação pelo condutor · 20 de dezembro de 2026
+## Recovery by the driver · 20 December 2026
 
-Com o carro operacional de lado ou no tejadilho, mantém o acelerador e a direção para o lado pretendido (W + A para a esquerda, W + D para a direita). Se já mantinhas a combinação durante o acidente, solta um dos comandos e volta a premi-lo. A assistência começa após 0,05 s e aplica rotação nos contactos com o solo. Largar um comando ou travar corta a assistência. A inércia e a gravidade continuam a atuar. A rotação abranda perto do chão e a suspensão retoma a condução depois de assentar. Durante o capotamento os pontos de contacto só procuram piso acima até à margem de 18 cm mais o deslocamento estimado no subpasso. A inclinação visual de condução deixa de se somar à rotação do corpo em capotamento.
+With the car working and on its side or on its roof, hold the throttle and the steering towards the side you want (W + A for left, W + D for right). If you were already holding the combination during the accident, release one of the inputs and press it again. The assistance starts after 0.05 s and applies rotation at the contacts with the ground. Releasing an input or braking cuts the assistance. Inertia and gravity continue to act. The rotation slows near the ground and the suspension resumes driving once settled. During the rollover the contact points only look for ground above up to the margin of 18 cm plus the displacement estimated in the substep. The visual driving tilt is no longer added to the rotation of the body in a rollover.
 
-Em `output/rollKeys3/patio.log`, `Shadyport.TestRollRecovery` passou 48 casos no Pátio a solo sem renderização. O ensaio larga cada carro de tejadilho sobre piso plano, verifica comandos isolados e uma combinação breve, aplica a combinação mantida nos dois sentidos a 30, 60 e 120 Hz e mede deslocação lateral e assentamento. Usa as entradas do veículo diretamente. Falta validar com teclado, em rede e junto a obstáculos.
+In `output/rollKeys3/patio.log`, `Shadyport.TestRollRecovery` passed 48 cases in the Yard solo without rendering. The trial drops each car on its roof onto flat ground, checks isolated inputs and a brief combination, applies the held combination in both directions at 30, 60 and 120 Hz and measures lateral displacement and settling. It uses the vehicle inputs directly. Validation with a keyboard, over the network and next to obstacles is missing.
 
-## Apoio na margem · 20 de dezembro de 2026
+## Support at the edge · 20 December 2026
 
-Cada roda limita a altura alcançável a partir do contacto anterior. A lateral alta bloqueia a entrada também em marcha-atrás. A baixa velocidade, a partir de 19° de inclinação lateral, os contactos da carroçaria assumem o movimento. O amortecimento diminui quando o veículo deixa de estar apoiado entre dois níveis.
+Each wheel limits the reachable height from the previous contact. The high side also blocks entry in reverse. At low speed, from 19° of lateral tilt, the bodywork contacts take over the movement. The damping decreases when the vehicle is no longer supported between two levels.
 
-Em `output/ledgeDrive9860/patio.log` passaram 185 casos a solo sem renderização. `Shadyport.TestRampLedge` cobre os oito veículos de ambos os lados com aproximação controlada a 23,4 km/h pela margem e a 39,6 km/h em marcha-atrás perpendicular à face alta. O teste de suspensão mede o curso independente antes da perda de apoio. Falta comparar em condução manual com o vídeo e validar em rede.
+In `output/ledgeDrive9860/patio.log` 185 solo cases without rendering passed. `Shadyport.TestRampLedge` covers the eight vehicles on both sides with a controlled approach at 23.4 km/h along the edge and at 39.6 km/h in reverse perpendicular to the high face. The suspension test measures the independent travel before the loss of support. Comparing manual driving with the video and validating over the network are missing.
 
-## Suspensão por roda · 19 de dezembro de 2026
+## Suspension per wheel · 19 December 2026
 
-Ao perder o apoio assimétrico numa saída lateral, o carro transfere a velocidade e a rotação para a simulação de impactos, independentemente do ângulo previsto. Em voo conserva o momento angular. A trajetória pode acabar nas rodas, na lateral ou no tejadilho conforme os impactos. A condução em movimento retoma com ambos os lados apoiados nos pneus e rotação residual baixa.
+When it loses asymmetric support on a side exit, the car transfers the speed and the rotation to the impact simulation, regardless of the predicted angle. In flight it conserves angular momentum. The trajectory can end on the wheels, on the side or on the roof depending on the impacts. Driving on the move resumes with both sides supported on the tyres and low residual rotation.
 
-Em `output/terrainRoll2/patio.log` passaram 251 casos no Pátio a solo sem renderização (Development 8430). `Shadyport.TestRampThrottle` compara 27 percursos do Lambo desde parado com acelerador a 30, 60 e 120 Hz. Ao centro, a 3,5 m de cada lado e nas diagonais de 2° com apoio completo, exige uma aterragem sobre as rodas. Nas margens e diagonais de 12° mede a inclinação e aceita contacto ou inversão. `Shadyport.TestRollover` avalia separadamente a imobilização depois do capotamento rápido. `Shadyport.DriveRamps` parte alinhado com a margem direita.
+In `output/terrainRoll2/patio.log` 251 cases passed in the Yard solo without rendering (Development 8430). `Shadyport.TestRampThrottle` compares 27 routes of the Lambo from a standstill with throttle at 30, 60 and 120 Hz. In the centre, 3.5 m to each side and on the 2° diagonals with full support, it requires a landing on the wheels. On the edges and the 12° diagonals it measures the tilt and accepts contact or inversion. `Shadyport.TestRollover` separately assesses coming to rest after the fast rollover. `Shadyport.DriveRamps` starts aligned with the right edge.
 
-O desnível lateral é medido em relação ao plano do piso sob o carro. Uma superfície inclinada contínua pode dar alturas diferentes às rodas sem perder apoio. Com apoio desigual, a rotação de saída depende da diferença de velocidade vertical e da largura entre rodas. O atrito do pneu diminui quando o contacto passa para o flanco. No capotamento, um impacto oblíquo forte contra uma parede reparte o impulso entre translação e rotação pelo braço de alavanca. Falta isolar o ensaio de parede e verificar visualmente a condução e a rede.
+The lateral height difference is measured in relation to the plane of the ground under the car. A continuous sloping surface can give different heights to the wheels without loss of support. With uneven support, the exit rotation depends on the difference in vertical speed and the track width. The tyre friction decreases when the contact moves to the sidewall. In a rollover, a strong oblique impact against a wall splits the impulse between translation and rotation by the lever arm. Isolating the wall trial and visually checking the driving and the network are missing.
 
-Nos oito veículos com rodas de ambos os lados, a diferença de velocidade vertical entre os apoios pode iniciar um capotamento acima de 21° de inclinação lateral. O resultado depende da largura entre rodas e da altura estimada do centro de massa. O veículo pode voltar às rodas ou imobilizar-se no tejadilho. As motas mantêm a física de dois apoios em linha.
+In the eight vehicles with wheels on both sides, the difference in vertical speed between the supports can start a rollover above 21° of lateral tilt. The result depends on the track width and the estimated height of the centre of mass. The vehicle can return to its wheels or come to rest on its roof. The motorcycles keep the physics of two supports in line.
 
-Na TestZone a solo, `Shadyport.TestRollover` verifica as duas margens da rampa alta com aproximação controlada a cerca de 130 km/h e passos de 1/30, 1/60 e 1/120 s. Em Development, sem renderização, passaram os 48 casos de capotamento e os 84 de suspensão e salto. Falta a avaliação visual e em rede.
+In the TestZone solo, `Shadyport.TestRollover` checks both edges of the high ramp with a controlled approach at about 130 km/h and steps of 1/30, 1/60 and 1/120 s. In Development, without rendering, the 48 rollover cases and the 84 suspension and jump cases passed. Visual and network assessment is missing.
 
-Cada roda tem uma mola e um amortecedor. O curso em relação à carroçaria vai de 12 cm de extensão a 10 cm de compressão. O Trovão usa seis apoios e as motas usam dois em linha. Quando o desnível ultrapassa o curso, a roda baixa pode perder contacto. A afinação continua em avaliação.
+Each wheel has a spring and a shock absorber. The travel in relation to the bodywork goes from 12 cm of extension to 10 cm of compression. The Thunder uses six supports and the motorcycles use two in line. When the height difference exceeds the travel, the low wheel can lose contact. The tuning is still under assessment.
 
-Na TestZone a solo, `Shadyport.TestWheelTravel` mede os dois lados de cada rampa nos oito carros a cerca de 23 km/h, mais a passagem em linha nas duas motas. `Shadyport.TestRamps` verifica as passagens centradas dos carros a três velocidades. A execução Development de 19 de dezembro passou 36 e 48 casos, respetivamente, sem renderização. Falta a avaliação visual e em rede. Para conduzir manualmente, `Shadyport.DriveRamps` coloca o jogador no Lambo em frente à rampa mais alta.
+In the TestZone solo, `Shadyport.TestWheelTravel` measures both sides of each ramp in the eight cars at about 23 km/h, plus the in-line pass on the two motorcycles. `Shadyport.TestRamps` checks the centred passes of the cars at three speeds. The Development run of 19 December passed 36 and 48 cases, respectively, without rendering. Visual and network assessment is missing. To drive manually, `Shadyport.DriveRamps` places the player in the Lambo in front of the highest ramp.
 
-**Condução arcade pedida a 16 de dezembro de 2026.** A referência é o GTA V (FiveM). Substitui a tabela realista de 14 de dezembro. Aprovada pelo jogador no mesmo dia.
+**Arcade driving requested on 16 December 2026.** The reference is GTA V (FiveM). It replaces the realistic table of 14 December. Approved by the player on the same day.
 
-| Classe | Modelo | Referência GTA V | Massa relativa | 0–100 km/h | Máxima | Marcha-atrás | 60–0 km/h | 100–0 km/h |
+| Class | Model | GTA V reference | Relative mass | 0–100 km/h | Top speed | Reverse | 60–0 km/h | 100–0 km/h |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Utilitário de entrada | Bica | Brioso | 0,73 | 4,2 s | 165 km/h | 48 km/h | 10,5 m | 28,7 m |
-| Supercarro | Maré GT | Comet | 1,00 | 3,1 s | 194 km/h | 55 km/h | 7,9 m | 21,8 m |
-| SUV desportivo | Vértice | Toros | 1,40 | 3,3 s | 197 km/h | 56 km/h | 7,9 m | 21,8 m |
-| Berlina desportiva | Regente | Schafter V12 | 1,40 | 3,5 s | 196 km/h | 54 km/h | 6,7 m | 18,4 m |
-| Carrinha | Cais | Speedo | 1,48 | 6,6 s | 169 km/h | 47 km/h | 10,6 m | 29,2 m |
-| Jipe | Trovão | Dubsta 6x6 | 2,95 | 4,7 s | 152 km/h | 49 km/h | 10,5 m | 28,6 m |
+| Entry-level compact | Bica | Brioso | 0.73 | 4.2 s | 165 km/h | 48 km/h | 10.5 m | 28.7 m |
+| Supercar | Tidal GT | Comet | 1.00 | 3.1 s | 194 km/h | 55 km/h | 7.9 m | 21.8 m |
+| Sports SUV | Apex | Toros | 1.40 | 3.3 s | 197 km/h | 56 km/h | 7.9 m | 21.8 m |
+| Sports sedan | Regent | Schafter V12 | 1.40 | 3.5 s | 196 km/h | 54 km/h | 6.7 m | 18.4 m |
+| Van | Wharf | Speedo | 1.48 | 6.6 s | 169 km/h | 47 km/h | 10.6 m | 29.2 m |
+| Jeep | Thunder | Dubsta 6x6 | 2.95 | 4.7 s | 152 km/h | 49 km/h | 10.5 m | 28.6 m |
 
-Valores calculados com o modelo do jogo em linha reta, com passos de 1/120 s. As travagens usam **S**, sem tempo de reação. A massa só conta nas colisões.
+Values calculated with the game model in a straight line, with steps of 1/120 s. The braking uses **S**, without reaction time. Mass only counts in collisions.
 
-## Comportamento
+<a id="comportamento"></a>
+## Behaviour
 
-- **Pneus.** A força motriz, o arrasto, a aderência, o ângulo de pico, o bloqueio da direção e a inércia partem do `handling.meta` de cada referência, publicado em [gta-v-data-dumps](https://github.com/DurtyFree/gta-v-data-dumps). A forma das curvas, a travagem e as ajudas à direção são nossas, porque o código do GTA V não é público.
-- **Curvas sem travão de mão (em avaliação).** Nos carros da garagem com pneus intactos, a direção entra mais devagar a alta velocidade. Se a traseira fugir, manter o acelerador e largar a direção pode deixar o carro a rodar. Uma correção breve deve estabilizar por si. Depois de uma curva exigente a alta velocidade, a assistência regressa progressivamente ao reduzir de 76% para 62% da máxima. Faz contravolante e desfaz a correção à medida que o carro alinha. Aliviar o acelerador também ajuda, à custa de velocidade. As motas, os furos e o drift com Espaço mantêm as regras próprias.
-  - **Perda de aderência sob aceleração (20 de dezembro, em avaliação).** No perfil normal, a traseira perde mais aderência ao insistir no acelerador numa curva rápida. A perda adicional depende do modelo, da carga lateral e do ângulo de derrapagem. Só cresce acima de 40% de direção e quando o carro já roda no sentido pedido. Soltar o acelerador ou fazer contravolante retira essa perda adicional. O perfil experimental de comparação mantém a sua afinação.
-  - **Entrada em curva.** Trava em linha reta antes de uma curva apertada. A alta velocidade, o limite lateral em g é de 1,35 no Bica, 1,45 no Cais, 1,40 na Trovão, 1,28 no Vértice, 1,55 no Regente, 1,75 no Tidal GT e 2,10 no Lambo. A perda adicional começa aos 57% da máxima, ou 68% no Regente e no Tidal, e cresce ao longo de 28 pontos percentuais. Mesmo que a carroçaria rode, a trajetória abre. Travar já com a direção virada também limita a rotação. A ajuda nas manobras regressa progressivamente ao reduzir a velocidade.
-  - Em Development solo, usar `Shadyport.FleetHandling 2` para a integração por defeito, `1` para a experiência anterior e `0` para a direção anterior. Com `0`, usar `Shadyport.BicaDrift 1` para comparar com o drift aprovado do Bica. O teste `Tests/FleetCornering.cpp` mede a trajetória pela soma da orientação com o deslize nos IDs 1 a 7.
-  - **Saída de curva rápida.** A carga adicional começa a acumular acima de 82% da máxima com mais de 65% de direção e acelerador. Para afetar a recuperação é preciso ultrapassar cerca de 85% da máxima e sustentar a curva. Ao soltar a direção, o carro conserva parte da rotação mesmo quando o deslize inicial é pequeno. Contravolante descarrega a traseira. Para repetir o caso do Regente a 100 km/h na TestZone, usar `-Extra '-CornerSlip -BendExit'` no teste seguinte. Larga A após 1,5 s de curva e confirma que o Regente alinha sem contravolante.
-  - Para repetir na TestZone, usar `python Tools/RunTest.py -n 1 -- Tests/Walkthrough.ps1 -Scenario Drift -Extra '-CornerSlip' -NoCapture`. O teste coloca o carro a 125 km/h, vira com W+A até ultrapassar 21° de derrapagem, larga A durante 0,65 s e carrega em D até descer dos 6°. Verifica a recuperação após 1,2 s. O teste em `Tests/rules.cpp` compara manter o acelerador, corrigir e desacelerar nos dois sentidos a 30, 60, 120 e 240 Hz.
-  - Em `Tests/rules.cpp`, os oito carros fazem um segundo de curva a fundo, à velocidade máxima e após travar até 55 km/h. Mede-se o raio médio pela distância percorrida e pela mudança de direção da velocidade.
-- **Drift normal (W + Espaço + A ou D).** O acelerador mantém a derrapagem. No Tidal GT da garagem (ID 6) e no Apex, a traseira responde mais cedo e abre mais. A tecla contrária passa o carro para o outro lado.
-- **Drift and drop (sem W, Espaço + A ou D).** O condutor larga o acelerador, trava as rodas traseiras e vira. No Tidal GT a traseira volta a ter apoio à medida que o ângulo aumenta. No Apex mantém-se a resposta anterior.
-- **Afinação em avaliação, 20 de dezembro.** Em curva normal, o Regente solta a traseira mais tarde nas mudanças de direção, o Tidal GT conserva mais velocidade sob aceleração e o Lambo muda de trajetória mais depressa. O teste em `Tests/rules.cpp` separa as três manobras a 95 km/h e compara a alta velocidade à máxima de cada modelo.
-  - No Pátio, usar `python Tools/RunTest.py -n 1 -- Tests/Walkthrough.ps1 -Scenario Drift -Extra "-CurveModel=6 -CurveDrop" -NoCapture`. Usar `-CurveDrift` para acelerar com o travão de mão ou apenas `-CurveModel=6` para virar. Os IDs 4, 5, 6 e 7 correspondem a Apex, Regente, Tidal GT e Lambo. O Regente inverte a direção ao fim de um terço de segundo na curva normal.
-- **Espaço sem W.** Prende as rodas de trás. Com direção, o carro roda e para. A direito, trava menos do que **S**.
-- **S.** Trava até parar e continua em marcha-atrás.
-- **Carroçaria.** Levanta a frente ao acelerar, mergulha ao travar e inclina para fora nas curvas. O efeito é visual.
+- **Tyres.** The drive force, the drag, the grip, the peak angle, the steering lock and the inertia come from the `handling.meta` of each reference, published in [gta-v-data-dumps](https://github.com/DurtyFree/gta-v-data-dumps). The shape of the curves, the braking and the steering aids are ours, because the GTA V code is not public.
+- **Cornering without the handbrake (under assessment).** In the garage cars with intact tyres, the steering comes in more slowly at high speed. If the rear steps out, keeping the throttle on and releasing the steering can leave the car spinning. A brief correction should stabilise by itself. After a demanding corner at high speed, the assistance returns progressively as you slow from 76% to 62% of top speed. Countersteer and undo the correction as the car straightens. Easing the throttle also helps, at the cost of speed. The motorcycles, the punctures and the drift with Space keep their own rules.
+  - **Loss of grip under acceleration (20 December, under assessment).** In the normal profile, the rear loses more grip when you insist on the throttle in a fast corner. The additional loss depends on the model, the lateral load and the drift angle. It only grows above 40% steering and when the car is already rotating in the requested direction. Releasing the throttle or countersteering removes that additional loss. The experimental comparison profile keeps its tuning.
+  - **Corner entry.** Brake in a straight line before a tight corner. At high speed, the lateral limit in g is 1.35 on the Bica, 1.45 on the Wharf, 1.40 on the Thunder, 1.28 on the Apex, 1.55 on the Regent, 1.75 on the Tidal GT and 2.10 on the Lambo. The additional loss starts at 57% of top speed, or 68% on the Regent and the Tidal, and grows over 28 percentage points. Even if the bodywork rotates, the trajectory opens. Braking with the steering already turned also limits the rotation. The help in manoeuvres returns progressively as speed drops.
+  - In Development solo, use `Shadyport.FleetHandling 2` for the default integration, `1` for the previous experiment and `0` for the previous steering. With `0`, use `Shadyport.BicaDrift 1` to compare with the approved drift of the Bica. The test `Tests/FleetCornering.cpp` measures the trajectory by the sum of the orientation and the slip on IDs 1 to 7.
+  - **Fast corner exit.** The additional load starts to accumulate above 82% of top speed with more than 65% of steering and throttle. To affect the recovery you have to exceed about 85% of top speed and sustain the corner. When the steering is released, the car keeps part of the rotation even when the initial slip is small. Countersteering unloads the rear. To repeat the case of the Regent at 100 km/h in the TestZone, use `-Extra '-CornerSlip -BendExit'` in the following test. It releases A after 1.5 s of cornering and confirms that the Regent straightens without countersteering.
+  - To repeat in the TestZone, use `python Tools/RunTest.py -n 1 -- Tests/Walkthrough.ps1 -Scenario Drift -Extra '-CornerSlip' -NoCapture`. The test puts the car at 125 km/h, turns with W+A until it exceeds 21° of drift, releases A for 0.65 s and presses D until it drops below 6°. It checks the recovery after 1.2 s. The test in `Tests/rules.cpp` compares holding the throttle, correcting and decelerating in both directions at 30, 60, 120 and 240 Hz.
+  - In `Tests/rules.cpp`, the eight cars do one second of cornering flat out, at top speed and after braking to 55 km/h. The mean radius is measured by the distance covered and the change in direction of the velocity.
+- **Normal drift (W + Space + A or D).** The throttle keeps the drift going. On the garage Tidal GT (ID 6) and the Apex, the rear responds earlier and opens more. The opposite key takes the car to the other side.
+- **Drift and drop (without W, Space + A or D).** The driver releases the throttle, locks the rear wheels and turns. On the Tidal GT the rear regains support as the angle increases. On the Apex the previous response stays.
+- **Tuning under assessment, 20 December.** In a normal corner, the Regent releases the rear later in changes of direction, the Tidal GT keeps more speed under acceleration and the Lambo changes trajectory faster. The test in `Tests/rules.cpp` separates the three manoeuvres at 95 km/h and compares high speed at the top speed of each model.
+  - In the Yard, use `python Tools/RunTest.py -n 1 -- Tests/Walkthrough.ps1 -Scenario Drift -Extra "-CurveModel=6 -CurveDrop" -NoCapture`. Use `-CurveDrift` to accelerate with the handbrake or only `-CurveModel=6` to turn. IDs 4, 5, 6 and 7 correspond to Apex, Regent, Tidal GT and Lambo. The Regent reverses the steering after a third of a second in the normal corner.
+- **Space without W.** Locks the rear wheels. With steering, the car spins and stops. In a straight line, it brakes less than **S**.
+- **S.** Brakes to a stop and continues into reverse.
+- **Bodywork.** Lifts the front when accelerating, dives when braking and leans outwards in corners. The effect is visual.
 
-## Pneus furados
+## Punctured tyres
 
-Cada roda conta os seus tiros no servidor. O pneu aguenta inteiro até ao último tiro e então estoura em tiras de borracha e pó. Sobra logo a jante, que raspa e faz faíscas. Não há pneu murcho nem desgaste a rolar. Cada disparo gasta no máximo um tiro por pneu, seja qual for a arma ou o número de bagos, e a chapa não perde vida.
+Each wheel counts its shots on the server. The tyre stays whole until the last shot and then bursts into strips of rubber and dust. Only the rim is left straight away, scraping and throwing sparks. There is no deflated tyre and no wear while rolling. Each shot spends at most one hit per tyre, whatever the weapon or the number of pellets, and the bodywork loses no health.
 
-| Pneu | Estoura ao |
+| Tyre | Bursts on the |
 | --- | ---: |
-| Normal | 4.º tiro |
-| Blindado | 12.º tiro |
+| Normal | 4th shot |
+| Armoured | 12th shot |
 
-A blindagem só aumenta o número de tiros. O cubo desce até o aro tocar no chão e a carroçaria inclina para esse lado. As marcas e os tiros ignoram o pneu que já saiu.
+Armouring only increases the number of shots. The hub drops until the rim touches the ground and the bodywork leans to that side. The marks and the shots ignore the tyre that has already gone.
 
-O carro anda sempre, mesmo com as rodas todas em jante. Valores do Maré GT, com o acelerador a fundo.
+The car always moves, even with all its wheels on their rims. Values for the Tidal GT, flat out.
 
-| Rodas em jante | Desvio num segundo, sem mãos, a 60 km/h | Viragem num segundo | Derrapagem sozinho | Máxima |
+| Wheels on rims | Deviation in one second, hands off, at 60 km/h | Turning in one second | Drifting on its own | Top speed |
 | --- | ---: | ---: | ---: | ---: |
-| Nenhuma | 0° | 80° | — | 194 km/h |
-| Uma da frente | 7,1° | 65° para o lado furado, 68° para o outro | — | 174 km/h |
-| Uma de trás | 4,7° | 83° | — | 174 km/h |
-| Duas de trás | 4,3° | 68° a 88° | Até 6° | 154 km/h |
-| Quatro | Varia | 44° a 71° | Até 21° | 112 km/h |
+| None | 0° | 80° | — | 194 km/h |
+| One front | 7.1° | 65° to the punctured side, 68° to the other | — | 174 km/h |
+| One rear | 4.7° | 83° | — | 174 km/h |
+| Two rear | 4.3° | 68° to 88° | Up to 6° | 154 km/h |
+| Four | Varies | 44° to 71° | Up to 21° | 112 km/h |
 
-- **Condução.** A roda furada arrasta, puxa a direção para o seu lado e perde aderência. Com um só pneu furado o carro foge, mas não derrapa sozinho.
-- **Quatro furos.** A traseira solta-se sozinha, ora para um lado ora para o outro. A derrapagem máxima vai de 11° no Trovão a 29° no Bica. Quem corrigir a direção mantém o rumo a menos de 5°.
-- **Derrapagem com Espaço.** Mantém-se entre 42° e 44°. O andamento baixa de 53 para 39 km/h com as quatro em jante.
-- **Trovão.** As duas rodas de trás de cada lado dividem o efeito.
-- **Som.** O tiro num pneu inteiro dá só a pancada na borracha. O ar sai apenas no estouro. Depois disso, os tiros na jante soam a chapa. A jante nua ouve-se do lado que furou. Na gravação da saída do jogo, esse lado ficou 5 a 6,5 dB acima do outro entre 1 e 9 kHz. Com as quatro em jante, os lados diferem 0,1 dB. A [origem do som](../../Assets/Vehicles/Audio/Rim/README.md) está junto do ficheiro. O chiar dos pneus baixa com cada roda perdida. O estouro sai da posição da roda e alterna entre quatro variantes.
-- **Blindagem.** Pertence ao carro. Monta-se e retira-se em **K → Veículos → Pneus blindados**, no carro mais próximo. Mudar de jogo de pneus repõe os quatro. Nenhum carro vem blindado de origem.
-- **Reparação.** Atribui o kit Estiva (Dockhand) ao slot 3 ou 4 da barra rápida. Com o inventário fechado, prime a tecla do slot enquanto estás parado e com os pés no chão. Se te moveres, a reparação é cancelada e conservas o kit. A reparação demora 6 segundos e pode ser iniciada de qualquer lado do carro parado, até 1,8 m dos limites da carroçaria. O capô abre automaticamente durante a reparação e regressa à posição anterior quando esta termina ou é interrompida. O kit repõe a integridade a 100% e repara vidros, pneus, carroçaria, motor e depósito, mantendo a blindagem. Funciona mesmo com integridade a zero, desde que o carro não tenha explodido. O regresso à garagem e a troca de modelo também repõem os pneus. O regresso à garagem conserva a blindagem.
-- **Reparação em rede.** Os outros jogadores veem o capô abrir, a ferramenta na mão e o gesto de reparação. Em 17/12/2026, `Tests/DamageNet.ps1 -Repair` passou na TestZone com um Bica, servidor dedicado local e dois clientes, também com `-LagMs 80`. O observador confirmou o fecho do capô e o fim do gesto tanto ao cancelar por movimento como ao concluir. O servidor só consumiu o kit na conclusão.
+- **Driving.** The punctured wheel drags, pulls the steering to its side and loses grip. With only one punctured tyre the car pulls away, but does not drift on its own.
+- **Four punctures.** The rear lets go by itself, now to one side, now to the other. The maximum drift ranges from 11° on the Thunder to 29° on the Bica. Whoever corrects the steering keeps the heading within 5°.
+- **Drift with Space.** It stays between 42° and 44°. The pace drops from 53 to 39 km/h with all four on rims.
+- **Thunder.** The two rear wheels on each side share the effect.
+- **Sound.** A shot on a whole tyre gives only the thud on the rubber. The air only comes out in the burst. After that, shots on the rim sound like sheet metal. The bare rim is heard from the side that was punctured. In the recording of the game output, that side was 5 to 6.5 dB above the other between 1 and 9 kHz. With all four on rims, the sides differ by 0.1 dB. The [origin of the sound](../../Assets/Vehicles/Audio/Rim/README.md) is next to the file. The tyre squeal drops with each wheel lost. The burst comes from the position of the wheel and alternates between four variants.
+- **Armouring.** It belongs to the car. It is fitted and removed in **K → Vehicles → Armored tires**, on the nearest car. Changing the tyre set restores all four. No car comes armoured from the factory.
+- **Repair.** Assign the Estiva kit (Dockhand) to slot 3 or 4 of the quick bar. With the inventory closed, press the slot key while standing still with your feet on the ground. If you move, the repair is cancelled and you keep the kit. The repair takes 6 seconds and can be started from any side of the stopped car, up to 1.8 m from the limits of the bodywork. The bonnet opens automatically during the repair and returns to its previous position when it finishes or is interrupted. The kit restores the integrity to 100% and repairs windows, tyres, bodywork, engine and tank, keeping the armouring. It works even with integrity at zero, provided that the car has not exploded. Returning to the garage and changing model also restore the tyres. Returning to the garage keeps the armouring.
+- **Repair over the network.** The other players see the bonnet open, the tool in the hand and the repair gesture. On 17/12/2026, `Tests/DamageNet.ps1 -Repair` passed in the TestZone with a Bica, a local dedicated server and two clients, also with `-LagMs 80`. The observer confirmed the closing of the bonnet and the end of the gesture both on cancelling by movement and on completing. The server only consumed the kit on completion.
 
-**O que vem do GTA V.** Cada pneu tem a sua vida. Conta como furado abaixo de 1000 e como rebentado a 0 ([ScriptHookVDotNet](https://github.com/scripthookvdotnet/scripthookvdotnet/blob/main/source/scripting_v3/GTA/Entities/Vehicles/VehicleWheel.cs)). O jogo distingue o pneu furado da roda em jante ([SET_VEHICLE_TYRE_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/SetVehicleTyreBurst.md), [IS_VEHICLE_TYRE_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/IsVehicleTyreBurst.md)). Os pneus à prova de bala são uma opção do veículo ([SET_VEHICLE_TYRES_CAN_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/SetVehicleTyresCanBurst.md)). Há servidores de FiveM que usam [um script à parte](https://forum.cfx.re/t/free-release-tyre-damage-force-vehicle-to-stop-when-tyres-have-popped/4818319) para parar os carros furados. Daí concluímos que, por defeito, continuam a andar. No Shadyport não existe o estado intermédio, por decisão do jogador.
+**What comes from GTA V.** Each tyre has its own health. It counts as punctured below 1000 and as burst at 0 ([ScriptHookVDotNet](https://github.com/scripthookvdotnet/scripthookvdotnet/blob/main/source/scripting_v3/GTA/Entities/Vehicles/VehicleWheel.cs)). The game distinguishes the punctured tyre from the wheel on its rim ([SET_VEHICLE_TYRE_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/SetVehicleTyreBurst.md), [IS_VEHICLE_TYRE_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/IsVehicleTyreBurst.md)). Bulletproof tyres are a vehicle option ([SET_VEHICLE_TYRES_CAN_BURST](https://github.com/citizenfx/natives/blob/master/VEHICLE/SetVehicleTyresCanBurst.md)). There are FiveM servers that use [a separate script](https://forum.cfx.re/t/free-release-tyre-damage-force-vehicle-to-stop-when-tyres-have-popped/4818319) to stop punctured cars. From that we concluded that, by default, they keep going. In Shadyport the intermediate state does not exist, by the player's decision.
 
-**O que é estimativa nossa.** Não encontrámos documentação sobre o número de tiros nem sobre as forças que o GTA V aplica à roda furada. Os 4 e 12 tiros, as percentagens e o desvio foram afinados no nosso modelo. A derrapagem com quatro furos segue a descrição do jogador. Os nossos pneus blindados acabam por ceder, porque o pedido era que durassem mais.
+**What is our estimate.** We did not find documentation on the number of shots or on the forces that GTA V applies to the punctured wheel. The 4 and 12 shots, the percentages and the deviation were tuned in our model. The drift with four punctures follows the player's description. Our armoured tyres end up giving way, because the request was for them to last longer.
 
-As regras estão em [ShadyportTyres.h](../../Source/Shadyport/Gameplay/Vehicles/ShadyportTyres.h). O ensaio de rede corre com `Tests/TyresNetwork.ps1` e a gravação do som com `-ShadyportRimProbe -ShadyportAudioProbe=<pasta>`.
+The rules are in [ShadyportTyres.h](../../Source/Shadyport/Gameplay/Vehicles/ShadyportTyres.h). The network trial runs with `Tests/TyresNetwork.ps1` and the sound recording with `-ShadyportRimProbe -ShadyportAudioProbe=<pasta>`.
 
-## Alturas por categoria
+## Heights by category
 
-Altura total acima do chão, em centímetros, com antenas e asas incluídas. As carroçarias do jogo são mais largas do que as reais, por isso cada alvo parte da proporção da referência e fica ajustado ao tamanho do modelo.
+Total height above the ground, in centimetres, with antennas and wings included. The game's bodies are wider than the real ones, so each target starts from the proportion of the reference and is adjusted to the size of the model.
 
-| Classe | Modelo | Antes | Agora | Referência real | GTA V / FiveM |
+| Class | Model | Before | Now | Real reference | GTA V / FiveM |
 | --- | --- | ---: | ---: | --- | --- |
-| Supercarro | Maré GT | 135 | 145 | Porsche 911 Turbo S, 131 | Comet 134, Zentorno 124 |
-| Utilitário de entrada | Bica | 142 | 156 | Volkswagen up!, 150, e Fiat 500, 153 | Brioso 155, Blista 147 |
-| Carrinha | Cais | 205 | 228 | Ford Transit Custom, 200 a 237 | Speedo 218, Burrito 213 |
-| Jipe 6x6 | Trovão | 271 | 300 | Mercedes G 63 AMG 6x6, 221 | Dubsta 6x6 231 |
-| SUV desportivo | Vértice | 175 | 198 | Lamborghini Urus, 164 | Toros 185, Baller 187 |
-| Berlina desportiva | Regente | 165 | 188 | Mercedes-AMG S 63, 152 | Schafter 154 |
+| Supercar | Tidal GT | 135 | 145 | Porsche 911 Turbo S, 131 | Comet 134, Zentorno 124 |
+| Entry-level compact | Bica | 142 | 156 | Volkswagen up!, 150, and Fiat 500, 153 | Brioso 155, Blista 147 |
+| Van | Wharf | 205 | 228 | Ford Transit Custom, 200 to 237 | Speedo 218, Burrito 213 |
+| 6x6 jeep | Thunder | 271 | 300 | Mercedes G 63 AMG 6x6, 221 | Dubsta 6x6 231 |
+| Sports SUV | Apex | 175 | 198 | Lamborghini Urus, 164 | Toros 185, Baller 187 |
+| Sports sedan | Regent | 165 | 188 | Mercedes-AMG S 63, 152 | Schafter 154 |
 
-A Regente e o Vértice ultrapassam as referências de propósito. O jogador mede 182 cm e, em terceira pessoa, vê de 181 a 194 cm acima do chão conforme a inclinação da vista. Abaixo disso os carros parecem baixos. Por volta dos 204 cm abrem-se folgas visíveis sobre as rodas do Vértice. As medidas do GTA V vêm das caixas dos modelos em [gta-v-data-dumps](https://github.com/DurtyFree/gta-v-data-dumps).
+The Regent and the Apex exceed the references on purpose. The player is 182 cm tall and, in third person, sees from 181 to 194 cm above the ground depending on the tilt of the view. Below that the cars look low. Around 204 cm visible gaps open over the Apex's wheels. The GTA V measurements come from the model boxes in [gta-v-data-dumps](https://github.com/DurtyFree/gta-v-data-dumps).
 
-Os valores estão em [ShadyportFleetHeight.h](../../Source/Shadyport/Gameplay/Vehicles/ShadyportFleetHeight.h). A mesma função sobe a chapa, os vidros, as colisões, as amolgadelas e a cabeça dos ocupantes. As rodas, as embaladeiras e os para-choques baixos mantêm a posição. Os ficheiros `.fvc` conservam as medidas originais.
+The values are in [ShadyportFleetHeight.h](../../Source/Shadyport/Gameplay/Vehicles/ShadyportFleetHeight.h). The same function raises the bodywork, the windows, the collisions, the dents and the heads of the occupants. The wheels, the sills and the low bumpers keep their position. The `.fvc` files keep the original measurements.
 
 ## Tidal GT · Maré GT
 
-A garagem da base e a Baía usam o identificador 6 para o Tidal GT aprovado. O Bica mantém o identificador 1 e continua a ser o carro inicial. O modelo original do estúdio conserva o índice 0. No menu de administrador, escolhe a entrada da garagem para usar a versão nova.
+The base garage and the Bay use identifier 6 for the approved Tidal GT. The Bica keeps identifier 1 and is still the starting car. The original studio model keeps index 0. In the Admin menu, choose the garage entry to use the new version.
 
-O Tidal usa a classe de condução `Supercar`, com 2,92 m entre eixos. As vias dianteira e traseira medem 1,74 m e 1,86 m. O perfil de altura mantém a escala original. Os vidros do habitáculo dividem-se em quatro painéis independentes.
+The Tidal uses the `Supercar` driving class, with a 2.92 m wheelbase. The front and rear tracks measure 1.74 m and 1.86 m. The height profile keeps the original scale. The cabin windows are divided into four independent panels.
 
-Para gerar `mare.fvc` e `mareBay.fvc`, executa `node Tools/export_tidal.mjs` na raiz. O exportador lê `mare.glb` e `motor.json` de `Assets/Vehicles/Models/Tide/`. Um argumento opcional indica uma pasta de destino para comparar os ficheiros sem substituir os da frota.
+To generate `tide.fvc` and `tideBay.fvc`, run `node Tools/export_tidal.mjs` in the root. The exporter reads `tide.glb` and `motor.json` from `Assets/Vehicles/Models/Tide/`. An optional argument gives a destination folder to compare the files without replacing the fleet's.
 
-Com `UE_ROOT` definido e o editor Development compilado, `python Tests/fleet_network.py --development --tidal` testa a entrada do Tidal e do Bica no mesmo servidor local.
+With `UE_ROOT` set and the Development editor compiled, `python Tests/fleet_network.py --development --tidal` tests the Tidal and the Bica entering the same local server.
 
-## Regente
+## Regent
 
-A Regente mede 3,164 m entre eixos. A garagem e a Baía usam o identificador 5. O Bica continua a ser o carro inicial.
+The Regent has a wheelbase of 3.164 m. The garage and the Bay use identifier 5. The Bica is still the starting car.
 
-Consulta a [garagem e os controlos](../OpenBay.md#garagem-da-base), os [perfis de condução](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h) e o [catálogo da frota](../../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp).
+See the [garage and the controls](../OpenBay.md#garagem-da-base), the [driving profiles](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h) and the [fleet catalogue](../../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp).
 
-## Lugares e troca de lugar
+## Seats and changing seat
 
-Quando o condutor sai, o volante fica vazio e os passageiros mantêm o lugar. Dentro do carro, **Q** (a ação de alternar a arma, reatribuível em **Teclas**) abre um mini HUD com os lugares do carro. Os lugares livres escolhem-se com **1**, **2** e **3** ou com o rato e um clique. Q ou Esc fecham sem mudar. O servidor recusa os lugares ocupados. Se o condutor mudar de lugar em andamento, o carro segue a rolar sem condutor.
+When the driver gets out, the wheel is left empty and the passengers keep their seats. Inside the car, **Q** (the weapon toggle action, rebindable in **Keys**) opens a mini HUD with the car's seats. Free seats are chosen with **1**, **2** and **3** or with the mouse and a click. Q or Esc close it without changing. The server refuses occupied seats. If the driver changes seat while moving, the car keeps rolling without a driver.
 
-O mini HUD segue o inventário: o mesmo véu, os cartões com a cor a subir da base e as teclas no rodapé. Verde é livre, dourado é o teu lugar e os ocupados ficam apagados com o nome de quem lá vai. As imagens saem de [model_seats.py](../../Assets/Interface/HUD/Seats/model_seats.py) e importam-se com `Tools/import_seat_pictures.py`.
+The mini HUD follows the inventory: the same veil, the cards with the colour rising from the base and the keys in the footer. Green is free, gold is your seat and the occupied ones are dimmed with the name of whoever is in them. The images come from [model_seats.py](../../Assets/Interface/HUD/Seats/model_seats.py) and are imported with `Tools/import_seat_pictures.py`.
 
-De fora, F ocupa o primeiro lugar livre, a começar pelo volante. O código está em [ShadyportSeats.cpp](../../Source/Shadyport/Gameplay/Vehicles/ShadyportSeats.cpp) e o teste de rede corre com `python Tests/seats_network.py`.
+From outside, F takes the first free seat, starting with the wheel. The code is in [ShadyportSeats.cpp](../../Source/Shadyport/Gameplay/Vehicles/ShadyportSeats.cpp) and the network test runs with `python Tests/seats_network.py`.
 
-## Bagageiras no jogo
+## Trunks in the game
 
-No lugar do condutor, a tecla E abre e fecha a mala. O Bica, o Vértice e o Regente abrem a 40° e o Tidal GT a 35°. O Cais abre as duas portas laterais da traseira e o Trovão baixa a portinhola da caixa.
+In the driver's seat, the E key opens and closes the trunk. The Bica, the Apex and the Regent open to 40° and the Tidal GT to 35°. The Wharf opens the two side doors at the rear and the Thunder lowers the tailgate of the box.
 
-Para regenerar os painéis dos cinco modelos além do Tidal, corre `node Tools/export_fleet_panels.mjs`. O Tidal mantém o exportador próprio. Para testar os seis modelos na Baía, cria `output/fleet-boots` e arranca o jogo com `-ShadyportWalkthrough -ShadyportShoulderTest -FleetBootCheck`. Verifica as seis linhas `FLEET_BOOT PASS` e as capturas fechada, a meio e aberta.
+To regenerate the panels of the five models other than the Tidal, run `node Tools/export_fleet_panels.mjs`. The Tidal keeps its own exporter. To test the six models in the Bay, create `output/fleet-boots` and start the game with `-ShadyportWalkthrough -ShadyportShoulderTest -FleetBootCheck`. Check the six `FLEET_BOOT PASS` lines and the closed, halfway and open captures.
 
-## Postura de condução · 18 de dezembro de 2026
+## Driving posture · 18 December 2026
 
-A proposta aprovada é a **04 Desportiva**. No GT da garagem, a proposta original recuava o banco 7 cm, baixava-o 4 cm e subia a coluna de direção 7,9 cm. O ajuste no Unreal alinha agora a almofada com a bacia e afasta o encosto do tronco. A coluna do condutor inclina-se mais 12° com compensação no pescoço. O [perfil de cada carro](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDrivingPose.h) posiciona a cabeça e o aro em relação ao chassis e os pés em relação à bacia. Os passageiros conservam os seus lugares. A mochila modular fica oculta enquanto se conduz.
+The approved proposal is **04 Desportiva**. In the garage GT, the original proposal moved the seat back 7 cm, lowered it 4 cm and raised the steering column 7.9 cm. The adjustment in Unreal now aligns the cushion with the pelvis and moves the backrest away from the torso. The driver's spine leans 12° more, with compensation in the neck. The [profile of each car](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDrivingPose.h) positions the head and the rim in relation to the chassis and the feet in relation to the pelvis. The passengers keep their seats. The modular backpack is hidden while driving.
 
-O Lambo usa o volante de base plana do próprio habitáculo. O aro, a marca vermelha, os raios e os comandos rodam em conjunto. O banco do condutor acompanha o novo alinhamento da coluna. A atualização dos ossos do condutor continua ativa quando a carroçaria tapa a personagem, incluindo no cliente do Cais.
+The Lambo uses the flat-bottomed steering wheel of its own cabin. The rim, the red mark, the spokes and the controls turn together. The driver's seat follows the new alignment of the spine. The update of the driver's bones stays active when the bodywork covers the character, including on the Wharf's client.
 
-Ao reexportar os interiores, verificar os intervalos das peças em ShadyportFleetMeshes.cpp, a orientação lateral do volante, as mãos no aro e a altura dos olhos através da janela. Testar separadamente o GT de estúdio e o da garagem.
+When re-exporting the interiors, check the part ranges in ShadyportFleetMeshes.cpp, the lateral orientation of the steering wheel, the hands on the rim and the height of the eyes through the window. Test the studio GT and the garage one separately.
 
-Com o volante centrado, as mãos ficam 16° acima das posições das 9 e das 3 horas. Os braços, as palmas e os dedos acompanham a rotação do aro em torno do eixo da coluna. A amplitude visual é de 42° para cada lado. Em movimento segue a direção simulada e, parado, segue o comando do condutor. A inclinação e as dimensões do aro variam com o modelo. O volante e o condutor acompanham a mesma suspensão. O carro conserva o ângulo apresentado até ao fim do fotograma para as mãos usarem o mesmo valor, mesmo quando o cálculo dos ossos termina depois da física.
+With the steering wheel centred, the hands sit 16° above the 9 and 3 o'clock positions. The arms, the palms and the fingers follow the rotation of the rim around the axis of the column. The visual range is 42° to each side. When moving it follows the simulated steering and, when stopped, it follows the driver's input. The tilt and the dimensions of the rim vary with the model. The steering wheel and the driver follow the same suspension. The car keeps the displayed angle until the end of the frame so that the hands use the same value, even when the bone calculation finishes after the physics.
 
-Para verificar no Unreal em modo de jogo, entra como condutor na TestZone e imobiliza o carro. Executa separadamente `Shadyport.TestSteering -1`, `Shadyport.TestSteering 0` e `Shadyport.TestSteering 1`. O teste solta automaticamente a tecla de direção. As linhas `STEERING` medem o ângulo, as distâncias dos dedos à pega e a proximidade da malha visível ao aro. Confirma também o contacto com o banco de perfil. No ensaio em rede, repõe o Lambo durante uma curva com a medição ativa. O teste compara a rotação do componente com o ângulo guardado para o fotograma atual. Depois da reposição, o valor da curva anterior já não serve de referência.
+To check in Unreal in game mode, get in as driver in the TestZone and bring the car to a stop. Run `Shadyport.TestSteering -1`, `Shadyport.TestSteering 0` and `Shadyport.TestSteering 1` separately. The test releases the steering key automatically. The `STEERING` lines measure the angle, the distances from the fingers to the grip and the proximity of the visible mesh to the rim. Also confirm the contact with the seat in profile. In the network trial, reset the Lambo during a corner with the measurement active. The test compares the rotation of the component with the angle stored for the current frame. After the reset, the value from the previous corner is no longer a reference.
 
-### Passageiros · Desportiva 04
+### Passengers · Desportiva 04
 
-Os oito carros têm lugar dianteiro direito. O terceiro ocupante viaja atrás do passageiro da frente, no lugar lateral direito, nos dois GT, no Bica, no Cais, no Trovão, no Vértice e no Regente. O Lambo tem dois lugares. Os passageiros seguem a suspensão do habitáculo, recolhem a mochila e apoiam as mãos junto às coxas. O ângulo das pernas depende do espaço para os pés. Só o condutor acompanha o volante.
+The eight cars have a front right seat. The third occupant travels behind the front passenger, in the right side seat, in both GTs, the Bica, the Wharf, the Thunder, the Apex and the Regent. The Lambo has two seats. The passengers follow the suspension of the cabin, put away the backpack and rest their hands next to their thighs. The angle of the legs depends on the room for the feet. Only the driver follows the steering wheel.
 
-Na TestZone, o ensaio em rede usa duas instâncias Unreal em modo de jogo com `-RenderOffscreen`. Depois de `Shadyport.TestSteering road N` no anfitrião, usa `Shadyport.TestPassenger 1` ou `Shadyport.TestPassenger 2` no anfitrião, espera pela replicação e inicia `Shadyport.TestPassenger sample` nos dois jogadores. O cliente conduz com `Shadyport.TestSteering road sample`. Verifica as duas curvas, a fixação à carroçaria, a posição da anca, a altura da roupa em relação à almofada prevista e os ângulos dos joelhos e cotovelos. O ensaio atribui o lugar diretamente e não avalia a entrada pela porta.
+In the TestZone, the network trial uses two Unreal instances in game mode with `-RenderOffscreen`. After `Shadyport.TestSteering road N` on the host, use `Shadyport.TestPassenger 1` or `Shadyport.TestPassenger 2` on the host, wait for replication and start `Shadyport.TestPassenger sample` on both players. The client drives with `Shadyport.TestSteering road sample`. Check both corners, the attachment to the bodywork, the position of the hip, the height of the clothing in relation to the expected cushion and the angles of the knees and elbows. The trial assigns the seat directly and does not assess entry through the door.
 
-### Descida de bordos · 19 dezembro 2026
+### Driving off ledges · 19 December 2026
 
-Na TestZone a solo, `Shadyport.TestLedge` verifica a queda, a aterragem, a continuação na estrada e a paragem contra uma parede. Passaram os oito modelos de carro, incluindo o Trovão, a 600 cm/s em degraus de 35 e 120 cm (16/16, simulação a 60 Hz), e os 48 casos de `Shadyport.TestRamps` em Development sem renderização. Falta validar a replicação. As motas ficam fora deste ensaio.
+In the TestZone solo, `Shadyport.TestLedge` checks the fall, the landing, continuing on the road and stopping against a wall. The eight car models passed, including the Thunder, at 600 cm/s on steps of 35 and 120 cm (16/16, simulation at 60 Hz), and the 48 cases of `Shadyport.TestRamps` in Development without rendering. Validating replication is missing. The motorcycles are outside this trial.
 
-Na Bahia a solo, em Development, Shadyport.TestNorthWall ensaia o Trovão na borda de 1 m junto ao objetivo North Wall. A 19 de dezembro passaram 27 descidas (9 trajetos a 14,4, 43,2 e 86,4 km/h) e 4 passagens de 40 m pela estrada nos dois sentidos. O ensaio repõe a velocidade em cada fotograma no solo e mede o resultado de cada passo. A captura do percurso prolongado em X=5085 cm confirmou o contacto com a fachada em Y=-19600 cm. A posição exata da imagem original é aproximada.
+In Bahia solo, in Development, Shadyport.TestNorthWall tries the Thunder on the 1 m ledge next to the North Wall objective. On 19 December 27 descents passed (9 paths at 14.4, 43.2 and 86.4 km/h) and 4 passes of 40 m along the road in both directions. The trial resets the speed in each frame on the ground and measures the result of each step. The capture of the extended route at X=5085 cm confirmed the contact with the facade at Y=-19600 cm. The exact position of the original image is approximate.
 
-### Capotamento em voo livre · 19 de dezembro de 2026
+### Rollover in free flight · 19 December 2026
 
-Durante o capotamento, a gravidade atua no centro de massa estimado a partir da altura de cada modelo. A origem do ator fica a 73 cm do piso. A orientação é integrada com quaterniões nos três eixos. Em voo livre conserva-se o momento angular em coordenadas do mundo. A velocidade angular pode variar porque a inércia é diferente em cada eixo.
+During the rollover, gravity acts on the centre of mass estimated from the height of each model. The actor's origin is 73 cm from the ground. The orientation is integrated with quaternions on all three axes. In free flight the angular momentum is conserved in world coordinates. The angular velocity can vary because the inertia is different on each axis.
 
-Os contactos com o piso usam o piso dos pneus e os cantos das caixas de colisão de cada modelo. A posição e a velocidade do ponto de contacto determinam o impulso e a mudança de rotação. O tejadilho, as zonas das portas e os pneus têm atrito e ressalto próprios. As portas são aproximadas pelas faces laterais do habitáculo. A inércia, o impulso de saída e os coeficientes de contacto são estimativas. Os obstáculos laterais continuam a usar a colisão de condução.
+The contacts with the ground use the tyre tread and the corners of the collision boxes of each model. The position and the speed of the contact point determine the impulse and the change in rotation. The roof, the door areas and the tyres have their own friction and bounce. The doors are approximated by the side faces of the cabin. The inertia, the exit impulse and the contact coefficients are estimates. Side obstacles still use the driving collision.
 
-Na TestZone, `Shadyport.TestRollover` ensaia 30, 60 e 120 Hz nos oito carros, para os dois lados. A 120 Hz exige amostras consecutivas de voo livre, rotação simultânea nos três eixos e contacto. Compara o deslocamento do centro com a gravidade e verifica a conservação do momento angular. No registo `ROLL_FREE`, a máscara de contactos soma roda (1), porta (2), tejadilho (4), restante carroçaria (8) e bloqueio lateral (16). Falta a avaliação visual e em rede.
+In the TestZone, `Shadyport.TestRollover` tries 30, 60 and 120 Hz on the eight cars, to both sides. At 120 Hz it requires consecutive samples of free flight, simultaneous rotation on all three axes and contact. It compares the displacement of the centre with gravity and checks the conservation of angular momentum. In the `ROLL_FREE` log, the contact mask adds wheel (1), door (2), roof (4), remaining bodywork (8) and side block (16). Visual and network assessment is missing.
 
-No ensaio de 19 de dezembro às 17h13 em Development a solo sem renderização, passaram 138 casos, incluindo os 48 capotamentos. Dos 16 percursos a 120 Hz, todos registaram rotação nos três eixos e impactos na zona das portas, 14 no tejadilho e 4 nos pneus. Cada percurso pode incluir várias zonas.
+In the trial of 19 December at 17h13 in Development solo without rendering, 138 cases passed, including the 48 rollovers. Of the 16 routes at 120 Hz, all recorded rotation on the three axes and impacts in the door area, 14 on the roof and 4 on the tyres. Each route can include several areas.
 
-### Saída diagonal da rampa · 19 de dezembro de 2026
+### Diagonal exit from the ramp · 19 December 2026
 
-Nos carros, a subida média sob as rodas e a velocidade de inclinação lateral passam para o voo quando se perde o apoio na margem. A rotação abranda no ar. As motas mantêm o comportamento próprio.
+In the cars, the average climb under the wheels and the lateral tilt speed carry over into the flight when support is lost at the edge. The rotation slows in the air. The motorcycles keep their own behaviour.
 
-Em `output/rollKeys5/patio.log` (Development 8613, Pátio a solo sem renderização) passaram 217 casos. `Shadyport.TestEdgeFlight` lança o Lambo a 97 e 110 km/h iniciais e 18° para cada margem. Nos 12 casos a 30, 60 e 120 Hz conservou o momento angular em voo livre e registou contacto na zona da porta. A 110 km/h a inclinação máxima amostrada no ar foi de 62,6° a 65,5°. Os 42 ensaios de recuperação dos modelos 1 a 7 verificaram também o bloqueio da combinação mantida desde a queda e o início da rotação até 100 ms após novo comando. O Urus não entrou nestes 42 ensaios. Falta confirmar a apresentação visual, o teclado e a rede.
+In `output/rollKeys5/patio.log` (Development 8613, Yard solo without rendering) 217 cases passed. `Shadyport.TestEdgeFlight` launches the Lambo at an initial 97 and 110 km/h and 18° towards each edge. In the 12 cases at 30, 60 and 120 Hz it conserved the angular momentum in free flight and recorded contact in the door area. At 110 km/h the maximum tilt sampled in the air was 62.6° to 65.5°. The 42 recovery trials of models 1 to 7 also checked the blocking of the combination held since the fall and the start of the rotation within 100 ms of a new input. The Urus did not take part in these 42 trials. Confirming the visual presentation, the keyboard and the network is missing.
 
-### North Wall com a frota completa · 19 dezembro 2026
+### North Wall with the full fleet · 19 December 2026
 
-Na Bahia, `Shadyport.TestNorthWall` percorre agora os dez modelos, incluindo as duas motas. O Tidal GT da garagem prendia na borda oblíqua a 14,4 km/h. A descida verifica o avanço e a queda por separado quando o chassis toca no topo. Se o contacto persistir ao afastar-se, testa até 1 cm de folga acima e à frente. As motas usam a queda nos degraus e conservam a leitura dos dois eixos em rampas contínuas.
+In Bahia, `Shadyport.TestNorthWall` now goes through the ten models, including the two motorcycles. The garage Tidal GT got stuck on the oblique ledge at 14.4 km/h. The descent checks the advance and the fall separately when the chassis touches the top. If the contact persists when moving away, it tests up to 1 cm of clearance above and ahead. The motorcycles use the fall on the steps and keep the reading of both axles on continuous ramps.
 
-Development a solo, sem renderização, a 60 Hz. Passaram 270 descidas e 40 passagens na estrada. A velocidade é reposta no solo a cada fotograma e o ensaio exige que cada passo conserve mais de 80%, sem danos, com a aterragem concluída. Na TestZone passaram 20 descidas com paragem contra parede (dez modelos) e 48 percursos de rampa (oito carros). Ficam por verificar o multijogador e as restantes estradas da Bahia.
-## Estradas da Bahia e rede local · 19 de dezembro de 2026
+Development solo, without rendering, at 60 Hz. 270 descents and 40 passes on the road passed. The speed is reset on the ground at each frame and the trial requires each step to keep more than 80%, without damage, with the landing completed. In the TestZone 20 descents with a stop against a wall (ten models) and 48 ramp routes (eight cars) passed. Multiplayer and the remaining Bahia roads are still to be checked.
+## Bahia roads and local network · 19 December 2026
 
-O chassis testa a folga nas juntas de asfalto antes de aplicar dano. A subida só avança com espaço para o veículo. Na Bahia, `ShadyportRoads::JoinRoads` ajusta as peças da Marina e os acessos ao Cais e ao Morro durante a montagem do mundo. Não altera o mapa gravado. Falta rever visualmente os apoios e as ligações ao terreno.
+The chassis tests the clearance at the asphalt joints before applying damage. The climb only goes ahead with room for the vehicle. In Bahia, `ShadyportRoads::JoinRoads` adjusts the Marina pieces and the accesses to the Cais and the Morro during the assembly of the world. It does not change the saved map. The supports and the connections to the terrain still have to be reviewed visually.
 
-Em Development sem renderização, `Tests/bay_roads.py` percorreu 437 troços em ambos os sentidos com dez modelos. Cada troço começa parado na posição inicial e recebe 54 km/h em cada passo no solo a 60 Hz. Passaram 8 556 de 8 740 tentativas, contra 5 794 antes dos ajustes. Restam 174 falhas em movimento ou na chegada e dez arranques sem piso na Ribeira. Há sobreposições com escarpas, socalcos e edifícios em Porto Este, Gaia Este, Transversal de Gaia, Ribeira e Morro. O teste mantém estes casos em falha.
+In Development without rendering, `Tests/bay_roads.py` covered 437 sections in both directions with ten models. Each section starts stationary at the initial position and receives 54 km/h at each step on the ground at 60 Hz. 8 556 of 8 740 attempts passed, against 5 794 before the adjustments. There remain 174 failures on the move or on arrival and ten starts without ground in Ribeira. There are overlaps with escarpments, terraces and buildings in Porto Este, Gaia Este, Transversal de Gaia, Ribeira and Morro. The test keeps these cases as failures.
 
-Com `--network`, um cliente conduziu ligado a um anfitrião local. Passaram os dez modelos em North Wall, Ferro, Marina, Colina, Cais e Gaia. A validação compara o movimento recebido pelo cliente com a chegada no anfitrião. Estes 60 casos não cobrem todo o percurso a solo nem latência de Internet.
+With `--network`, a client drove connected to a local host. The ten models passed in North Wall, Ferro, Marina, Colina, Cais and Gaia. The validation compares the movement received by the client with the arrival on the host. These 60 cases do not cover the whole solo route or Internet latency.
 
-Na Transversal de Gaia, 40 passagens adicionais completaram os 415 m em ambos os sentidos a Y=759,55 m e Y=761,50 m. A segunda linha fica já fora do asfalto. O eixo a Y=754 m continua bloqueado. Em Porto Este, os desvios a Y+3 m e Y+6 m mantiveram as colisões. Começar um metro mais perto em cada eixo na Ribeira recuperou o piso inicial, mas manteve a colisão. Estes ensaios não substituem o percurso original.
+On the Transversal de Gaia, 40 additional passes completed the 415 m in both directions at Y=759.55 m and Y=761.50 m. The second line is already off the asphalt. The axis at Y=754 m is still blocked. In Porto Este, the offsets at Y+3 m and Y+6 m kept the collisions. Starting one metre closer on each axis in Ribeira recovered the initial ground, but kept the collision. These trials do not replace the original route.
 
-## Cinco zonas da Bahia · 20 de dezembro de 2026
+## Five Bahia zones · 20 December 2026
 
-Resolvidas as pendências de 19 de dezembro nos percursos ensaiados. Na montagem do mundo, ShadyportRoads ajusta o relevo de Porto Este e Gaia Este, reduz os socalcos da Transversal, retira as construções sobre o traçado da Ribeira e do Morro e suaviza as rampas. A leitura inicial das rodas reconhece a inclinação do asfalto sob o centro do veículo. O mapa gravado permanece intacto. A revisão visual dos recortes e apoios fica pendente.
+The pending items of 19 December are resolved on the routes tried. In the assembly of the world, ShadyportRoads adjusts the relief of Porto Este and Gaia Este, reduces the terraces of the Transversal, removes the buildings on the line of Ribeira and Morro and smooths the ramps. The initial reading of the wheels recognises the slope of the asphalt under the centre of the vehicle. The saved map remains intact. The visual review of the cut-outs and supports is pending.
 
-Development sem renderização, módulo 8536, dez veículos. Passaram os 437 troços a solo nos dois sentidos (8 740 tentativas). Em rede local, com um anfitrião e um cliente a acelerar, passaram 320 tentativas nas cinco zonas e 20 na ligação à subida de Gaia. A amostra do cliente mais próxima da chegada do servidor ficou a menos de 81 cm em cada caso. Esta medida não descreve a divergência durante o percurso.
+Development without rendering, module 8536, ten vehicles. The 437 sections passed solo in both directions (8 740 attempts). On a local network, with a host and a client accelerating, 320 attempts passed in the five zones and 20 on the connection to the Gaia climb. The client sample closest to the server's arrival was less than 81 cm away in each case. This measurement does not describe the divergence during the route.
 
-### PortoGaia · 21 de dezembro de 2026
+### PortoGaia · 21 December 2026
 
-A planta de PortoGaia substituiu a Baía. Os 17 troços anteriores já não servem para testar este mapa. O gerador lê `Assets/Mapas/PortoGaia/planta.json`. A opção `--five` seleciona as marginais do Porto e de Gaia, a Rua dos Tanoeiros, a Subida da Ponte e a Rua das Caves. São 30 troços, percorridos separadamente nos dois sentidos por cada um dos dez veículos. Sem `--five`, o teste usa todas as ruas da planta.
+The PortoGaia plan replaced the Bay. The 17 earlier sections no longer serve to test this map. The generator reads `Assets/Mapas/PortoGaia/planta.json`. The `--five` option selects the Porto and Gaia waterfronts, the Rua dos Tanoeiros, the Subida da Ponte and the Rua das Caves. There are 30 sections, covered separately in both directions by each of the ten vehicles. Without `--five`, the test uses all the streets in the plan.
 
-Usar `python Tools/RunTest.py -n 1 -- Tests/bay_roads.py --five` a solo e `python Tools/RunTest.py -n 2 -- Tests/bay_roads.py --five --network` em rede local. O teste lê os modelos da garagem e verifica contactos com a estrada antes da chegada em rede, mesmo quando não há danos.
+Use `python Tools/RunTest.py -n 1 -- Tests/bay_roads.py --five` solo and `python Tools/RunTest.py -n 2 -- Tests/bay_roads.py --five --network` on a local network. The test reads the garage models and checks contacts with the road before the network arrival, even when there is no damage.
 
-Com `--kerb` em vez de `--five`, o teste prolonga o último troço das duas marginais até ao passeio. O lancil de 12 cm atingia a parte inferior das motas. O jogo verifica a folga por cima e à frente antes de permitir a passagem. A descida admite o apoio da traseira no topo do mesmo passeio.
+With `--kerb` instead of `--five`, the test extends the last section of the two waterfronts up to the pavement. The 12 cm kerb hit the underside of the motorcycles. The game checks the clearance above and ahead before allowing the passage. The descent allows the rear to rest on the top of the same pavement.
 
-A Spark 600 e a Wind RS perderam apoio em juntas inclinadas na antiga Baía. Quando falta uma leitura das rodas sobre um tabuleiro inclinado, a mota usa a inclinação do piso sob o centro. O teste nas ruas planas de PortoGaia não reproduz aquela inclinação. A extensão da curva de GaiaSubida_005 ficou de fora porque a rampa já não existe.
+The Spark 600 and the Wind RS lost support at sloping joints in the old Bay. When a wheel reading is missing over a sloping deck, the motorcycle uses the slope of the ground under the centre. The test on the flat streets of PortoGaia does not reproduce that slope. The extension of the GaiaSubida_005 bend was left out because the ramp no longer exists.

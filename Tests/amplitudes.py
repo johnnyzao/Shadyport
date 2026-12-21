@@ -1,15 +1,15 @@
 """Amplitudes articulares, fotograma a fotograma (regra de anatomia do AGENTS.md).
 
-Lê o mesmo que `Tests/skin.py`: <pasta>/skin_topology.txt e <pasta>/skin.bin, gravados por
-`-ShadyportPoseMotionTest -PoseSkin=<pasta>` (também com `-PoseRepair`). Mede os ângulos como o verificador
-do estudo de knockdown (anatomia.js, `joints()` e `limits()`), a partir da pose de referência do corpo
-visível, e acrescenta o punho (flexão, desvio e prono-supinação) da tabela do AGENTS.md.
+Reads the same as `Tests/skin.py`: <folder>/skin_topology.txt and <folder>/skin.bin, written by
+`-ShadyportPoseMotionTest -PoseSkin=<folder>` (also with `-PoseRepair`). Measures the angles like the verifier
+of the knockdown study (anatomia.js, `joints()` and `limits()`), from the reference pose of the visible
+body, and adds the wrist (flexion, deviation and pronation-supination) from the table in AGENTS.md.
 
-O espaço do componente do Unreal (X à esquerda do corredor, Y à frente, Z para cima) passa para o do
-anatomia.js (x à esquerda, y para cima, z à frente) trocando Y e Z.
+Unreal component space (X to the left of the corridor, Y forward, Z up) maps to that of
+anatomia.js (x left, y up, z forward) by swapping Y and Z.
 
-Uso: python Tests/amplitudes.py <pasta> [--caso repair] [--strict]
-Com --strict, compara cada ângulo antes do arredondamento, sem a folga de 1°.
+Usage: python Tests/amplitudes.py <folder> [--caso repair] [--strict]
+With --strict, compares each angle before rounding, without the 1° margin.
 """
 import math, struct, sys
 import numpy as np
@@ -56,7 +56,7 @@ def ang(a, b): return math.degrees(math.acos(np.clip(unit(a) @ unit(b), -1, 1)))
 
 
 def quat(R):
-    """Quaternião (x, y, z, w) de uma matriz de rotação (colunas)."""
+    """Quaternion (x, y, z, w) of a rotation matrix (columns)."""
     t = np.trace(R)
     if t > 0:
         s = math.sqrt(t + 1) * 2; w = s / 4
@@ -82,7 +82,7 @@ def euler_yxz(R):
 
 
 def joints(M):
-    # Linha do Unreal: p_vivo = p_ref @ M[:3] + M[3]. Em colunas e já no referencial do anatomia.js:
+    # Unreal row: p_vivo = p_ref @ M[:3] + M[3]. In columns and already in the anatomia.js frame:
     delta = {n: P @ M[i, :3].T @ P for n, i in index.items()}
     pos = {n: bind[i] @ (P @ M[i, :3] @ P) + M[i, 3] @ P for n, i in index.items()}
     d = lambda a, c: unit(pos[c] - pos[a])
@@ -103,13 +103,13 @@ def joints(M):
         out['ombro_extensao_' + s] = max(0., math.degrees(math.atan2(-ua[2], -ua[1])) if ua[1] <= 0 else
                                          math.degrees(math.atan2(-ua[2], math.hypot(ua[0], ua[1]))))
         out['ombro_rotacao_' + s] = twist(delta['clavicle_' + s].T @ delta['upperarm_' + s], bdir('upperarm_' + s, 'lowerarm_' + s)) * sg
-        # Punho: a mão no referencial do antebraço, contra a pose de referência.
+        # Wrist: the hand in the forearm frame, against the reference pose.
         rel = delta['lowerarm_' + s].T @ delta['hand_' + s]
         axis = bdir('lowerarm_' + s, 'hand_' + s)
         out['punho_pronacao_' + s] = twist(rel, axis) * sg
         h0 = bdir('hand_' + s, 'middle_01_' + s) if 'middle_01_' + s in index else axis
         h = rel @ h0
-        # Flexão no plano da palma (normal = eixo de flexão da referência), desvio fora dele.
+        # Flexion in the palm plane (normal = reference flexion axis), deviation out of it.
         palm = unit(np.cross(axis, bind[index['thumb_01_' + s]] - bind[index['hand_' + s]])) if 'thumb_01_' + s in index else np.array([0, 1., 0])
         side = unit(np.cross(palm, axis))
         flex = math.degrees(math.atan2(h @ side, h @ axis) - math.atan2(h0 @ side, h0 @ axis))
@@ -154,5 +154,5 @@ if bad:
         print(f'FORA {case} d{design} {k} = {v:.1f} aos {age:.3f} s')
     print('SHADYPORT_TEST FAIL amplitudes')
     sys.exit(1)
-print('SHADYPORT_TEST PASS amplitudes' if count else 'SHADYPORT_TEST FAIL amplitudes (sem fotogramas)')
+print('SHADYPORT_TEST PASS amplitudes' if count else 'SHADYPORT_TEST FAIL amplitudes (no frames)')
 sys.exit(0 if count else 1)

@@ -119,11 +119,11 @@ namespace
         if (!ShadyportTrade::Valid(Id)) return nullptr;
         if (!Icons[Id].IsValid())
             Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
-                Id>=ShadyportTrade::Harbor && Id<=ShadyportTrade::Riverside ? TEXT("/Game/Shadyport/Equipamento/Colete/T_Vest.T_Vest") :
+                Id>=ShadyportTrade::Harbor && Id<=ShadyportTrade::Riverside ? TEXT("/Game/Shadyport/Equipment/Vest/T_Vest.T_Vest") :
                 Id==ShadyportTrade::Pills ? TEXT("/Game/Shadyport/Equipment/Pills/Icons2D/T_Supply_Painkillers.T_Supply_Painkillers") :
                 Id==ShadyportTrade::MedicKit ? TEXT("/Game/Shadyport/Equipment/MedicKit/Icons2D/T_Supply_MedicKit.T_Supply_MedicKit") :
                 Id==ShadyportTrade::RepairKit ? TEXT("/Game/Shadyport/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
-                *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/T_Field_%d.T_Field_%d"),Id,Id)));
+                *FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/T_Field_%d.T_Field_%d"),Id,Id)));
         return Icons[Id].Get();
     }
 
@@ -232,12 +232,12 @@ namespace
 void AShadyportHUD::BeginPlay()
 {
     Super::BeginPlay();
-    HazePoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaPoints.BrumaPoints"));
-    Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/Barro.Barro"));
+    HazePoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/HazePoints.HazePoints"));
+    Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/Clay.Clay"));
     const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
     Chart=LoadObject<UTexture2D>(nullptr,State && State->bCity && !State->Block ?
-        ShadyportMaps::Chart(GetWorld()).Texture : TEXT("/Game/Shadyport/Art/Barro/HUD/CartaBruma.CartaBruma"));
-    HazeIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaIcons.BrumaIcons"));
+        ShadyportMaps::Chart(GetWorld()).Texture : TEXT("/Game/Shadyport/Art/Clay/HUD/HazeChart.HazeChart"));
+    HazeIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/HazeIcons.HazeIcons"));
 }
 
 struct FShadyportSocialCanvas
@@ -618,7 +618,7 @@ void AShadyportHUD::DrawHUD()
                 FLinearColor::White);
         });
         static TStrongObjectPtr<UTexture2D> PlateSheet(LoadObject<UTexture2D>(
-            nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/EscudoPerfuracao.EscudoPerfuracao")));
+            nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/PierceShield.PierceShield")));
         // Follow the breaking hit's trajectory on its own clock, even during a burst.
         const float BreakAge=float(Now-P->Feedback.ArmorBreakAt);
         constexpr float BreakDuration=.820f;

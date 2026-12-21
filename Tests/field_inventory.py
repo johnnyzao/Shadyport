@@ -1,4 +1,4 @@
-"""Play the field inventory in the Unreal Baía via player-controller input."""
+"""Plays the field inventory in the Unreal Bay via player-controller input."""
 
 import argparse
 import os
@@ -129,7 +129,7 @@ def exercise(probe, capture):
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
     probe.run("vest")
-    print("PASS / colete conserva a placa com desgaste", flush=True)
+    print("PASS / vest keeps the worn plate", flush=True)
     probe.run("road")
     for key in ("E", "K"):
         assert probe.tap(key)["view"] == 0, key
@@ -155,7 +155,7 @@ def exercise(probe, capture):
     probe.key("left", True)
     probe.until(lambda state: state["ammo"] < ammo, "first click after inventory fires the weapon")
     probe.key("left", False)
-    print("PASS / corrida, inventário não modal e clique imediato", flush=True)
+    print("PASS / run, non-modal inventory and immediate click", flush=True)
 
     probe.run("arm 2 -1 48")  # The kit has no spare weapon: take a R-880 and go back to the KA-47.
     probe.run("arm 4 -1 120")
@@ -176,7 +176,7 @@ def exercise(probe, capture):
     probe.screenshot(capture, "Jogador")
     state = probe.tap("Escape")
     assert state["view"] == 0 and state["hot3"] == 0, state
-    print("PASS / troca de arma, atribuição por arrasto e Hotbar fechada", flush=True)
+    print("PASS / weapon swap, drag assignment and closed Hotbar", flush=True)
 
     probe.run("house")
     assert probe.tap("B")["view"] == 1
@@ -203,7 +203,7 @@ def exercise(probe, capture):
     assert (state["pack"], state["external"]) == (pack_count + 2, source_count - 2), state
     assert state["selected"] == 0, state
     probe.tap("Escape")
-    print("PASS / E abre saque, limites e colisões 2×1, arrasto e clique simples recolhe", flush=True)
+    print("PASS / E opens loot, 2×1 limits and collisions, drag and simple click picks up", flush=True)
 
     probe.run("carfront")
     assert probe.tap("E")["view"] == 0
@@ -235,7 +235,7 @@ def exercise(probe, capture):
     probe.key("W", False)
     state = probe.tap("E")
     assert state["view"] == 0 and state["ride"], state
-    print("PASS / E só abre na traseira, carga e descarga com o carro em movimento", flush=True)
+    print("PASS / E only opens at the rear, loading and unloading with the car moving", flush=True)
 
 
 def exercise_consumables(probe, capture):
@@ -263,9 +263,10 @@ def exercise_consumables(probe, capture):
         finally:
             probe.key("right", False)
 
-    def finish(kind, state):
-        state = probe.until(lambda s: s["meshes"] == 1, "visible supply")
-        assert state["gesture"] == state["applying"] == kind and state["meshes"] == 1, state
+    def finish(kind, state, shot=False):
+        # After a shot the weapon goes back first. A short use can end before the gesture returns.
+        state = probe.until(lambda s: s["meshes"] == 1 or shot and not s["applying"], "visible supply")
+        assert shot or state["gesture"] == state["applying"] == kind and state["meshes"] == 1, state
         if capture and not state["view"]:
             time.sleep(.35)
             probe.screenshot(capture, f"orbit-{kind}")
@@ -325,7 +326,7 @@ def exercise_consumables(probe, capture):
         probe.until(lambda s: s["ammo"] < start["ammo"] and s["applying"] == PILLS, "attack during use")
     finally:
         probe.key("left", False)
-    finish(PILLS, start)
+    finish(PILLS, start, shot=True)
     exercise_healing(probe, start["hp"])
 
     probe.run("fieldbox")
@@ -406,7 +407,7 @@ def exercise_container_hotbar(probe):
             assert not probe.press("hotbar", 2, "right")["hot3"]
         assert not probe.press("hotbar", 4, "right")["hot5"]
         probe.tap("Escape")
-        print(f"PASS / hotbar com contentor aberto ({place})", flush=True)
+        print(f"PASS / hotbar with open container ({place})", flush=True)
 
 
 def exercise_stacks(probe, capture):
@@ -418,7 +419,7 @@ def exercise_stacks(probe, capture):
     assert probe.tap("B")["view"] == 1
     probe.screenshot(capture, "Pilhas")
     probe.tap("Escape")
-    print("PASS / limites, transferência e junção de pilhas", flush=True)
+    print("PASS / limits, transfer and stack merging", flush=True)
 
 
 def exercise_cash(probe, capture):
@@ -433,7 +434,7 @@ def exercise_cash(probe, capture):
     probe.run("cashmenu")
     time.sleep(1)
     probe.screenshot(capture, "Dinheiro-Admin", slate=True)
-    print("PASS / dinheiro: limite, patamares, transferência e menu de administrador", flush=True)
+    print("PASS / money: limit, tiers, transfer and administrator menu", flush=True)
 
 
 def exercise_healing(probe, initial):
@@ -460,7 +461,7 @@ def exercise_ammo(probe, capture):
     probe.run("ammomenu")
     time.sleep(1)
     probe.screenshot(capture, "Ammo-Admin", slate=True)
-    print("PASS / munições: ícones, pilhas, transferência e menu de administrador", flush=True)
+    print("PASS / ammo: icons, stacks, transfer and administrator menu", flush=True)
 
 
 MAGAZINES = (30, 12, 6, 1, 30, 24, 12, 24)
@@ -488,7 +489,7 @@ def exercise_reload(probe):
     for design, inside, spare, expected in ((4, 20, 120, (30, 110)), (4, 2, 7, (9, 0)), (4, 0, 0, (0, 0)), (4, 30, 50, (30, 50))):
         state = reload(design, inside, spare)
         assert (state["ammo"], state["reserve"]) == expected, (design, inside, spare, state)
-    print("PASS / cada arma enche o carregador e gasta a mochila; poucas balas, nenhuma e carregador cheio", flush=True)
+    print("PASS / each weapon fills the magazine and spends the backpack; few bullets, none and full magazine", flush=True)
 
     # The rounds stay inside a weapon that goes to the backpack.
     probe.run("arm 4 11 0")
@@ -503,7 +504,7 @@ def exercise_reload(probe):
         assert probe.run("arm 8 -1 0")["ammo"] == 4
     else:
         print("SKIP / Desert Hawk absent from Estaleiro", flush=True)
-    print("PASS / cada arma guarda as suas balas ao trocar", flush=True)
+    print("PASS / each weapon keeps its own bullets when swapping", flush=True)
 
     # A swap in the middle of a reload cancels it and spends nothing.
     probe.run("arm 4 0 60")
@@ -531,7 +532,7 @@ def exercise_reload(probe):
     probe.key("left", True)
     probe.key("left", False)
     probe.until(lambda state: (state["ammo"], state["reserve"]) == (4, 0), "automatic reload")
-    print("PASS / troca a meio cancela e a última bala recarrega sozinha", flush=True)
+    print("PASS / swapping mid-reload cancels and the last bullet reloads by itself", flush=True)
 
 
 def exercise_shop(probe, capture):
@@ -604,7 +605,7 @@ def exercise_pouch(probe, capture):
     probe.run("pouchmenu")
     time.sleep(1)
     probe.screenshot(capture, "Pouch-Admin", slate=True)
-    print("PASS / pouch: raridades, ícones, transferência e menu de administrador", flush=True)
+    print("PASS / pouch: rarities, icons, transfer and administrator menu", flush=True)
     for grade, name in enumerate(("Roxa", "Vermelha", "Dourada")):
         spaces = 2 * (grade + 1)
         probe.run(f"pouchkit {grade}")
@@ -641,7 +642,7 @@ def exercise_pouch(probe, capture):
         probe.tap("Escape")
     probe.run("fieldbox")
     probe.run("pouchuse")
-    print("PASS / pouch: espaços, só consumíveis, pilhas, recarga, teclas, caixa e morte", flush=True)
+    print("PASS / pouch: slots, consumables only, stacks, reload, keys, box and death", flush=True)
     time.sleep(1)
     probe.run("pouchheal 0")
     probe.until(lambda s: not s["applying"], "painkiller dose", 8)
@@ -650,7 +651,7 @@ def exercise_pouch(probe, capture):
     probe.run("pouchheal 2")
     time.sleep(5.5)
     probe.run("pouchheal 3")
-    print("PASS / pouch: comprimidos e seringa usados a partir dela, com a mochila vazia", flush=True)
+    print("PASS / pouch: pills and syringe used from it, with the backpack empty", flush=True)
 
 
 def exercise_casings(probe, capture):
@@ -680,7 +681,7 @@ def exercise_casings(probe, capture):
     probe.until(lambda state: state["ammo"] < 30, "burst")
     time.sleep(5)
     probe.run("casings 0")
-    print("PASS / cada tiro das nove armas larga uma cápsula, que desaparece sozinha", flush=True)
+    print("PASS / each shot of the nine weapons drops a casing, which disappears by itself", flush=True)
 
 
 def exercise_fast_move(probe):
@@ -926,7 +927,7 @@ def main():
                 probe.run("state", timeout=180)
                 probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
                 probe.run("testzonedeath")
-                print("PASS / morte na TestZone: só fica a pouch, o kit volta ao reiniciar", flush=True)
+                print("PASS / death in the TestZone: only the pouch stays, the kit returns on restart", flush=True)
             elif args.shop:
                 exercise_shop(probe, args.capture)
             elif args.fast_move:

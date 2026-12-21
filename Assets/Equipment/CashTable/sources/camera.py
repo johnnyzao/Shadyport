@@ -1,4 +1,4 @@
-# Resolve a câmara do conceito. Saída: camera.json
+# Resolves the concept camera. Output: camera.json
 import numpy as np, json
 P=np.array([[319,270],[1218,118],[1008,57],[193,172],[388,733],[1122,521],[295,618],[984,445]],float)
 W=154;H=78;cx,cy=688,384

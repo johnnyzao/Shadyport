@@ -127,7 +127,7 @@ AShadyportCharacter::AShadyportCharacter(const FObjectInitializer& ObjectInitial
 
     GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
     GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    OuterProp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EstaleiroRemote"));
+    OuterProp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ShipyardRemote"));
     OuterProp->SetupAttachment(GetMesh());
     OuterProp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     RemoteTag = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RemoteTag"));
@@ -327,7 +327,7 @@ void AShadyportCharacter::UpdateFacing()
     }
     const bool bFiringNow=IsLocallyControlled() ? (bFiring || bPressPending || BurstLeft>0) : (ServerBurstLeft>0);
     const bool bAimingNow=IsLocallyControlled() ? bAiming : bAimPose;
-    const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<ShadyportFps::ShotHold);
+    const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<ShadyportFps::ShotHoldSeconds(DesignIndex()));
     if (!bLockFacing)
     {
         bUseControllerRotationYaw=false;
@@ -392,7 +392,7 @@ void AShadyportCharacter::StartFire()
         return;
     }
     if (!OnFootNow() || HasCase()) return;
-    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
+    if (bFiring || (ReloadUntil && !CanBreakReload()) || Clock()<EquipUntil) return;
     // A new press wins over a held sprint, on the ground or in a jump. The pace drops this tick.
     bFireBreaksSprint=bShiftHeld;
     bFiring=true;
@@ -670,13 +670,20 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         if (!HasCase())
         {
             int32& Loaded=bCompact ? SpareCharge : Charge;
-            const int32 Rounds=ShadyportFps::ReloadAmount(Loaded,Capacity(),Reserve());
+            const bool bShells=ShadyportFps::LoadsByShell(DesignIndex());
+            const int32 Rounds=ShadyportFps::ReloadAmount(Loaded,bShells ? FMath::Min(Loaded+1,Capacity()) : Capacity(),Reserve());
             auto* Shooter=Cast<AShadyportPlayerController>(GetController());
             Loaded+=Shooter && Shooter->FieldReady() ? Shooter->TakeFieldAmmo(DesignIndex(),Rounds) : Rounds;
+            bReloadChain=bReloadChain && bShells && Rounds>0 && Reserve()>0;
         }
-        ReloadUntil=0;
+        else bReloadChain=false;
+        ReloadUntil=bReloadChain ? FMath::Max(ReloadUntil,Now-.1)+ShadyportFps::ReloadSeconds(DesignIndex()) : 0;
+        bReloadChain=bReloadChain && ShellFollows();
         ForceNetUpdate();
     }
+    // The next shell starts on the shared clock, without waiting for the server's update.
+    if (!HasAuthority() && bReloadChain && ReloadUntil>0 && Now>=ReloadUntil && ShadyportFps::LoadsByShell(DesignIndex()))
+        ReloadUntil+=ShadyportFps::ReloadSeconds(DesignIndex());
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
     if (const auto* DeskPC=Cast<AShadyportPlayerController>(Controller); !DeskPC || !DeskPC->CashWeight) UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
@@ -752,7 +759,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (bRunDown && !bShiftHeld) bRecoveredRun=bShiftHeld=true;
     if (!bRunDown && bRecoveredRun) bRecoveredRun=bShiftHeld=false;
     bSlowHeld=PC && !PC->SettingsOpen() && ShadyportKeys::Down(PC,EShadyportAction::Slow);
-    const bool bTriggerBlocked=(PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || ReloadUntil || Now<EquipUntil ||
+    const bool bTriggerBlocked=(PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil ||
         ShadyportTrade::Wear(Consuming) || (Identity && Identity->Profile==ShadyportCity::Civil) || (PC && PC->SettingsOpen());
     // A sprint key still held takes over again once the shots and their held pose are over.
     if (bTriggerBlocked || (!bFiring && !bPressPending && !BurstLeft && Now-LastShotAt>=ShadyportFps::ShotHold))
@@ -778,6 +785,8 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         bPressPending=false;
         if (Ammo()>0)
         {
+            // The server confirms it. Until then the owner already drops the shell gesture.
+            if (!bTucked && CanBreakReload()) ReloadUntil=0;
             if (BurstLeft) --BurstLeft;
             const auto Look=GetBaseAimRotation();
             const uint8 Zoom=FMath::RoundToInt(255*Aim);
@@ -856,9 +865,16 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
     if (!OnFootNow() || Patient || !GS || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
-        (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
+        (!IsBot() && !GetController()) || Ammo()<=0 || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil) return;
     UpdateClearance(View);
     if (bTucked) return;
+    // Firing between shells keeps the ones already in the tube.
+    if (ReloadUntil)
+    {
+        ReloadUntil=0;
+        bReloadChain=false;
+        ForceNetUpdate();
+    }
     ShieldUntil=0;
     if (auto* Shooter=Cast<AShadyportPlayerController>(Controller)) Shooter->CancelUseOnShot(*this);
     const auto& Pattern=ShadyportFps::Patterns[DesignIndex()];
@@ -916,8 +932,6 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
     {
         for (int32 I=0; I<UE_ARRAY_COUNT(ShadyportFps::Climb); ++I)
         {
-            // Only the original AWX still awaits tuning.
-            if (ShadyportFps::Climb[I]==0. && I==3) continue;
             if (!(ShadyportFps::Climb[I]>0.)) return false;
         }
         return true;
@@ -966,10 +980,8 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
         {
             if (TrailState)
             {
-                const FVector Join=ShadyportShoulderCover::TrailJoin(*GetWorld(),*this,Barrel,Contact,
-                    Start,Right,FVector::DotProduct(Camera-Start,Right));
-                if (!Join.Equals(Barrel)) TrailState->ShowTrail(Barrel,Join,DesignIndex());
-                TrailState->ShowTrail(Join,Contact,DesignIndex());
+                TrailState->ShowTrail(ShadyportShoulderCover::TrailStart(*GetWorld(),*this,Barrel,Contact,Path.Origin),
+                    Contact,DesignIndex());
             }
             if (N==0)
             {
@@ -980,7 +992,7 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
             continue;
         }
         Ends.Emplace(Contact);
-        Caldera::Cut(GetWorld(),Start,Contact);
+        Caldera::Cut(GetWorld(),Path.Origin,Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
         if (auto* SiteSecurity=Cast<AHeistSecurity>(Surface)) SiteSecurity->Shot(*this,Hit);
@@ -994,7 +1006,7 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
                 uint64 Part=0;
                 ShadyportShot::Resolve(GetWorld(),Camera,End,Params,Current,Material,Part);
                 const FVector Visible=Current.bBlockingHit ? FVector(Current.ImpactPoint) : End;
-                ShadyportShot::Resolve(GetWorld(),Start,Visible,Params,CurrentCover,Material,Part);
+                ShadyportShot::Resolve(GetWorld(),Path.Origin,Visible,Params,CurrentCover,Material,Part);
                 LiveMiss=Current.GetActor()!=Enemy && CurrentCover.GetActor()!=Enemy;
             }
             auto* Group=Contacts.FindByPredicate([Enemy](const FContacts& Item){ return Item.Runner==Enemy; });

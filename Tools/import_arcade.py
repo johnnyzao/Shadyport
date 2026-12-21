@@ -1,4 +1,4 @@
-"""Import the original arcade exhibits using the existing Baia palette."""
+"""Import the original arcade exhibits using the existing Bay palette."""
 import os
 from pathlib import Path
 import unreal as ue

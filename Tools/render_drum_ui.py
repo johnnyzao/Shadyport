@@ -1,8 +1,8 @@
 """Imagens do tambor, da moeda e da bala para os menus. Na raiz do Shadyport:
 blender -b -P Tools/render_drum_ui.py
 
-Usa as peças 3D da entrada. O tambor tem oito câmaras iguais, por isso bastam oito fotogramas
-numa volta de 45 graus: a luz fica parada e o metal roda. A folha tem 4 x 2 fotogramas.
+Uses the 3D pieces of the intro. The drum has eight identical chambers, so eight frames are enough
+over a 45-degree turn: the light stays still and the metal rotates. The sheet has 4 x 2 frames.
 """
 import math
 from pathlib import Path
@@ -74,7 +74,7 @@ def light(place, strength, extent, tint):
     stage.collection.objects.link(o)
 
 
-# A câmara olha para +X. A direita do ecrã é -Y.
+# The camera looks toward +X. The right of the screen is -Y.
 light((-5, 4.5, 5.5), 620, 3, (1, .93, .82))
 light((-7, -1, .5), 120, 5, (1, 1, 1))
 light((-2.5, -5.5, -2.5), 330, 2, (.45, .8, 1))
@@ -111,18 +111,18 @@ def store(label, x):
     print("IMAGEM", label, l, a)
 
 
-drum, coin, bullet = part("SM_Tambor"), part("SM_Moeda"), part("SM_Bala")
+drum, coin, bullet = part("SM_Drum"), part("SM_Coin"), part("SM_Bullet")
 drum.hide_render = False
 leaf = np.zeros((2048, 4096, 4))
 for q in range(8):
-    # Roda no sentido dos ponteiros do relógio, visto da câmara.
+    # Rotates clockwise, seen from the camera.
     drum.rotation_euler = (math.radians(45 * q / 8), 0, 0)
     c, l = q % 4, 1 - q // 4
     leaf[l * 1024:(l + 1) * 1024, c * 1024:(c + 1) * 1024] = remove(f"t{q}", 4, 1024)
-store("T_UiTambor", leaf)
+store("T_UiDrum", leaf)
 drum.hide_render = True
 coin.hide_render = False
-store("T_UiMoeda", remove("moeda", 2.2, 512))
+store("T_UiCoin", remove("moeda", 2.2, 512))
 coin.hide_render = True
 bullet.hide_render = False
-store("T_UiBala", remove("bala", .6, 256))
+store("T_UiBullet", remove("bala", .6, 256))

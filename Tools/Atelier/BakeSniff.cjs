@@ -2,9 +2,9 @@
 /**
  * node Tools/Atelier/BakeSniff.cjs [preview_directory]
  * Records the approved "Costas da mão" proposal of the Cheirar a correr study (Cocaine use) into
- * Content/Shadyport/Motion/Cheirar.bin for ShadyportSnortClip. Same path as BakeLift.cjs: Chrome
- * + playwright evaluate the study's own code, and a UE 5.9 commandlet (Gesture11Ref.py) reads
- * SK_Ladrao's reference pose. Nothing in the preview is written.
+ * Assets/Characters/Motion/Sniff.bin for ShadyportSnortClip. Same path as BakeLift.cjs: Chrome
+ * + playwright evaluate the study's own code, and
+ * StudyRig.json gives the reference pose. Nothing in the preview is written.
  *
  * The clip is an upper-body layer over the game's own run or sprint. The arms are baked on their
  * full snort targets (the study mixes those targets with the swing by its windows wR and wL; the
@@ -16,7 +16,7 @@
  * relative and identical in both, only the run lean differs and the game supplies its own.
  *
  * After baking, run Tools/Atelier/SniffWrists.py on the clip: the study bends both wrists past their
- * limits, and the shipped Cheirar.bin is the corrected one.
+ * limits, and the shipped Sniff.bin is the corrected one.
  *
  * SNRB little-endian v1: magic, u32 version/bones/frames, f32 Hz, f32 seconds, f32 nose XYZ (cm, in
  * the head bone's frame: the entry of the right nostril the study aims at), then bone names
@@ -28,29 +28,18 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const {spawnSync} = require('node:child_process');
 const {createHash} = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
 const source = path.resolve(process.argv[2] || path.join(root, 'output/coca-corrida-1217/preview'));
-const target = path.join(root, 'Content/Shadyport/Motion/Cheirar.bin');
-const editor = process.env.SHADYPORT_UE_EDITOR ||
-  'E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe';
+const target = path.join(root, 'Assets/Characters/Motion/Sniff.bin');
 const playwright = require(require.resolve('playwright', {paths:[
   __dirname, path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node')
 ]}));
 const HZ = 30;
 
-function getReference(dir) {
-  const cached = process.env.SHADYPORT_THIEF_REF;
-  if (cached && fs.existsSync(cached)) return JSON.parse(fs.readFileSync(cached, 'utf8'));
-  const file = path.join(dir,'reference.json');
-  const result = spawnSync(editor, [path.join(root,'Shadyport.uproject'), '-run=pythonscript',
-    '-script='+path.join(__dirname,'Gesture11Ref.py'), '-NullRHI', '-NoSound', '-unattended',
-    '-nop4', '-NoLiveCoding', '-multiprocess', '-NoSaveConfig', '-abslog='+path.join(dir,'ref.log')],
-    {cwd:dir, windowsHide:true, stdio:'ignore', env:{...process.env,SHADYPORT_GESTURE11_REF:file}});
-  if (result.error) throw result.error;
-  if (result.status !== 0 || !fs.existsSync(file)) throw Error('UE reference read failed: '+result.status);
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
+// The proportions the approved studies were made with. RetargetDriver.py moves the clips to the driver of the game.
+function getReference() {
+  return JSON.parse(fs.readFileSync(path.join(__dirname,'StudyRig.json'), 'utf8'));
 }
 
 // Runs in galeria.js's module scope: S, G, T, PROPOSTAS, evaluate, sample, pose, posed, duration.
@@ -143,7 +132,7 @@ async function main(){
   const dir=fs.mkdtempSync(path.join(output,'coca-anim-int-bake-'));
   let browser;
   try{
-    const ref=getReference(dir);
+    const ref=getReference();
     const code=fs.readFileSync(path.join(source,'galeria.js'),'utf8')
       .replaceAll('requestAnimationFrame(draw)','void 0')
       .replace("import {pose,sample,blend} from './motor.js'","import {pose,sample,blend} from './motor.js'\nwindow.__pose=pose")

@@ -37,10 +37,10 @@ function Wait-Mutex([Threading.Mutex]$Mutex,[int]$Milliseconds) {
 function Wait-StartGap {
     # UnrealBuildTool opens one fixed trace file per machine as it starts, so two
     # simultaneous starts can crash. Spacing them out is enough.
-    $gate=[Threading.Mutex]::new($false,"Local\Shadyport-Compilar-$(Get-Key $engine)-Start")
+    $gate=[Threading.Mutex]::new($false,"Local\Shadyport-Build-$(Get-Key $engine)-Start")
     while (!(Wait-Mutex $gate 5000)) { }
     try {
-        $stamp=Join-Path ([IO.Path]::GetTempPath()) "Shadyport-Compilar-$(Get-Key $engine).start"
+        $stamp=Join-Path ([IO.Path]::GetTempPath()) "Shadyport-Build-$(Get-Key $engine).start"
         $age=if (Test-Path -LiteralPath $stamp) { ([DateTime]::UtcNow-(Get-Item -LiteralPath $stamp).LastWriteTimeUtc).TotalSeconds } else { $StartGap }
         if ($age -ge 0 -and $age -lt $StartGap) { Start-Sleep -Milliseconds ([int](($StartGap-$age)*1000)) }
         Set-Content -LiteralPath $stamp -Value $PID
@@ -72,13 +72,13 @@ function Move-HeldModule {
         }
     }
 }
-$state=Join-Path (Split-Path -Parent $Project) 'Intermediate/Compilar'
-$retired=Join-Path $state 'presas'
+$state=Join-Path (Split-Path -Parent $Project) 'Intermediate/BuildQueue'
+$retired=Join-Path $state 'held'
 [void][IO.Directory]::CreateDirectory($state)
 $name="$Target-$Configuration-$(Get-Key ($ExtraArgs -join ' '))"
 $last=Join-Path $state "$name.json"
 $log=Join-Path $state "$name.log"
-$own=[Threading.Mutex]::new($false,"Local\Shadyport-Compilar-$(Get-Key $Project)")
+$own=[Threading.Mutex]::new($false,"Local\Shadyport-Build-$(Get-Key $Project)")
 $slot=$null
 $held=$false
 $code=1
@@ -109,7 +109,7 @@ try {
             for ($i=1; $i -le $Slots -and !$slot; $i++) {
                 # The first slot is always usable. The others need memory to spare.
                 if ($i -gt 1 -and (Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory -lt $SpareMemoryGB*1MB) { break }
-                $candidate=[Threading.Mutex]::new($false,"Local\Shadyport-Compilar-$(Get-Key $engine)-Slot-$i")
+                $candidate=[Threading.Mutex]::new($false,"Local\Shadyport-Build-$(Get-Key $engine)-Slot-$i")
                 if (Wait-Mutex $candidate 0) { $slot=$candidate } else { $candidate.Dispose() }
             }
             if (!$slot) {

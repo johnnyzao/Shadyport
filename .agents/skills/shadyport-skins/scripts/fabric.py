@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-parser = argparse.ArgumentParser(description="Acabamento têxtil do atlas horizontal da bandana")
+parser = argparse.ArgumentParser(description="Textile finish of the bandana's horizontal atlas")
 parser.add_argument("print_png", type=Path)
 parser.add_argument("out", type=Path)
 parser.add_argument("--vtd", type=Path, required=True)
@@ -23,9 +23,9 @@ import layer_composite as vt
 def read(path, mode):
     with Image.open(path) as image:
         if image.size != (2048,512):
-            raise ValueError("Este perfil exige um atlas de 2048 × 512")
+            raise ValueError("This profile requires a 2048 × 512 atlas")
         if "A" in image.getbands() and image.getchannel("A").getextrema()[0] < 255:
-            raise ValueError("O perfil de tecido exige uma imagem opaca")
+            raise ValueError("The fabric profile requires an opaque image")
         return np.asarray(image.convert(mode),dtype="f")/255
 
 def save(name,z):
@@ -66,4 +66,4 @@ subprocess.run([cli,"pbr","pack-orm","--ao",args.out/"ao.png","--roughness",
                 args.out/"rough.png","--output",args.out/"ORM.png"],check=True)
 orm=read(args.out/"ORM.png","RGB")
 if orm[:,:,2].any() or not np.allclose(orm[:,:,:2], np.stack([ao,r],2).clip(0,1), atol=.002):
-    raise ValueError("Canais ORM inválidos")
+    raise ValueError("Invalid ORM channels")

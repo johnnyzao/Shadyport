@@ -1,8 +1,8 @@
-# Impactos · Gravações CC0
+# Impacts · CC0 recordings
 
-Excertos de Ben Burnes e CaptSubtle, distribuídos pela [coleção Lavender](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/LICENSE-NOTES.md) sob [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Conversão para mono, corte do silêncio inicial, fades e reamostragem a 48 kHz antes da montagem em Assets/Weapons/Shipyard/Audio/Lambda/impacts.py.
+Excerpts by Ben Burnes and CaptSubtle, distributed by the [Lavender collection](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/LICENSE-NOTES.md) under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Conversion to mono, cut of the initial silence, fades and resampling to 48 kHz before the assembly in Assets/Weapons/Shipyard/Audio/Lambda/impacts.py.
 
-| Fonte no estúdio | Gravação original |
+| Source in the studio | Original recording |
 | --- | --- |
 | blade.wav | [Classic Swish 2.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20Organic%20Wooshes/Classic%20Swish%202.wav) |
 | book.wav | [Softcover Tap 1.wav](https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/bb%20-%20Books%20Paper%20Writing%20%28Jan%202021%29/Softcover%20Tap%201.wav) |

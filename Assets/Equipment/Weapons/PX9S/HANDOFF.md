@@ -1,144 +1,144 @@
-# PX9S (id interno `PX9S`, Compact, Model==1) · entrega do estudo 01 · 18-12-2026
+# PX9S (internal id `PX9S`, Compact, Model==1) · delivery of study 01 · 18-12-2026
 
-Estado: **integrada no jogo a 19-12-2026 com a malha original do Tripo (HD, Nanite)** e **aprovada pelo jogador no mesmo dia**. O que está no jogo é a secção «Integração no jogo», no fim. As secções anteriores descrevem o estudo com a versão leve.
-Preview: `.runtime/previews/shadyport-px9s-01/index.html` (Chrome desktop). O ensaio de pegas abre-se com `?ensaio=pegas`.
+State: **integrated in the game on 19-12-2026 with the original Tripo mesh (HD, Nanite)** and **approved by the player on the same day**. What is in the game is the section «Integration in the game», at the end. The earlier sections describe the study with the light version.
+Preview: `.runtime/previews/shadyport-px9s-01/index.html` (desktop Chrome). The grip trial opens with `?ensaio=pegas`.
 
-## Ficheiros
+## Files
 
-| Ficheiro | O quê |
+| File | What |
 | --- | --- |
-| `PX9S_Tripo_Original.glb` | Image-to-3D do Tripo (hd v3.1, PBR), cerca de 970k faces, meshopt. Tarefa `01a2887d-bafa-72bd-992b-0226f152841d`. |
-| `PX9S_Tripo_LowPoly.glb` | Smart Low Poly do Tripo, 13 990 faces, meshopt. Tarefa `01a28880-06f8-7a88-9e66-ef39c8537f97`. |
-| `finish_PX9S.py` | Acabamento no Blender 4.5: escala, orientação, peças, buracos, roughness, pivot e exportação. |
-| `PX9S.blend` | Ficheiro editável. |
-| `SM_PX9S.glb` | Exportação final com as 4 peças e texturas JPEG embebidas (1,6 MB). |
-| `SM_PX9S.fbx` | Exportação para o Unreal (cano em +X). **Só embebe a base de cor**: liga à mão a normal e o ORM. |
-| `T_PX9S_BaseColor.png`, `T_PX9S_Normal.png`, `T_PX9S_ORM.png` | Texturas 2K. O ORM tem G = roughness e B = metal. |
-| `PX9S_Parts.png` | Vista explodida das peças. |
-| `Audio/` | Tomadas do ElevenLabs, prompts, sínteses provisórias e o gerador das propostas (ver `Audio/PROMPTS.md`). |
+| `PX9S_Tripo_Original.glb` | Tripo Image-to-3D (hd v3.1, PBR), about 970k faces, meshopt. Task `01a2887d-bafa-72bd-992b-0226f152841d`. |
+| `PX9S_Tripo_LowPoly.glb` | Tripo Smart Low Poly, 13 990 faces, meshopt. Task `01a28880-06f8-7a88-9e66-ef39c8537f97`. |
+| `finish_PX9S.py` | Finish in Blender 4.5: scale, orientation, parts, holes, roughness, pivot and export. |
+| `PX9S.blend` | Editable file. |
+| `SM_PX9S.glb` | Final export with the 4 parts and embedded JPEG textures (1.6 MB). |
+| `SM_PX9S.fbx` | Export for Unreal (barrel at +X). **It only embeds the base colour**: connect the normal and the ORM by hand. |
+| `T_PX9S_BaseColor.png`, `T_PX9S_Normal.png`, `T_PX9S_ORM.png` | 2K textures. The ORM has G = roughness and B = metal. |
+| `PX9S_Parts.png` | Exploded view of the parts. |
+| `Audio/` | ElevenLabs takes, prompts, provisional syntheses and the proposal generator (see `Audio/PROMPTS.md`). |
 
-Os GLB do Tripo vêm com `EXT_meshopt_compression`, que o Blender 4.5 não lê. Para os descodificar, usa o gltf-transform com o MeshoptDecoder (`@gltf-transform/core`, `extensions` e `meshoptimizer`), lendo e escrevendo o documento. Depois corre:
+The Tripo GLBs come with `EXT_meshopt_compression`, which Blender 4.5 cannot read. To decode them, use gltf-transform with the MeshoptDecoder (`@gltf-transform/core`, `extensions` and `meshoptimizer`), reading and writing the document. Then run:
 `blender -b --factory-startup -P Assets/Equipment/Weapons/PX9S/finish_PX9S.py -- <low descodificado> <saída>`
 
-## Faces, escala e convenção
+## Faces, scale and convention
 
-- **16 032 triângulos**, dentro do orçamento de 8k a 20k. Por peça: `SM_PX9S_Body` 8 070, `SM_PX9S_Slide` 4 780, `SM_PX9S_Suppressor` 2 156 e `SM_PX9S_Mag` 1 026 (a talão do carregador).
-- A escala real é 0,37191 sobre o Tripo. Medidas: **37,0 × 17,4 × 4,6 cm** (PX9S: 44,2 × 21,9 × 5,5). O punho tem 6,2 cm de fundo e 3,6 de largura (PX9S: 5,5 × 5,2). A corrediça tem 4,0 cm de largura e o silenciador Ø 3,6.
-- A convenção é a da PX9S.glb e da MK4A. No GLB/Blender o cano aponta a −X, com Z para cima e medidas em metros. No Unreal (FBX com 180° em Z, `axis_forward='-Y'`, `axis_up='Z'`, como em `Tools/export_shipyard.py`) o cano aponta a +X, em cm.
-- O roughness do Tripo tinha zonas a 0, que davam espelho. Foi remapeado com piso de 0,28 no metal e 0,45 no polímero: p5 passou de 0 para 0,40 e a média de 0,33 para 0,51.
+- **16 032 triangles**, within the budget of 8k to 20k. Per part: `SM_PX9S_Body` 8 070, `SM_PX9S_Slide` 4 780, `SM_PX9S_Suppressor` 2 156 and `SM_PX9S_Mag` 1 026 (the magazine base).
+- The real scale is 0.37191 over Tripo. Measurements: **37.0 × 17.4 × 4.6 cm** (PX9S: 44.2 × 21.9 × 5.5). The grip is 6.2 cm deep and 3.6 wide (PX9S: 5.5 × 5.2). The slide is 4.0 cm wide and the suppressor Ø 3.6.
+- The convention is that of PX9S.glb and the MK4A. In the GLB/Blender the barrel points to −X, with Z up and measurements in metres. In Unreal (FBX with 180° in Z, `axis_forward='-Y'`, `axis_up='Z'`, as in `Tools/export_shipyard.py`) the barrel points to +X, in cm.
+- The Tripo roughness had areas at 0, which gave a mirror. It was remapped with a floor of 0.28 on the metal and 0.45 on the polymer: p5 went from 0 to 0.40 and the average from 0.33 to 0.51.
 
-Caixas no Unreal (cm, relativas ao pivot):
+Boxes in Unreal (cm, relative to the pivot):
 
-| Peça | X | Y | Z |
+| Part | X | Y | Z |
 | --- | --- | --- | --- |
-| Body | −2,66..19,8 | −2,54..1,96 | −6,8..7,54 |
-| Slide | −2,51..18,8 | ±2,03 | 4,7..8,95 |
-| Suppressor | 19,8..34,46 | ±2,03 | 4,45..8,3 |
-| Mag (talão) | −2,66..4,02 | ±1,82 | −8,55..−6,8 |
+| Body | −2.66..19.8 | −2.54..1.96 | −6.8..7.54 |
+| Slide | −2.51..18.8 | ±2.03 | 4.7..8.95 |
+| Suppressor | 19.8..34.46 | ±2.03 | 4.45..8.3 |
+| Mag (base) | −2.66..4.02 | ±1.82 | −8.55..−6.8 |
 
-## Pivot, pegas e offsets
+## Pivot, grips and offsets
 
-- **O pivot é a palma, o equivalente do socket `HandGrip_R`.** No referencial da caixa centrada da PX9S fica em (−15,9, 0, −0,2) cm.
-- Foi escolhido no ensaio de pegas: partindo do ponto equivalente ao da PX9S, (−13,9, 0, −2,7), a **arma vai 2 cm à frente e 2,5 cm abaixo** em relação à mão. No modelo, a palma fica por isso 2 cm mais atrás e 2,5 cm mais acima. Testaram-se pitch {0, −5, −9,4°} × dx {0..2,5} × dz {−2,5..0}. Alinhar o ângulo do punho (−9,4°) não melhora (1,20–1,21 cm), por isso o pitch fica em 0.
-- **`Designs[1].Centre` proposto: (15,9, 0, 0,2)**, em vez de {15, 0, 3}. É o vetor da palma ao centro da caixa, mantendo a convenção da PX9S (pivot do modelo no centro da caixa e `ModelGrip` com `Grip=FRotator(.97,2.88,-8.1)`, `Rest=FRotator(0,0,-1)`). Se o mesh for importado com o pivot na palma, como está no ficheiro, o Centre passa a (0,0,0). Escolhe uma das duas opções, não as duas.
-- **Linha de mira:** as miras ficam 8,94 cm acima da palma (PX9S: 12,52), ou seja **3,6 cm mais baixas**. O eixo do cano fica a 6,36 cm (PX9S: 9,85). O `Centre` de mira compacto do Rig (`FVector(0,.53,3.10)`, em `ShadyportRig.cpp`) e o `ViewHandling` da PX9S (`{ .7f, 1.8f, 2.5f, 11.f, 7.f, 1.4f, 3.2f }`) têm de compensar cerca de 3,6 cm em Z para a mira continuar alinhada. **Valida no Unreal.**
-- **Sacar:** fica igual, sem alterações.
-- **Recarga, peças:** a talão da PX9S (Mag) fica cerca de **4,7 cm à frente** da da PX9S (X −22..−16 na ilha do `ShadyportReloadBake.cpp`), à mesma altura. O bake da recarga tem de usar a caixa da PX9S: no referencial da palma, X −2,66..4,02 e Z −8,55..−6,8.
-- **Recarga, mão esquerda:** a partir de t ≥ 0,5 s, desloca o alvo da mão esquerda **+2 cm à frente e −1 cm de lado** (eixos do item: x à frente, y de lado, z para cima). Sem esta correção, os dedos entram 1,89 cm na frente do punho em 14 fotogramas (0,533, 0,55 e 0,867–1,05 s). Com ela, o máximo fica em 0,78 cm, em 0 de 34 fotogramas.
-- **Corrediça:** é peça própria (`SM_PX9S_Slide`). Na preview recua 2,4 cm no disparo. A PX9S só movia a talão.
+- **The pivot is the palm, the equivalent of the `HandGrip_R` socket.** In the reference frame of the centred box of the PX9S it is at (−15.9, 0, −0.2) cm.
+- It was chosen in the grip trial: starting from the point equivalent to the PX9S one, (−13.9, 0, −2.7), the **weapon goes 2 cm forward and 2.5 cm down** in relation to the hand. On the model, the palm is therefore 2 cm further back and 2.5 cm further up. Pitch {0, −5, −9.4°} × dx {0..2.5} × dz {−2.5..0} were tested. Aligning the grip angle (−9.4°) does not improve it (1.20–1.21 cm), so the pitch stays at 0.
+- **Proposed `Designs[1].Centre`: (15.9, 0, 0.2)**, instead of {15, 0, 3}. It is the vector from the palm to the centre of the box, keeping the PX9S convention (model pivot at the centre of the box and `ModelGrip` with `Grip=FRotator(.97,2.88,-8.1)`, `Rest=FRotator(0,0,-1)`). If the mesh is imported with the pivot in the palm, as it is in the file, the Centre becomes (0,0,0). Choose one of the two options, not both.
+- **Sight line:** the sights are 8.94 cm above the palm (PX9S: 12.52), that is **3.6 cm lower**. The barrel axis is at 6.36 cm (PX9S: 9.85). The compact aim `Centre` of the Rig (`FVector(0,.53,3.10)`, in `ShadyportRig.cpp`) and the PX9S `ViewHandling` (`{ .7f, 1.8f, 2.5f, 11.f, 7.f, 1.4f, 3.2f }`) have to make up for about 3.6 cm in Z so that the sight stays aligned. **Validate in Unreal.**
+- **Draw:** it stays the same, unchanged.
+- **Reload, parts:** the PX9S base (Mag) is about **4.7 cm in front** of the PX9S one (X −22..−16 in the `ShadyportReloadBake.cpp` island), at the same height. The reload bake has to use the PX9S box: in the palm reference frame, X −2.66..4.02 and Z −8.55..−6.8.
+- **Reload, left hand:** from t ≥ 0.5 s, move the left hand target **+2 cm forward and −1 cm sideways** (item axes: x forward, y sideways, z up). Without this correction, the fingers go 1.89 cm into the front of the grip on 14 frames (0.533, 0.55 and 0.867–1.05 s). With it, the maximum is 0.78 cm, on 0 of 34 frames.
+- **Slide:** it is its own part (`SM_PX9S_Slide`). In the preview it moves back 2.4 cm on the shot. The PX9S only moved the base.
 
-## Ensaio de pegas e anatomia (preview, `?ensaio=pegas`)
+## Grip and anatomy trial (preview, `?ensaio=pegas`)
 
-O ensaio corre 95 fotogramas da captura UE 5.9 da pistola (Gesto 11: mira, baixa, sacar e recarga). Mede 5 222 vértices de pele das mãos do Ladrão, com o skinning aplicado, contra a malha visível da arma. A tolerância é 1,2 cm.
+The trial runs 95 frames of the UE 5.9 capture of the pistol (Gesture 11: aim, low, draw and reload). It measures 5 222 skin vertices of the Thief's hands, with the skinning applied, against the visible mesh of the weapon. The tolerance is 1.2 cm.
 
-| Configuração | Mão direita (máx.) | Mão esquerda (máx.) | Contacto da palma <0,5 cm |
+| Configuration | Right hand (max.) | Left hand (max.) | Palm contact <0.5 cm |
 | --- | --- | --- | --- |
-| PX9S atual (aprovada) | 1,51 cm | 1,32 cm | 346 |
-| PX9S com o ponto da PX9S | 1,62 cm | 1,56 cm | 251 |
-| **PX9S final (pivot acima)** | **1,19 cm em todos os fotogramas** | 0,78 cm com a correção da mão esquerda (1,89 sem ela) | 325 (94 % da PX9S) |
+| Current PX9S (approved) | 1.51 cm | 1.32 cm | 346 |
+| PX9S with the PX9S point | 1.62 cm | 1.56 cm | 251 |
+| **Final PX9S (pivot above)** | **1.19 cm on every frame** | 0.78 cm with the left hand correction (1.89 without it) | 325 (94 % of the PX9S) |
 
-- `anatomia.js` (estudo do knockdown), sobre as mesmas poses: **sem colisões do corpo consigo próprio acima de 1,2 cm**. Acusa a **rotação da coluna a 52,6°**, acima do limite de ±40°. Vem da captura da pistola da PX9S, que a PX9S reaproveita sem alterações; não é da PX9S. Tem de ser revista na Animação antes de se integrar.
-- Limites: o corpo é o do Ladrão, não o Lean/Slim competitivo. A correção da mão esquerda é um deslocamento rígido que aproxima um IK, não um IK verdadeiro. O `anatomia.js` mede o corpo, não o adereço. Confirma no Unreal.
+- `anatomia.js` (knockdown study), on the same poses: **no collisions of the body with itself above 1.2 cm**. It reports the **spine rotation at 52.6°**, above the ±40° limit. It comes from the PX9S pistol capture, which the PX9S reuses unchanged; it is not from the PX9S. It has to be reviewed in Animation before integrating.
+- Limits: the body is the Thief's, not the competitive Lean/Slim. The left hand correction is a rigid offset that approximates an IK, not a true IK. `anatomia.js` measures the body, not the prop. Confirm in Unreal.
 
-## Marcas de contacto
+## Contact marks
 
-| Gesto | Marcas |
+| Gesture | Marks |
 | --- | --- |
-| Disparo | Ataque aos 0–10 ms, abafo aos 20–40 ms, **ferrolho aos ~50 ms** nas duas tomadas. Sincroniza o recuo da corrediça com os 50 ms. |
-| Disparo a vazio | Clique do martelo aos 45 ms (síntese provisória). |
-| Recarga | Direto 06 `02-brasa.wav`: 208 e 667 ms (fotogramas 5 e 16 a 24 fps), 1,06 s. Na captura, o carregador assenta perto de 0,78 s, ~110 ms depois da marca dos 667 ms. É uma discrepância que já existia na PX9S e ainda não se corrigiu. |
+| Shot | Attack at 0–10 ms, damping at 20–40 ms, **bolt at ~50 ms** in both takes. Synchronise the slide recoil with the 50 ms. |
+| Empty shot | Hammer click at 45 ms (provisional synthesis). |
+| Reload | Direto 06 `02-brasa.wav`: 208 and 667 ms (frames 5 and 16 at 24 fps), 1.06 s. In the capture, the magazine seats near 0.78 s, ~110 ms after the 667 ms mark. It is a discrepancy that already existed on the PX9S and has not been corrected yet. |
 
-## Sons
+## Sounds
 
-**Aprovado pelo jogador (18-12-2026): Direto em todos os gestos.** Ficheiros finais em `Audio/Approved/` (WAV PCM 16 bits, mono, 48 kHz), iguais amostra a amostra aos que ouviu na preview:
+**Approved by the player (18-12-2026): Direto for every gesture.** Final files in `Audio/Approved/` (WAV PCM 16 bit, mono, 48 kHz), equal sample by sample to those heard in the preview:
 
-| Ficheiro | Origem | Amostras | SHA-256 (16) |
+| File | Origin | Samples | SHA-256 (16) |
 | --- | --- | --- | --- |
-| `PX9S_Shot.wav` | Tomada B do ElevenLabs, cauda apagada 95–200 ms, pico −3 dBFS, −17,9 LUFS | 9 600 (200 ms) | `b2b171807ace3721` |
-| `PX9S_ShotEmpty.wav` | Síntese Direto (clique do martelo aos 45 ms), pico −6 dBFS | 10 560 (220 ms) | `e4e0bf2647dca4a3` |
-| `PX9S_Reload.wav` | Direto 06 `02-brasa.wav`, bytes originais (marcas 208/667 ms) | 50 880 (1,06 s) | igual ao Direto 06 |
+| `PX9S_Shot.wav` | ElevenLabs take B, tail faded out 95–200 ms, peak −3 dBFS, −17.9 LUFS | 9 600 (200 ms) | `b2b171807ace3721` |
+| `PX9S_ShotEmpty.wav` | Direto synthesis (hammer click at 45 ms), peak −6 dBFS | 10 560 (220 ms) | `e4e0bf2647dca4a3` |
+| `PX9S_Reload.wav` | Direto 06 `02-brasa.wav`, original bytes (marks 208/667 ms) | 50 880 (1.06 s) | equal to Direto 06 |
 
-Ao importar, verifica de novo a correspondência amostra a amostra com estes WAV. O disparo a vazio aprovado é a síntese, e não uma tomada do ElevenLabs.
+When importing, check again the sample by sample match with these WAVs. The approved empty shot is the synthesis, and not an ElevenLabs take.
 
-- **Disparo:** 2 tomadas do ElevenLabs (`Audio/PX9S_Shot_EL_A.wav` e `_B.wav`, WAV PCM 16 bits, mono, 48 kHz). Os originais MP3, os prompts e os ids estão em `Audio/PROMPTS.md`. Na preview há cinco propostas: Direto (B seca), Cinema (A com reflexões), Polpa, Trinco e Camurça. A PX9S atual (Estalo `shot1_0`) fica à parte como referência, e a preview tem igualação a −23 LUFS.
-- **Disparo a vazio: provisório (síntese).** Falta gerar a tomada do ElevenLabs; o prompt está pronto.
-- **Recarga:** Direto 06, sem mudança.
-- **Impactos** na preview: Estalo (superfícies) e Polpa (Cabeça e Corpo), do banco aprovado. Proteção, Pedra, Desconhecido, Chapa, Janela, Pneu e Farol são aproximações.
-- Proposta escolhida: **Direto** (ver acima). Pode integrar-se.
+- **Shot:** 2 ElevenLabs takes (`Audio/PX9S_Shot_EL_A.wav` and `_B.wav`, WAV PCM 16 bit, mono, 48 kHz). The original MP3s, the prompts and the ids are in `Audio/PROMPTS.md`. The preview has five proposals: Direto (dry B), Cinema (A with reflections), Polpa, Trinco and Camurça. The current PX9S (Estalo `shot1_0`) stays apart as a reference, and the preview has matching to −23 LUFS.
+- **Empty shot: provisional (synthesis).** The ElevenLabs take is still to be generated; the prompt is ready.
+- **Reload:** Direto 06, no change.
+- **Impacts** in the preview: Estalo (surfaces) and Polpa (Head and Body), from the approved bank. Protection, Stone, Unknown, Sheet metal, Window, Tyre and Headlight are approximations.
+- Chosen proposal: **Direto** (see above). It can be integrated.
 
-## Riscos e pendências
+## Risks and pending items
 
-1. Miras 3,6 cm e cano 3,5 cm mais baixos, em relação à palma, do que na PX9S: corrigir a mira no Rig/ViewHandling e validar no Unreal.
-2. Recarga: redirecionar a talão (+4,7 cm) e a mão esquerda (+2, −1 cm a partir de 0,5 s) no bake da recarga.
-3. A rotação da coluna a 52,6° vem da captura da PX9S, e não da PX9S.
-4. O punho da PX9S é ~9,4° mais vertical do que o da PX9S. Os `GripFingers` partilhados (`ShadyportBodyMesh.cpp`) servem as duas, mas convém olhar os dedos de perto no Unreal.
-5. O FBX só embebe a base de cor. Liga `T_PX9S_Normal` e `T_PX9S_ORM` ao importar.
-6. O disparo a vazio aprovado é sintético (escolha do jogador). O ferrolho do disparo cai aos ~50 ms, e o recuo da corrediça tem de coincidir.
-7. Ensaio web com o corpo do Ladrão e deslocamento rígido: valida no Lean/Slim, em primeira e terceira pessoa.
-8. Registo no Menu de Administrador: a PX9S ocupa o id `PX9S`, por isso já aparece quando o modelo for substituído. Atualiza o nome visível e a tradução PT-PT, se for o caso.
+1. Sights 3.6 cm and barrel 3.5 cm lower, in relation to the palm, than on the PX9S: correct the aim in the Rig/ViewHandling and validate in Unreal.
+2. Reload: redirect the base (+4.7 cm) and the left hand (+2, −1 cm from 0.5 s) in the reload bake.
+3. The spine rotation at 52.6° comes from the PX9S capture, and not from the PX9S.
+4. The PX9S grip is ~9.4° more vertical than the PX9S one. The shared `GripFingers` (`ShadyportBodyMesh.cpp`) suit both, but it is worth looking at the fingers up close in Unreal.
+5. The FBX only embeds the base colour. Connect `T_PX9S_Normal` and `T_PX9S_ORM` when importing.
+6. The approved empty shot is synthetic (the player's choice). The bolt of the shot lands at ~50 ms, and the slide recoil has to coincide.
+7. Web trial with the Thief's body and a rigid offset: validate on Lean/Slim, in first and third person.
+8. Registration in the Admin menu: the PX9S takes the id `PX9S`, so it already appears once the model is replaced. Update the visible name and the PT-PT translation, if applicable.
 
-## Integração no jogo · malha original HD · 19-12-2026
+## Integration in the game · original HD mesh · 19-12-2026
 
-**Estado: no jogo e aprovada pelo jogador a 19-12-2026.** O jogador pediu a rota da M4: «segue o que fizemos com a m4! Ficheiro original dentro». Substitui a versão leve de 16 032 triângulos.
+**State: in the game and approved by the player on 19-12-2026.** The player asked for the M4 route: «segue o que fizemos com a m4! Ficheiro original dentro». It replaces the light version of 16 032 triangles.
 
-**Passos para refazer**
-1. Descodificar o `PX9S_Tripo_Original.glb` (`npx -y @gltf-transform/cli@4 copy <entrada> <saída>`).
-2. `blender -b --factory-startup -P finish_PX9S_hd.py -- <descodificado>` → `HD/PX9S.blend` e `Unreal_HD/` (três FBX e texturas `T_PX9S_HD_*` de 2K, tal como vêm do Tripo).
-3. `import_PX9S.py` por commandlet → `Content/Shadyport/Equipamento/Armas/PX9S/`, com Nanite nas três malhas e os dois sons em PCM inline.
+**Steps to redo it**
+1. Decode `PX9S_Tripo_Original.glb` (`npx -y @gltf-transform/cli@4 copy <entrada> <saída>`).
+2. `blender -b --factory-startup -P finish_PX9S_hd.py -- <descodificado>` → `HD/PX9S.blend` and `Unreal_HD/` (three FBX files and 2K textures `T_PX9S_HD_*`, as they come from Tripo).
+3. `import_PX9S.py` by commandlet → `Content/Shadyport/Equipment/Weapons/PX9S/`, with Nanite on the three meshes and the two sounds in inline PCM.
 
-**Peças:** corpo com 919 274 triângulos (corrediça e silenciador incluídos) e talão do carregador com 54 166. A malha não foi reduzida. Só o talão está separado, porque é a única peça que o jogo move. Os dois cortes levam tampa. A corrediça não recua no disparo, como na PX9S.
+**Parts:** body with 919 274 triangles (slide and suppressor included) and magazine base with 54 166. The mesh was not reduced. Only the base is separate, because it is the only part the game moves. Both cuts have a cap. The slide does not move back on the shot, as on the PX9S.
 
-**Código**
+**Code**
 
-| Ficheiro | Valor |
+| File | Value |
 | --- | --- |
-| `ShadyportShipyard.h` | Slot 1: Centre {0,0,0} (pivot na palma), Tag {6,-2.5,5}, malha, disparo a ganho 1 e disparo a vazio da PX9S. Acabamento «Blackened steel» / «Aço enegrecido». |
-| `ShadyportShipyard.h`, `BodyGrip` | A arma fica (0,8; -0,4; 1,6) cm deslocada na mão, medido no corpo de rua. Sem isto os dedos entravam no punho. |
-| `ShadyportAccessories.cpp` | `Layout[1]` {7,1.6,-9,6.4,.31,1.25}: ótica na corrediça entre as miras, carregador no fundo do punho e boca na ponta do silenciador. |
-| `ShadyportReloadBake.cpp` | Ilha do talão {-3,5,-9,-6.7,8}. |
-| `ShadyportReloadView.cpp` | Corpo do carregador inclinado -12° (o ângulo do punho da PX9S) e centrado nele. |
+| `ShadyportShipyard.h` | Slot 1: Centre {0,0,0} (pivot in the palm), Tag {6,-2.5,5}, mesh, shot at gain 1 and PX9S empty shot. Finish «Blackened steel» / «Aço enegrecido». |
+| `ShadyportShipyard.h`, `BodyGrip` | The weapon is offset (0.8; -0.4; 1.6) cm in the hand, measured on the street body. Without this the fingers went into the grip. |
+| `ShadyportAccessories.cpp` | `Layout[1]` {7,1.6,-9,6.4,.31,1.25}: optic on the slide between the sights, magazine at the bottom of the grip and muzzle at the tip of the suppressor. |
+| `ShadyportReloadBake.cpp` | Island of the base {-3,5,-9,-6.7,8}. |
+| `ShadyportReloadView.cpp` | Body of the magazine tilted -12° (the angle of the PX9S grip) and centred in it. |
 
-O disparo toca a ganho 1: o pico de 50 ms fica em -12,4 dBFS, entre a MK4A (-13,9 já com ganho) e a PX9S anterior (-10,7). O sacar não mudou. A primeira pessoa saiu do jogo, por isso a compensação de mira deste documento deixou de se aplicar.
+The shot plays at gain 1: the 50 ms peak is at -12.4 dBFS, between the MK4A (-13.9 already with gain) and the previous PX9S (-10.7). The draw did not change. First person was removed from the game, so the aim compensation in this document no longer applies.
 
-**Validação, sem abrir janela do jogo**
-- `PX9S_IMPORT PASS`: Nanite nas três malhas e PCM igual aos WAV aprovados (±1 passo). `Tools/Shadyport.ps1 Build` sem erros e `Tests/languages.py` com 0 problemas.
-- `Walkthrough ViewTest -Render`: PASS, com a arma na mão em terceira pessoa. `-ShadyportPoseMotionTest`: PASS.
-- Pele contra a malha (1606 fotogramas, 11 ações, os dois ombros, corpo de rua com a Mochila05). Foi usado o critério do `Tests/skin.py`, com a distância calculada por árvore BVH:
+**Validation, without opening a game window**
+- `PX9S_IMPORT PASS`: Nanite on the three meshes and PCM equal to the approved WAVs (±1 step). `Tools/Shadyport.ps1 Build` with no errors and `Tests/languages.py` with 0 problems.
+- `Walkthrough ViewTest -Render`: PASS, with the weapon in the hand in third person. `-ShadyportPoseMotionTest`: PASS.
+- Skin against the mesh (1606 frames, 11 actions, both shoulders, street body with Mochila05). The criterion of `Tests/skin.py` was used, with the distance calculated by a BVH tree:
 
-| Mão que segura | Antes do ajuste | Depois |
+| Holding hand | Before the adjustment | After |
 | --- | --- | --- |
-| Mira | 1,8 cm, 32 vértices acima de 1,2 cm | 1,3 cm, 2 vértices |
-| Porte | 1,9 cm, 70 vértices | 1,6 cm, 12 vértices |
-| Recarga | 2,0 cm, 111 vértices | 1,9 cm, 70 vértices |
+| Aim | 1.8 cm, 32 vertices above 1.2 cm | 1.3 cm, 2 vertices |
+| Carry | 1.9 cm, 70 vertices | 1.6 cm, 12 vertices |
+| Reload | 2.0 cm, 111 vertices | 1.9 cm, 70 vertices |
 
-**Fora do limite**
-- Porte e recarga continuam acima de 1,2 cm. É preciso afinar os dedos por arma.
-- No porte para cima os dedos ficam abertos à volta do punho. A MK4A mostra o mesmo, porque a pose é partilhada.
-- O `Tests/amplitudes.py` falha nos punhos, tornozelos, ancas e ombros. Vem das poses da pistola e do corpo, que a integração não alterou.
-- Também vêm das poses as colisões do corpo consigo próprio e com a Mochila05 (até 8,6 cm na mira).
+**Outside the limit**
+- Carry and reload are still above 1.2 cm. The fingers need to be tuned per weapon.
+- In the up carry the fingers are open around the grip. The MK4A shows the same, because the pose is shared.
+- `Tests/amplitudes.py` fails on the wrists, ankles, hips and shoulders. It comes from the pistol and body poses, which the integration did not change.
+- The collisions of the body with itself and with Mochila05 (up to 8.6 cm when aiming) also come from the poses.
 
-**Por verificar**
-- Som, recarga e disparo a vazio, vistos e ouvidos no jogo pelo jogador.
-- Acessórios montados: as posições só foram vistas no Blender.
-- Rede com dois clientes, FPS, e os corpos Lean e Slim.
-- Pacote Windows: só mostra a PX9S nova depois de ser refeito.
+**To be checked**
+- Sound, reload and empty shot, seen and heard in the game by the player.
+- Mounted attachments: the positions were only seen in Blender.
+- Network with two clients, FPS, and the Lean and Slim bodies.
+- Windows package: it only shows the new PX9S after being rebuilt.

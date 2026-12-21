@@ -1,22 +1,22 @@
 # Pouch 2D
 
-Ícone da pouch fornecido pelo jogador a 19/12/2026, em três raridades: Epic (roxo), Covert (vermelho) e Legendary (dourado). O desenho é igual nas três. Só muda a cor.
+Pouch icon supplied by the player on 19/12/2026, in three rarities: Epic (purple), Covert (red) and Legendary (gold). The drawing is the same in all three. Only the colour changes.
 
-- `concept.jpeg` é o original. `build_cards.py` recria os recortes e os cartões, com o gerador aprovado das armas (variação Sombra). Nos cartões a pouch fica ao centro.
-- `Tools/import_pouch_pictures.py` importa `T_Pouch` (recorte, para o inventário) e `T_Pouch_3` a `T_Pouch_5` (cartões, para o Menu `K`).
-- No código são os tipos 85 a 87 de `ShadyportFieldGrid` (`PouchBase`). Ocupa uma célula, não empilha e não vai para a barra rápida.
-- O teste é `Tests/field_inventory.py --pouch`.
+- `concept.jpeg` is the original. `build_cards.py` recreates the cutouts and the cards, with the approved weapons generator (Shadow variation). On the cards the pouch is centred.
+- `Tools/import_pouch_pictures.py` imports `T_Pouch` (cutout, for the inventory) and `T_Pouch_3` to `T_Pouch_5` (cards, for the `K` menu).
+- In the code they are types 85 to 87 of `ShadyportFieldGrid` (`PouchBase`). It takes one cell, does not stack and does not go in the quick bar.
+- The test is `Tests/field_inventory.py --pouch`.
 
-## Como funciona
+## How it works
 
-- A pouch é uma extensão da mochila só para consumíveis. Veste-se com um clique e fica por baixo da fila Quick. Só se usa uma de cada vez.
-- Tem 2 espaços na roxa, 4 na vermelha e 6 na dourada, uma pilha por espaço. Os kits de duas células da mochila ocupam aqui um só espaço.
-- Aceita munições, cocaína, seringa, comprimidos, kits médicos, conservas, cantil, placas e kits de reparação. Recusa tudo o resto, incluindo dinheiro, seda, relógio, armas, utilitários, coletes, rádio e bússola.
-- O que está dentro usa-se como se estivesse na mochila. Responde às teclas rápidas e ao botão direito, serve para recarregar e a seringa aparece no knock. A recarga gasta primeiro as balas da mochila.
-- Na morte, ficam a pouch vestida e o que está dentro. Os consumíveis da mochila perdem-se, comprados ou encontrados, e caem na caixa do jogador.
-- Não se tira com objetos dentro, nem se troca por uma onde não caibam.
-- Numa sala Alpha-Tester, o kit volta a encher em cada vida e desconta o que ficou na pouch. A solo, na TestZone, o que se perde só volta ao reiniciar o treino.
+- The pouch is an extension of the backpack for consumables only. It is put on with one click and sits below the Quick row. Only one can be used at a time.
+- It has 2 slots in the purple one, 4 in the red one and 6 in the gold one, one stack per slot. The kits that take two cells in the backpack take a single slot here.
+- It accepts ammo, cocaine, syringe, pills, medic kits, canned food, canteen, plates and repair kits. It refuses everything else, including money, silk, watch, weapons, utilities, vests, radio and compass.
+- What is inside is used as if it were in the backpack. It responds to the quick keys and to the right button, it serves for reloading and the syringe appears in the knock. Reloading uses the backpack bullets first.
+- On death, the worn pouch and what is inside stay. The consumables in the backpack are lost, bought or found, and drop in the player's crate.
+- It cannot be taken off with objects inside, nor swapped for one where they do not fit.
+- In an Alpha-Tester room, the kit refills on each life and deducts what stayed in the pouch. Solo, in the TestZone, what is lost only comes back when the practice is restarted.
 
-As regras estão em `FitsPouch` (`ShadyportFieldGrid.cpp`), `MoveToFieldPouch`, `ClearFieldLoot` e `FieldCarried` (`ShadyportFieldInventory.cpp`). Os testes são `Tests/field_inventory.py --pouch` e `Tests/AlphaNet.ps1`.
+The rules are in `FitsPouch` (`ShadyportFieldGrid.cpp`), `MoveToFieldPouch`, `ClearFieldLoot` and `FieldCarried` (`ShadyportFieldInventory.cpp`). The tests are `Tests/field_inventory.py --pouch` and `Tests/AlphaNet.ps1`.
 
-**Por fazer:** a pouch e o que guarda duram só a sessão. Um consumível comprado que fique lá dentro perde-se ao sair da Baía. As armas e o colete iniciais continuam a voltar em cada vida. A pouch não tem modelo 3D, preço nem lugar no saque.
+**To do:** the pouch and what it holds last only for the session. A bought consumable left inside is lost on leaving the Bay. The starting weapons and vest still come back on each life. The pouch has no 3D model, price or place in the loot.

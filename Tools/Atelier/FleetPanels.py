@@ -117,7 +117,7 @@ def box(x,y,z,l,b,h):
  corners=np.array([[x+i*l/2,y+k*b/2,z+j*h/2] for i in [-1,1] for k in [-1,1] for j in [-1,1]])
  return np.vstack([skin(*corners[q],np.array([x,y,z])) for q in [[0,1,3,2],[4,5,7,6],[0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6]]])
 def write(name,items):
- with open('Content/Shadyport/Frota/'+name+'.fvc','wb') as out:
+ with open('Content/Shadyport/Fleet/'+name+'.fvc','wb') as out:
   def num(n):out.write(struct.pack('<I',n))
   def string(s):num(len(s));out.write(s.encode())
   out.write(b'FVC2');num(len(items))

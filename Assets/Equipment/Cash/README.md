@@ -1,24 +1,24 @@
-# Maço de dinheiro
+# Cash stack
 
-O jogador forneceu o GLB Tripo `cash stack 3d model.glb`, preservado como `Cash.glb`. Licença não indicada. SHA-256 `AD9BA52E467AE06C91C892A92B8AF5ECFB16EC2A716A9218E83FCC7E31B67CFA`. O original mede 1 × 0,273083 × 0,431363 m em glTF, Y vertical. Não usa meshopt.
+The player supplied the Tripo GLB `cash stack 3d model.glb`, preserved as `Cash.glb`. Licence not stated. SHA-256 `AD9BA52E467AE06C91C892A92B8AF5ECFB16EC2A716A9218E83FCC7E31B67CFA`. The original measures 1 × 0.273083 × 0.431363 m in glTF, Y vertical. It does not use meshopt.
 
-| Peça | Ligação e movimento | Pivô e contacto | Material e face exposta |
+| Part | Attachment and movement | Pivot and contact | Material and exposed face |
 |---|---|---|---|
-| Notas | Raiz rígida, desloca-se o maço completo | Centro da base, extremos X para as mãos | Papel impresso, verso visível ao levantar |
-| Cinta | Fixa às notas, sem troca ou abertura | Mesmo pivô, contacto com mesa e pilha | Papel laranja no atlas, contorno visível nos dois lados |
+| Notes | Rigid root, the complete stack moves | Centre of the base, X ends for the hands | Printed paper, back visible when lifted |
+| Band | Fixed to the notes, no swapping or opening | Same pivot, contact with table and pile | Orange paper in the atlas, outline visible on both sides |
 
-A malha conserva as UV do Tripo e o detalhe das folhas. A cinta não tem movimento ou acabamento independente. Um maço mede 15 × 7 × 1,8 cm em XYZ, Z vertical. Cada grupo de cinco mede 9 cm de altura. Usar instâncias da mesma malha com origem no centro da base.
+The mesh keeps the Tripo UVs and the detail of the sheets. The band has no independent movement or finish. A stack measures 15 × 7 × 1.8 cm in XYZ, Z vertical. Each group of five is 9 cm high. Use instances of the same mesh with the origin at the centre of the base.
 
-## Reprodução
+## Reproduction
 
-Na raiz do projeto, correr `blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Cash/finish_cash.py` com Blender 4.5. O script grava o editável, o FBX e os três mapas PNG 2K a partir dos originais 4K. A rugosidade passa a 0,64 + 0,32 G e B fica a zero para o papel. A normal é OpenGL no Blender e o importador inverte o verde no Unreal.
+At the project root, run `blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Cash/finish_cash.py` with Blender 4.5. The script saves the editable file, the FBX and the three 2K PNG maps from the 4K originals. Roughness becomes 0.64 + 0.32 G and B is zero for the paper. The normal is OpenGL in Blender and the importer inverts the green in Unreal.
 
-Em seguida, passar o caminho absoluto de `import_cash.py` a `-run=pythonscript -script=<ficheiro>` no UnrealEditor-Cmd com os parâmetros de lote do projeto e a fila `python Tools/Testar.py -n 1 --`. Destino `/Game/Shadyport/Equipamento/Dinheiro/SM_CashStack`, material `M_CashStack`, Nanite e geração de colisão simples.
+Then pass the absolute path of `import_cash.py` to `-run=pythonscript -script=<ficheiro>` in UnrealEditor-Cmd with the project's batch parameters and the queue `python Tools/RunTest.py -n 1 --`. Destination `/Game/Shadyport/Equipment/Cash/SM_CashStack`, material `M_CashStack`, Nanite and generated simple collision.
 
-## Verificação
+## Verification
 
-Blender 4.5.15. O original tem 22 970 triângulos. A soldadura a 1 µm remove cinco faces degeneradas ou coincidentes. A reabertura do FBX confirma 22 965 triângulos e 15 × 7 × 1,8 cm. O editável reaberto contém os três mapas a 2048 × 2048. A inspeção das seis faces e duas diagonais está em `output/cash-hd/`. A superfície original inclui folhas sobrepostas, três ilhas adicionais perto do topo, 1 244 arestas de fronteira e 108 com mais de duas faces. Não se fecharam estes contornos automaticamente. Não usar como volume estanque de colisão.
+Blender 4.5.15. The original has 22 970 triangles. Welding at 1 µm removes five degenerate or coincident faces. Reopening the FBX confirms 22 965 triangles and 15 × 7 × 1.8 cm. The reopened editable file contains the three maps at 2048 × 2048. The inspection of the six faces and two diagonals is in `output/cash-hd/`. The original surface includes overlapping sheets, three extra islands near the top, 1 244 boundary edges and 108 with more than two faces. These contours were not closed automatically. Do not use it as a watertight collision volume.
 
-Falta confirmar o aspeto no motor, incluindo contacto com a mesa, repetição, pega e transições de distância.
+The look in the engine remains to be confirmed, including contact with the table, repetition, handling and distance transitions.
 
-A importação por commandlet no Unreal 5.9 terminou com código 0 e `CASH_IMPORT PASS` em `output/cash-hd/import.log`. Material confirmado, Nanite ativo e limites de (−7,5, −3,5, 0) até (7,5, 3,5, 1,8) cm. O motor reportou 2 595 triângulos para a malha de recurso no LOD 0. O FBX de origem mantém os 22 965 triângulos.
+The commandlet import in Unreal 5.9 finished with code 0 and `CASH_IMPORT PASS` in `output/cash-hd/import.log`. Material confirmed, Nanite enabled and bounds from (−7.5, −3.5, 0) to (7.5, 3.5, 1.8) cm. The engine reported 2 595 triangles for the fallback mesh at LOD 0. The source FBX keeps the 22 965 triangles.

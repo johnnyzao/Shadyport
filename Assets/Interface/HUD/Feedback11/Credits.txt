@@ -5,7 +5,7 @@ Par aprovado na galeria Impactos 11. As tomadas individuais e o par mantêm a se
 WAV PCM16 mono a 48 kHz. Os recursos Unreal usam PCM, carregamento inline, volume e tom unitários e reprodução sem ciclo. O ganho de cada evento é aplicado na reprodução.
 
 Corpo · Direto 11 · Tomada 01 · 82 ms · ganho 0,88
-Direto11_body_01.wav · direto-corpo-1.wav
+Direct11_body_01.wav · direto-corpo-1.wav
 SHA-256 do WAV aprovado — 19f89fa1d8c28a9fed99c306955baf58445a9d85f0adf4d53e1d7bfbc19b9623
 Recorte do gesto Direto, com reforço da presença entre 1,55 e 5,5 kHz, saturação suave e atenuação da cauda.
 Tomada original ElevenLabs — direto-corpo-2.wav

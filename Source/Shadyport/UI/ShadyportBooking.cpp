@@ -1,5 +1,6 @@
 #include "ShadyportBooking.h"
 #include "ShadyportFonts.h"
+#include "ShadyportSavedFile.h"
 #include "ShadyportSfx.h"
 #include "ShadyportText.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -28,7 +29,7 @@
 
 namespace
 {
-    // Film timeline, in seconds of Ficha.mp4 (24 fps, 540 frames). Shot 8 of the study is now the Drum menu opening.
+    // Film timeline, in seconds of Booking.mp4 (24 fps, 540 frames). Shot 8 of the study is now the Drum menu opening.
     constexpr double Fps=24, Detail=4.5, Look=7.5, NameShot=11.5, Front=14.5, Side=16.5, Leave=19.0, FilmEnd=22.5;
     constexpr double NamerAt=NameShot+1.9, Hold=Front-2/Fps, FadeOut=.6;
     // Moment of the loudest sample of each wave, so the peak lands on the action (Tools/Booking/import_booking.py).
@@ -38,7 +39,7 @@ namespace
     enum ECue : int32 { Cell, Tubes, HumOn, SlateOn, SubNext, SlateOff, SubChin, Clear1, Clear2, SubName, Namer,
         FrontFlash, SubFront, Pop1, SideFlash, Pop2, Clear3, SubFree, Switch1, Switch2, Whoosh };
 
-    FString File() { return FPaths::ProjectSavedDir()/TEXT("Ficha.ini"); }
+    FString File() { return ShadyportSavedFile::Find(FPaths::ProjectSavedDir(),TEXT("Booking.ini"),TEXT("Ficha.ini")); }
 
     FLinearColor Srgb(uint8 R,uint8 G,uint8 B,float A=1.f)
     {
@@ -61,9 +62,9 @@ namespace
 
 bool FShadyportBooking::Wanted()
 {
-    if (FParse::Param(FCommandLine::Get(),TEXT("NoShadyportFicha")) || FApp::IsBenchmarking() || !FApp::CanEverRender()
+    if (FParse::Param(FCommandLine::Get(),TEXT("NoShadyportBooking")) || FApp::IsBenchmarking() || !FApp::CanEverRender()
         || FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportIntroProbe="))) return false;
-    if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportFicha")) || FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportFichaProbe="))) return true;
+    if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportBooking")) || FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportBookingProbe="))) return true;
     FString Text;
     return !FFileHelper::LoadFileToString(Text,*File()) || !Text.Contains(TEXT("Done=1"));
 }
@@ -83,8 +84,8 @@ FShadyportBooking::FShadyportBooking(UObject* InOwner) : Owner(InOwner)
     Player.Reset(NewObject<UMediaPlayer>(GetTransientPackage()));
     Player->PlayOnOpen=true;
     Player->SetLooping(false);
-    // Ficha.mp4 is 1280x1440: the film on top, the board-coordinate pass of the name below.
-    UMediaTexture* Shown=LoadObject<UMediaTexture>(nullptr,TEXT("/Game/Shadyport/Movies/MT_Ficha.MT_Ficha"));
+    // Booking.mp4 is 1280x1440: the film on top, the board-coordinate pass of the name below.
+    UMediaTexture* Shown=LoadObject<UMediaTexture>(nullptr,TEXT("/Game/Shadyport/Movies/MT_Booking.MT_Booking"));
     if (!Shown) { Shown=NewObject<UMediaTexture>(GetTransientPackage()); Shown->NewStyleOutput=true; }
     Texture.Reset(Shown);
     Texture->AutoClear=true;
@@ -92,9 +93,9 @@ FShadyportBooking::FShadyportBooking(UObject* InOwner) : Owner(InOwner)
     Texture->SetMediaPlayer(Player.Get());
     Texture->UpdateResource();
     Source.Reset(NewObject<UFileMediaSource>(GetTransientPackage()));
-    Source->SetFilePath(FPaths::ProjectContentDir()/TEXT("Movies/Ficha.mp4"));
-    Ink.Reset(LoadObject<UTextureRenderTarget2D>(nullptr,TEXT("/Game/Shadyport/Movies/RT_FichaNome.RT_FichaNome")));
-    if (UMaterialInterface* Board=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Movies/M_FichaFilme.M_FichaFilme")); Board && Ink.IsValid())
+    Source->SetFilePath(FPaths::ProjectContentDir()/TEXT("Movies/Booking.mp4"));
+    Ink.Reset(LoadObject<UTextureRenderTarget2D>(nullptr,TEXT("/Game/Shadyport/Movies/RT_BookingName.RT_BookingName")));
+    if (UMaterialInterface* Board=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Movies/M_BookingFilm.M_BookingFilm")); Board && Ink.IsValid())
     {
         Plate.Reset(UMaterialInstanceDynamic::Create(Board,GetTransientPackage()));
         Plate->SetTextureParameterValue(TEXT("Film"),Texture.Get());
@@ -102,7 +103,7 @@ FShadyportBooking::FShadyportBooking(UObject* InOwner) : Owner(InOwner)
         Plate->SetScalarParameterValue(TEXT("Ink"),0.f);
 #if !UE_BUILD_SHIPPING
         float Decoded=1.f;
-        if (FParse::Value(FCommandLine::Get(),TEXT("-ShadyportFichaDecoded="),Decoded)) Plate->SetScalarParameterValue(TEXT("Decoded"),Decoded);
+        if (FParse::Value(FCommandLine::Get(),TEXT("-ShadyportBookingDecoded="),Decoded)) Plate->SetScalarParameterValue(TEXT("Decoded"),Decoded);
 #endif
         Film.SetResourceObject(Plate.Get());
     }
@@ -158,9 +159,9 @@ void FShadyportBooking::Tick(float Dt)
     Time=Now();
     if (Prev>Leave && Time<Prev-1) Time=Prev;
 #if !UE_BUILD_SHIPPING
-    // -ShadyportFichaProbe=<folder> saves two frames a second, signs "Barqueiro" and leaves the profile untouched.
+    // -ShadyportBookingProbe=<folder> saves two frames a second, signs "Barqueiro" and leaves the profile untouched.
     FString Probe;
-    if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportFichaProbe="),Probe))
+    if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportBookingProbe="),Probe))
     {
         static double NextShot=0;
         if (Clock>=NextShot)
@@ -189,8 +190,8 @@ void FShadyportBooking::Tick(float Dt)
     if (Time>=FilmEnd-1/Fps || (Prev>Leave+3 && !Player->IsPlaying()))
     {
         EndAt=Clock;
-        Loop(Music,TEXT("Ficha_Musica"),.35f,false,1.2f);
-        Loop(Hum,TEXT("Ficha_Zumbido"),.2f,false,.15f);
+        Loop(Music,TEXT("Booking_Music"),.35f,false,1.2f);
+        Loop(Hum,TEXT("Booking_Hum"),.2f,false,.15f);
     }
 }
 
@@ -199,9 +200,9 @@ void FShadyportBooking::Fire(int32 Id)
     const auto Say=[this](const TCHAR* Line){ Sub=Line; SubAt=Clock; };
     switch (Id)
     {
-    case Cell: Sfx(TEXT("Ficha_Cela"),0.f); Loop(Music,TEXT("Ficha_Musica"),.35f,true,0); break;
-    case Tubes: Sfx(TEXT("Ficha_Tubos"),0.f); break;
-    case HumOn: Loop(Hum,TEXT("Ficha_Zumbido"),.2f,true,0); break;
+    case Cell: Sfx(TEXT("Booking_Cell"),0.f); Loop(Music,TEXT("Booking_Music"),.35f,true,0); break;
+    case Tubes: Sfx(TEXT("Booking_Tubes"),0.f); break;
+    case HumOn: Loop(Hum,TEXT("Booking_Hum"),.2f,true,0); break;
     case SlateOn: SlateAt=Clock; break;
     case SubNext: Say(TEXT("Next.")); break;
     case SlateOff: SlateOffAt=Clock; Sub.Reset(); break;
@@ -209,14 +210,14 @@ void FShadyportBooking::Fire(int32 Id)
     case Clear1: case Clear2: case Clear3: Sub.Reset(); break;
     case SubName: Say(TEXT("Name. Letters on the board.")); break;
     case Namer: bNamer=!bSigned; if (bNamer) Sub.Reset(); break;
-    case FrontFlash: Sub.Reset(); bNamer=false; Sfx(TEXT("Ficha_Flash"),1.f); break;
+    case FrontFlash: Sub.Reset(); bNamer=false; Sfx(TEXT("Booking_Flash"),1.f); break;
     case SubFront: Say(TEXT("Front.")); break;
     case Pop1: case Pop2: FlashAt=Clock; break;
-    case SideFlash: Say(TEXT("Turn left.")); Sfx(TEXT("Ficha_Flash"),1.583f); break;
+    case SideFlash: Say(TEXT("Turn left.")); Sfx(TEXT("Booking_Flash"),1.583f); break;
     case SubFree: Say(TEXT("You're free to go. For now.")); break;
-    case Switch1: Sfx(TEXT("Ficha_Interruptor"),.03f); break;
-    case Switch2: Sfx(TEXT("Ficha_Interruptor"),.03f); Loop(Hum,TEXT("Ficha_Zumbido"),.2f,false,.15f); break;
-    case Whoosh: Sub.Reset(); Sfx(TEXT("Ficha_Whoosh"),.6f); break;
+    case Switch1: Sfx(TEXT("Booking_Switch"),.03f); break;
+    case Switch2: Sfx(TEXT("Booking_Switch"),.03f); Loop(Hum,TEXT("Booking_Hum"),.2f,false,.15f); break;
+    case Whoosh: Sub.Reset(); Sfx(TEXT("Booking_Whoosh"),.6f); break;
     default: break;
     }
 }
@@ -225,7 +226,7 @@ namespace
 {
     USoundWave* Wave(const TCHAR* Name)
     {
-        auto* W=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Audio/Ficha/%s.%s"),Name,Name),nullptr,LOAD_NoWarn);
+        auto* W=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Audio/Booking/%s.%s"),Name,Name),nullptr,LOAD_NoWarn);
         ShadyportSfx::Route(W);
         return W;
     }
@@ -233,8 +234,8 @@ namespace
     float Peak(const TCHAR* Name)
     {
         const FString N(Name);
-        return N==TEXT("Ficha_Flash") ? FlashPeak : N==TEXT("Ficha_Letra") ? LetterPeak : N==TEXT("Ficha_Interruptor") ? SwitchPeak
-            : N==TEXT("Ficha_Whoosh") ? WhooshPeak : 0.f;
+        return N==TEXT("Booking_Flash") ? FlashPeak : N==TEXT("Booking_Letter") ? LetterPeak : N==TEXT("Booking_Switch") ? SwitchPeak
+            : N==TEXT("Booking_Whoosh") ? WhooshPeak : 0.f;
     }
 }
 
@@ -271,7 +272,7 @@ void FShadyportBooking::Type(TCHAR C)
     if (!bNamer || bSigned || Name.Len()>=10) return;
     if (!((FChar::IsAlnum(C) && C<128) || C=='_' || C=='-')) return;
     Name.AppendChar(C);
-    Sfx(TEXT("Ficha_Letra"),.03f,.7f);
+    Sfx(TEXT("Booking_Letter"),.03f,.7f);
 }
 
 void FShadyportBooking::Sign()
@@ -279,8 +280,8 @@ void FShadyportBooking::Sign()
     if (!bNamer || bSigned || !NameOk()) return;
     bSigned=true;
     bNamer=false;
-    Sfx(TEXT("Ficha_Letra"),.03f,.7f);
-    if (!FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportFichaProbe=")))
+    Sfx(TEXT("Booking_Letter"),.03f,.7f);
+    if (!FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportBookingProbe=")))
         FFileHelper::SaveStringToFile(FString::Printf(TEXT("Name=%s\n"),*Name),*File());
     if (bHeld)
     {
@@ -295,8 +296,8 @@ void FShadyportBooking::Seek(double Seconds)
     // Skipped cues leave the loops running and the frame clean.
     NextCue=0;
     while (Cues.IsValidIndex(NextCue) && Cues[NextCue].At<Seconds) ++NextCue;
-    Loop(Music,TEXT("Ficha_Musica"),.35f,true,0);
-    if (Seconds<Leave+1.62) Loop(Hum,TEXT("Ficha_Zumbido"),.2f,true,0);
+    Loop(Music,TEXT("Booking_Music"),.35f,true,0);
+    if (Seconds<Leave+1.62) Loop(Hum,TEXT("Booking_Hum"),.2f,true,0);
     Sub.Reset();
     SlateOffAt=Clock;
 }
@@ -309,7 +310,7 @@ void FShadyportBooking::Key(const FKey& K)
     else if (K==EKeys::Escape)
     {
         if (!bSigned && Time<NamerAt) Seek(NamerAt);
-        else if (bSigned) { EndAt=Clock; Loop(Music,TEXT("Ficha_Musica"),.35f,false,1.2f); Loop(Hum,TEXT("Ficha_Zumbido"),.2f,false,.15f); }
+        else if (bSigned) { EndAt=Clock; Loop(Music,TEXT("Booking_Music"),.35f,false,1.2f); Loop(Hum,TEXT("Booking_Hum"),.2f,false,.15f); }
     }
 }
 
@@ -324,7 +325,7 @@ void FShadyportBooking::Click(FVector2D Pos)
     if (bNamer && Pos.X>=ButtonX && Pos.X<=ButtonX+ButtonW && Pos.Y>=ButtonY && Pos.Y<=ButtonY+ButtonH) Sign();
 }
 
-// Letters of the board in the study's box (1000x219 units, 150 px). RT_FichaNome covers the box plus 4% on each side,
+// Letters of the board in the study's box (1000x219 units, 150 px). RT_BookingName covers the box plus 4% on each side,
 // as the board-coordinate pass does, so its pixels are the study's units.
 void FShadyportBooking::Letter()
 {
@@ -345,7 +346,7 @@ void FShadyportBooking::Finish()
     if (bFinished) return;
     bFinished=true;
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BOOKING done name=%s film=%.2f clock=%.2f"),*Name,Time,Clock);
-    if (FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportFichaProbe="))) return;
+    if (FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportBookingProbe="))) return;
     FFileHelper::SaveStringToFile(FString::Printf(TEXT("Name=%s\nDone=1\n"),*Name),*File());
 }
 
@@ -374,7 +375,7 @@ int32 FShadyportBooking::Paint(const FGeometry& G,FSlateWindowElementList& Out,i
     const float Fade=EndAt>=0 ? 1.f-Ease(EndAt,EndAt+FadeOut,Clock) : 1.f;
     if (bStarted)
     {
-        // The film, with the name already written on the board by M_FichaFilme.
+        // The film, with the name already written on the board by M_BookingFilm.
         FSlateDrawElement::MakeBox(Out,++Layer,Geo(0,0,1280,720),&Film,ESlateDrawEffect::None,FLinearColor::White);
         if (Fade<1) Fill(0,0,1280,720,FLinearColor(0,0,0,1.f-Fade));
     }

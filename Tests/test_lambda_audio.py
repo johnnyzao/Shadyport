@@ -171,16 +171,16 @@ def verify(bank, reference):
 
     material_distance, style_distance = verify_discrimination(decoded)
     impact_rms, impact_ratio = verify_combined(decoded, levels)
-    print("Lambda: 252 WAVs, seis misturas, dois takes e 84 durações de recarga confirmados.")
-    print("Anterior coincide com as 42 entradas de Direto do Ecos 07.")
-    print(f"Distância mediana mínima entre contactos {material_distance:.3f}, entre estilos {style_distance:.3f}.")
-    print(f"Impacto aos 56 ms: RMS mínimo {20*np.log10(impact_rms):.1f} dBFS, "
-          f"{20*np.log10(impact_ratio):.1f} dB face ao disparo na mesma janela.")
+    print("Lambda: 252 WAVs, six mixes, two takes and 84 reload durations confirmed.")
+    print("Previous matches the 42 Direto entries of Ecos 07.")
+    print(f"Minimum median distance between contacts {material_distance:.3f}, between styles {style_distance:.3f}.")
+    print(f"Impact at 56 ms: minimum RMS {20*np.log10(impact_rms):.1f} dBFS, "
+          f"{20*np.log10(impact_ratio):.1f} dB relative to the shot in the same window.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bank", type=Path, help="pasta do bank.js")
+    parser.add_argument("--bank", type=Path, help="folder of bank.js")
     folder = parser.parse_args().bank
     old = ecos.render()
     new = read_bank(folder) if folder else studio.render()
@@ -191,5 +191,5 @@ if __name__ == "__main__":
                 if name != REFERENCE for value in items.values()]
     stems = raw(new)
     assert len(set(stems)) == len(stems) == 210
-    assert set(stems).isdisjoint(raw(old)), "O mesmo áudio aparece no banco antigo."
-    print("210 sons distintos, sem PCM repetido de Ecos 07.")
+    assert set(stems).isdisjoint(raw(old)), "The same audio appears in the old bank."
+    print("210 distinct sounds, no repeated PCM from Ecos 07.")

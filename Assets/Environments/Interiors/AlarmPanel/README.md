@@ -1,12 +1,12 @@
-# Painel de alarme · bloco técnico
+# Alarm panel · technical block
 
-Medidas L × P × A em cm · 28 × 9 × 38. Origem central no chão, frente −X no Blender e +X no Unreal. Materiais neutros. Sem aprovação final ou integração.
+Measurements W × D × H in cm · 28 × 9 × 38. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
 
-Blender 4.5.15 LTS · GLB reimportado, 8 caixas, 96 triângulos, erro máximo 0.000001 cm. SHA-256 ff8d23eec749e08f5fe5f85fce05eff08904c6b350fbd0de8f11b1faac858e4a.
+Blender 4.5.15 LTS · GLB reimported, 8 boxes, 96 triangles, maximum error 0.000001 cm. SHA-256 ff8d23eec749e08f5fe5f85fce05eff08904c6b350fbd0de8f11b1faac858e4a.
 
-Cada caixa é também um volume de colisão proposto. Movimentos em boxes.json, no referencial UE. Testes no jogo, folgas de abertura, colisões dinâmicas e leitura à distância pendentes.
+Each box is also a proposed collision volume. Movements in boxes.json, in the UE reference frame. In-game tests, opening clearances, dynamic collisions and readability at a distance pending.
 
-|Caixa|Grupo|Material|
+|Box|Group|Material|
 |---|---|---|
 |Side_00|fixed|body|
 |Side_01|fixed|body|

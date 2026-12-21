@@ -1,5 +1,5 @@
-"""Banco de som da preview AWX 01. Fontes aprovadas (Estalo, Polpa, Direto 06) + interpretações de comparação.
-Uso: python -B sound_bench.py <raiz Shadyport> <pasta audio da preview>"""
+"""Sound bench of the AWX 01 preview. Approved sources (Estalo, Polpa, Direto 06) + comparison interpretations.
+Usage: python -B sound_bench.py <Shadyport root> <preview audio folder>"""
 import base64, io, json, re, sys, wave, zipfile
 from pathlib import Path
 import numpy as np
@@ -40,7 +40,7 @@ with zipfile.ZipFile(root / 'Docs/Identity/WeaponSounds/Reloads-Direct.zip') as 
     name = [n for n in z.namelist() if n.endswith('05-AWX.wav')][0]
     reload = read_bytes(z.read(name))
 assert len(reload) == 78240, len(reload)
-F = 2000  # amostras por fotograma (24 fps)
+F = 2000  # samples per frame (24 fps)
 
 def bp(x, lo, hi, order=2):
     sos = signal.butter(order, [lo, hi], 'bandpass', fs=SR, output='sos'); return signal.sosfilt(sos, x)
@@ -75,7 +75,7 @@ def soften(x, ms=6):
 el = read_bytes((root / 'Assets/Equipment/Weapons/AWX/Audio/AWX_Shot_EL_A.wav').read_bytes())  # ElevenLabs SFX v3, tomada A
 fire = pad(el * (0.89 / np.abs(el).max()), int(SR * 0.62))
 fire_old = pad(src['shot3_0'], int(SR * 0.62))                  # disparo atual do jogo (Estalo shot3_0)
-# Disparo a vazio provisório: o toque metálico do fecho (marca 33) recortado e afinado, até haver tomada ElevenLabs.
+# Provisional dry fire: the metallic click of the bolt (mark 33) cut out and tuned, until there is an ElevenLabs take.
 c = 33 * F; seg = reload[c - 600:c + 4200]
 k = np.argmax(np.abs(seg)); click = seg[max(0, k - 120):k + 3600]
 dry = fade(pad(hp(pitch(click, 1.18), 900), int(SR * 0.22)), 3) * 0.9
@@ -89,15 +89,15 @@ def proposal(name, g, x):
     if name in ('direto', 'anterior'): return x
     if name == 'cinema':
         y = shelf(x, 140, 4.5); y = taps(y, [(19, -13), (31, -16), (47, -19), (71, -23)]); return pad(y, n + (int(SR * .08) if g == 'disparo' else 0))
-    if name == 'rochedo':   # mais grave e pesado, cauda grave um pouco mais longa
+    if name == 'rochedo':   # deeper and heavier, slightly longer low tail
         y = shelf(x, 220, 3.5)
         if g == 'disparo':
             t = np.arange(int(SR * .32)) / SR; thump = np.sin(2 * np.pi * (62 - 30 * t) * t) * np.exp(-t / .07) * .55
             y = pad(y, n + int(SR * .06)); y[:len(thump)] += thump
         return np.tanh(y * 1.3) / np.tanh(1.3)
-    if name == 'maresia':   # mais escuro e distante, ataque macio
+    if name == 'maresia':   # darker and more distant, soft attack
         y = lp(soften(x), 5200); y = taps(y, [(11, -18), (23, -21)]); return y * 1.05
-    if name == 'aco':       # mais brilho e presença, cauda curta
+    if name == 'aco':       # more brightness and presence, short tail
         y = shelf(peak_eq(x, 1800, 2.5), 3600, 3.0, low=False)
         if g == 'disparo': y = env_gate(y, .16, .09)
         return y
@@ -110,7 +110,7 @@ for p in PROPS:
         if p == 'anterior' and g == 'disparo': x = fire_old
         manifest['gestures'].setdefault(p, {})[g] = write(f'{p}-{g}', fade(proposal(p, g, x), 2))
 
-# ---------- contactos (impacto do projétil) ----------
+# ---------- contacts (projectile impact) ----------
 C = {
  'ar': None,
  'personagem': src['person_0'],

@@ -1,17 +1,17 @@
-"""AWX · acabamento e exportação da malha HD original do Tripo (sem retopologia), para entrar no Unreal com Nanite.
+"""AWX · finish and export of the original HD Tripo mesh (no retopology), to enter Unreal with Nanite.
 
-Uso (Blender 4.5, a partir da raiz do Shadyport):
+Usage (Blender 4.5, from the Shadyport root):
     blender -b --factory-startup -P Assets/Equipment/Weapons/AWX/finish_AWX_hd.py -- <AWX_Tripo_Original.fbx>
 
-O FBX é a exportação do modelo original no Tripo (preset blender, texturas embebidas): mesma malha e mesmas UV do
-Tripo/AWX_Tripo_Original.glb, que usa EXT_meshopt_compression e o Blender não lê. As texturas saem do próprio GLB.
+The FBX is the export of the original model in Tripo (blender preset, embedded textures): same mesh and same UVs as
+Tripo/AWX_Tripo_Original.glb, which uses EXT_meshopt_compression and Blender cannot read it. The textures come from the GLB itself.
 
-Só muda a escala, a orientação, o pivô (a palma no punho) e separa o carregador. A malha, as UV e as texturas ficam
-como vêm do Tripo. O ferrolho à direita é a única peça feita à mão, porque o original só o traz em relevo: usa uma
-zona lisa do aço da luneta no mesmo atlas, por isso a arma continua com um só material. Escreve:
-- HD/AWX.blend: SM_AWX_Body, SM_AWX_Mag e SM_AWX_Bolt, cano em +X, Z para cima, em metros;
-- Unreal_HD/: SM_AWX.fbx (arma inteira), SM_AWX_Fixed.fbx (corpo), SM_AWX_Piece.fbx (carregador),
-  SM_AWX_Bolt.fbx (ferrolho), T_AWX_HD_BaseColor, T_AWX_HD_Normal (OpenGL) e T_AWX_HD_RM (G roughness, B metálico).
+It only changes the scale, orientation, pivot (palm on the grip) and splits off the magazine. The mesh, UVs and textures stay
+as they come from Tripo. The bolt on the right is the only hand-made part, because the original only has it in relief: it uses a
+smooth zone of the scope's steel in the same atlas, so the weapon keeps a single material. It writes:
+- HD/AWX.blend: SM_AWX_Body, SM_AWX_Mag and SM_AWX_Bolt, barrel on +X, Z up, in metres;
+- Unreal_HD/: SM_AWX.fbx (whole weapon), SM_AWX_Fixed.fbx (body), SM_AWX_Piece.fbx (magazine),
+  SM_AWX_Bolt.fbx (bolt), T_AWX_HD_BaseColor, T_AWX_HD_Normal (OpenGL) and T_AWX_HD_RM (G roughness, B metallic).
 """
 import bpy, bmesh, json, math, os, struct, sys
 import numpy as np
@@ -23,11 +23,11 @@ GLB = os.path.join(HERE, 'Tripo', 'AWX_Tripo_Original.glb')
 BLEND, OUT = os.path.join(HERE, 'HD'), os.path.join(HERE, 'Unreal_HD')
 for d in (BLEND, OUT): os.makedirs(d, exist_ok=True)
 
-LENGTH = 1.18                                  # boca ao talão (m)
+LENGTH = 1.18                                  # muzzle to heel (m)
 PALM = Vector((-26.2, .15, -6.0))              # palma no punho, cm a partir do centro da caixa
 MAG_X, MAG_Y = (10.2, 22.2), 2.3                # carregador, cm no referencial da palma
-CUT, SLOPE = Vector((10.8, 0., -.32)), .095    # corte reto 2 mm abaixo da coronha, com a inclinação dela
-AXIS = Vector((8.2, 0., 9.1))                  # ferrolho: pivô no eixo, bola em repouso à direita
+CUT, SLOPE = Vector((10.8, 0., -.32)), .095    # straight cut 2 mm below the stock, with its slope
+AXIS = Vector((8.2, 0., 9.1))                  # bolt: pivot on the axis, ball at rest on the right
 KNOB, KNOB_R = Vector((7.48, -6.52, 6.52)), 1.
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -71,7 +71,7 @@ for key, ref in (('BaseColor', pbr['pbrMetallicRoughness']['baseColorTexture']),
     os.remove(tmp)
     images[key] = img, px.reshape(img.size[1], img.size[0], -1)[..., :3]
 
-# O FBX e o GLB têm de partilhar as UV: a cor embebida no FBX é a mesma imagem.
+# The FBX and the GLB must share the UVs: the colour embedded in the FBX is the same image.
 fbx = next(i for i in bpy.data.images if 'basecolor' in i.name.lower() and not i.name.startswith('T_AWX'))
 q = np.empty(len(fbx.pixels), np.float32); fbx.pixels.foreach_get(q)
 q = q.reshape(fbx.size[1], fbx.size[0], -1)[..., :3]
@@ -91,7 +91,7 @@ nt.links.new(tex['RM'].outputs[0], sp.inputs[0])
 nt.links.new(sp.outputs[1], bsdf.inputs['Roughness']); nt.links.new(sp.outputs[2], bsdf.inputs['Metallic'])
 body.data.materials.clear(); body.data.materials.append(mat)
 
-# Zona lisa do aço da luneta no atlas, para o ferrolho.
+# Smooth zone of the scope's steel in the atlas, for the bolt.
 me = body.data
 uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
 vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi)
@@ -109,7 +109,7 @@ for u, v in tube[:: max(1, len(tube) // 4000)]:
     if best is None or score < best[0]: best = score, x / size, y / size, cut[0].mean((0, 1)), cut[2].mean((0, 1))
 print('AWX_HD bolt patch', [np.round(b, 3).tolist() for b in best])
 
-# Corta só o carregador. Os vértices duplicados nas costuras de UV são soldados (as UV são por canto).
+# Cuts only the magazine. Duplicate vertices at UV seams are welded (the UVs are per corner).
 bm = bmesh.new(); bm.from_mesh(me)
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
 
@@ -130,7 +130,7 @@ bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-8, plane_co=CUT / 100, plane_no=Ve
 def part(source, keep_mag):
     b = source.copy()
     bmesh.ops.delete(b, geom=[f for f in b.faces if slab(f, 0) != keep_mag], context='FACES')
-    # As arestas abertas sobem e fecham: um poço na coronha, uma tampa no carregador.
+    # The open edges rise and close: a well in the stock, a cap on the magazine.
     layer = b.loops.layers.uv.active
     edges = [e for e in b.edges if e.is_boundary]
     grown = bmesh.ops.extrude_edge_only(b, edges=edges)['geom']
@@ -147,7 +147,7 @@ def part(source, keep_mag):
         f.normal_update()
         if (f.normal.z > 0) != keep_mag: f.normal_flip()
     for f in walls:
-        # A parede continua a orientação da face a que está presa.
+        # The wall continues the orientation of the face it is attached to.
         f.normal_update()
         low = next(e for e in f.edges if any(g not in walls and g not in caps for g in e.link_faces))
         other = next(g for g in low.link_faces if g is not f)
@@ -168,7 +168,7 @@ for x in (a, b, bm): x.free()
 body.name = 'SM_AWX_Body'
 print('AWX_HD cut (boundary, walls, caps, open after)', capa, capb)
 
-# Ferrolho: cilindro no eixo, haste e bola, como no acabamento leve aprovado, espelhado para a direita.
+# Bolt: cylinder on the axis, stem and ball, as in the approved light finish, mirrored to the right.
 bolt = bpy.data.objects.new('SM_AWX_Bolt', bpy.data.meshes.new('SM_AWX_Bolt'))
 bpy.context.scene.collection.objects.link(bolt)
 bb = bmesh.new()

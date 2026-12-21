@@ -1,21 +1,21 @@
 ---
 name: shadyport-city
-description: Usar no Shadyport para localizar recursos urbanos, planear ou construir ruas, fachadas, interiores e quarteirões modulares, ou testar módulos na plantação da base. Exclui economia da plantação, HUD e mapa da interface.
+description: Use in Shadyport to locate urban resources, plan or build modular streets, facades, interiors and blocks, or test modules in the base plantation. Excludes the plantation economy, the HUD and the interface map.
 ---
 
-# Construção modular do Shadyport
+# Modular construction of Shadyport
 
-Lê o [AGENTS.md](../../AGENTS.md), as regras aplicáveis, o [índice](../../RESOURCE_INDEX.md) e, quando presente, a skill local `shadyport-graphics`. Usa a Cave da base privada como referência de ensaio. Para acabamentos de interiores e exteriores aplica o [método da Cave](../../Docs/Rules/Assets.md#método-da-cave) na área pedida. Uma investigação não autoriza produção, importação, preview, direção artística ou gastos.
+Read [AGENTS.md](../../AGENTS.md), the applicable rules, the [index](../../RESOURCE_INDEX.md) and, when present, the local skill `shadyport-graphics`. Use the Basement of the private base as the trial reference. For interior and exterior finishes apply the [Basement method](../../Docs/Rules/Assets.md#método-da-cave) in the requested area. An investigation does not authorise production, import, preview, art direction or spending.
 
-## Pesquisa e ensaio estático
+## Static search and trial
 
-1. Identifica o objeto, distância de observação, quantidade, dimensões, partes móveis e função jogável. Pesquisa por função e nome interno na raiz, por exemplo `rg --files Assets Content | rg -i "prateleira|SM_Shelf|ShopShelf"`. Cruza com `rg -n "ShelfPlus|ShopShelf" Source Docs`. Verifica também nomes compostos em tempo de execução.
-2. Corre `python Skills/shadyport-city/scripts/cave.py` para cruzar o catálogo com GLB, FBX e pacotes locais e identificar as fases dos vasos em Refresh. Uma falha pede inspeção do caminho ou mudança de formato. Não corras import_farm.py para reparar o inventário.
-3. Compara os candidatos por função. Por exemplo, a prateleira da Cave passa de 140 para 220 cm. Confirma o espaço da variante larga, os pontos dos sacos e o acesso ao cacifo antes de propor ShopShelf. Distingue original, pacote, referência no código, validação em execução e aprovação artística.
-4. Apresenta a opção mais simples que cumpre os requisitos, o que falta e o teste que decidirá. Prioriza a reutilização local, depois adaptações, materiais, módulos e bibliotecas licenciadas. Mantém as decisões no README da família e os atalhos no índice quando houver novidades.
+1. Identify the object, viewing distance, quantity, dimensions, moving parts and playable function. Search by function and internal name in the root, for example `rg --files Assets Content | rg -i "prateleira|SM_Shelf|ShopShelf"`. Cross-check with `rg -n "ShelfPlus|ShopShelf" Source Docs`. Also check names composed at run time.
+2. Run `python Skills/shadyport-city/scripts/cave.py` to cross-check the catalogue with GLB, FBX and local packages and identify the phases of the pots in Refresh. A failure calls for inspecting the path or a format change. Do not run import_farm.py to repair the inventory.
+3. Compare the candidates by function. For example, the Basement shelf goes from 140 to 220 cm. Confirm the space for the wide variant, the bag points and the access to the locker before proposing ShopShelf. Distinguish original, package, reference in the code, validation at run time and artistic approval.
+4. Present the simplest option that meets the requirements, what is missing and the test that will decide. Prioritise local reuse, then adaptations, materials, modules and licensed libraries. Keep decisions in the family README and the shortcuts in the index when there is something new.
 
-## Quando houver pedido de implementação
+## When there is a request for implementation
 
-- Mede em cm a partir dos encaixes existentes. Regista largura, profundidade, altura, pivô, frente, posição das ligações e volume livre. Testa duas peças contíguas e um canto para detetar frestas, sobreposição, UV descontínuas ou colisão duplicada. Separa decoração instanciável de portas, obstáculos e objetos com estado.
-- Começa na Cave. No Unreal Development, compara antes e depois com o mesmo perfil isolado, câmara e resolução, mantendo a luz fixa quando só mudarem os materiais. Percorre alçapão, escadas, mesas, bancadas, prateleira, cacifo e regresso. Confirma interação e câmara nos dois ombros, mesa inicial e expansão completa, rega, rotor e prateleira grande. Regista obstruções, tempos CPU/GPU, chamadas de desenho e memória em output/ por execução. Segue as regras de fila, Bulk e testes da raiz.
-- Só passa à Baía mediante pedido para intervir no mapa. Repete as medições no exterior, a pé e de carro, perto e longe, com dois clientes em zonas distintas. Respeita a grelha de streaming descrita no índice. A Cave não valida tráfego, carregamento de células ou replicação.
+- Measure in cm from the existing fittings. Record width, depth, height, pivot, front, position of the connections and free volume. Test two adjoining pieces and a corner to detect gaps, overlap, discontinuous UVs or duplicate collision. Separate instanceable decoration from doors, obstacles and objects with state.
+- Start in the Basement. In Unreal Development, compare before and after with the same isolated profile, camera and resolution, keeping the light fixed when only the materials change. Walk through trapdoor, stairs, tables, benches, shelf, locker and back. Confirm interaction and camera on both shoulders, initial table and full expansion, irrigation, rotor and large shelf. Record obstructions, CPU/GPU times, draw calls and memory in output/ per run. Follow the queue, Bulk and test rules of the root.
+- Only move on to the Bay when there is a request to work on the map. Repeat the measurements outdoors, on foot and by car, near and far, with two clients in different areas. Respect the streaming grid described in the index. The Basement does not validate traffic, cell loading or replication.

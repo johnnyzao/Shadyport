@@ -9,7 +9,7 @@ spec = spec_from_file_location("sombra", pipeline_path)
 sombra = module_from_spec(spec)
 spec.loader.exec_module(sombra)
 
-for item in ("nevoa", "sismo", "lume", "alga"):
+for item in ("mist", "tremor", "glare", "kelp"):
     cutout = sombra.recortar(HERE / "concepts" / f"{item}.png")
     obj = sombra.preparar_objeto(cutout)
     card = sombra.compor_sombra(obj)

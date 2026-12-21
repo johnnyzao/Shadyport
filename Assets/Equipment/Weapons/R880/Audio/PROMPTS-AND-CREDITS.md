@@ -1,31 +1,31 @@
-# R880 · tomadas ElevenLabs (18/12/2026)
+# R880 · ElevenLabs takes (18/12/2026)
 
-Gerador: ElevenLabs Sound Effects, modelo `eleven_text_to_sound_v3`, influência do prompt 0,3, sem loop. Conta do jogador (créditos dele). Fluxo `VAgmEbmnergT8WJxrKxP`. Uma única geração por gesto, duas tomadas cada; nenhuma repetida. Custo indicado: 2 + 2 créditos (disparo) e 1 + 1 (vazio).
+Generator: ElevenLabs Sound Effects, model `eleven_text_to_sound_v3`, prompt influence 0.3, no loop. Player's account (their credits). Flow `VAgmEbmnergT8WJxrKxP`. A single generation per gesture, two takes each; none repeated. Stated cost: 2 + 2 credits (shot) and 1 + 1 (empty).
 
-| Ficheiro | Gesto | Geração | Duração pedida |
+| File | Gesture | Generation | Requested duration |
 | --- | --- | --- | --- |
-| `Originals/shot_01.mp3` → `shot_01.wav` | Disparo | n6zYPsNhJ7KKQmvkzi1n | 1,5 s |
-| `Originals/shot_02.mp3` → `shot_02.wav` | Disparo | NbwOAdPH2O6Roi23l1sa | 1,5 s |
-| `Originals/empty_01.mp3` → `empty_01.wav` | Disparo a vazio | hn3derP8tz4joVKqwX7m | 0,8 s |
-| `Originals/empty_02.mp3` → `empty_02.wav` | Disparo a vazio | pUHIpVzkPGe8qMyLOIyn | 0,8 s |
+| `Originals/shot_01.mp3` → `shot_01.wav` | Shot | n6zYPsNhJ7KKQmvkzi1n | 1.5 s |
+| `Originals/shot_02.mp3` → `shot_02.wav` | Shot | NbwOAdPH2O6Roi23l1sa | 1.5 s |
+| `Originals/empty_01.mp3` → `empty_01.wav` | Empty shot | hn3derP8tz4joVKqwX7m | 0.8 s |
+| `Originals/empty_02.mp3` → `empty_02.wav` | Empty shot | pUHIpVzkPGe8qMyLOIyn | 0.8 s |
 
-**Prompt do disparo:** "Single 12-gauge pump-action shotgun shot, close-miked first-person perspective, dry outdoor harbour, sharp clear transient with a heavy short low-end body, natural tail that fades out within 0.6 seconds, no reverb wash, no echo, no music, no shell ejection, no pump action, one isolated shot only."
+**Prompt for the shot:** "Single 12-gauge pump-action shotgun shot, close-miked first-person perspective, dry outdoor harbour, sharp clear transient with a heavy short low-end body, natural tail that fades out within 0.6 seconds, no reverb wash, no echo, no music, no shell ejection, no pump action, one isolated shot only."
 
-**Prompt do vazio:** "Pump-action shotgun dry fire: trigger pulled on an empty chamber, a single crisp metallic hammer click with a short solid steel body, very close first-person perspective, no gunshot, no pump action, no reverb, no echo, the click decays within 0.25 seconds, one isolated click only."
+**Prompt for the empty:** "Pump-action shotgun dry fire: trigger pulled on an empty chamber, a single crisp metallic hammer click with a short solid steel body, very close first-person perspective, no gunshot, no pump action, no reverb, no echo, the click decays within 0.25 seconds, one isolated click only."
 
-## Tratamento dos WAV
+## Treatment of the WAVs
 
-MP3 44,1 kHz → mono, 48 kHz (resample_poly), PCM 16 bits; silêncio inicial cortado (folga de 2 ms); pico a −1 dBFS. Edição mínima, sem EQ nem compressão:
+MP3 44.1 kHz → mono, 48 kHz (resample_poly), PCM 16 bit; initial silence cut (2 ms margin); peak at −1 dBFS. Minimal editing, with no EQ or compression:
 
-- Disparos: um só ataque cada. A cauda grave descia a −40 dB só aos ~540 ms (02) e ~830 ms (01), com zumbido baixo até 1,3 s. Corte a 650 ms com desvanecimento cos² dos 450 aos 650 ms, para a cauda se apagar antes do primeiro contacto da bomba.
-- Vazios: as tomadas traziam um segundo toque espúrio (390 ms no 01, 540 ms no 02, a −44/−48 dB). Corte a 300 ms (01) e 350 ms (02) com desvanecimento nos últimos 100 ms.
+- Shots: a single attack each. The low tail only fell to −40 dB at ~540 ms (02) and ~830 ms (01), with a low hum up to 1.3 s. Cut at 650 ms with a cos² fade from 450 to 650 ms, so that the tail dies out before the first contact of the pump.
+- Empties: the takes had a spurious second tap (390 ms in 01, 540 ms in 02, at −44/−48 dB). Cut at 300 ms (01) and 350 ms (02) with a fade over the last 100 ms.
 
-Script: `output/R880-20261218/scripts/el2wav.py` (temporário, reproduzido aqui em resumo).
+Script: `output/R880-20261218/scripts/el2wav.py` (temporary, reproduced here in summary).
 
-## Bomba e recarga
+## Pump and reload
 
-Mantêm o Direto 06 (`03-R880.wav`, `04-R880-vazio.wav`), amostra a amostra: os contactos da R880 são os mesmos da R880 (ida e volta da bomba). Nada gerado para eles.
+They keep Direto 06 (`03-R880.wav`, `04-R880-vazio.wav`), sample by sample: the contacts of the R880 are the same as those of the R880 (pump back and forth). Nothing generated for them.
 
-## Estado
+## State
 
-**Aprovado pelo jogador a 18/12/2026: Direto em todos os gestos.** Disparo = `shot_02.wav` tal como editado; vazio = `empty_01.wav` tal como editado; bomba = `03-R880.wav` e recarga a vazio = `04-R880-vazio.wav` do Direto 06, sem alterações. Ainda não integrado no jogo (falta masterizar os disparos para cerca de −13,5 LUFS). As propostas Direto, Cinema, Maré, Chumbo e Cais da preview são misturas destas tomadas; o «Anterior» é o Estalo em jogo (`Lambda0_shot2_0`).
+**Approved by the player on 18/12/2026: Direto for every gesture.** Shot = `shot_02.wav` as edited; empty = `empty_01.wav` as edited; pump = `03-R880.wav` and empty reload = `04-R880-vazio.wav` from Direto 06, unchanged. Not yet integrated in the game (the shots still need mastering to about −13.5 LUFS). The proposals Direto, Cinema, Maré, Chumbo and Cais of the preview are mixes of these takes; «Anterior» is the Estalo in the game (`Lambda0_shot2_0`).

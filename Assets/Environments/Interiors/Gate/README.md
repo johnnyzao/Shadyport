@@ -1,12 +1,12 @@
-# Grade · bloco técnico
+# Gate · technical block
 
-Medidas L × P × A em cm · 150 × 8 × 225. Origem central no chão, frente −X no Blender e +X no Unreal. Materiais neutros. Sem aprovação final ou integração.
+Measurements W × D × H in cm · 150 × 8 × 225. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
 
-Blender 4.5.15 LTS · GLB reimportado, 13 caixas, 156 triângulos, erro máximo 0.000003 cm. SHA-256 a58ea0ecddac7c50f62865eac01348b8da0e652291209e693a376b5f255ee782.
+Blender 4.5.15 LTS · GLB reimported, 13 boxes, 156 triangles, maximum error 0.000003 cm. SHA-256 a58ea0ecddac7c50f62865eac01348b8da0e652291209e693a376b5f255ee782.
 
-Cada caixa é também um volume de colisão proposto. Movimentos em boxes.json, no referencial UE. Testes no jogo, folgas de abertura, colisões dinâmicas e leitura à distância pendentes.
+Each box is also a proposed collision volume. Movements in boxes.json, in the UE reference frame. In-game tests, opening clearances, dynamic collisions and readability at a distance pending.
 
-|Caixa|Grupo|Material|
+|Box|Group|Material|
 |---|---|---|
 |Bar_00|gate|dark|
 |Bar_01|gate|dark|

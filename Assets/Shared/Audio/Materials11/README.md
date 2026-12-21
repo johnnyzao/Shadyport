@@ -1,10 +1,10 @@
-# Materiais 11 · Impactos
+# Materials 11 · Impacts
 
-Escolha aprovada na galeria Materiais 11. Cinema para metal, chapa de veículo, madeira, tijolo e pedra. Direto 10 para faróis. Vidro comum a janelas e carros e pneu original usam os oito WAV de PaineisV4. Mantêm-se em arquivo os Panel de PaineisV4 e os Lamp de FaroisV1. Os impactos sem correspondência ficam em silêncio. O áudio da personagem é independente.
+Choice approved in the Materials 11 gallery. Cinema for metal, vehicle sheet metal, wood, brick and stone. Direto 10 for headlights. Glass shared by windows and cars and the original tyre use the eight WAVs from PaineisV4. The Panel files from PaineisV4 and the Lamp files from FaroisV1 stay in the archive. Impacts with no match stay silent. The character audio is independent.
 
-O manifesto approved.csv identifica as 27 tomadas pelo SHA256 do PCM. sources.txt lista as fontes CC0 do estudo, incluindo Kenney. Não foram gerados sons adicionais na integração.
+The manifest approved.csv identifies the 27 takes by the SHA256 of the PCM. sources.txt lists the CC0 sources of the study, including Kenney. No further sounds were generated in the integration.
 
-Para reimportar os 19 WAV no Unreal 5.9, executar Tools/Audio/import_support.py com -run=pythonscript e -FugaMateriais11. Acrescentar -FugaVerifySupport para apenas verificar. Executar Tests/test_materials_audio.py para conferir fontes e pacotes.
+To reimport the 19 WAVs into Unreal 5.9, run Tools/Audio/import_support.py with -run=pythonscript and -FugaMateriais11. Add -FugaVerifySupport to verify only. Run Tests/test_materials_audio.py to check sources and packages.
 
-Para ouvir a sequência de controlo, abrir /Game/Shadyport/Maps/Menu em Development com -game -FugaWardrobe -FugaMaterialsProbe -FugaAudioProbe=<pasta>. O teste usa componentes com materiais da paleta e reproduz os oito grupos em sequência. Não verifica a cobertura de cada fachada no mapa. A classificação de tijolo requer M_brick ou a etiqueta Brick.
-Na verificação de 14/12/2026, Baia.umap não apresentou referência direta a M_brick. Falta confirmar a colocação em partida. A cor brick no gerador não basta para classificar uma parede.
+To hear the control sequence, open /Game/Shadyport/Maps/Menu in Development with -game -FugaWardrobe -FugaMaterialsProbe -FugaAudioProbe=<pasta>. The test uses components with materials from the palette and plays the eight groups in sequence. It does not check the coverage of each facade on the map. Classification as brick requires M_brick or the Brick tag.
+In the check of 14/12/2026, Baia.umap showed no direct reference to M_brick. The placement in a match remains to be confirmed. The brick colour in the generator is not enough to classify a wall.

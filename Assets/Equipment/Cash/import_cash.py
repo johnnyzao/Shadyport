@@ -3,8 +3,8 @@ from pathlib import Path
 import unreal as ue
 
 HERE = Path(__file__).resolve().parent
-SRC = HERE  # malha original do Tripo, sem retopologia
-FOLDER = '/Game/Shadyport/Equipamento/Dinheiro'
+SRC = HERE  # original Tripo mesh, no retopology
+FOLDER = '/Game/Shadyport/Equipment/Cash'
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
@@ -26,7 +26,7 @@ def save(asset):
 
 
 def texture(stem, name, srgb, compression, flip=False):
-    tex = ingest(SRC / f'T_CashStack_{stem}.png', FOLDER, name)  # texturas do Tripo, tal como vêm
+    tex = ingest(SRC / f'T_CashStack_{stem}.png', FOLDER, name)  # Tripo textures, as they come
     tex.set_editor_property('srgb', srgb)
     tex.set_editor_property('compression_settings', compression)
     if flip: tex.set_editor_property('flip_green_channel', True)  # glTF (OpenGL) -> Unreal (DirectX)

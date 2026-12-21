@@ -1,18 +1,18 @@
-# Loja premium · Implementação e validação
+# Premium store · Implementation and validation
 
-[Especificação comercial](../PremiumShop.md) · [Arquitetura e operações](Architecture.md)
+[Commercial specification](../PremiumShop.md) · [Architecture and operations](Architecture.md)
 
-**MVP aprovado** — fases 0 a 2 em Unreal Development, apenas com dinheiro simulado, sem contratar alojamento. A preview de browser serve a escolha da interface. A conclusão de cada fase exige evidência na versão integrada do projeto.
+**Approved MVP** — phases 0 to 2 in Unreal Development, with simulated money only and without contracting hosting. The browser preview serves to choose the interface. Completing each phase requires evidence in the integrated version of the project.
 
-## Maré · versão de desenvolvimento
+## Tide · development version
 
-A proposta 1 foi escolhida. Abre a loja no menu ou com F6. Na base local, K → Economia dá acesso às operações de teste. Um perfil novo recebe 850 SC. Para testar o fluxo completo, escolhe Solstice por 1 200 SC, carrega os 350 SC em falta, confirma a compra separadamente e equipa o acabamento. O carregamento, por si só, não entrega a skin. O dinheiro da Bahia fica intacto.
+Proposal 1 was chosen. Open the store from the menu or with F6. In the local base, K → Economy gives access to the test operations. A new profile receives 850 SC. To test the complete flow, choose Solstice for 1 200 SC, top up the missing 350 SC, confirm the purchase separately and equip the finish. The top-up alone does not deliver the skin. The Bahia money stays intact.
 
-O fornecedor [local](../../Source/Shadyport/Commerce/ShadyportLocalCommerce.cpp) guarda os dados em `Saved/CommerceSimulation`. A reposição no K exige repetir a ação dentro de quatro segundos. Os [conjuntos](../../Source/Shadyport/Commerce/ShadyportSCOutfits.cpp) ficam separados por profissão. O [visor](../../Source/Shadyport/UI/ShadyportSCView.cpp) aplica cor ao material do modelo existente. A opção de ensaio usa a TestZone privado e Esc volta à loja.
+The [local](../../Source/Shadyport/Commerce/ShadyportLocalCommerce.cpp) provider stores the data in `Saved/CommerceSimulation`. The reset in K requires repeating the action within four seconds. The [sets](../../Source/Shadyport/Commerce/ShadyportSCOutfits.cpp) are kept separate by profession. The [viewer](../../Source/Shadyport/UI/ShadyportSCView.cpp) applies colour to the material of the existing model. The trial option uses the private TestZone and Esc returns to the store.
 
-**Cobertura atual.** Seis acabamentos de armas, pacotes de SC, histórico, favoritos, conjuntos e simulações de passe, Club, fundador e oferta a um destinatário de teste. Sem cobranças ou renovação real. A propriedade é local. Não há recuperação por conta após reinstalação, sincronização com outros jogadores ou transferência visual no saque. Faltam os outros 22 artigos do catálogo piloto, a produção artística das recompensas e a validação de rede e desempenho. As fases abaixo continuam a descrever o objetivo completo.
+**Current coverage.** Six weapon finishes, SC packs, history, favourites, sets and simulations of the pass, Club, founder and a gift to a test recipient. No charges or real renewal. Ownership is local. There is no account recovery after reinstallation, synchronisation with other players or visual transfer in looting. The other 22 items of the pilot catalogue, the art production of the rewards and the network and performance validation are missing. The phases below still describe the complete goal.
 
-**Reprodução na raiz** com o módulo Development atualizado e perfis isolados em `output/commerce-*`.
+**Reproducing in the root** with the Development module up to date and isolated profiles in `output/commerce-*`.
 
 ```powershell
 python Tests/languages.py
@@ -21,109 +21,109 @@ python Tools/RunTest.py -n 1 -- Tests/commerce.py --render --size 1366x768
 python Tools/RunTest.py -n 1 -- Tests/commerce.py --render --size 1920x1080
 ```
 
-O teste visual invoca ações do widget e envia teclas ao controlador. A confirmação é chamada diretamente, pelo que o teste não mede o tempo de pressão do botão.
+The visual test invokes widget actions and sends keys to the controller. The confirmation is called directly, so the test does not measure how long the button is held.
 
-## 0 · Base técnica
+## 0 · Technical base
 
-Inventariar o estado real da raiz e os acessos disponíveis no menu, base, lobby e casa. Identificar os IDs estáveis de cada cosmético e o equipamento compatível. Definir o contrato de serviço com erros, estado pendente e recuperação antes da primeira página. Registar uma referência de desempenho e uma cópia controlada do perfil de teste. Manter a [economia da Bahia](../Economy.md) e [regras de comércio](../../Source/Shadyport/Gameplay/ShadyportTradeRules.h) fora do âmbito de alterações.
+Inventory the real state of the root and the access points available in the menu, base, lobby and house. Identify the stable IDs of each cosmetic and the compatible equipment. Define the service contract with errors, pending state and recovery before the first page. Record a performance reference and a controlled copy of the test profile. Keep the [Bahia economy](../Economy.md) and [trade rules](../../Source/Shadyport/Gameplay/ShadyportTradeRules.h) out of the scope of changes.
 
-**Saída.** Identificadores, dependências e perfil de simulação separados. Definir as combinações de modelos, veículos e profissões a validar e inventariar as ausências.
+**Exit.** Separate identifiers, dependencies and simulation profile. Define the combinations of models, vehicles and professions to validate and inventory what is missing.
 
-## 1 · Carteira e simulação local
+## 1 · Wallet and local simulation
 
-Os caminhos seguintes são relativos a `Source/Shadyport/`. São nomes propostos para a implementação e podem ser consolidados quando houver responsabilidades partilhadas.
+The following paths are relative to `Source/Shadyport/`. They are proposed names for the implementation and can be consolidated when responsibilities are shared.
 
-| Componente novo | Responsabilidade |
+| New component | Responsibility |
 |---|---|
-| Commerce/ShadyportCommerceTypes.h, ShadyportCommerceProvider.h | IDs, contratos e respostas |
-| Commerce/ShadyportCommerceSubsystem, ShadyportLocalCommerce | Coordenação e fornecedor simulado |
-| Commerce/ShadyportWallet, ShadyportTransactions | Lotes, encomendas, recibos e devoluções |
-| Commerce/ShadyportCatalog, ShadyportEntitlements | Ofertas e direitos |
-| Commerce/ShadyportCommerceSave | Perfil de teste isolado e versionado |
+| Commerce/ShadyportCommerceTypes.h, ShadyportCommerceProvider.h | IDs, contracts and responses |
+| Commerce/ShadyportCommerceSubsystem, ShadyportLocalCommerce | Coordination and simulated provider |
+| Commerce/ShadyportWallet, ShadyportTransactions | Lots, orders, receipts and refunds |
+| Commerce/ShadyportCatalog, ShadyportEntitlements | Offers and entitlements |
+| Commerce/ShadyportCommerceSave | Isolated and versioned test profile |
 
-Integrar a secção Economy em [ShadyportAdminMenu.cpp](../../Source/Shadyport/UI/ShadyportAdminMenu.cpp) e [respetivo cabeçalho](../../Source/Shadyport/UI/ShadyportAdminMenu.h). Permitir adicionar, definir e limpar SC de teste, desbloquear um cosmético ou todos, simular passe e Club, compra, reembolso, falha e pendência, ver movimentos e repor a conta de teste. A reposição não toca no inventário do jogo. Rever [dependências do módulo](../../Source/Shadyport/Shadyport.Build.cs) apenas se necessário.
+Integrate the Economy section in [ShadyportAdminMenu.cpp](../../Source/Shadyport/UI/ShadyportAdminMenu.cpp) and [its header](../../Source/Shadyport/UI/ShadyportAdminMenu.h). Allow adding, setting and clearing test SC, unlocking one cosmetic or all of them, simulating pass and Club, purchase, refund, failure and pending state, viewing transactions and resetting the test account. The reset does not touch the game inventory. Review [module dependencies](../../Source/Shadyport/Shadyport.Build.cs) only if necessary.
 
-**Saída.** Atribuir 10 000 SC e gastar 800 deixa 9 200. Repetir a encomenda mantém o saldo. Insuficiência, falha e duplicado não alteram a propriedade. Reiniciar conserva o estado de teste. Repor só apaga o perfil simulado selecionado. Verificar os prazos, o limite das devoluções e a origem dos lotes.
+**Exit.** Granting 10 000 SC and spending 800 leaves 9 200. Repeating the order keeps the balance. Insufficient balance, failure and duplicates do not change ownership. Restarting keeps the test state. Resetting only deletes the selected simulated profile. Check the deadlines, the refund limit and the origin of the lots.
 
-## 2 · Loja jogável e conteúdo piloto
+## 2 · Playable store and pilot content
 
-1. **Navegação e compras.** Integrar [menu](../../Source/Shadyport/UI/ShadyportMenu.h), [HUD](../../Source/Shadyport/UI/ShadyportHUD.cpp), [Tambor](../../Source/Shadyport/UI/ShadyportDrumMenu.h) e [cartões e navegação](../../Source/Shadyport/UI/ShadyportStore.h). Criar em UI as páginas ShadyportPremiumStore, ShadyportCreditPage, ShadyportPurchaseDialog e ShadyportPurchaseHistory.
-2. **Inspeção e ensaio.** Reutilizar [Studio](../../Source/Shadyport/UI/ShadyportStudio.h) e [Vestuário](../../Source/Shadyport/UI/ShadyportGalleryUI.cpp). Criar Commerce/ShadyportTrial para a sessão privada da TestZone. Conservar seleção, posição e filtros no regresso.
-3. **Coleção.** UI/ShadyportCollection, Commerce/ShadyportCosmetics e ShadyportLoadouts aplicam preferências, perfis, favoritos, equipamento e regras de saque. Nenhuma seleção local pode conceder um direito.
-4. **Benefícios simulados.** UI/ShadyportSeasonPass, UI/ShadyportClub e Commerce/ShadyportRewards. Incluir dez níveis de ensaio, adesão, fundadores, presentes entre perfis de teste e histórico.
-5. **Idiomas e registo.** Introduzir as traduções em [ShadyportPortuguese.inl](../../Source/Shadyport/Core/ShadyportPortuguese.inl). Verificar no K todos os novos itens aplicáveis, incluindo geração e equipamento. Guardar os originais em Assets por família e distinguir conteúdo temporário do aprovado.
+1. **Navigation and purchases.** Integrate [menu](../../Source/Shadyport/UI/ShadyportMenu.h), [HUD](../../Source/Shadyport/UI/ShadyportHUD.cpp), [Drum](../../Source/Shadyport/UI/ShadyportDrumMenu.h) and [cards and navigation](../../Source/Shadyport/UI/ShadyportStore.h). Create in UI the pages ShadyportPremiumStore, ShadyportCreditPage, ShadyportPurchaseDialog and ShadyportPurchaseHistory.
+2. **Inspection and trial.** Reuse [Studio](../../Source/Shadyport/UI/ShadyportStudio.h) and [Wardrobe](../../Source/Shadyport/UI/ShadyportGalleryUI.cpp). Create Commerce/ShadyportTrial for the private TestZone session. Keep selection, position and filters on return.
+3. **Collection.** UI/ShadyportCollection, Commerce/ShadyportCosmetics and ShadyportLoadouts apply preferences, profiles, favourites, equipment and loot rules. No local selection can grant an entitlement.
+4. **Simulated benefits.** UI/ShadyportSeasonPass, UI/ShadyportClub and Commerce/ShadyportRewards. Include ten trial levels, membership, founders, gifts between test profiles and history.
+5. **Languages and registration.** Add the translations in [ShadyportPortuguese.inl](../../Source/Shadyport/Core/ShadyportPortuguese.inl). Check in K all the applicable new items, including spawning and equipping. Store the originals in Assets by family and distinguish temporary content from approved content.
 
-| Catálogo piloto | Quantidade |
+| Pilot catalogue | Quantity |
 |---|---:|
-| Skins de arma | 6 |
-| Peças de roupa | 6 |
-| Conjuntos completos | 2 |
-| Skins de veículo | 3 |
-| Skins de mochila | 2 |
+| Weapon skins | 6 |
+| Clothing pieces | 6 |
+| Full outfits | 2 |
+| Vehicle skins | 3 |
+| Backpack skins | 2 |
 | Emotes | 3 |
-| Acessórios de perfil | 4 |
+| Profile accessories | 4 |
 | Bundles | 2 |
 | **Total** | **28** |
 
-Os seis packs, passe, Club e Founder's Pack são ofertas adicionais. A validação funcional pode começar com os recursos instalados. Não fechar a produção artística com referências provisórias. Seguir as aprovações do projeto para arte, som e animação.
+The six packs, pass, Club and Founder's Pack are additional offers. Functional validation can start with the installed resources. Do not close the art production with provisional references. Follow the project approvals for art, sound and animation.
 
-**Saída.** Completar o percurso de compra e as verificações de coleção, TestZone, rede, idiomas, regressão e desempenho descritas abaixo. O MVP termina aqui.
+**Exit.** Complete the purchase walkthrough and the collection, TestZone, network, language, regression and performance checks described below. The MVP ends here.
 
-## 3 · Backend e administração
+## 3 · Backend and administration
 
-Começar em ambiente local. Prever Services/Commerce para o serviço modular, Services/Database/Migrations para PostgreSQL e Services/Admin para o painel web. Confirmar a localização antes de integrar.
+Start in a local environment. Plan Services/Commerce for the modular service, Services/Database/Migrations for PostgreSQL and Services/Admin for the web panel. Confirm the location before integrating.
 
-Ordem de dependência — identidades e migrações, carteira, catálogo, encomendas, direitos, cliente remoto, painel com permissões e auditoria, campanhas, suporte, reconciliação, risco, relatórios e recuperação. Aplicar o [contrato comercial](Architecture.md).
+Order of dependency — identities and migrations, wallet, catalogue, orders, entitlements, remote client, panel with permissions and auditing, campaigns, support, reconciliation, risk, reports and recovery. Apply the [commercial contract](Architecture.md).
 
-**Saída.** Recuperar compras numa instalação limpa. Rejeitar preços arbitrários, pedidos entre contas e operações sem autorização. Testar duas sessões com saldo para uma compra, retoma parcial de compensações e restauro isolado de uma cópia de segurança. Demonstrar os interruptores de emergência sem interromper a Bahia.
+**Exit.** Recover purchases on a clean installation. Reject arbitrary prices, requests between accounts and unauthorised operations. Test two sessions with balance for one purchase, partial resumption of compensations and isolated restoration of a backup. Demonstrate the emergency switches without interrupting Bahia.
 
-## 4 · Integração Steam em sandbox
+## 4 · Steam integration in sandbox
 
-Validar autenticação, conta automática, mercado, moeda, pagamentos, autorização e reconciliação no [ambiente de teste da Steam](https://partner.steamgames.com/doc/features/microtransactions/implementation). Confirmar suporte para o valor exato, adesão mensal e distribuição do pack de fundador. O projeto não assume que estes contratos já estejam disponíveis.
+Validate authentication, automatic account, market, currency, payments, authorisation and reconciliation in the [Steam test environment](https://partner.steamgames.com/doc/features/microtransactions/implementation). Confirm support for the exact amount, monthly membership and distribution of the founder pack. The project does not assume that these contracts are already available.
 
-**Saída.** Testar autorização recusada, timeout, queda após cobrança, reinício antes de entregar, resposta repetida, liquidação tardia, devolução e contestação. Verificar que o sandbox não cobra dinheiro nem entrega direitos em produção.
+**Exit.** Test refused authorisation, timeout, crash after charging, restart before delivering, repeated response, late settlement, refund and dispute. Check that the sandbox does not charge money or deliver entitlements in production.
 
-## 5 · Abertura comercial progressiva
+## 5 · Progressive commercial opening
 
-Alpha interna com carteira fictícia → Alpha fechada com contas de teste → Founder's Pack → packs e cosméticos → temporada completa → Shady Club. Avaliar estabilidade, procura e capacidade de produção antes de cada ativação. Distribuição dinâmica de assets, programa de criadores, outras plataformas, previsões avançadas e automação inteligente de suporte ficam fora do MVP.
+Internal Alpha with a fictitious wallet → closed Alpha with test accounts → Founder's Pack → packs and cosmetics → full season → Shady Club. Assess stability, demand and production capacity before each activation. Dynamic asset distribution, a creator programme, other platforms, advanced forecasting and intelligent support automation stay out of the MVP.
 
-**Antes de cobrar**, confirmar distribuição e licenças, identidade, segregação, reconciliação, devoluções e disputas, persistência após reinstalação, catálogo definitivo, equidade competitiva, MFA e permissões, recuperação de backups e suspensão remota. Rever termos, fiscalidade, proteção de dados e do consumidor. Exigir autorização expressa para comercializar. Nenhum commit ou teste autoriza um lançamento.
+**Before charging**, confirm distribution and licences, identity, segregation, reconciliation, refunds and disputes, persistence after reinstallation, final catalogue, competitive fairness, MFA and permissions, backup recovery and remote suspension. Review terms, taxation, data and consumer protection. Require express authorisation to sell. No commit or test authorises a launch.
 
-## Orçamento de planeamento
+## Planning budget
 
-| Componente | Local | Alpha online, USD/mês | Produção inicial, USD/mês |
+| Component | Local | Online Alpha, USD/month | Initial production, USD/month |
 |---|---:|---:|---:|
-| Serviço comercial | 0 | 7–25 | 25–85 |
+| Commerce service | 0 | 7–25 | 25–85 |
 | PostgreSQL | 0 | 19–55 | 55–100 |
-| Plano de alojamento | 0 | 25 | 25 |
-| Painel | 0 | 0–7 | 7–25 |
-| Armazenamento adicional e backups | 0 | 5–15 | 15–50 |
-| Monitorização e email | 0 | 0–20 | 20–60 |
+| Hosting plan | 0 | 25 | 25 |
+| Panel | 0 | 0–7 | 7–25 |
+| Additional storage and backups | 0 | 5–15 | 15–50 |
+| Monitoring and email | 0 | 0–20 | 20–60 |
 | **Total** | **0** | **56–147** | **147–345** |
 
-Estimativas do briefing baseadas na [Render](https://render.com/pricing). Rever preços, impostos, câmbio, tráfego e disponibilidade antes de contratar. Excluem servidores da Bahia, equipa, produção artística, ferramentas pagas e contabilidade. O teto de alojamento autorizado no MVP é 0 €.
+Briefing estimates based on [Render](https://render.com/pricing). Review prices, taxes, exchange rate, traffic and availability before contracting. They exclude Bahia servers, team, art production, paid tools and accounting. The hosting ceiling authorised in the MVP is 0 €.
 
-## Comparação das cinco propostas
+## Comparison of the five proposals
 
-**Hipótese.** Ao encontrar um artigo acima do saldo, o jogador percebe a diferença entre carregar e comprar, escolhe sabendo quanto sobrará e volta ao artigo sem perder a seleção. A hipótese falha se achar que o carregamento já o comprou, não encontrar o custo final ou se perder no regresso.
+**Hypothesis.** On finding an item above the balance, the player understands the difference between topping up and buying, chooses knowing how much will be left and returns to the item without losing the selection. The hypothesis fails if they think the top-up already bought it, do not find the final cost or get lost on the way back.
 
-No Chrome de desktop comparar Maré, Sal, Arsenal, Miradouro e Mosaico à mesma resolução, com o mesmo artigo e saldo. Alternar com 1–5. Usar ←/→ para percorrer a seleção, Inspeção para comparar o acabamento com o original, Esc para voltar e Repor para recomeçar. Comparar primeiro a localização do preço e da ação, depois o regresso à seleção e o acesso à Coleção.
+In desktop Chrome compare Tide, Salt, Arsenal, Lookout and Mosaic at the same resolution, with the same item and balance. Switch with 1–5. Use ←/→ to go through the selection, Inspection to compare the finish with the original, Esc to go back and Reset to start again. Compare first the location of the price and the action, then the return to the selection and the access to the Collection.
 
-Ensaiar duas vezes a skin Solstício de 1 200 SC com 850 SC iniciais. Primeiro carregar 350, depois repetir com 500 após repor. Cancelar uma confirmação curta, concluir mantendo um segundo e verificar os dois movimentos. Os saldos finais devem ser 0 e 150 SC. A simulação usa ilustrações 2D e dados em memória. O ensaio 3D e a persistência pertencem ao Unreal.
+Rehearse the 1 200 SC Solstice skin twice with 850 SC to start. First top up 350, then repeat with 500 after resetting. Cancel a short confirmation, complete it by holding for one second and check both transactions. The final balances should be 0 and 150 SC. The simulation uses 2D illustrations and in-memory data. The 3D trial and persistence belong to Unreal.
 
-## Matriz de aceitação
+## Acceptance matrix
 
-| Área | Evidência exigida antes de dar como integrada |
+| Area | Evidence required before calling it integrated |
 |---|---|
-| Carteira e compras | Saldos exatos, insuficiência, cancelamento, mudança de preço, falha parcial, duplicados, reinício e histórico |
-| Coleção | 20 conjuntos por profissão, limite, troca de perfil, favoritos, restrições e rotação sem perda de escolhas |
-| Presentes | Limites de 72 horas e cinco por dia, saldo elegível, compra concorrente pelo destinatário e presente sem duplicação |
-| Devoluções | Fronteiras de sete dias e três por ano, restauração dos lotes, equipamento ativo, bundles e exceções |
-| Temporadas e Club | Compra tardia, fim de época, repetição da reclamação, prémios de 700 SC no percurso completo, renovação, expiração e cancelamento |
-| TestZone e rede | Dois clientes, aparência do equipamento saqueado, regresso sem direito indevido, ensaio isolado e sem recompensas |
-| Interface | PC, rato, teclado, retorno e foco, EN e PT-PT, textos longos, vazio, indisponível, pendente e recuperação |
-| Integridade | Dinheiro da Bahia, inventário, lojas existentes, mira e câmara preservados. Sem SC na partida |
-| Desempenho e animações | A/B após aquecimento, condições equivalentes, FPS, tempos de fotograma e memória. Aplicar o protocolo de anatomia, pegas, perfis, ombros e rede do projeto a ações novas |
-| Operações | Permissões mínimas, auditoria, reconciliação, operações em massa retomáveis, incidentes e restauro verificado |
+| Wallet and purchases | Exact balances, insufficient balance, cancellation, price change, partial failure, duplicates, restart and history |
+| Collection | 20 sets per profession, limit, profile switch, favourites, restrictions and rotation without losing choices |
+| Gifts | Limits of 72 hours and five per day, eligible balance, concurrent purchase by the recipient and gift without duplication |
+| Refunds | Boundaries of seven days and three per year, restoration of the lots, active equipment, bundles and exceptions |
+| Seasons and Club | Late purchase, end of season, repeated claim, 700 SC in rewards over the full track, renewal, expiry and cancellation |
+| TestZone and network | Two clients, appearance of looted equipment, return without undue entitlement, isolated trial with no rewards |
+| Interface | PC, mouse, keyboard, return and focus, EN and PT-PT, long texts, empty, unavailable, pending and recovery |
+| Integrity | Bahia money, inventory, existing shops, crosshair and camera preserved. No SC in the match |
+| Performance and animations | A/B after warm-up, equivalent conditions, FPS, frame times and memory. Apply the project's protocol for anatomy, grips, profiles, shoulders and network to new actions |
+| Operations | Minimum permissions, auditing, reconciliation, resumable bulk operations, incidents and verified restoration |
 
-Prever testes reutilizáveis em Tests/commerce_wallet.cpp, commerce_transactions.cpp, commerce_catalog.cpp, commerce_refunds.cpp, commerce_loadouts.cpp, commerce_rewards.cpp, Commerce.ps1 e commerce_multiplayer.py. Executar [idiomas](../../Tests/languages.py) nas alterações ao jogo. Usar Development, filas e limites da raiz conforme [AGENTS.md](../../AGENTS.md), com resultados por execução em output/. Registar cobertura, falhas e ausências. Testes do browser não aprovam o motor.
+Plan reusable tests in Tests/commerce_wallet.cpp, commerce_transactions.cpp, commerce_catalog.cpp, commerce_refunds.cpp, commerce_loadouts.cpp, commerce_rewards.cpp, Commerce.ps1 and commerce_multiplayer.py. Run [languages](../../Tests/languages.py) on changes to the game. Use Development, queues and limits from the root as in [AGENTS.md](../../AGENTS.md), with results per run in output/. Record coverage, failures and gaps. Browser tests do not approve the engine.

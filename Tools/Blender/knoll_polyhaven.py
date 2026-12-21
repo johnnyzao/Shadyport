@@ -1,4 +1,4 @@
-"""Quay bollard study for the Baía: Poly Haven PBR finish vs Barro mate.
+"""Quay bollard study for the Baía: Poly Haven PBR finish vs clay matte.
 
 Run with Blender 5.2 in background:
   blender -b --factory-startup -P knoll_polyhaven.py -- <textures-dir> <output-dir>
@@ -123,17 +123,17 @@ def matte(name, hex_colour, roughness=0.92):
 
 
 materials = {
-    "PolyHaven": (pbr("M_Cabeco_Ferro_PH", "rusty_metal_04", 1.0),
-                  pbr("M_Cabeco_Betao_PH", "brushed_concrete", 1.0)),
-    "BarroMate": (matte("M_Cabeco_Ferro_Barro", "#1E2B3C"),
-                  matte("M_Cabeco_Betao_Barro", "#A8BDD0", 0.95)),
+    "PolyHaven": (pbr("M_Knoll_Iron_PH", "rusty_metal_04", 1.0),
+                  pbr("M_Knoll_Concrete_PH", "brushed_concrete", 1.0)),
+    "ClayMatte": (matte("M_Knoll_Iron_Clay", "#1E2B3C"),
+                  matte("M_Knoll_Concrete_Clay", "#A8BDD0", 0.95)),
 }
 
 variants = {}
-for offset, key in ((-0.6, "PolyHaven"), (0.6, "BarroMate")):
+for offset, key in ((-0.6, "PolyHaven"), (0.6, "ClayMatte")):
     iron, stone = materials[key]
-    post = revolve(f"SM_Cabeco_{key}", PROFILE)
-    base = plinth(f"SM_Cabeco_{key}_Base")
+    post = revolve(f"SM_Knoll_{key}", PROFILE)
+    base = plinth(f"SM_Knoll_{key}_Base")
     unwrap(base)
     for obj, mat in ((post, iron), (base, stone)):
         obj.data.materials.append(mat)
@@ -168,7 +168,7 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = os.path.join(OUT, "comparacao.png")
 bpy.ops.render.render(write_still=True)
 
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "Cabeco_PolyHaven.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "Knoll_PolyHaven.blend"))
 
 # One importable file per variant: FBX for Unreal (metres in Blender arrive
 # as centimetres) and GLB as the portable copy.
@@ -178,8 +178,8 @@ for key, (base, post) in variants.items():
     for obj in (base, post):
         obj.select_set(True)
     bpy.context.view_layer.objects.active = base
-    stem = os.path.join(OUT, f"SM_Cabeco_{key}")
+    stem = os.path.join(OUT, f"SM_Knoll_{key}")
     bpy.ops.export_scene.fbx(filepath=stem + ".fbx", use_selection=True, apply_scale_options="FBX_SCALE_NONE",
                              path_mode="COPY", embed_textures=False, mesh_smooth_type="FACE")
     bpy.ops.export_scene.gltf(filepath=stem + ".glb", use_selection=True, export_format="GLB")
-print("SHADYPORT_CABECO_DONE")
+print("SHADYPORT_KNOLL_DONE")

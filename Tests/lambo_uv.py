@@ -45,7 +45,7 @@ panes=set()
 bonnet=[]
 total=0
 for name in ['lambo','lamboBay']:
-    with (root/'Content/Shadyport/Frota'/f'{name}.fvc').open('rb') as f:
+    with (root/'Content/Shadyport/Fleet'/f'{name}.fvc').open('rb') as f:
         def number():return struct.unpack('<I',f.read(4))[0]
         def string():return f.read(number()).decode()
         assert f.read(4)==b'FVC2'

@@ -21,6 +21,7 @@
 // Actor: ?Profile=1?ShadyportName=GestureA. Observer: ?Profile=0?ShadyportName=GestureB.
 // Only the owning client sends input. Both clients sample the same world rig.
 namespace ShadyportPoseSkin { void Dump(AShadyportCharacter&,USkeletalMeshComponent&,const FString&,const TCHAR*,int32,double); }
+namespace ShadyportPoseMotionTest { void ShellNetwork(AShadyportCharacter&); void ShellAmmo(AShadyportPlayerController&,AShadyportCharacter&); }
 namespace ShadyportGestureTest
 {
     void Network(AShadyportCharacter& P,const FShadyportGesture10& G,bool Visible,bool Aim)
@@ -100,11 +101,19 @@ namespace ShadyportGestureTest
             {
                 auto* Control=Cast<AShadyportPlayerController>(P.GetController());
                 UE_LOG(LogTemp,Display,TEXT("GESTURENET pistol=%d equipped=%d"),Pistol,int(Control && Control->EquipTestZoneItem(P,Pistol)));
+                // -ShellNet empties the magazine and loads it whole, then part of another.
+                if (Control && FParse::Param(FCommandLine::Get(),TEXT("ShellNet"))) ShadyportPoseMotionTest::ShellAmmo(*Control,P);
             }
             UE_LOG(LogTemp,Display,TEXT("GESTURENET placed"));
             return;
         }
         if (World->GetNetMode()!=NM_Client) return;
+        static const bool ShellNet=FParse::Param(FCommandLine::Get(),TEXT("ShellNet"));
+        if (ShellNet)
+        {
+            if (Actor) ShadyportPoseMotionTest::ShellNetwork(P);
+            return;
+        }
         static const bool NeckNet=FParse::Param(FCommandLine::Get(),TEXT("ShadyportNeckNet"));
         if (SyringeNet)
         {

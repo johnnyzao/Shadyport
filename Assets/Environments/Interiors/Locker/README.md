@@ -1,12 +1,12 @@
-# Cacifo metálico · bloco técnico
+# Metal locker · technical block
 
-Medidas L × P × A em cm · 45 × 52 × 188. Origem central no chão, frente −X no Blender e +X no Unreal. Materiais neutros. Sem aprovação final ou integração.
+Measurements W × D × H in cm · 45 × 52 × 188. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
 
-Blender 4.5.15 LTS · GLB reimportado, 7 caixas, 84 triângulos, erro máximo 0.000002 cm. SHA-256 0c83bdfc5b7e712016ba35496b36dc12e545795ab85223b8ef47be2414dcf4e1.
+Blender 4.5.15 LTS · GLB reimported, 7 boxes, 84 triangles, maximum error 0.000002 cm. SHA-256 0c83bdfc5b7e712016ba35496b36dc12e545795ab85223b8ef47be2414dcf4e1.
 
-Cada caixa é também um volume de colisão proposto. Movimentos em boxes.json, no referencial UE. Testes no jogo, folgas de abertura, colisões dinâmicas e leitura à distância pendentes.
+Each box is also a proposed collision volume. Movements in boxes.json, in the UE reference frame. In-game tests, opening clearances, dynamic collisions and readability at a distance pending.
 
-|Caixa|Grupo|Material|
+|Box|Group|Material|
 |---|---|---|
 |Side_00|fixed|body|
 |Side_01|fixed|body|

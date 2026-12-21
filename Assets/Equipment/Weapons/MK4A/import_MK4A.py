@@ -1,16 +1,16 @@
-"""MK4A · importa a malha, o material PBR e os sons aprovados para o Unreal 5.9 (commandlet Python).
+"""MK4A · imports the mesh, the PBR material and the approved sounds into Unreal 5.9 (Python commandlet).
 
-Na raiz do Shadyport, depois de correr o export_unreal_hd.py no Blender:
-    UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=<este ficheiro> -NullRHI -unattended
+From the Shadyport root, after running export_unreal_hd.py in Blender:
+    UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=<this file> -NullRHI -unattended
         -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics '-ini:Editor:[AudioImporter]:EnableUEWavComp=False'
-Acrescenta -MK4AVerify para só verificar.
+Add -MK4AVerify to only verify.
 
-- /Game/Shadyport/Equipamento/Armas/MK4A/: SM_MK4A (arma inteira), SM_MK4A_Fixed e SM_MK4A_Piece (recarga),
-  M_MK4A (cor, normal e rm: G = roughness, B = metálico) e as três texturas.
-- Estaleiro_MK4A_Disparo (EL04 aprovado) e Estaleiro_MK4A_Vazio (EL01 aprovado, o jogo ainda não tem disparo a
-  vazio), na mesma pasta. O prefixo Estaleiro_ põe-nos no canal de volume das armas. O Estalo (Lambda0_shot0_*) fica
-  intacto para as galerias. A recarga continua no Polpa_reload0 (Direto 06).
-- Verifica as amostras de cada SoundWave contra o WAV de origem (±1 passo, como o import_pulp.py).
+- /Game/Shadyport/Equipment/Weapons/MK4A/: SM_MK4A (whole weapon), SM_MK4A_Fixed and SM_MK4A_Piece (reload),
+  M_MK4A (colour, normal and rm: G = roughness, B = metallic) and the three textures.
+- Shipyard_MK4A_Shot (EL04 approved) and Shipyard_MK4A_Empty (EL01 approved, the game does not have a dry-fire
+  yet), in the same folder. The Shipyard_ prefix puts them on the weapon volume channel. The Estalo (Lambda0_shot0_*) stays
+  untouched for the galleries. The reload stays on Pulp_reload0 (Direto 06).
+- Verifies the samples of each SoundWave against the source WAV (±1 step, like import_pulp.py).
 """
 import io, struct, tempfile, wave
 from pathlib import Path
@@ -18,15 +18,15 @@ import unreal as ue
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-SRC = HERE / 'Unreal_HD'  # M4 HD original do Tripo, sem retopologia (export_unreal_hd.py), com Nanite
-FOLDER = '/Game/Shadyport/Equipamento/Armas/MK4A'
+SRC = HERE / 'Unreal_HD'  # original HD M4 from Tripo, no retopology (export_unreal_hd.py), with Nanite
+FOLDER = '/Game/Shadyport/Equipment/Weapons/MK4A'
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-mk4averify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Estaleiro_MK4A_Disparo'): HERE / 'Audio/MK4A_Shot_EL04.wav',
-    (FOLDER, 'Estaleiro_MK4A_Vazio'): HERE / 'Audio/MK4A_Empty_EL01.wav',
+    (FOLDER, 'Shipyard_MK4A_Shot'): HERE / 'Audio/MK4A_Shot_EL04.wav',
+    (FOLDER, 'Shipyard_MK4A_Empty'): HERE / 'Audio/MK4A_Empty_EL01.wav',
 }
 
 
@@ -48,7 +48,7 @@ def save(asset):
 
 
 def texture(stem, name, srgb, compression, flip=False):
-    tex = ingest(SRC / f'T_MK4A_HD_{stem}.png', FOLDER, name)  # texturas do Tripo, tal como vêm
+    tex = ingest(SRC / f'T_MK4A_HD_{stem}.png', FOLDER, name)  # Tripo textures, as they come
     tex.set_editor_property('srgb', srgb)
     tex.set_editor_property('compression_settings', compression)
     if flip: tex.set_editor_property('flip_green_channel', True)  # glTF (OpenGL) -> Unreal (DirectX)
@@ -72,8 +72,8 @@ def material(color, normal, rm):
     m = sample(rm, ue.MaterialSamplerType.SAMPLERTYPE_MASKS, 300)
     assert EDIT.connect_material_property(c, 'RGB', ue.MaterialProperty.MP_BASE_COLOR)
     assert EDIT.connect_material_property(n, 'RGB', ue.MaterialProperty.MP_NORMAL)
-    # Valores do Tripo tal como vêm (remapeamento neutro), para comparar com o viewer. Os parâmetros ficam para
-    # afinar numa instância; a versão leve usava roughness 0,55–0,85 e metálico 0–0,45.
+    # Tripo values as they come (neutral remapping), to compare with the viewer. The parameters stay available to
+    # tune on an instance; the light version used roughness 0.55–0.85 and metallic 0–0.45.
     def param(name, value, x, y):
         q = EDIT.create_material_expression(mat, ue.MaterialExpressionScalarParameter, x, y)
         q.set_editor_property('parameter_name', name)
@@ -94,7 +94,7 @@ def material(color, normal, rm):
 
 
 def lens():
-    """Vidro das lentes da ótica: opaco, escuro e esverdeado, com reflexo nítido (sem custo de translucidez)."""
+    """Glass of the optic lenses: opaque, dark and greenish, with a sharp reflection (no translucency cost)."""
     key = 'M_MK4A_Lens'
     mat = LIB.load_asset(f'{FOLDER}/{key}') or ue.AssetToolsHelpers.get_asset_tools().create_asset(
         key, FOLDER, ue.Material, ue.MaterialFactoryNew())

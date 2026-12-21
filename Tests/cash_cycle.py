@@ -44,7 +44,7 @@ def main():
     parser.add_argument("--capture", action="store_true", help="Save full and empty table screenshots")
     parser.add_argument("--timeout", type=int, default=240, help="Unreal process timeout in seconds")
     args = parser.parse_args()
-    if not os.environ.get("SHADYPORT_TESTAR"):
+    if not os.environ.get("SHADYPORT_IN_QUEUE"):
         parser.error("Use python Tools/RunTest.py -n 1 -- Tests/cash_cycle.py")
     try:
         editor = (args.engine_root or find_engine()) / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"

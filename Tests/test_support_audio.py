@@ -24,24 +24,24 @@ class SupportBank(unittest.TestCase):
         route3 = routing.split('SupportV3={', 1)[1].split('};', 1)[0]
         self.assertEqual(set(re.findall(r'TEXT\("([^"]+)"\)', route3)),
                          {Path(r['Fonte WAV']).stem for r in v3})
-        self.assertTrue(all('/ApoioV3/' in r['Pacote Unreal'] for r in v3))
+        self.assertTrue(all('/SupportV3/' in r['Pacote Unreal'] for r in v3))
         table = routing.split('Replacements={', 1)[1].split('};', 1)[0]
         self.assertEqual(set(re.findall(r'TEXT\("([^"]+)"\)', table)),
-                         {Path(r['Fonte WAV']).stem for r in new if '/ApoioV2/' in r['Pacote Unreal']})
+                         {Path(r['Fonte WAV']).stem for r in new if '/SupportV2/' in r['Pacote Unreal']})
         panels = [r for r in rows if r['Estado'] == 'Painéis V4']
         self.assertEqual(len(panels), 12)
         self.assertEqual({Path(r['Fonte WAV']).stem for r in panels},
                          {f'{material}{i}' for material in ('Glass', 'Panel', 'Tyre') for i in range(1, 5)})
-        self.assertTrue(all('/PaineisV4/' in r['Pacote Unreal'] for r in panels))
+        self.assertTrue(all('/PanelsV4/' in r['Pacote Unreal'] for r in panels))
         panel_folder = ROOT / 'Assets/Vehicles/Audio/PanelsV4'
         self.assertEqual({ROOT / r['Fonte WAV'] for r in panels}, set(panel_folder.glob('*.wav')))
         panel_player = (ROOT / 'Source/Shadyport/Audio/ShadyportPanelAudio.cpp').read_text(encoding='utf-8')
-        self.assertIn('/Game/Shadyport/Audio/PaineisV4/', panel_player)
+        self.assertIn('/Game/Shadyport/Audio/PanelsV4/', panel_player)
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels}), 12)
-        lamps = [r for r in rows if '/FaroisV1/' in r['Pacote Unreal']]
+        lamps = [r for r in rows if '/HeadlightsV1/' in r['Pacote Unreal']]
         self.assertEqual({Path(r['Fonte WAV']).stem for r in lamps}, {f'Lamp{i}' for i in range(1, 5)})
-        self.assertNotIn('/Game/Shadyport/Audio/FaroisV1/', panel_player)
-        self.assertIn('/Game/Shadyport/Audio/Materiais11/', panel_player)
+        self.assertNotIn('/Game/Shadyport/Audio/HeadlightsV1/', panel_player)
+        self.assertIn('/Game/Shadyport/Audio/Materials11/', panel_player)
         self.assertIn('TEXT("Lamp"),4,.78f,false', panel_player)
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels + lamps}), 16)
         for row in new + v3 + panels + lamps:

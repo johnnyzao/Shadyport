@@ -157,7 +157,7 @@ try {
     Confirm ($runs.Count -eq 4 -and $runs[3].Arguments -match '-ShadyportWardrobe') 'Wrong wardrobe launch.'
     foreach ($run in $runs) {
         Confirm ($run.WorkingDirectory -eq $fixture -and $run.Arguments.StartsWith(('"{0}" ' -f $project))) 'Live must use the Play Shadyport project.'
-        Confirm ($run.Arguments -notmatch ' -UserDir| -SaveToUserDir|\?ShadyportName=| -NoShadyportFicha| -ini:| -GameUserSettingsINI=') 'Live must inherit the player profile.'
+        Confirm ($run.Arguments -notmatch ' -UserDir| -SaveToUserDir|\?ShadyportName=| -NoShadyportBooking| -ini:| -GameUserSettingsINI=') 'Live must inherit the player profile.'
         Confirm ((Split-Path -Leaf $run.FilePath) -eq 'UnrealEditor.exe' -and $run.Arguments -notmatch ' -debug') 'Expected only Development launches.'
     }
     New-FixtureFile 'Binaries/Win64/UnrealEditor.modules' '{"Modules":{"Shadyport":"UnrealEditor-Shadyport-newer-Win64-DebugGame.dll"}}'

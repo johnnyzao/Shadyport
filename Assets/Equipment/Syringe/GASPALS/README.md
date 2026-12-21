@@ -1,38 +1,38 @@
 # Syringe GASPALS · v6
 
-Versão B aprovada do estudo da syringe. A referência A permanece em `Content/Shadyport/Motion/Caido/syringe.bin`. A exportação não altera a referência, a queda ou a pose de repouso.
+Approved version B of the syringe study. Reference A stays in `Assets/Characters/Motion/Downed/syringe.bin`. The export does not change the reference, the fall or the rest pose.
 
-## Reproduzir
+## Reproduce
 
-Na raiz do Shadyport, com Node.js, Playwright, Chrome instalado e Python com NumPy, executa os comandos seguintes. O primeiro grava os dois binários. O segundo repete o cálculo em Chrome e compara todos os bytes sem escrever. O terceiro verifica ambos os punhos no esqueleto condutor.
+In the Shadyport root, with Node.js, Playwright, Chrome installed and Python with NumPy, run the following commands. The first writes the two binaries. The second repeats the calculation in Chrome and compares every byte without writing. The third checks both wrists on the study skeleton. For the game, then run the converter described in [Motion](../../../Characters/Motion/README.md).
 
 ```powershell
 node Tools/Atelier/BakeSyringeGASPALS.cjs
 node Tools/Atelier/BakeSyringeGASPALS.cjs --check
-python Tests/syringe.py --ref Assets/Equipment/Syringe/GASPALS/thief.json
+python Tests/syringe.py
 ```
 
-O exportador serve os ficheiros versionados ao Chrome em memória. Reutiliza Three.js, o carregador e `Ladrao.glb` de `.runtime/previews/gesto-11/`. Não requer a pasta de outputs, o Unreal nem um servidor externo.
+The exporter serves the versioned files to Chrome in memory. It reuses Three.js, the loader and `Ladrao.glb` from `.runtime/previews/gesto-11/`. It does not require the outputs folder, Unreal or an external server.
 
-## Fontes e camadas
+## Sources and layers
 
-- `base.bin` é a camada corporal GASP a 60 Hz. O gesto usa os primeiros 0,30 s de `M_ragdoll_getup_crouch_L` do Game Animation Sample, sobre a ação original. Para refazer apenas essa camada a partir do projeto Epic, usa `Tools/Atelier/SyringeGASPExport.py` no GASP e `python Tools/Atelier/BakeSyringeGASP.py --gasp <json-exportado> --ladrao Assets/Equipment/Syringe/GASPALS/thief.json`. A camada pronta está versionada.
-- `thief.json` guarda a referência de SK_Ladrao. `Street_M.glb` é a malha do estudo usada para corrigir o apoio no chão, a posição dos dedos e o contacto da ponta na coxa.
-- `hinge.json` contém as 241 chaves da v6 aprovada. São deltas de rotação de mundo XYZW em Three.js da clavícula, úmero, antebraço, mão e quatro ossos de torção direitos. A dobradiça é comum ao braço e ao antebraço. A pronação distribui-se pelos ossos de torção sem alterar o eixo do cotovelo.
-- `pose.js` é o avaliador da v6, sem o visor. Sobre a base, aplica o apoio esquerdo de A, a camada do braço direito e os dedos relativos à mão. Resolve a oposição do polegar com curso de 1,1 cm e a profundidade da syringe na superfície da coxa. A elevação do corpo por contacto no chão entra e sai ao longo de seis fotogramas para ligar a `caido.bin`. Nos dois extremos usa os valores de repouso do jogo.
+- `base.bin` is the GASP body layer at 60 Hz. The gesture uses the first 0.30 s of `M_ragdoll_getup_crouch_L` from the Game Animation Sample, over the original action. To redo only that layer from the Epic project, use `Tools/Atelier/SyringeGASPExport.py` in GASP and `python Tools/Atelier/BakeSyringeGASP.py --gasp <json-exportado> --ladrao Tools/Atelier/StudyRig.json`. The finished layer is versioned.
+- `Tools/Atelier/StudyRig.json` stores the reference of the study skeleton. `Street_M.glb` is the study mesh used to correct the support on the ground, the position of the fingers and the contact of the tip on the thigh.
+- `hinge.json` contains the 241 keys of the approved v6. They are world rotation deltas XYZW in Three.js of the right clavicle, upper arm, forearm, hand and four twist bones. The hinge is shared by the arm and the forearm. The pronation is distributed over the twist bones without changing the elbow axis.
+- `pose.js` is the v6 evaluator, without the viewer. Over the base, it applies the left support of A, the right-arm layer and the fingers relative to the hand. It solves the opposition of the thumb with 1.1 cm of travel and the depth of the syringe on the surface of the thigh. The lift of the body by ground contact comes in and goes out over six frames to connect to `downed.bin`. At both ends it uses the rest values of the game.
 
-## Saída e validação
+## Output and validation
 
-`syringe_gasp.bin` usa ERGB v2, 88 ossos locais, 241 poses de 0 a 4 s e seis alturas de contacto em cm, pela ordem de `BakeDowned.cjs`. `syringe_gasp_grip.bin` é uma sequência de 241 transformações relativas a `hand_r` do condutor. Cada uma tem sete float32 little-endian, posição XYZ em cm e rotação XYZW. A agulha aponta em +X. O modelo aparece entre os fotogramas 45 e 194. A pressão decorre de 112 a 139 com interpolação smoothstep.
+`syringe_gasp.bin` uses ERGB v2, 88 local bones, 241 poses from 0 to 4 s and six contact heights in cm, in the order of `BakeDowned.cjs`. `syringe_gasp_grip.bin` is a sequence of 241 transforms relative to the driver's `hand_r`. Each one has seven little-endian float32, position XYZ in cm and rotation XYZW. The needle points at +X. The model appears between frames 45 and 194. The pressing runs from 112 to 139 with smoothstep interpolation.
 
-O exportador mede a flexão do cotovelo, o desvio entre os dois eixos da dobradiça e a rotação do antebraço entre poses. Na v6, os máximos na malha de rua foram 125,38°, 0,0012° e 11,19° por fotograma. Nos punhos do condutor, `Tests/syringe.py` passou nos dois lados. O verificador da preview sinalizou uma aproximação braço–tronco superior à tolerância em 59 poses, até 1,67 cm, com o tronco estimado por secções elípticas. Esta medição do estudo não substitui a avaliação da malha final no jogo.
+The exporter measures the elbow flexion, the deviation between the two hinge axes and the rotation of the forearm between poses. In v6, the maximums on the street mesh were 125.38°, 0.0012° and 11.19° per frame. On the driver's wrists, `Tests/syringe.py` passed on both sides. The preview checker flagged an arm–torso approach above the tolerance in 59 poses, up to 1.67 cm, with the torso estimated by elliptical sections. This study measurement does not replace the assessment of the final mesh in the game.
 
-## Reprodução no Unreal
+## Playback in Unreal
 
-A v6 é a predefinição. Com uma sessão Live aberta, usa `Tools/Atelier/Syringe.ps1 Original` para A e `Tools/Atelier/Syringe.ps1 GASPALS` para B. A variável local `Shadyport.Syringe` aceita 0 e 1. Para comparar em rede, os dois clientes devem usar a mesma variante. Se faltar o clipe ou a pista da pega, o jogo usa A.
+v6 is the default. With a Live session open, use `Tools/Atelier/Syringe.ps1 Original` for A and `Tools/Atelier/Syringe.ps1 GASPALS` for B. The local variable `Shadyport.Syringe` accepts 0 and 1. To compare on the network, both clients must use the same variant. If the clip or the grip track is missing, the game uses A.
 
-O modelo montado mantém-se disponível para A. Em B, `SM_SyringeBarrel` e `SM_SyringePlunger` partilham a origem do FBX e os materiais originais. A escala de 13/13,56 reproduz o comprimento da preview. A haste avança 11 mm no eixo da agulha. Para regenerar as peças usa `SyringePartes.py` no Blender e `SyringePartesImport.py` no Unreal através da fila do projeto.
+The assembled model stays available for A. In B, `SM_SyringeBarrel` and `SM_SyringePlunger` share the origin of the FBX and the original materials. The scale of 13/13.56 reproduces the length of the preview. The rod advances 11 mm along the needle axis. To regenerate the pieces use `SyringePartes.py` in Blender and `SyringePartesImport.py` in Unreal through the project queue.
 
-Na TestZone, `-ShadyportDownPoseTest -DownSyringeOnly -UseFixedTimeStep -FPS=60 -PoseDrawn -DownExit` aceita `-DownShots=<pasta>` e `-DownSkin=<pasta>`. Usa uma pasta nova por corpo e por variante. Para medir tempos, substitui os argumentos de passo fixo, capturas e pele por `-DownPerf`. O ensaio de rede usa `-ShadyportGestureNet -DownSyringeNet` com GestureA e GestureB. O teste de regras `-ShadyportDownTest` começa sem o kit inicial.
+In the TestZone, `-ShadyportDownPoseTest -DownSyringeOnly -UseFixedTimeStep -FPS=60 -PoseDrawn -DownExit` accepts `-DownShots=<pasta>` and `-DownSkin=<pasta>`. Use a new folder per body and per variant. To measure timings, replace the fixed step, capture and skin arguments with `-DownPerf`. The network trial uses `-ShadyportGestureNet -DownSyringeNet` with GestureA and GestureB. The rules test `-ShadyportDownTest` starts without the initial kit.
 
-A amostra Development de 20 de dezembro incluiu 240 poses renderizadas por execução, com 150 poses de syringe visível em Slim e Lean masculinos. A mão manteve contacto com as duas peças. O verificador da pele assinalou aproximações acima de 1,2 cm entre cabeça e tronco (até 4,8 cm), entre as mãos no regresso (3,1 cm), entre braço e tronco no Lean (2,3 cm), entre bacia e braço no Lean (1,4 cm) e entre bacia e mochila no Slim (3,7 cm). As matrizes da malha visível também deram máximos de 104,1° na prono-supinação junto ao repouso e 21,4° na inclinação lateral do tornozelo direito. A validação anatómica global continua pendente.
+The Development sample of 20 December included 240 rendered poses per run, with 150 poses with the syringe visible on male Slim and Lean. The hand kept contact with both pieces. The skin checker flagged approaches above 1.2 cm between head and torso (up to 4.8 cm), between the hands on the way back (3.1 cm), between arm and torso on Lean (2.3 cm), between pelvis and arm on Lean (1.4 cm) and between pelvis and backpack on Slim (3.7 cm). The matrices of the visible mesh also gave maximums of 104.1° in the pronation-supination near rest and 21.4° in the lateral tilt of the right ankle. The global anatomical validation is still pending.

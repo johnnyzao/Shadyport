@@ -1,4 +1,4 @@
-"""Verifica os ficheiros necessários à preparação, sem executar o jogo."""
+"""Checks the files needed for preparation, without running the game."""
 
 import argparse
 from pathlib import Path
@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[4]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unreal", action="store_true", help="Verificar o projeto e a fila de testes")
-    parser.add_argument("--require", action="append", default=[], metavar="FICHEIRO",
-                        help="Ficheiro necessário, absoluto ou relativo à raiz. Pode repetir.")
+    parser.add_argument("--require", action="append", default=[], metavar="FILE",
+                        help="Required file, absolute or relative to the root. Can be repeated.")
     args = parser.parse_args()
     files = ["AGENTS.md", "Docs/Rules/Studio.md", "Docs/Rules/Animation.md",
              "Docs/Rules/Assets.md"]
@@ -21,8 +21,8 @@ def main():
     files = list(dict.fromkeys(files + args.require))
     missing = [name for name in files if not (ROOT / name).is_file()]
     for name in missing:
-        print(f"Ficheiro em falta: {name}")
-    print(f"Ficheiros presentes: {len(files) - len(missing)}/{len(files)}")
+        print(f"Missing file: {name}")
+    print(f"Files present: {len(files) - len(missing)}/{len(files)}")
     return int(bool(missing))
 
 

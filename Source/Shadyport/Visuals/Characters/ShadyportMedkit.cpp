@@ -81,18 +81,24 @@ static const FClip* GetClip()
         return Ribs;
     }
     if (Pick!=2) return nullptr;
-    static const FClip* Shoulder=LoadOnce(TEXT("KitOmbro.bin"),5.,.18,.18);
+    static const FClip* Shoulder=LoadOnce(TEXT("ShoulderKit.bin"),5.,.18,.18);
     return Shoulder;
 }
 
 static const FClip* PlateData()
 {
     if (!ShadyportConsume::PlatePalm()) return nullptr;
-    static const FClip* Palm=LoadOnce(TEXT("PlacaPalma.bin"),2.,.18,.28);
+    static const FClip* Palm=LoadOnce(TEXT("PlatePalm.bin"),2.,.18,.28);
     return Palm;
 }
 
 bool PlateClip() { return PlateData()!=nullptr; }
+
+static const FClip* PillsData()
+{
+    static const FClip* Toss=LoadOnce(TEXT("PillsToss.bin"),2.,.18,.18);
+    return Toss;
+}
 
 // Blend neighbouring speeds without restarting the action. Sample time comes only from the server clock.
 struct FSample
@@ -190,7 +196,7 @@ static void LevelHead(const FReferenceSkeleton& Ref,TArrayView<FTransform> Pose,
 
 bool Apply(const USkeletalMesh& Mesh,TArrayView<FTransform> Pose,EAction Action,double Phase,double Speed)
 {
-    const FClip* Clip=Action==EAction::Plate ? PlateData() : GetClip();
+    const FClip* Clip=Action==EAction::Plate ? PlateData() : Action==EAction::Pills ? PillsData() : GetClip();
     if (!Clip) return false;
     const auto& Ref=Mesh.GetRefSkeleton();
     const int32 Spine=Ref.FindBoneIndex(TEXT("spine_01"));
@@ -310,6 +316,99 @@ bool Props(AShadyportCharacter& Owner,bool Active,double Phase)
         if (Part->bOwnerNoSee!=Owner.GetMesh()->bOwnerNoSee) Part->SetOwnerNoSee(Owner.GetMesh()->bOwnerNoSee);
         Show(Part,Visible[I]);
     }
+    return true;
+}
+
+static TAutoConsoleVariable<float> TabletScale(TEXT("Shadyport.PillScale"),1.f,
+    TEXT("Size of the Painkillers tablet while it flies to the mouth. 1 is the real 16 mm."));
+
+// The lips part for the tablet and close on it. Heads without the shape keep the mouth shut.
+static void OpenMouth(AShadyportCharacter& Owner,float Weight)
+{
+    static const FName Shape(TEXT("Mouth"));
+    TArray<USceneComponent*> Parts;
+    Owner.GetMesh()->GetChildrenComponents(true,Parts);
+    for (USceneComponent* Part : Parts)
+        if (auto* Skin=Cast<USkeletalMeshComponent>(Part))
+            if (Skin->ComponentHasTag(TEXT("ShadyportStreet")) || Skin->ComponentHasTag(TEXT("StreetBeard")))
+                if (Skin->GetMorphTarget(Shape)!=Weight) Skin->SetMorphTarget(Shape,Weight);
+}
+
+bool PillProps(AShadyportCharacter& Owner,bool Active,double Phase)
+{
+    static constexpr const TCHAR* Names[]={TEXT("PillsBottle"),TEXT("PillsCap"),TEXT("PillsPill")};
+    static constexpr const TCHAR* Meshes[]={TEXT("SM_Pills_Bottle"),TEXT("SM_Pills_Cap"),TEXT("SM_Pills_Pill")};
+    const FClip* Clip=Active ? PillsData() : nullptr;
+    auto& Body=*Owner.GetMesh();
+    UStaticMeshComponent* Parts[3]={};
+    bool Ready=Clip!=nullptr;
+    for (int32 I=0;I<3;++I)
+    {
+        auto*& Part=Parts[I];
+        Part=FindObjectFast<UStaticMeshComponent>(&Owner,Names[I]);
+        if (!Part && Clip)
+        {
+            Part=NewObject<UStaticMeshComponent>(&Owner,Names[I]);
+            Part->SetupAttachment(&Body,I<2 ? TEXT("hand_r") : TEXT("head"));
+            Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Part->SetGenerateOverlapEvents(false);
+            Part->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*FString::Printf(
+                TEXT("/Game/Shadyport/Equipment/Pills/%s.%s"),Meshes[I],Meshes[I])));
+            // The tablet is too small for its shadow to read.
+            Part->SetCastShadow(I<2);
+            Part->RegisterComponent();
+        }
+        Ready&=Part && Part->GetStaticMesh();
+    }
+    const auto Show=[&](int32 I,bool Visible)
+    {
+        auto* Part=Parts[I];
+        if (!Part) return;
+        if (Part->bOwnerNoSee!=Body.bOwnerNoSee) Part->SetOwnerNoSee(Body.bOwnerNoSee);
+        Part->SetHiddenInGame(!Visible);
+        Part->SetVisibility(Visible);
+    };
+    if (!Ready)
+    {
+        OpenMouth(Owner,0.f);
+        for (int32 I=0;I<3;++I) Show(I,false);
+        return false;
+    }
+    const double Speed=Owner.GetVelocity().Size2D();
+    const FSample S(*Clip,Phase,Speed);
+    const FTransform Bottle=S.Transform(4);
+    // The living hinge of the study: the cap falls back over the edge away from the face.
+    const FVector Back=FVector(-.3,-.95,0).GetSafeNormal();
+    const FVector Hinge=Back*2.62+FVector(0,0,2.48);
+    const FQuat Turn(FVector(Back.Y,-Back.X,0),-FMath::DegreesToRadians(128.*S.Value(3)));
+    Parts[0]->SetRelativeTransform(Bottle);
+    Parts[1]->SetRelativeTransform(FTransform(Turn,Hinge-Turn.RotateVector(Hinge))*Bottle);
+    Show(0,S.Visible(1));
+    Show(1,S.Visible(1));
+
+    // Free flight between the neck of the bottle, fixed to the chest it left from, and the mouth where it lands.
+    // Both ends follow the live body, so the tablet reaches the lips on the run and with any aim.
+    constexpr double Toss=.755, Catch=1.215, Gravity=981.;
+    const double Age=FMath::Clamp(Phase,0.,1.)*Clip->Seconds;
+    const bool Flying=Age>=Toss && Age<Catch;
+    if (Flying)
+    {
+        const auto Joint=[&](const TCHAR* Bone)
+        {
+            FTransform At=Body.GetSocketTransform(Bone);
+            At.SetScale3D(FVector::OneVector);
+            return At;
+        };
+        const double U=(Age-Toss)/(Catch-Toss), Span=Catch-Toss;
+        const FTransform Head=Joint(TEXT("head"));
+        const FVector From=(FSample(*Clip,Toss/Clip->Seconds,Speed).Transform(11)*Joint(TEXT("spine_05"))).GetLocation();
+        const FVector To=(FSample(*Clip,1.25/Clip->Seconds,Speed).Transform(18)*Head).GetLocation();
+        const FVector Place=FMath::Lerp(From,To,U)+FVector(0,0,.5*Gravity*Span*Span*U*(1.-U));
+        const FQuat Tumble=Body.GetComponentQuat()*FQuat(FVector(1,.25,0).GetSafeNormal(),-(1.2+11.*U));
+        Parts[2]->SetRelativeTransform(FTransform(Tumble,Place,FVector(TabletScale.GetValueOnGameThread())).GetRelativeTransform(Head));
+    }
+    Show(2,Flying);
+    OpenMouth(Owner,.65f*float(FMath::SmoothStep(.84,1.08,Age)*(1.-FMath::SmoothStep(Catch+.02,1.42,Age))));
     return true;
 }
 }

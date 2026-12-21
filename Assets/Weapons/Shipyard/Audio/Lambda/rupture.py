@@ -1,4 +1,4 @@
-"""FUGA · Impactos 02. Misturas originais de fruta, tecido e matéria quebradiça."""
+"""FUGA · Impacts 02. Original mixes of fruit, cloth and brittle matter."""
 from functools import lru_cache
 import argparse
 import json

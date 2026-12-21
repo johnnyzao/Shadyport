@@ -1,6 +1,6 @@
 """Monta Porto/Gaia, ou a Marina com -Cidade=Marina, a partir de Assets/Maps/<cidade>/plan.json.
 
-Corre num editor separado com -ExecutePythonScript. Reescreve o nível inteiro.
+Runs in a separate editor with -ExecutePythonScript. Rewrites the whole level.
 """
 import json
 import sys
@@ -20,8 +20,8 @@ from foz_life import reach
 CITY = "Marina" if "-cidade=marina" in ue.SystemLibrary.get_command_line().lower() else "PortoGaia"
 MAP = "/Game/Shadyport/Maps/" + CITY
 ART = f"/Game/Shadyport/Art/{CITY}/"
-CLAY = "/Game/Shadyport/Art/Barro/"
-CELL = 160  # metros por grupo de instâncias, para o motor esconder o que fica fora da vista
+CLAY = "/Game/Shadyport/Art/Clay/"
+CELL = 160  # metres per instance group, so the engine hides what is out of view
 GROUND, ALLEY, STREET, SIDEWALK = 3.97, 4.0, 4.02, 4.14
 PLAN = json.loads((ROOT / "Assets/Maps" / CITY / "plan.json").read_text(encoding="utf-8"))
 COLORS = PLAN["cores"]
@@ -44,12 +44,12 @@ def spawn(cls, label, x=0, y=0, z=0, pitch=0, yaw=0, extra=()):
     if not a:
         raise RuntimeError(label)
     a.set_actor_label(label)
-    # FozWorld evita que o jogo trate este cenário como horizonte pintado do bairro antigo.
+    # FozWorld stops the game treating this scenery as the painted horizon of the old neighbourhood.
     a.set_editor_property("tags", ["ShadyportGenerated", "FozWorld", *extra])
     return a
 
 
-# ------------------------------------------------------------------ chão contínuo
+# ------------------------------------------------------------------ continuous ground
 def simple(points):
     return ue.GeometryScript_SimplePolygon.conv_array_of_vector2d_to_geometry_script_simple_polygon(
         [ue.Vector2D(x*100, y*100) for x, y in points])
@@ -109,13 +109,13 @@ def save(name, mesh, color, solid_block):
         opts.enable_collision = False
         surface, result = ue.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(mesh, path, opts)
     if not surface or result != ue.GeometryScriptOutcomePins.SUCCESS:
-        raise RuntimeError("Falhou " + path)
+        raise RuntimeError("Failed " + path)
     surface.set_material(0, load(CLAY + "M_" + color))
     if solid_block:
         surface.get_editor_property("body_setup").set_editor_property(
             "collision_trace_flag", ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     if not assets.save_loaded_asset(surface, only_if_is_dirty=False):
-        raise RuntimeError("Não guardou " + path)
+        raise RuntimeError("Did not save " + path)
     a = spawn(ue.StaticMeshActor, name)
     a.static_mesh_component.set_static_mesh(surface)
     if solid_block:
@@ -140,7 +140,7 @@ def skin(name, listing, top, color, base=None):
     """Tampa da lista de polígonos e, com base, o lancil à volta."""
     mesh = triangular(listing, top)
     if not mesh:
-        # Arestas quase coincidentes nos cruzamentos: fecha e abre 3 cm e volta a tentar.
+        # Nearly coincident edges at the crossings: closes and opens 3 cm and tries again.
         opts = ue.GeometryScriptPolygonOffsetOptions()
         opts.join_type = ue.GeometryScriptPolyOffsetJoinType.MITER
         for step in (listings.polygons_morphology_close, listings.polygons_morphology_open):
@@ -149,7 +149,7 @@ def skin(name, listing, top, color, base=None):
         mesh = triangular(listing, top)
         ue.log(f"PG_LIMPO {name} {bool(mesh)}")
     if not mesh:
-        raise RuntimeError("Triangulação de " + name)
+        raise RuntimeError("Triangulation of " + name)
     if base is not None:
         sides = []
         for i in range(listings.get_polygon_count(listing)):
@@ -160,7 +160,7 @@ def skin(name, listing, top, color, base=None):
                 vs = next(list(r) for r in (res if isinstance(res, tuple) else (res,)) if not isinstance(r, bool))
                 vs = [(v.x/100, v.y/100) for v in vs]
                 area = sum(a[0]*b[1]-b[0]*a[1] for a, b in zip(vs, vs[1:]+vs[:1]))
-                # Para fora do polígono: à direita do sentido positivo, e ao contrário nos furos.
+                # Outside the polygon: to the right of the positive direction, and the opposite in holes.
                 k = 1 if (area > 0) == (h < 0) else -1
                 for a, b in zip(vs, vs[1:]+vs[:1]):
                     n = ((b[1]-a[1])*k, -(b[0]-a[0])*k, 0)
@@ -221,14 +221,14 @@ def volumes():
     for shape, color, filled, x, y, z, w, d, h, yaw, pitch, roll, eti in PLAN["pecas"]:
         color = COLORS[color]
         if eti in ("vidro", "toldo", "porta") or eti == "via" and color != "ivory":
-            outside += 1  # trocado pelos módulos de fachada e pelo chão contínuo
+            outside += 1  # replaced by the facade modules and the continuous ground
             continue
         if eti == "via":
             z -= .19
         elif eti == "ponte":
             z -= .17
         elif eti == "Empena":
-            z -= .28  # os degraus da empena ficam dentro da telha em vez de a furar
+            z -= .28  # the gable steps stay inside the tile instead of piercing it
         small = not filled and max(w, d, h) < 4.5
         groups[shape, color, bool(filled), small, floor(x/CELL), floor(y/CELL)].append(
             transform(x, y, z, w, d, h, yaw, pitch, roll))
@@ -240,14 +240,14 @@ def volumes():
         group(f"{('Caixa', 'Cilindro', 'Copa')[shape]} {color} {'solido' if filled else 'miudo' if small else 'leve'} {i} {j}",
               mesh, mats[color], trans, solid_block=filled, reach_m=230 if small else 0, shadow=not small and color != "wave", extra=extra)
     if total+outside != len(PLAN["pecas"]):
-        raise RuntimeError("Peças perdidas")
+        raise RuntimeError("Lost pieces")
 
     kits = defaultdict(list)
     for name, x, y, z, w, d, h, yaw in PLAN["kits"]+posts():
         kits[name, floor(x/CELL), floor(y/CELL)].append(transform(x, y, z, w, d, h, yaw))
     for (name, i, j), trans in kits.items():
-        group(f"Foz {name} {i} {j}", load("/Game/Shadyport/Art/Foz/SM_Rua_" + name), load("/Game/Shadyport/Art/Foz/M_Rua"),
-              trans, reach_m=reach(name), shadow=name in ("Telha", "Barro", "Paragem"))
+        group(f"Foz {name} {i} {j}", load("/Game/Shadyport/Art/Foz/SM_Street_" + name), load("/Game/Shadyport/Art/Foz/M_Street"),
+              trans, reach_m=reach(name), shadow=name in ("Rooftile", "Clay", "Stop"))
     group("Mar", cube, mats["wave"], [transform(0, 500, -2.7, 25000, 25000, 2, 0)], shadow=False)
     ue.log(f"PG_VOLUMES pecas={total} trocadas={outside} grupos={len(groups)} modulos={sum(map(len, kits.values()))} gruposModulos={len(kits)}")
 
@@ -277,7 +277,7 @@ def posts():
                 m = r["largura"]/2+.55
                 x, y = a[0]+(b[0]-a[0])*t+nx*m, a[1]+(b[1]-a[1])*t+ny*m
                 if apart(x, y, r):
-                    exit.append(["Poste", x, y, SIDEWALK, 1, 1, 1, degrees(atan2(-ny, -nx))-90])
+                    exit.append(["Post", x, y, SIDEWALK, 1, 1, 1, degrees(atan2(-ny, -nx))-90])
                 rest += 30
                 side = -side
             rest -= c
@@ -295,12 +295,12 @@ def markers():
 def build():
     if assets.does_asset_exist(MAP):
         if not levels.load_level(MAP):
-            raise RuntimeError("Não abriu " + MAP)
+            raise RuntimeError("Did not open " + MAP)
         old = [a for a in actors.get_all_level_actors() if a.actor_has_tag("ShadyportGenerated")]
         if not old or not actors.destroy_actors(old):
-            raise RuntimeError("Não limpou o mapa gerado")
+            raise RuntimeError("Did not clear the generated map")
     elif not levels.new_level(MAP):
-        raise RuntimeError("Não criou " + MAP)
+        raise RuntimeError("Did not create " + MAP)
     world = ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
     if not world.get_path_name().startswith(MAP):
         raise RuntimeError("Mapa errado: " + world.get_path_name())
@@ -311,7 +311,7 @@ def build():
     illuminate(lambda cls, label, x=0, y=0, z=0, pitch=0, yaw=0: spawn(cls, label, x, y, z, pitch, yaw))
     actors.select_nothing()
     if not levels.save_current_level():
-        raise RuntimeError("Não guardou o mapa")
+        raise RuntimeError("Did not save the map")
     ue.log(f"PG_PRONTO atores={len(actors.get_all_level_actors())}")
 
 

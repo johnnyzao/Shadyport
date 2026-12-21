@@ -10,7 +10,7 @@ ONLY_NEW = "-shadyportsonovos" in ue.SystemLibrary.get_command_line().lower()
 
 for name in ("RimRoll", "TyreBurst1", "TyreBurst2", "TyreBurst3", "TyreBurst4",
              "TyreHit1", "TyreHit2", "TyreHit3", "TyreHit4"):
-    # O jogo aberto bloqueia os pacotes que já carregou.
+    # The open game blocks the packages it has already loaded.
     if ONLY_NEW and ue.EditorAssetLibrary.does_asset_exist(f"{TARGET}/{name}"):
         continue
     task = ue.AssetImportTask()
@@ -20,10 +20,10 @@ for name in ("RimRoll", "TyreBurst1", "TyreBurst2", "TyreBurst3", "TyreBurst4",
     ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     sound = ue.EditorAssetLibrary.load_asset(f"{TARGET}/{name}")
     if not isinstance(sound, ue.SoundWave):
-        raise RuntimeError(f"Não importou {name}")
+        raise RuntimeError(f"Did not import {name}")
     sound.set_editor_property("looping", name == "RimRoll")
     sound.set_sound_asset_compression_type(ue.SoundAssetCompressionType.PCM)
     sound.set_editor_property("loading_behavior", ue.SoundWaveLoadingBehavior.FORCE_INLINE)
     if not ue.EditorAssetLibrary.save_loaded_asset(sound, only_if_is_dirty=False):
-        raise RuntimeError(f"Não guardou {name}")
+        raise RuntimeError(f"Did not save {name}")
     ue.log(f"RIM_SOM {name} {sound.get_editor_property('duration'):.2f}")

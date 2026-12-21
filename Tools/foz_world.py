@@ -1,4 +1,4 @@
-"""Luz e colisão comuns aos mapas de cidade e à TestZone."""
+"""Light and collision shared by the city maps and the TestZone."""
 import unreal as ue
 
 

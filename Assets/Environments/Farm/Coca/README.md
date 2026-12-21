@@ -1,27 +1,27 @@
-Provisório sem original disponível. Vaso Ø32 cm, altura 24 cm, terra a 21 cm. Pivô no centro da base. Planta pronta ~90 cm.
+Provisional, with no original available. Pot Ø32 cm, height 24 cm, soil at 21 cm. Pivot at the centre of the base. Ready plant ~90 cm.
 
-## Estado da entrega F7
-19/12/2026. Não apareceu qualquer GLB com coca ou plant nas Transferências. Modelo simples original de teste gerado no Blender 4.5.15. Sem Tripo ou créditos. Não existe original para arquivar, comparar ou polir. Repetir a pesquisa em cada integração e preservar o GLB recebido e respetivo SHA-256 antes de substituir o provisório.
+## State of delivery F7
+19/12/2026. No GLB with coca or plant turned up in Downloads. Simple original test model generated in Blender 4.5.15. No Tripo or credits. There is no original to archive, compare or polish. Repeat the search at each integration and preserve the received GLB and its SHA-256 before replacing the provisional one.
 
-| Peça | Ligação, pivô e contacto | Material e estado |
+| Part | Attachment, pivot and contact | Material and state |
 |---|---|---|
-| Vaso | Raiz fixa, centro inferior Z0, rebordo Z24 | M_Pot, todos exceto Wild |
-| Terra | Fixa no vaso, superfície Z21 | M_Soil, exposta em Empty |
-| Caule e ramos | Fixos à raiz, assentam na terra ou Z0 em Wild | M_Stem, expostos em Harvested |
-| Folhas | Presas aos ramos, UV V zero no contacto | M_Leaf com T_CocaLeaf e M_Dry na seca, ausentes após colheita |
-| Frutos | Fixos aos ramos | M_Fruit apenas Ready e Wild |
+| Pot | Fixed root, bottom centre Z0, rim Z24 | M_Pot, all except Wild |
+| Soil | Fixed in the pot, surface Z21 | M_Soil, exposed in Empty |
+| Stem and branches | Fixed to the root, rest on the soil or on Z0 in Wild | M_Stem, exposed in Harvested |
+| Leaves | Attached to the branches, UV V zero at the contact | M_Leaf with T_CocaLeaf and M_Dry on the dry one, absent after harvest |
+| Fruit | Fixed to the branches | M_Fruit only in Ready and Wild |
 
-## Reprodução
-Nesta pasta executar por ordem, com Blender 4.5 e Python com Pillow.
+## Reproduction
+In this folder run in order, with Blender 4.5 and Python with Pillow.
 
     blender -b --factory-startup --python-exit-code 1 -P build.py
     blender -b --factory-startup --python-exit-code 1 -P verify.py
     python views.py
 
-O .blend dispõe as coleções lado a lado em metros. GLB e FBX individuais têm origem local no apoio. manifest.json contém materiais e contagens. checks.txt regista as 14 reimportações. verify.py também gera faces.json temporário para views.py. views.png mostra projeções geométricas de seis lados por cor de secção, pela ordem do manifesto, sem iluminação nem simulação do motor. A primeira verificação detetou a altura da terra em vez do rebordo no manifesto Empty. Corrigido. Reduzi o alcance dos ramos para o passo de 60 cm. Verificados altura, apoio, raio inferior a 28,66 cm, materiais, UV das folhas verdes, triângulos, perímetros abertos das folhas e fecho dos sólidos na geração. Máximo 2772 triângulos.
+The .blend lays out the collections side by side in metres. The individual GLB and FBX files have their local origin at the support point. manifest.json holds materials and counts. checks.txt records the 14 reimports. verify.py also generates a temporary faces.json for views.py. views.png shows six-sided geometric projections by section colour, in the order of the manifest, without lighting or engine simulation. The first check detected the height of the soil instead of the rim in the Empty manifest. Fixed. I reduced the reach of the branches for the 60 cm spacing. Checked: height, support, lower radius at 28.66 cm, materials, UVs of the green leaves, triangles, open perimeters of the leaves and closure of the solids at generation. Maximum 2772 triangles.
 
-## Importação no Unreal 5.9
+## Import into Unreal 5.9
 
-A importação de teste foi feita com UnrealEditor-Cmd.exe, -ExecutePythonScript, -NullRHI e uma pasta de conteúdo isolada no projeto de importação F7. Para a repetir, copiar esta pasta para F7/Assets/Environments/Farm/Coca e usar F7/Content sem ligação ao conteúdo do jogo. A importação converte metros em centímetros com convert_scene_unit. A opção -run=pythonscript não carrega a tempo o StaticMeshEditorSubsystem.
+The test import was done with UnrealEditor-Cmd.exe, -ExecutePythonScript, -NullRHI and an isolated content folder in the F7 import project. To repeat it, copy this folder to F7/Assets/Environments/Farm/Coca and use F7/Content with no link to the game content. The import converts metres to centimetres with convert_scene_unit. The -run=pythonscript option does not load the StaticMeshEditorSubsystem in time.
 
-Passaram as sete malhas, os limites de altura e apoio do manifesto, quatro LOD com redução estrita e colisão de caixa. A planta pronta tem 2772, 1801, 1108 e 610 triângulos. O material das folhas tem duas faces e o parâmetro Ventilation. A compilação dos materiais requer renderização. Permanecem por verificar a iluminação, a leitura a 5 m, o movimento e o desempenho no jogo. Este modelo continua provisório.
+The seven meshes, the height and support limits of the manifest, four LODs with strict reduction and box collision all passed. The ready plant has 2772, 1801, 1108 and 610 triangles. The leaf material is two-sided and has the Ventilation parameter. Compiling the materials requires rendering. Lighting, readability at 5 m, movement and performance in the game remain to be checked. This model is still provisional.

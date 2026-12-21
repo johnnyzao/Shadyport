@@ -37,10 +37,18 @@ namespace ShadyportDrivingPose
         return Model>=0 && Model<int32(UE_ARRAY_COUNT(Profiles));
     }
 
+    // The profiles were measured on a taller torso. The hips stay on the cushion or saddle and the face sits this much lower.
+    constexpr double TorsoDrop(int32 Model) { return IsRider(Model) ? 4.24 : 3.96; }
+
     constexpr FFit Fit(int32 Model)
     {
-        return Profiles[Model];
+        FFit Pose=Profiles[Model];
+        Pose.Z-=TorsoDrop(Model);
+        return Pose;
     }
+    // Height of the face anchor above the cushion, in cm.
+    constexpr double Cushion(int32 Model) { return CushionDrop[Model]-TorsoDrop(Model); }
+
     // The top of each rim leans away from the driver. Radius is measured
     // to the centre of the grip tube, before the cabin height adjustment.
     constexpr double Radius(int32 Model)

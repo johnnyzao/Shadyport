@@ -1,18 +1,18 @@
-# Urus · Referência dimensional
+# Urus · Dimensional reference
 
-Estudo 2D em revisão. Variante prevista `urus`, classe `SportSUV`. O Apex mantém o identificador `vertice`.
+2D study under review. Planned variant `urus`, class `SportSUV`. The Apex keeps the identifier `vertice`.
 
-Fonte primária — [Automobili Lamborghini, lançamento do Urus original, ficha técnica, p. 12](https://preview.thenewsmarket.com/Previews/lamb/DocumentAssets/493417_v2.pdf#page=12).
+Primary source — [Automobili Lamborghini, launch of the original Urus, technical sheet, p. 12](https://preview.thenewsmarket.com/Previews/lamb/DocumentAssets/493417_v2.pdf#page=12).
 
-| Medida | mm |
+| Measurement | mm |
 |---|---:|
-| Comprimento | 5 112 |
-| Largura sem espelhos | 2 016 |
-| Altura | 1 638 |
-| Distância entre eixos | 3 003 |
-| Via dianteira | 1 695 |
-| Via traseira | 1 710 |
+| Length | 5 112 |
+| Width without mirrors | 2 016 |
+| Height | 1 638 |
+| Wheelbase | 3 003 |
+| Front track | 1 695 |
+| Rear track | 1 710 |
 
-Para comparar os perfis, dividir a distância entre centros das rodas pelo comprimento entre extremos dos para-choques. O alvo é 0,5874. A relação comprimento/altura é 3,121 e a largura/altura sem espelhos é 1,231. Estes valores descrevem o veículo real. A prancha gerada serve de referência visual e a escala final terá de ser medida na malha.
+To compare the profiles, divide the distance between wheel centres by the length between the ends of the bumpers. The target is 0.5874. The length/height ratio is 3.121 and the width/height ratio without mirrors is 1.231. These values describe the real vehicle. The generated board serves as a visual reference and the final scale will have to be measured on the mesh.
 
-O Apex tem altura de jogo de 198 cm segundo [a identidade de veículos](../../../Docs/Identity/Vehicles.md). Manter as proporções do Urus ao preparar a malha. Verificar na TestZone a posição dos ocupantes e a leitura em terceira pessoa. Reservar RecessApexDeck e FitApexCabin ao Apex.
+The Apex has a game height of 198 cm according to [the vehicle identity](../../../Docs/Identity/Vehicles.md). Keep the proportions of the Urus when preparing the mesh. Check the position of the occupants and the third person readability in the TestZone. Reserve RecessApexDeck and FitApexCabin for the Apex.

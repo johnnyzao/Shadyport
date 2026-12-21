@@ -4,7 +4,7 @@ from pathlib import Path
 import unreal as ue
 
 folder = Path(__file__).resolve().parents[1] / 'Assets/Equipment/Backpacks/Duffel/Icon2D'
-destination = '/Game/Shadyport/Equipamento/Saco'
+destination = '/Game/Shadyport/Equipment/Duffel'
 for name in ('T_Duffel_Icon2D', *(f'T_Duffel_{i}' for i in (0, 1, 2, 3, 5))):
     source = folder / f'{name}.png'
     assert source.is_file(), source
@@ -20,6 +20,6 @@ for name in ('T_Duffel_Icon2D', *(f'T_Duffel_{i}' for i in (0, 1, 2, 3, 5))):
                        'mip_gen_settings': ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE,
                        'filter': ue.TextureFilter.TF_TRILINEAR, 'never_stream': True, 'srgb': True}.items():
         texture.set_editor_property(key, value)
-    # Um jogo aberto pode ter preso o ficheiro que já existia e não mudou.
+    # An open game may hold the file that already existed, so it did not change.
     saved = ue.EditorAssetLibrary.save_loaded_asset(texture, False)
     ue.log(f'DUFFEL_PICTURE {name} {"OK" if saved else "PRESO"}')

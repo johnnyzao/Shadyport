@@ -1,9 +1,9 @@
-"""Importa a mesa do dinheiro e a pilha leve. Correr com UnrealEditor-Cmd -run=pythonscript."""
+"""Imports the cash table and the light stack. Run with UnrealEditor-Cmd -run=pythonscript."""
 from pathlib import Path
 import unreal as ue
 
 HERE = Path(__file__).resolve().parent
-FOLDER = '/Game/Shadyport/Equipamento/Dinheiro'
+FOLDER = '/Game/Shadyport/Equipment/Cash'
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
@@ -30,7 +30,7 @@ def texture(name, compression):
     tex = ingest(HERE / f'{name}.png', name)
     tex.set_editor_property('srgb', compression == C.TC_DEFAULT)
     tex.set_editor_property('compression_settings', compression)
-    if compression == C.TC_NORMALMAP: tex.set_editor_property('flip_green_channel', True)  # OpenGL -> DirectX, uma vez
+    if compression == C.TC_NORMALMAP: tex.set_editor_property('flip_green_channel', True)  # OpenGL -> DirectX, once
     save(tex)
     return tex
 
@@ -84,10 +84,10 @@ def mesh(stem, slots, box, nanite, solid=()):
     return hulls
 
 
-mesa = {'Madeira': material('M_MesaDinheiro_Madeira', 'T_MesaDinheiro_Madeira', True),
-        'Metal': material('M_MesaDinheiro_Metal', 'T_MesaDinheiro_Metal', True)}
-# Tampo e quatro pernas, medidas na malha. Os vãos ficam livres.
+mesa = {'Madeira': material('M_CashTable_Wood', 'T_CashTable_Wood', True),
+        'Metal': material('M_CashTable_Metal', 'T_CashTable_Metal', True)}
+# Tabletop and four legs, measured on the mesh. The gaps stay clear.
 solido = [((0, 0, 74.5), (154, 58, 7))] + [((x, y, 35.5), (7.9, 7.9, 71)) for x in (-69.75, 69.75) for y in (-21.75, 21.75)]
-assert mesh('SM_MesaDinheiro', mesa, (-77, -29, 0, 77, 29, 78), True, solido) == 5
+assert mesh('SM_CashTable', mesa, (-77, -29, 0, 77, 29, 78), True, solido) == 5
 mesh('SM_CashBrick', {'CashBrick': material('M_CashBrick', 'T_CashBrick', False)}, (-7.56, -3.6, 0, 7.56, 3.6, 8.95), False)
 ue.log('CASH_TABLE_IMPORT PASS')

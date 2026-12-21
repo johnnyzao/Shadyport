@@ -22,7 +22,7 @@ function form(parent,c,x,y,z,w,h,d,r=.012,a=0){
  o.position.set(x,y,z);o.rotation.z=a;parent.add(o);return o
 }
 function prop(long){
- const root=group(long?'Marola':'Pisco')
+ const root=group(long?'Swell':'Blink')
  const add=(...p)=>form(root,...p)
  const coat=long?coral:mint
  // Bold split colours, scalloped clay edges and the port's gull emblem.

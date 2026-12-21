@@ -1,19 +1,19 @@
 # Urus Lab
 
-Estudo jogável em Development. O processo com -UrusLab carrega seis FVC2 de Content/Shadyport/Frota/UrusLab para os carros do tipo Urus. Mantém o identificador, o comportamento, o interior, os lugares, o áudio e os pontos de articulação da Urus. A entrada Urus do menu K usa a experiência só nessa janela. Para comparar, o arranque habitual sem o argumento continua a usar a Urus anterior. O Apex não participa na seleção.
+Playable study in Development. The process with -UrusLab loads six FVC2 files from Content/Shadyport/Fleet/UrusLab for cars of the Urus type. It keeps the identifier, the behaviour, the interior, the seats, the audio and the articulation points of the Urus. The Urus entry in the K menu uses the experiment only in that window. For comparison, the usual start without the argument still uses the previous Urus. The Apex does not take part in the selection.
 
-## Origem e materiais
+## Origin and materials
 
-O ficheiro revision.glb vem do estudo local da geração original documentada em ../Urus/README.md. Não houve nova geração. A redução preserva as UV por canto e transfere as normais da malha densa. A separação combina o recorte das peças com a cor e a metalicidade do atlas. A pintura, os frisos, as óticas, os espelhos, a grelha, os escapes e as jantes têm materiais próprios em /Game/Shadyport/Art/UrusLab. A pintura e os frisos usam cores uniformes, sem amostragem do atlas. Os outros cinco usam os três mapas 2K com intervalos próprios de metalicidade e rugosidade. O mapa normal OpenGL é invertido no canal verde na importação. Os oito vidros usam a transparência e a quebra da frota. Os pneus, o interior, os forros e a mecânica usam secções sólidas.
+The file revision.glb comes from the local study of the original generation documented in ../Urus/README.md. There was no new generation. The reduction preserves the UVs per corner and transfers the normals of the dense mesh. The separation combines the cutting of the parts with the colour and the metallic value of the atlas. The paint, the trims, the lights, the mirrors, the grille, the exhausts and the rims have their own materials in /Game/Shadyport/Art/UrusLab. The paint and the trims use uniform colours, without sampling the atlas. The other five use the three 2K maps with their own ranges of metallic and roughness. The green channel of the OpenGL normal map is inverted on import. The eight windows use the transparency and the breakage of the fleet. The tyres, the interior, the linings and the mechanics use solid sections.
 
-## Reprodução a partir da raiz
+## Reproduction from the root
 
 ~~~powershell
 blender -b --factory-startup --python-exit-code 1 -P Tools/Atelier/UrusLabReduce.py
 python -B Tools/Atelier/UrusLab.py
 blender -b --factory-startup --python-exit-code 1 -P Tools/Atelier/UrusLabBlend.py
 python -B Tests/urus_uv.py --lab --fleet output/urus-lab/Art
-Copy-Item output/urus-lab/Art/lab*.fvc Content/Shadyport/Frota/UrusLab/
+Copy-Item output/urus-lab/Art/lab*.fvc Content/Shadyport/Fleet/UrusLab/
 ./Tools/Build.ps1
 python Tools/RunTest.py -n 1 -- Tools/Atelier/RunUrusLabImport.py
 python Tools/RunTest.py -n 2 -- Tests/Urus.ps1 -Lab
@@ -21,8 +21,8 @@ python Tools/RunTest.py -n 1 -- Tests/Urus.ps1 -Mode Compare
 ./Tools/Shadyport.ps1 Live -TestZone -UrusLab
 ~~~
 
-O Blender e o GLB montados são lab.blend e lab.glb. A regeneração escreve as cópias em output/urus-lab/Art. Conferir os ficheiros antes de os promover. Os 16 conjuntos somam 74 016, 46 677 e 31 787 triângulos. O teste geométrico cobre três níveis, pivôs, oito vidros, materiais com UV válidas e folga dos pneus por amostragem em repouso. As imagens do jogo são a referência para avaliar o acabamento.
+The assembled Blender file and GLB are lab.blend and lab.glb. Regeneration writes the copies in output/urus-lab/Art. Check the files before promoting them. The 16 sets add up to 74 016, 46 677 and 31 787 triangles. The geometric test covers three levels, pivots, eight windows, materials with valid UVs and tyre clearance by sampling at rest. The images from the game are the reference for assessing the finish.
 
-## Validação de 20 de dezembro de 2026
+## Validation of 20 December 2026
 
-Unreal Development, output/urus-lab-20261220-104944-063620. Passaram os oito modos com 55 capturas, incluindo painéis, pneus, condução, menu K, Baía e dois jogadores com troca de lugar e saída. A referência sem a opção está em output/urus-unreal-20261220-075019-110911. A comparação na TestZone mostra maior contraste nas juntas das portas, nos faróis e na grelha. Persistem pequenos vincos nas ilhargas. A verificação visual cobre as vistas captadas e não garante o mesmo detalhe em todas as condições de luz e distância.
+Unreal Development, output/urus-lab-20261220-104944-063620. The eight modes passed with 55 captures, including panels, tyres, driving, K menu, the Bay and two players with seat change and exit. The reference without the option is in output/urus-unreal-20261220-075019-110911. The comparison in the TestZone shows greater contrast in the door joints, the headlights and the grille. Small creases persist on the flanks. The visual check covers the captured views and does not guarantee the same detail in all light and distance conditions.

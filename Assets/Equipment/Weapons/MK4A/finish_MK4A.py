@@ -1,29 +1,29 @@
 # Shadyport · MK4A (id interno MK4A) · acabamento do modelo Tripo no Blender 4.5.
 #
 # Uso (modo background, a partir da raiz do Shadyport):
-#   blender -b --factory-startup -P Assets/Equipment/Weapons/MK4A/finish_MK4A.py -- <low.glb descodificado> <pasta de saída>
+#   blender -b --factory-startup -P Assets/Equipment/Weapons/MK4A/finish_MK4A.py -- <decoded low.glb> <output folder>
 #
-# O GLB do Tripo vem com EXT_meshopt_compression, que o importador do Blender 4.5 não lê. Descodifica antes com
+# The Tripo GLB comes with EXT_meshopt_compression, which the Blender 4.5 importer cannot read. Decode it first with
 #   npx -y @gltf-transform/cli@4 copy MK4A_Tripo_LowPoly15k.glb low.glb
 #
-# Convenção de saída (igual à MK4A.glb aprovada): no Blender o cano aponta para -X e Z é para cima; o lado
-# do conceito (seletor e retém do ferrolho) fica virado para -Y. Ao importar no Unreal (glTF direto ou o FBX
-# gerado aqui) o cano aponta para +X. Unidades: metros no Blender, centímetros no Unreal.
-# Pivot: o ponto da palma da mão direita no punho (equivalente ao HandGrip_R da MK4A).
+# Output convention (same as the approved MK4A.glb): in Blender the barrel points to -X and Z is up; the side
+# of the concept (selector and bolt catch) faces -Y. When importing into Unreal (direct glTF or the FBX
+# generated here) the barrel points to +X. Units: metres in Blender, centimetres in Unreal.
+# Pivot: the point of the right-hand palm on the grip (equivalent to the HandGrip_R of the MK4A).
 import bpy, bmesh, sys, math
 from mathutils import Matrix, Vector
 
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 SRC, OUT = ARGS[0], ARGS[1].rstrip('/\\')
 
-LENGTH = 0.84          # M4 com coronha aberta, do quebra-chamas ao talão (m)
-# Ponto da palma no espaço do Unreal antes de mover o pivot (cm), medido na geometria
-# (31 % abaixo da saída do punho, 45 % da traseira para a frente, como na MK4A).
+LENGTH = 0.84          # M4 with stock open, from flash hider to heel (m)
+# Palm point in Unreal space before moving the pivot (cm), measured on the geometry
+# (31 % below the grip exit, 45 % from rear to front, as on the MK4A).
 GRIP_UE = Vector((-16.7, 0.0, 10.2))
-MAG_CUT_Z = 12.4       # base do poço do carregador (cm, Unreal, antes do pivot)
-MAG_X = (-6.2, 4.4)    # carregador ao longo do cano (cm, Unreal, antes do pivot)
-# A exportação web completa (MK4A_Tripo_Full.glb) tem o carregador noutro sítio: passa-se o corte a seguir à
-# pasta de saída, como «-- <glb> <pasta> <corte_z> <x0> <x1>», em cm do Unreal antes do pivot.
+MAG_CUT_Z = 12.4       # base of the magazine well (cm, Unreal, before the pivot)
+MAG_X = (-6.2, 4.4)    # magazine along the barrel (cm, Unreal, before the pivot)
+# The full web export (MK4A_Tripo_Full.glb) has the magazine elsewhere: pass the cut after the
+# output folder, as «-- <glb> <folder> <cut_z> <x0> <x1>», in Unreal cm before the pivot.
 if len(ARGS) >= 5:
     MAG_CUT_Z, MAG_X = float(ARGS[2]), (float(ARGS[3]), float(ARGS[4]))
 
@@ -40,11 +40,11 @@ if len(meshes) > 1:
     with bpy.context.temp_override(active_object=body, selected_editable_objects=meshes):
         bpy.ops.object.join()
 
-# Tripo: comprimento em Y (cano em -Y), 1 m. Roda -90° em Z e escala para o comprimento real.
+# Tripo: length on Y (barrel on -Y), 1 m. Rotates -90° on Z and scales to the real length.
 raw_len = max(v.co.y for v in body.data.vertices) - min(v.co.y for v in body.data.vertices)
 s = LENGTH / raw_len
 body.data.transform(Matrix.Scale(s, 4) @ Matrix.Rotation(-math.pi / 2, 4, 'Z'))
-# Encosta o centro da caixa ao eixo (X, Y) e o fundo a Z=0, como saiu do Tripo.
+# Snaps the box centre to the (X, Y) axis and the bottom to Z=0, as it came out of Tripo.
 vs = [v.co for v in body.data.vertices]
 cx = (max(v.x for v in vs) + min(v.x for v in vs)) / 2
 cy = (max(v.y for v in vs) + min(v.y for v in vs)) / 2
@@ -53,7 +53,7 @@ body.data.transform(Matrix.Translation((-cx, -cy, -min(v.z for v in vs))))
 def ue(co):  # Blender (m) -> Unreal (cm)
     return Vector((-co.x * 100, co.y * 100, co.z * 100))
 
-# --- Carregador: corta pela base do poço e separa como peça própria ----------------------------
+# --- Magazine: cuts at the base of the well and splits off as its own part ----------------------------
 bm = bmesh.new(); bm.from_mesh(body.data)
 inbox = lambda p: MAG_X[0] - .6 <= p.x <= MAG_X[1] + .6 and p.z < MAG_CUT_Z + 2.5
 cut_faces = [f for f in bm.faces if all(inbox(ue(v.co)) for v in f.verts)]
@@ -88,7 +88,7 @@ def cap(obj):
     return n
 caps = cap(body), cap(mag)
 
-# Ilhas soltas minúsculas (artefactos do remesh) saem do corpo.
+# Tiny loose islands (remesh artefacts) are removed from the body.
 def drop_specks(obj, min_faces=6):
     bm = bmesh.new(); bm.from_mesh(obj.data)
     seen, drop = set(), []
@@ -133,12 +133,12 @@ def export_glb(objs, path):
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_apply=True,
                               export_yup=True, export_image_format='AUTO')
 
-export_glb([body, mag], OUT + '/SM_MK4A.glb')        # duas peças, mesmo pivot
+export_glb([body, mag], OUT + '/SM_MK4A.glb')        # two parts, same pivot
 export_glb([mag], OUT + '/SM_MK4A_Mag.glb')
 export_glb([body], OUT + '/SM_MK4A_Body.glb')
 
-# FBX pronto para o Unreal, com a mesma transformação de Tools/export_shipyard.py
-# (180° em Z e eixos -Y/Z), mas com as texturas PBR do Tripo e sem refazer UVs.
+# FBX ready for Unreal, with the same transform as Tools/export_shipyard.py
+# (180° on Z and -Y/Z axes), but with the Tripo PBR textures and without redoing UVs.
 for o in (body, mag):
     o.data.transform(Matrix.Rotation(math.pi, 4, 'Z'))
 bpy.ops.object.select_all(action='DESELECT')

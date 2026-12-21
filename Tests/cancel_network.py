@@ -1,7 +1,7 @@
 """python Tools/RunTest.py -n 3 -- Tests/cancel_network.py   (mesmos argumentos de plates_network.py)
 
-Disparar a meio da placa ou do kit médico cancela o gesto e o progresso nos dois ecrãs, sem gastar o item.
-O uso seguinte começa do zero e demora o tempo completo. Clique real do cliente, servidor listen e um observador.
+Firing in the middle of the plate or the medical kit cancels the gesture and the progress on both screens, without spending the item.
+The next use starts from zero and takes the full time. Real client click, listen server and an observer.
 """
 import re
 import socket
@@ -79,17 +79,17 @@ def trade(key):
 
 
 def plate_hit():
-    # A sonda ignora comandos repetidos e este não aceita sufixo.
+    # The probe ignores repeated commands and this one does not accept a suffix.
     bay.send("police", "place platehit")
     quick("police", "idle")
 
 
 def exercise():
     opts = ["-TradeTest", "-ShadyportConsumeTest", "-ShadyportPlateWatch", "-multiprocess", "-NoAssetRegistryCacheWrite",
-            "-NoSaveConfig", "-NoShaderWorker", "-NoShadyportFicha", "-ResX=480", "-ResY=300",
+            "-NoSaveConfig", "-NoShaderWorker", "-NoShadyportBooking", "-ResX=480", "-ResY=300",
             "-dpcvars=r.ScreenPercentage=40,sg.ShadowQuality=0,sg.GlobalIlluminationQuality=0,sg.ReflectionQuality=0,"
             "sg.PostProcessQuality=0,sg.EffectsQuality=0"]
-    # A sala Alpha dá colete, placas e kits a todos. O lado alterna: anfitrião, observador contrário e dono.
+    # The Alpha room gives vest, plates and kits to everyone. The side alternates: host, opposite observer and owner.
     bay.start("police", "/Game/Shadyport/Maps/TestZone?listen?Alpha?MaxPlayers=4", f"-port={bay.args.port}",
               "-MULTIHOME=127.0.0.1", *opts)
     bay.wait("police", "SHADYPORT_TESTZONE_STATE .*humans=1 ", 300)
@@ -97,7 +97,7 @@ def exercise():
     bay.wait("civil", "SHADYPORT_TESTZONE_STATE .*humans=2 ", 300)
     bay.start("thief", bay.endpoint + "?Alpha", *opts, render=True)
     bay.wait("thief", "SHADYPORT_TESTZONE_STATE .*humans=3 ", 300)
-    bay.wait("thief", "job=0 ")  # O registo PLATE_WATCH só segue o lado dos ladrões
+    bay.wait("thief", "job=0 ")  # The PLATE_WATCH log only follows the thieves' side
     state("applying=0 armor=[1-9]", seconds=60)
     time.sleep(11)  # Proteção de entrada
 
@@ -105,7 +105,7 @@ def exercise():
     plate_hit()
     wait(lambda: trade("armor") < full, "armour damaged")
     hurt = trade("armor")
-    for _ in range(5):  # As cinco placas da sala: se um tiro gastasse uma, a seguinte já não arrancava
+    for _ in range(5):  # The room's five plates: if a shot spent one, the next one would not start
         before = cancel(PLATE, "plate", 20)
     start = complete(PLATE, "plate", 2., before)
     time.sleep(.5)
@@ -115,7 +115,7 @@ def exercise():
         plate_hit()
     quick("police", "place hurt40")
     time.sleep(1)
-    for _ in range(3):  # Os três kits da sala
+    for _ in range(3):  # The room's three kits
         before = cancel(KIT, "medkit", 45)
     start = complete(KIT, "medkit", 5., before)
     time.sleep(.5)

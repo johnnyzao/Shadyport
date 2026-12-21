@@ -8,21 +8,14 @@
 
 namespace ShadyportShoulderCover
 {
-    // Stay inside the damage capsule at the top of its cylindrical section.
-    // The camera selects the side, never the reach of the shooter's body.
-    inline FVector ShoulderAtOffset(const AShadyportCharacter& Shooter,const FVector& Eye,const FVector& Right,double Offset)
-    {
-        const auto* Capsule=Shooter.GetCapsuleComponent();
-        const double Radius=Capsule->GetScaledCapsuleRadius();
-        const double Reach=FMath::Max(0.,Radius-1.);
-        const double Side=FMath::Clamp(Offset,-Reach,Reach);
-        const double Height=FMath::Min(Eye.Z-18.,Capsule->GetComponentLocation().Z+Capsule->GetScaledCapsuleHalfHeight()-Radius);
-        return FVector(Eye.X,Eye.Y,Height)+Right*Side;
-    }
+    // Lateral distance from the body axis to the held barrel. A fixed value keeps
+    // sway and animation out of the damage, and stays inside the damage capsule.
+    inline constexpr double GunSide=14.;
 
-    inline FVector Shoulder(const AShadyportCharacter& Shooter,const FVector& Eye,const FVector& Camera,const FVector& Right)
+    // Every shoulder shot leaves from this line. The camera only selects the side.
+    inline FVector Gun(const FVector& Eye,const FVector& Camera,const FVector& Right)
     {
-        return ShoulderAtOffset(Shooter,Eye,Right,FVector::DotProduct(Camera-Eye,Right));
+        return Eye+Right*FMath::Clamp(FVector::DotProduct(Camera-Eye,Right),-GunSide,GunSide);
     }
 
     // Upper part of the damageable head, the highest point a crouched shooter exposes.
@@ -33,55 +26,30 @@ namespace ShadyportShoulderCover
     bool Over(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,const FVector& Target,
         const FCollisionQueryParams& Geometry,FVector& From,double Age=0.);
 
-    // A free barrel needs one segment. If the animated muzzle is recessed
-    // behind cover, meet the exposed line just before the obstruction.
-    inline FVector TrailJoin(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Barrel,
-        const FVector& Contact,const FVector& Eye,const FVector& Right,double Offset)
+    // The trail is always one straight segment. A barrel hidden by scenery, or poking
+    // through it, starts at its own depth on the real shot line instead of bending round.
+    inline FVector TrailStart(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Barrel,
+        const FVector& Contact,const FVector& Origin)
     {
         const FCollisionQueryParams Query(SCENE_QUERY_STAT(ShoulderTrail),false,&Shooter);
-        const auto Obstructed=[&](const FVector& Origin,FHitResult& Hit)
-        {
-            return World.LineTraceSingleByChannel(Hit,Origin,Contact,ECC_Visibility,Query)
-                && !Cast<AShadyportCharacter>(Hit.GetActor())
-                && Hit.Distance+1.<FVector::Distance(Origin,Contact);
-        };
-        FHitResult Edge,Body,Check;
-        if (!Obstructed(Barrel,Edge)) return Barrel;
-        const FVector From=Obstructed(Eye,Body) ? ShoulderAtOffset(Shooter,Eye,Right,Offset) : Eye;
-        if (Obstructed(From,Check))
-        {
-            // Over low cover the shot leaves from the head. Lift the trail to that line
-            // before the obstruction, or it would be drawn through the bonnet.
-            FCollisionQueryParams Geometry=Query;
-            for (TActorIterator<AShadyportCharacter> It(&World);It;++It) Geometry.AddIgnoredActor(*It);
-            FVector Top;
-            const FVector Short=Contact-(Contact-Eye).GetSafeNormal()*2.;
-            if (!Over(World,Shooter,Eye,Short,Geometry,Top)) return Barrel;
-            for (double Share : {.92,.65,.35})
-            {
-                const FVector Near=FMath::ClosestPointOnSegment(Barrel+(Contact-Barrel).GetSafeNormal()*Edge.Distance*Share,Top,Contact);
-                if (!World.LineTraceTestByChannel(Barrel,Near,ECC_Visibility,Query) && !Obstructed(Near,Check)) return Near;
-            }
-            return Barrel;
-        }
-        const FVector Direction=(Contact-From).GetSafeNormal();
-        const double Depth=FVector::DotProduct(Barrel-From,Direction);
-        for (double Share : {.92,.65,.35})
-        {
-            const double Along=Depth+Edge.Distance*Share;
-            if (Along<=0. || Along>=FVector::Distance(From,Contact)-10.) continue;
-            FVector Join=From+Direction*Along;
-            // Borrow only lateral clearance. Dropping to shoulder height here
-            // makes a level shot appear to dive into the ground.
-            const FVector Span=Contact-Barrel;
-            const double Progress=FVector::DotProduct(Join-Barrel,Span.GetSafeNormal2D()) /
-                FMath::Max(1.,Span.Size2D());
-            if (Progress<=0. || Progress>=1.) continue;
-            Join.Z=FMath::Lerp(Barrel.Z,Contact.Z,Progress);
-            if (!World.LineTraceTestByChannel(Barrel,Join,ECC_Visibility,Query) && !Obstructed(Join,Check))
-                return Join;
-        }
-        return Barrel;
+        FHitResult Edge;
+        if (!World.LineTraceSingleByChannel(Edge,Barrel,Contact,ECC_Visibility,Query) ||
+            Cast<AShadyportCharacter>(Edge.GetActor()) ||
+            Edge.Distance+1.>=FVector::Distance(Barrel,Contact)) return Barrel;
+        return FMath::ClosestPointOnSegment(Barrel,Origin,Contact);
+    }
+
+    // Shot origin rebuilt from a replicated endpoint, for the trails of other players.
+    inline FVector RemoteOrigin(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,
+        const FVector& Contact,const FVector& Right,double Side)
+    {
+        const FVector From=Eye+Right*GunSide*Side;
+        FCollisionQueryParams Geometry(SCENE_QUERY_STAT(RemoteTrail),false,&Shooter);
+        for (TActorIterator<AShadyportCharacter> It(&World);It;++It) Geometry.AddIgnoredActor(*It);
+        const FVector Short=Contact-(Contact-From).GetSafeNormal()*2.;
+        FVector Top;
+        return World.LineTraceTestByChannel(From,Short,ECC_Visibility,Geometry) &&
+            Over(World,Shooter,From,Short,Geometry,Top) ? Top : From;
     }
 
     inline bool Lane(UWorld& World,const FVector& Eye,const FVector& From,const FVector& Target,
@@ -96,7 +64,6 @@ namespace ShadyportShoulderCover
     struct FPath
     {
         FVector Origin,Goal;
-        bool Shoulder;
         // The obstruction sits below the sight: a car, or cover the raised line clears.
         bool Low=false;
     };

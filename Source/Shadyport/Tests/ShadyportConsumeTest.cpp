@@ -8,12 +8,23 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "UObject/UObjectHash.h"
 #include "GameFramework/PlayerController.h"
 #include "UnrealClient.h"
 
 // Exercise the replicated animation state independently of stock and market access.
 struct FShadyportConsumeTest
 {
+    // The medkit and the Painkillers show their own pieces instead of the single supply mesh.
+    static bool Article(const AShadyportCharacter& R)
+    {
+        if (R.BodySupply && R.BodySupply->IsVisible()) return true;
+        for (const TCHAR* Name : {TEXT("MedicKitCase"),TEXT("PillsBottle")})
+            if (const auto* Part=FindObjectFast<UStaticMeshComponent>(const_cast<AShadyportCharacter*>(&R),Name))
+                if (Part->IsVisible() && !Part->bHiddenInGame) return true;
+        return false;
+    }
+
     // Passive record for Tests/plates_network.py: what this machine shows of the thief during a real use.
     static void Watch(AShadyportCharacter& R)
     {
@@ -78,8 +89,8 @@ struct FShadyportConsumeTest
                     R.ConsumeEnd=At+Use.Duration;
                     if (R.Clock()>At+.25 && Last!=Use.Id)
                     {
-                        // 11 clips with three slots each; cocaine has two takes, so its third slot stays empty.
-                        const bool Ok=R.ConsumeBank.Num()==33 && Algo::CountIf(R.ConsumeBank,[](const auto& W){ return !W.Get(); })==1 &&
+                        // 9 clips with three slots each; cocaine has two takes, so its third slot stays empty.
+                        const bool Ok=R.ConsumeBank.Num()==27 && Algo::CountIf(R.ConsumeBank,[](const auto& W){ return !W.Get(); })==1 &&
                             R.AudioUseStart==At && R.ConsumeVoice.IsValid();
                         Passed&=Ok;
                         ++Checked;
@@ -140,7 +151,7 @@ struct FShadyportConsumeTest
                 FString Folder;
                 if (FParse::Value(FCommandLine::Get(),TEXT("ConsumeShots="),Folder))
                     FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("remote%02d.png"),I),false,false);
-                Passed &= R.BodySupply && R.BodySupply->IsVisible()==!Wear(Items[I]);
+                Passed &= Article(R)==!Wear(Items[I]);
                 UE_LOG(LogTemp,Display,TEXT("consume remote %d mask %d"),Items[I],Seen);
             }
             // The host repeats the plate in every pass. The deadline above fails a seat never seen.
@@ -190,7 +201,7 @@ struct FShadyportConsumeTest
                 if (Step==Last || Now<R.ConsumeStart+.54 || ShownAt<R.ConsumeStart+.3 || !R.Consuming) return;
                 Last=Step;
                 ++Seen;
-                const bool Ok=R.BodySupply && R.BodySupply->IsVisible()==!Wear(Id) &&
+                const bool Ok=R.BodySupply && Article(R)==!Wear(Id) &&
                     !R.BodySupply->bOwnerNoSee && !R.BodySupply->GetComponentTransform().ContainsNaN();
                 Passed &= Ok;
                 UE_LOG(LogTemp,Display,TEXT("consume step %d id %d ok %d"),Step,Id,Ok);

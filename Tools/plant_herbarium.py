@@ -7,7 +7,7 @@ levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 actors = u.get_editor_subsystem(u.EditorActorSubsystem)
 sm = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 verify = '-verifyherbarium' in u.SystemLibrary.get_command_line().lower()
-trees = [u.EditorAssetLibrary.load_asset(f'/Game/Shadyport/Ambientes/Herbario/SM_Herbarium_{n}_L1') for n in range(1,6)]
+trees = [u.EditorAssetLibrary.load_asset(f'/Game/Shadyport/Environments/Herbarium/SM_Herbarium_{n}_L1') for n in range(1,6)]
 for mesh in trees:
     assert mesh and sm.get_lod_count(mesh)==3
     assert len(mesh.get_editor_property('static_materials'))==2

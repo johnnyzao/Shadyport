@@ -1,4 +1,4 @@
-"""Peças da entrada Tambor. Na raiz do Shadyport: blender -b -P Tools/export_drum.py"""
+"""Peças da entrada Drum. Na raiz do Shadyport: blender -b -P Tools/export_drum.py"""
 import json
 import math
 import random
@@ -60,7 +60,7 @@ def export(label, parts, normais=False):
     joints = []
     for o in parts:
         k = bpy.data.meshes.new_from_object(o.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph)
-        # Frente para -X, direita para +Y e altura em Z depois da importação no Unreal.
+        # Front toward -X, right toward +Y and height on Z after importing into Unreal.
         k.transform(Matrix.Rotation(-math.pi / 2, 4, "Z") @ o.matrix_world)
         if not k.uv_layers:
             k.uv_layers.new(name="UVMap")
@@ -94,9 +94,9 @@ for s in (-1, 1):
     v = [(.93 * math.cos(a), s * .105, .93 * math.sin(a)) for a in (2 * math.pi * i / 72 for i in range(72))]
     parts.append(geometry(v, [tuple(range(72)) if s < 0 else tuple(reversed(range(72)))], "cara",
                        lambda c, s=s: (.5 - s * c.x / .93 * .482, .5 + c.z / .93 * .482)))
-export("SM_Moeda", parts)
+export("SM_Coin", parts)
 
-# Tambor de oito câmaras
+# Eight-chamber drum
 N, RT = 8, 1.28
 parts = [lathe([(.62, .5), (1.82, .5), (1.9, .42), (1.9, -.12), (1.82, -.2), (.95, -.2), (.9, -.14), (.62, -.14)],
                "aco", 96)]
@@ -111,9 +111,9 @@ for i in range(N):
     o.location = (1.86 * math.cos(a + math.pi / N), .14, 1.86 * math.sin(a + math.pi / N))
     o.rotation_euler = (0, -(a + math.pi / N), 0)
     parts.append(o)
-export("SM_Tambor", parts, True)
+export("SM_Drum", parts, True)
 
-export("SM_Bala", [
+export("SM_Bullet", [
     lathe([(0, 0), (.2, 0), (.22, .02), (.22, .06), (.18, .08), (.18, .12), (.21, .15), (.21, .95), (.2, 1)], "latao", 28),
     lathe([(.2, .98), (.2, 1.1), (.17, 1.3), (.1, 1.46), (0, 1.53)], "cobre", 28)], True)
 
@@ -125,7 +125,7 @@ for i, curve in enumerate((-.3, .12, .34)):
         base = curve * s * (x * x * 4 - .4)
         v += [(x * s, base + curve * .25 * s * math.sin(x * 9), -h / 2),
               (x * s, base + curve * .25 * s * math.sin(x * 9 + .8), h / 2)]
-    export(f"SM_Nota{i}", [geometry(v, [(2 * j, 2 * j + 2, 2 * j + 3, 2 * j + 1) for j in range(n)], "nota",
+    export(f"SM_Note{i}", [geometry(v, [(2 * j, 2 * j + 2, 2 * j + 3, 2 * j + 1) for j in range(n)], "nota",
                                    lambda c: (c.x / s + .5, c.z / h + .5), True)])
 
 fate = random.Random(4)
@@ -133,8 +133,8 @@ v = [(0, 0, 0)]
 for i in range(18):
     a, q = 2 * math.pi * i / 18, (1 if i % 2 else .34) * (.7 + .5 * fate.random())
     v.append((q * math.cos(a), 0, q * math.sin(a)))
-export("SM_Clarao", [geometry(v, [(0, i, i % 18 + 1) for i in range(1, 19)], "fogo")])
-export("SM_Fundo", [geometry([(-40, 5, -25), (40, 5, -25), (40, 5, 25), (-40, 5, 25)], [(0, 1, 2, 3)], "parede")])
+export("SM_Flash", [geometry(v, [(0, i, i % 18 + 1) for i in range(1, 19)], "fogo")])
+export("SM_Back", [geometry([(-40, 5, -25), (40, 5, -25), (40, 5, 25), (-40, 5, 25)], [(0, 1, 2, 3)], "parede")])
 
 record = json.loads((FOLDER / "letters.json").read_text())
 K = 5.28 / record["w"]

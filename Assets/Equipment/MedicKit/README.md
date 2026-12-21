@@ -1,14 +1,14 @@
 # Medkit
 
-O gesto do jogo é o **Ombro** (`Shadyport.Medkit 2`, `Content/Shadyport/Motion/KitOmbro.bin`), com o [banco de som PlacaKit](../../Shared/Audio/PlateKit/README.md) e a [transição de arma de referência](../../../Docs/Rules/Animation.md#transição-obrigatória-entre-a-arma-e-a-animação). O resto desta página descreve o estudo anterior.
+The gesture in the game is **Shoulder** (`Shadyport.Medkit 2`, `Content/Shadyport/Motion/ShoulderKit.bin`), with the [PlateKit sound bank](../../Shared/Audio/PlateKit/README.md) and the [reference weapon transition](../../../Docs/Rules/Animation.md#transição-obrigatória-entre-a-arma-e-a-animação). The rest of this page describes the previous study.
 
-## 01 Costelas
+## 01 Ribs
 
-A alternativa B aplica a parte superior do corpo sobre a locomoção e prende o estojo à mão esquerda e a compressa à direita. A dobradiça segue a caixa. O invólucro acompanha a compressa até à mordida. O relógio replicado de consumo dá a fase nas duas durações. O código de apresentação deixa as mãos livres durante o disparo e oculta as peças quando o gesto é interrompido.
+Alternative B applies the upper body over the locomotion and attaches the case to the left hand and the compress to the right. The hinge follows the box. The wrapper follows the compress until the bite. The replicated consumption clock gives the phase in both durations. The presentation code leaves the hands free during firing and hides the parts when the gesture is interrupted.
 
-## Comparar na TestZone
+## Compare in the TestZone
 
-Na raiz, com o editor Development compilado, abre a TestZone e usa o script em PowerShell.
+At the root, with the Development editor compiled, open the TestZone and use the script in PowerShell.
 
 ```powershell
 .\Tools\Shadyport.ps1 Live -TestZone
@@ -16,21 +16,21 @@ Na raiz, com o editor Development compilado, abre a TestZone e usa o script em P
 .\Tools\Atelier\Medkit.ps1 A
 ```
 
-Sem argumento, o script alterna entre A e B. Com várias janelas Live, usa `-Port` para restringir a troca a uma delas. A variável de consola é `Shadyport.Medkit`, local a cada cliente. Para comparar a mesma versão em rede, ativa-a também no observador.
+Without an argument, the script toggles between A and B. With several Live windows, use `-Port` to restrict the switch to one of them. The console variable is `Shadyport.Medkit`, local to each client. To compare the same version over the network, enable it on the observer too.
 
-## Ensaios
+## Trials
 
 ```powershell
 node Tools/Atelier/BakeMedicKit.cjs --check
-python Tools/Testar.py -n 1 -- Tests/medkit.py output/medickit-parado --skin
-python Tools/Testar.py -n 1 -- Tests/medkit.py output/medickit-corrida --speed 560 --skin
-python Tools/Testar.py -n 1 -- Tests/medkit.py output/medickit-sprint --speed 850 --heavy --skin
+python Tools/RunTest.py -n 1 -- Tests/medkit.py output/medickit-parado --skin
+python Tools/RunTest.py -n 1 -- Tests/medkit.py output/medickit-corrida --speed 560 --skin
+python Tools/RunTest.py -n 1 -- Tests/medkit.py output/medickit-sprint --speed 850 --heavy --skin
 ```
 
-Usa uma pasta nova por execução. O ensaio força o relógio na TestZone para capturar a pose, verificar a presença das quatro peças e a sua remoção, e medir a pele com `--skin`. Não exercita o inventário, a cura do servidor nem a replicação.
+Use a new folder per run. The trial forces the clock in the TestZone to capture the pose, check the presence of the four parts and their removal, and measure the skin with `--skin`. It does not exercise the inventory, the server healing or the replication.
 
-## Sincronização a rever
+## Synchronisation to review
 
-Os ficheiros Recorte09 originais iniciam a abertura aos 0,220 s. A tampa começa a rodar aos 0,730 s na cura normal e aos 0,803 s na longa. O primeiro som de tratamento precede a saída da gaze. Falta um som dedicado ao rasgão e a primeira pressão nas costelas ocorre em silêncio aos 2,610 ou 2,871 s. O encaixe final coincide com o som de fecho.
+The original Recorte09 files start the opening at 0.220 s. The lid starts to rotate at 0.730 s in the normal heal and at 0.803 s in the long one. The first treatment sound comes before the gauze is taken out. A dedicated sound for the tear is missing and the first press on the ribs happens in silence at 2.610 or 2.871 s. The final fit coincides with the closing sound.
 
-As fontes e os procedimentos de reprodução estão em [Movimento](Motion/README.md) e [Aderecos](Props/README.md).
+The sources and the reproduction procedures are in [Motion](Motion/README.md) and [Props](Props/README.md).

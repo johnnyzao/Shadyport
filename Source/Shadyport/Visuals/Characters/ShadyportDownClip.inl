@@ -9,8 +9,8 @@
 namespace
 {
     constexpr int32 DownClipContacts=6;
-    const TCHAR* const DownClipFiles[]={TEXT("queda"),TEXT("caido"),TEXT("frente"),TEXT("tras"),TEXT("esquerda"),TEXT("direita"),
-        TEXT("syringe"),TEXT("erguer"),TEXT("reviver_caido"),TEXT("reviver_ajuda"),TEXT("levantar_caido"),TEXT("levantar_ajuda"),TEXT("syringe_gasp")};
+    const TCHAR* const DownClipFiles[]={TEXT("fall"),TEXT("downed"),TEXT("front"),TEXT("back"),TEXT("left"),TEXT("right"),
+        TEXT("syringe"),TEXT("rise"),TEXT("revive_downed"),TEXT("revive_helper"),TEXT("lift_downed"),TEXT("lift_helper"),TEXT("syringe_gasp")};
     TAutoConsoleVariable<int32> CVarDownSyringe(TEXT("Shadyport.Syringe"),1,TEXT("0: original syringe, 1: GASPALS v6"));
     static_assert(UE_ARRAY_COUNT(DownClipFiles)==int32(ShadyportDownClip::EClip::Num),"One file per clip");
 
@@ -60,7 +60,7 @@ namespace
         bool Load(const TCHAR* Stem)
         {
             TArray<uint8> Bytes;
-            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Caido")/(FString(Stem)+TEXT(".bin"))))) return false;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Downed")/(FString(Stem)+TEXT(".bin"))))) return false;
             FMemoryReader Reader(Bytes);
             uint32 Magic=0,Version=0,Bones=0,Count=0;
             Reader << Magic << Version << Bones << Count << Hz << Duration;
@@ -92,7 +92,7 @@ namespace
         bool LoadGrips()
         {
             TArray<uint8> Bytes;
-            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Caido/syringe_gasp_grip.bin"))) ||
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Downed/syringe_gasp_grip.bin"))) ||
                 Bytes.Num()!=241*7*sizeof(float)) return false;
             FMemoryReader Reader(Bytes);
             Grips.Reserve(241);
@@ -130,7 +130,7 @@ namespace
                 }
                 else
                 {
-                    UE_LOG(LogTemp,Error,TEXT("ShadyportDownClip: invalid or missing Shadyport/Motion/Caido/%s.bin"),DownClipFiles[I]);
+                    UE_LOG(LogTemp,Error,TEXT("ShadyportDownClip: invalid or missing Shadyport/Motion/Downed/%s.bin"),DownClipFiles[I]);
                 }
             }
         }

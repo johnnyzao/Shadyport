@@ -18,17 +18,21 @@ namespace ShadyportStreet
         HideHair, HideHeart, HideScar, HideMakeup, HideArm, Count
     };
     using FLook=TStaticArray<int32,Count>;
-    struct FOption { const TCHAR* Id; const TCHAR* Name; int32 Sex; };
+    struct FOption { const TCHAR* Id; const TCHAR* Name; };
 
-    inline constexpr int32 Heroes=4, InkSets=3, InkAreas=6, Tones=6, HairTones=30;
+    inline constexpr int32 Heroes=3, InkSets=3, InkAreas=6, Tones=6, HairTones=30;
 
     bool Available();
     bool RavenAvailable();
     bool RavenLayersAvailable();
     bool RavenArmAvailable();
     inline constexpr const TCHAR* RavenName=TEXT("Raven");
-    // Choices of a field for one sex. Cut, beard, makeup, marks and ink start with "None".
-    TArray<FOption> Options(int32 Field,int32 ForSex);
+    // Choices of a field for the man. Cut, beard, makeup, marks and ink start with "None".
+    // Raven has a separate body catalogue. The original is always index zero.
+    inline constexpr const TCHAR* RavenForms[]={TEXT("Slim"),TEXT("Lean"),TEXT("Athletic"),TEXT("Bulky")};
+    bool RavenFormsAvailable();
+    void ApplyRavenForm(USkeletalMeshComponent& Rig,int32 Choice);
+    TArray<FOption> Options(int32 Field);
     int32 Limit(int32 Field,int32 ForSex);
     const TCHAR* HeroName(int32 Index);
     FLook Hero(int32 Index);
@@ -36,7 +40,7 @@ namespace ShadyportStreet
     void InkSet(FLook& Look,int32 Index);
     const TCHAR* InkAreaName(int32 Area);
     FLinearColor Swatch(int32 Field,int32 Choice);
-    // Keeps every value valid after a change of sex.
+    // Keeps every value valid.
     void Check(FLook& Look);
     void SetSex(FLook& Look,int32 Value);
     FLook Shuffle();
@@ -50,7 +54,7 @@ namespace ShadyportStreet
     // A part modelled on the rest pose of a street body copies the driver's bones exactly like the body does.
     void Follow(USkeletalMeshComponent& Part,USkeletalMeshComponent& Leader);
     // Invisible skeleton of every runner. It drives poses, hits and falls.
-    inline constexpr const TCHAR* Driver=TEXT("/Game/Shadyport/Pessoas/Ladrao1024/Alfaiataria/Firme/SK_Ladrao");
+    inline constexpr const TCHAR* Driver=TEXT("/Game/Shadyport/People/Street/SK_Driver");
     inline const FName WornTag=TEXT("ShadyportStreetWorn");
     TArray<uint8> Pack(const FLook& Look);
     bool Unpack(const TArray<uint8>& Data,FLook& Look);

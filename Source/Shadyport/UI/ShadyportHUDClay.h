@@ -14,7 +14,7 @@ namespace ShadyportHUDCanvas
     enum ReliefTile : int32
     {
         Petrol, Smoke, Porcelain, Terra, Jade, Recess, Cobalt, Ochre,
-        Luggage, Lighthouse, WestLife, EastLife, Compass, Pointer, Motor, Azulejo,
+        Luggage, Lighthouse, WestLife, EastLife, Compass, Pointer, Motor, GlazedTile,
         Ferry, Mixer, WestMedal, EastMedal, WestPip, EastPip, WhitePip, EmptyPip, SeaPip
     };
     // Row-major order in the 4 × 2 HazeIcons texture.

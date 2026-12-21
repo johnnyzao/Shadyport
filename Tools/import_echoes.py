@@ -13,7 +13,7 @@ folder = "/Game/Shadyport/Audio"
 with tempfile.TemporaryDirectory(prefix="ecos-audio-", dir=root / "output") as tmp:
     tasks = []
     for key in ["head_0", "head_1", "body_0", "body_1"] + [f"reload{i}_0" for i in range(7)]:
-        path = Path(tmp) / f"Ecos_{key}.wav"
+        path = Path(tmp) / f"Echoes_{key}.wav"
         path.write_bytes(base64.b64decode(clips[key][0]))
         task = ue.AssetImportTask()
         for field, value in dict(filename=str(path), destination_path=folder, automated=True,

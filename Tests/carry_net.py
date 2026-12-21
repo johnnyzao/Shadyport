@@ -1,4 +1,4 @@
-"""Native TestZone carry comparison. Gesto 10 now exchanges models at the holster.
+"""Native TestZone carry comparison. Gesture 10 now exchanges models at the holster.
 The high carry already raises the wrist, so sight completion is measured on the
 two pose channels instead of using the old low-carry wrist-height threshold.
 """

@@ -1,29 +1,29 @@
-# FUGA · Comércio na Baía
+# FUGA · Trading in the Bay
 
-A visita começa com o equipamento do teu cofre. Um jogador novo tem dois bolsos e zero créditos. As três profissões partilham as compras do perfil local. Abre o mapa com **M** para ver os quatro pontos de comércio. O verde indica a loja, o coral assinala os dois assaltos e o dourado assinala a venda.
+The visit starts with the equipment from your vault. A new player has two pockets and zero credits. The three professions share the purchases of the local profile. Open the map with **M** to see the four trading points. Green marks the shop, coral marks the two heists and gold marks the sale.
 
-## A primeira mochila
+## The first backpack
 
-1. Na base, entra na Baía como ladrão. A mala do banco vale 1 200 créditos. Também podes juntar saldo com os assaltos menores, as detenções ou as entregas.
-2. Embarca a pé com o saque. Na faixa central, dois segundos completos vendem a mala e a mercadoria em conjunto. Só a mercadoria das lojas também pode ser vendida ao balcão lateral do convés, à direita de quem embarca. O cais não paga. O anfitrião de uma sessão partilhada fica na cidade e o cliente regressa à base.
-3. Na próxima visita encontra a **Casa da Maré** em frente à garagem de Poente. Aproxima-te do balcão verde e usa **E**. Escolhe a Bica e confirma a compra. O saldo desce 1 200 créditos e os dois espaços passam a quatro. A mochila acompanha a personagem.
-4. Consulta a carga com **K**. Podes usar artigos de consumo. Na loja, **← →** alternam as categorias, **↑ ↓** escolhem a peça e **Enter** confirma. **Backspace** guarda um artigo na reserva ou desequipa a peça. **Esc** fecha. Podes também clicar no artigo e na ação.
+1. In the base, enter the Bay as a thief. The bank bag is worth 1 200 credits. You can also build up balance with the smaller heists, arrests or deliveries.
+2. Board on foot with the loot. On the central strip, two full seconds sell the bag and the goods together. Goods from the shops alone can also be sold at the side counter on the deck, to the right as you board. The wharf does not pay. The host of a shared session stays in the city and the client returns to the base.
+3. On the next visit find the **Tide House** opposite the West garage. Approach the green counter and use **E**. Choose the Bica and confirm the purchase. The balance drops 1 200 credits and the two slots become four. The backpack goes with the character.
+4. Check the cargo with **K**. You can use consumable items. In the shop, **← →** switch categories, **↑ ↓** choose the piece and **Enter** confirms. **Backspace** stores an item in the reserve or unequips the piece. **Esc** closes. You can also click on the item and the action.
 
-## Saque e venda
+## Loot and sale
 
-| Origem | Carga | Espaços | Venda no ferry |
+| Source | Cargo | Slots | Sale on the ferry |
 | --- | --- | ---: | ---: |
-| Retrosaria | Seda | 1 | 450 cr |
-| Ourivesaria | Relógio | 2 | 950 cr |
-| Banco da Baía | Mala de missão | À parte | 1 200 cr |
+| Fabric Shop | Silk | 1 | 450 cr |
+| Jewelry Store | Watch | 2 | 950 cr |
+| Bay Bank | Mission bag | Separate | 1 200 cr |
 
-Usa **E** ao balcão de uma loja assaltável com o perfil de ladrão. O servidor só atribui a mercadoria se couber. O assalto marca o jogador como procurado e esgota o balcão por 60 segundos para toda a cidade. Um relógio e seda juntos ocupam três espaços e valem 1 400 créditos. A Bica consegue transportar ambos e uma Conserva.
+Use **E** at the counter of a robbable shop with the thief profile. The server only grants the goods if they fit. The heist marks the player as wanted and depletes the counter for 60 seconds for the whole city. A watch and silk together take three slots and are worth 1 400 credits. The Bica can carry both and one Conserva.
 
-Sem mala na mão, **G** larga a mercadoria. Se o jogador cair a pé, a mercadoria pode ficar numa caixa por dois minutos. Outro ladrão pode usar **E** para recolher o que couber. A detenção apreende o saque. **Home** abandona a visita sem depósito. Nenhuma destas ações retira as compras. A mala amarela continua a usar as regras próprias do banco, incluindo a bagageira. Não há itens espalhados pelo mapa nem receitas de fabrico.
+With no bag in hand, **G** drops the goods. If the player goes down on foot, the goods can stay in a box for two minutes. Another thief can use **E** to pick up what fits. An arrest seizes the loot. **Home** abandons the visit without a deposit. None of these actions removes the purchases. The yellow bag still uses the bank's own rules, including the trunk. There are no items scattered around the map and no crafting recipes.
 
-## Catálogo
+## Catalogue
 
-| Mochila | Espaços totais | Compra |
+| Backpack | Total slots | Purchase |
 | --- | ---: | ---: |
 | Bica | 4 | 1 200 cr |
 | Vazante | 5 | 5 000 cr |
@@ -31,26 +31,26 @@ Sem mala na mão, **G** larga a mercadoria. Se o jogador cair a pé, a mercadori
 | Mareta | 8 | 15 000 cr |
 | Calafate | 5 | 40 000 cr |
 
-A primeira Estiva ocupa só um espaço na Calafate. Se a carga exceder a capacidade da nova combinação, a troca fica bloqueada. Guarda artigos no balcão ou vende o saque. Uma peça comprada volta a ser equipada sem novo pagamento. Levantar uma unidade na reserva tem prioridade sobre adquirir outra.
+The first Estiva takes only one slot in the Calafate. If the cargo exceeds the capacity of the new combination, the swap is blocked. Store items at the counter or sell the loot. A purchased piece can be equipped again without a new payment. Withdrawing a unit from the reserve takes priority over acquiring another.
 
-Os valores de 5 000, 15 000 e 40 000, Bica, Giro, os assaltos a lojas e os restantes preços são valores iniciais para testar no FUGA. 
+The values of 5 000, 15 000 and 40 000, Bica, Giro, the shop heists and the remaining prices are initial values to test in FUGA. 
 
-| Categoria | Artigos e preços em créditos |
+| Category | Items and prices in credits |
 | --- | --- |
-| Coletes | Kevlar incomum 7 500 · raro 10 000 · épico 15 000 · lendário 40 000 |
-| Utilitários | Escuta 2 700 · Norteiro 12 000 · Estiva 750 |
-| Consumíveis | Fonte 50 · Conserva 125 · Posto 9 350 · Meia-noite 180 |
+| Vests | Kevlar uncommon 7 500 · rare 10 000 · epic 15 000 · legendary 40 000 |
+| Utilities | Escuta 2 700 · Norteiro 12 000 · Estiva 750 |
+| Consumables | Fonte 50 · Conserva 125 · Posto 9 350 · Meia-noite 180 |
 
-O equipamento fica associado ao jogador. Os artigos de uso único saem da carga quando o uso termina com sucesso. A Estiva exige que fiques parado e com os pés no chão. Atribui o kit ao slot 3 ou 4 da barra rápida, fecha o inventário e prime a tecla desse slot junto ao carro. Se começares a andar ou te afastares mais de 1,8 m da carroçaria, a reparação é interrompida e conservas o kit. O dano recebido interrompe a aplicação. Para vestir coletes abaixo de épico, fica parado. Ao vestir Kevlar épico ou lendário podes andar junto ao balcão. As regras gerais de regeneração do jogo mantêm-se. O café dá mais 8% de velocidade a correr durante 15 segundos. O Norteiro indica o ferry e a Estiva repara um carro danificado e parado, antes do regresso à garagem.
+The equipment stays linked to the player. Single-use items leave the cargo when the use ends successfully. The Estiva requires you to stand still with your feet on the ground. Assign the kit to slot 3 or 4 of the quick bar, close the inventory and press that slot's key next to the car. If you start walking or move more than 1.8 m from the bodywork, the repair is interrupted and you keep the kit. Damage taken interrupts the application. To put on vests below epic, stand still. When putting on epic or legendary Kevlar you can walk next to the counter. The general regeneration rules of the game stay the same. Coffee gives 8% more running speed for 15 seconds. The Norteiro points to the ferry and the Estiva repairs a damaged, stationary car, before the return to the garage.
 
-**Limites desta fase.** As cinco mochilas usam as malhas aprovadas. A aquisição e a carga dos restantes artigos são funcionais. Ainda faltam os grupos privados e a voz do Escuta. O Kevlar usa apenas uma ilustração 2D. A regra antiga de uma Vazante a boiar como loot foi retirada. Facho e Volta permanecem fora da venda.
-
-
-## Capturas do Unreal
-
-[Loja](Shop.png) · [Mapa](Map.png) · [Carga](Cargo.png) · [Recibo na base](Receipt.png)
+**Limits of this phase.** The five backpacks use the approved meshes. Buying and carrying the remaining items works. Private groups and the Escuta voice are still missing. The Kevlar uses only a 2D illustration. The old rule of a floating Vazante as loot was removed. Facho and Volta remain off sale.
 
 
-## As cinco mochilas vistas por outro jogador
+## Unreal captures
 
-[Bica](Bica.png) · [Vazante](Vazante.png) · [Giro](Giro.png) · [Mareta](Mareta.png) · [Calafate](Calafate.png)
+[Shop](Shop.png) · [Map](Map.png) · [Cargo](Cargo.png) · [Receipt at the base](Receipt.png)
+
+
+## The five backpacks seen by another player
+
+[Bica](Bica.png) · [Vazante](Ebb.png) · [Giro](Spin.png) · [Mareta](Ripple.png) · [Calafate](Caulker.png)

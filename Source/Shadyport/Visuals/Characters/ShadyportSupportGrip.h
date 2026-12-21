@@ -7,7 +7,9 @@ struct FReferenceSkeleton;
 namespace ShadyportSupportGrip
 {
     // Grips on moving parts of the GR-12, to use as Design. Weapon is then where that part took the model.
-    inline constexpr int32 Drum=8, DrumHandle=9;
+    // Shell is the R-880's cartridge between the fingertips; Weapon is then the shell itself, nose along X.
+    // Mag is the AWX's magazine from below; Weapon is then the middle of the magazine. Handle is the end of its bolt, for a free right hand.
+    inline constexpr int32 Drum=8, DrumHandle=9, Shell=10, Mag=11, Handle=12;
     inline constexpr bool HasHandguard(int32 Design) { return Design==0 || (Design>=2 && Design<Drum); }
     void AlignRoll(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Mid,int32 Hand,
         bool bRight,double Degrees,double Weight);

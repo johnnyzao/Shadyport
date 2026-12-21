@@ -3,7 +3,7 @@ import unreal as ue
 from pathlib import Path
 import json
 D=Path(__file__).resolve().parent
-dest='/Game/Shadyport/Ambientes/Farm'
+dest='/Game/Shadyport/Environments/Farm'
 catalog=json.loads((D/'catalog.json').read_text())
 tasks=[]
 icons=[D/'Icons'/f'T_Farm_{i}{suffix}.png' for i in range(150,178) for suffix in ('','_Card')]

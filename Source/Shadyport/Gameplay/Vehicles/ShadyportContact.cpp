@@ -68,9 +68,9 @@ namespace ShadyportContact
             const FName Shape=Pieces->GetStaticMesh()->GetFName();
             if (Shape=="SM_Pebble" || Shape=="SM_Reed") return;
             const FBox Box=Pieces->GetStaticMesh()->GetBoundingBox();
-            const bool Window=Shape=="SM_Rua_Janela0" || Shape=="SM_Rua_Janela1" || Shape=="SM_Rua_Janela2" ||
-                              Shape=="SM_Rua_Janela3" || Shape=="SM_Rua_Janela4";
-            const bool Door=Shape=="SM_Rua_Porta0" || Shape=="SM_Rua_Porta1" || Shape=="SM_Rua_Porta2";
+            const bool Window=Shape=="SM_Street_Window0" || Shape=="SM_Street_Window1" || Shape=="SM_Street_Window2" ||
+                              Shape=="SM_Street_Window3" || Shape=="SM_Street_Window4";
+            const bool Door=Shape=="SM_Street_Door0" || Shape=="SM_Street_Door1" || Shape=="SM_Street_Door2";
             for (int32 I:Pieces->GetInstancesOverlappingBox(Search,true))
             {
                 FTransform Pose;
@@ -97,9 +97,9 @@ namespace ShadyportContact
                     Face(FBox(FVector(-3.25,18.65,10),FVector(3.25,18.8,179)),Wood);
                     Face(FBox(FVector(-64,18.85,132),FVector(64,19,140)),Wood);
                     Face(FBox(FVector(-82,-4,-6),FVector(82,31,6)),Stone);
-                    if (Shape=="SM_Rua_Janela3")
+                    if (Shape=="SM_Street_Window3")
                         Face(FBox(FVector(-64,26.85,10),FVector(64,27,180)),Wood);
-                    else if (Shape=="SM_Rua_Janela0" || Shape=="SM_Rua_Janela2")
+                    else if (Shape=="SM_Street_Window0" || Shape=="SM_Street_Window2")
                         for (double Side:{-1.,1.})
                             Face(FBox(FVector(Side*89.-23.,11.,11.),FVector(Side*89.+23.,45.,177.)),Wood);
                 }
@@ -181,12 +181,12 @@ AShadyportContactFX::AShadyportContactFX()
 void AShadyportContactFX::BeginPlay()
 {
     Super::BeginPlay();
-    auto* Bevel=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Art/Barro/SM_Bevel"));
-    auto* Soap=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Art/Barro/SM_Soap"));
+    auto* Bevel=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Art/Clay/SM_Bevel"));
+    auto* Soap=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Art/Clay/SM_Soap"));
     for (const auto& Style:Finishes)
         for (const TCHAR* Key:{Style.Chip,Style.Edge,Style.Core})
         {
-            const TCHAR* Folder=FCString::Strcmp(Key,TEXT("light"))==0 ? TEXT("Palette") : TEXT("Barro");
+            const TCHAR* Folder=FCString::Strcmp(Key,TEXT("light"))==0 ? TEXT("Palette") : TEXT("Clay");
             Paint.Add(LoadObject<UMaterialInterface>(nullptr,
                 *FString::Printf(TEXT("/Game/Shadyport/Art/%s/M_%s"),Folder,Key)));
         }
@@ -216,7 +216,7 @@ namespace
 void AShadyportContactFX::PrepareTyres()
 {
     if (!TyrePaint.IsEmpty()) return;
-    for (const TCHAR* Path:{TEXT("/Game/Shadyport/Art/Palette/M_rubber"),TEXT("/Game/Shadyport/Art/Barro/M_sand"),
+    for (const TCHAR* Path:{TEXT("/Game/Shadyport/Art/Palette/M_rubber"),TEXT("/Game/Shadyport/Art/Clay/M_sand"),
                             TEXT("/Game/Shadyport/Art/Palette/M_light"),TEXT("/Game/Shadyport/Art/Palette/M_amber")})
         TyrePaint.Add(LoadObject<UMaterialInterface>(nullptr,Path));
     for (int32 I=0;I<MaxTyrePieces;++I) Chips.Add(MakePiece(Chips[0]->GetStaticMesh()));

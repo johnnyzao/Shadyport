@@ -1,12 +1,12 @@
-# Carrinho de enfermagem · bloco técnico
+# Nursing cart · technical block
 
-Medidas L × P × A em cm · 80 × 54 × 95. Origem central no chão, frente −X no Blender e +X no Unreal. Materiais neutros. Sem aprovação final ou integração.
+Measurements W × D × H in cm · 80 × 54 × 95. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
 
-Blender 4.5.15 LTS · GLB reimportado, 20 caixas, 240 triângulos, erro máximo 0.000003 cm. SHA-256 454b166d8d709f970da874e6a8be2ecb5f15fb532287448206d65179ce67ab6c.
+Blender 4.5.15 LTS · GLB reimported, 20 boxes, 240 triangles, maximum error 0.000003 cm. SHA-256 454b166d8d709f970da874e6a8be2ecb5f15fb532287448206d65179ce67ab6c.
 
-Cada caixa é também um volume de colisão proposto. Movimentos em boxes.json, no referencial UE. Testes no jogo, folgas de abertura, colisões dinâmicas e leitura à distância pendentes.
+Each box is also a proposed collision volume. Movements in boxes.json, in the UE reference frame. In-game tests, opening clearances, dynamic collisions and readability at a distance pending.
 
-|Caixa|Grupo|Material|
+|Box|Group|Material|
 |---|---|---|
 |Side_00|fixed|body|
 |Side_01|fixed|body|

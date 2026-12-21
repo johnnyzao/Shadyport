@@ -1,4 +1,4 @@
-"""Resolve referências locais sem copiar ou alterar os recursos."""
+"""Resolves local references without copying or altering the resources."""
 import argparse
 from pathlib import Path
 
@@ -37,7 +37,7 @@ if __name__ == "__main__":
     missing = False
     for area in dict.fromkeys(["base", *selection]):
         if area not in areas:
-            parser.error(f"{area} desconhecida. Escolhe entre {', '.join(areas)}")
+            parser.error(f"Unknown {area}. Choose one of {', '.join(areas)}")
         print(f"[{area}]")
         for path in areas[area]:
             if not path.exists():

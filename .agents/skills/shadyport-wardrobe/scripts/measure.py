@@ -6,13 +6,13 @@ def measure(path):
     with np.load(path,allow_pickle=False) as data:
         p,tri,j,w,n=(data[k] for k in ("p","f","j","w","n"))
         if p.ndim!=2 or p.shape[1]!=3 or not np.isfinite(p).all() or tri.min()<0 or tri.max()>=len(p):
-            raise ValueError(f"{path}: geometria inválida")
+            raise ValueError(f"{path}: invalid geometry")
         if w.shape!=j.shape or len(j)!=len(p) or not np.allclose(w.sum(1),1,atol=.01):
-            raise ValueError(f"{path}: pesos inválidos")
+            raise ValueError(f"{path}: invalid weights")
         head=p[(w*(j==list(n).index("head"))).sum(1)>.75]
-        if len(head)==0: raise ValueError(f"{path}: sem cabeça")
-        print(path.stem, "triângulos",len(tri),"altura cm",round(float(np.ptp(p[:,1])),2),
-              "cabeça (largura, altura, profundidade) cm",np.ptp(head,axis=0).round(2).tolist())
+        if len(head)==0: raise ValueError(f"{path}: no head")
+        print(path.stem, "triangles",len(tri),"height cm",round(float(np.ptp(p[:,1])),2),
+              "head (width, height, depth) cm",np.ptp(head,axis=0).round(2).tolist())
 
 if __name__=="__main__":
     root=Path(__file__).resolve().parents[4]

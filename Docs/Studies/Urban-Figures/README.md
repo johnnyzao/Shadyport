@@ -1,18 +1,18 @@
-# Figuras urbanas
+# Urban figures
 
-Estudo autónomo. Nenhum ficheiro de jogo, cenário, personagem ou animação de outro projeto entra nos modelos. As imagens de conceito são ilustrações geradas e existem separadamente das cenas editáveis de Blender.
+Standalone study. No game, scenery, character or animation file from another project goes into the models. The concept images are generated illustrations and exist separately from the editable Blender scenes.
 
-## Arte
+## Art
 
-- [Íris](references/Iris.png) usa um corta-vento violeta com encaixes claros, calças de bolsos laterais e saco de nylon preto. O cabelo apanhado prolonga a silhueta acima da gola.
-- [Nico](references/Nico.png) tem um lenço de linhas topográficas, camisa com hibiscos e um saco de pele. Na vista de costas, o nó do lenço e os reflexos da ferragem ficam em planos diferentes.
-- [Nilo](references/Nilo.png) segura a alça de uma bolsa compacta. O casaco verde tem punhos canelados. A configuração da alça nas imagens geradas pode variar entre vistas.
-- [Vista em terceira pessoa](references/Third-person.png) e [poses de transporte](references/Iris-cargo.png) são estudos de enquadramento e peso. As quatro poses ilustram o transporte e não constituem uma sequência articulada pronta para reprodução.
+- [Íris](references/Iris.png) wears a violet windbreaker with light inserts, trousers with side pockets and a black nylon bag. The tied-up hair extends the silhouette above the collar.
+- [Nico](references/Nico.png) has a scarf with topographic lines, a hibiscus shirt and a leather bag. In the back view, the scarf knot and the reflections on the metal fittings sit on different planes.
+- [Nilo](references/Nilo.png) holds the strap of a compact pouch. The green jacket has ribbed cuffs. The configuration of the strap in the generated images may vary between views.
+- [Third-person view](references/Third-person.png) and [carrying poses](references/Iris-cargo.png) are studies of framing and weight. The four poses illustrate carrying and are not an articulated sequence ready for playback.
 
-## Modelo independente
+## Independent model
 
-Abrir [Nilo-Walk.blend](Nilo-Walk.blend) no Blender 5.2.5. Espaço reproduz a marcha no lugar. A ação tem chaves entre 1 e 25 e o intervalo de reprodução vai de 1 a 24, a 24 imagens por segundo. O último fotograma de referência coincide com o primeiro. A rotação da apresentação pertence ao vídeo. O esqueleto tem 28 ossos. O apoio muda entre o calcanhar e a parte dianteira do pé. A inclinação da cabeça compensa parcialmente o movimento dos ombros. A mão direita acompanha a passada, a esquerda fica junto da alça.
+Open [Nilo-Walk.blend](Nilo-Walk.blend) in Blender 5.2.5. Space plays the walk in place. The action has keys between 1 and 25 and the playback range goes from 1 to 24, at 24 frames per second. The last reference frame matches the first. The presentation rotation belongs to the video. The skeleton has 28 bones. The support shifts between the heel and the front of the foot. The tilt of the head partly compensates for the movement of the shoulders. The right hand follows the stride, the left stays next to the strap.
 
-O [vídeo](Nilo-360.mp4) mostra a geometria real. A cena de partida [Nilo.blend](Nilo.blend) tem a pose estática, duas câmaras, materiais procedimentais e iluminação de estúdio. Os renders [corpo](Nilo-Body.png) e [retrato](Nilo-Portrait.png) são dessa versão. O [script da marcha](Walk.py) acrescenta o troço traseiro da alça, oculta costuras rígidas e calcula a pose das pernas. Para voltar a gerar os ficheiros da marcha, numa cópia da pasta, usar `blender -b Nilo.blend -P Walk.py -- --filme`.
+The [video](Nilo-360.mp4) shows the real geometry. The starting scene [Nilo.blend](Nilo.blend) has the static pose, two cameras, procedural materials and studio lighting. The [body](Nilo-Body.png) and [portrait](Nilo-Portrait.png) renders are from that version. The [walk script](Walk.py) adds the rear section of the strap, hides rigid seams and calculates the pose of the legs. To generate the walk files again, in a copy of the folder, use `blender -b Nilo.blend -P Walk.py -- --filme`.
 
-O modelo é um protótipo. O rosto, cabelo, mãos, pregas e ombros têm menos detalhe do que a ilustração. A roupa não tem simulação de tecido. O movimento é uma caminhada original, sem corrida ou transporte de caixa. Íris e Nico só existem como propostas visuais.
+The model is a prototype. The face, hair, hands, folds and shoulders have less detail than the illustration. The clothing has no cloth simulation. The movement is an original walk, with no running or box carrying. Íris and Nico exist only as visual proposals.

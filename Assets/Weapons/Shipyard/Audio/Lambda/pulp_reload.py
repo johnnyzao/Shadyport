@@ -71,9 +71,9 @@ def main() -> None:
     out = parser.parse_args().out
     out.mkdir(parents=True, exist_ok=True)
     for model, (step, seconds) in enumerate(reload_profiles()):
-        wavfile.write(out / f"Polpa_reload{model}.wav", foley.RATE, render(model, seconds))
+        wavfile.write(out / f"Pulp_reload{model}.wav", foley.RATE, render(model, seconds))
         if step:
-            wavfile.write(out / f"Polpa_reload{model}_empty.wav", foley.RATE, render(model, seconds, empty=True))
+            wavfile.write(out / f"Pulp_reload{model}_empty.wav", foley.RATE, render(model, seconds, empty=True))
 
 
 if __name__ == "__main__":

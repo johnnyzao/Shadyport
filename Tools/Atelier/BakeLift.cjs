@@ -2,9 +2,8 @@
 /**
  * node Tools/Atelier/BakeLift.cjs [preview_directory] [seconds]
  * Records the "Levantar sozinho" (erguer) clip of the approved Caído study, Cotovelos proposal,
- * into Content/Shadyport/Motion/Erguer.bin for the run-over stand-up (ShadyportRiseClip).
- * Same path as BakeGesture11.cjs: Chrome + playwright evaluate the study's own code, and a UE 5.9
- * commandlet (Gesture11Ref.py) reads SK_Ladrao's reference pose. Nothing in the preview is written.
+ * into Assets/Characters/Motion/Rise.bin for the run-over stand-up (ShadyportRiseClip).
+ * Same path as BakeGesture11.cjs: Chrome + playwright evaluate the study's own code, and StudyRig.json gives the reference pose. Nothing in the preview is written.
  *
  * ERGB little-endian v2: magic, u32 version/bones/frames, f32 Hz, f32 seconds, then bone names
  * (u16 byte length + ASCII). Each frame: f32 seconds, component pelvis XYZ cm, the UE local
@@ -17,28 +16,19 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const {spawnSync} = require('node:child_process');
 const {createHash} = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
 const source = path.resolve(process.argv[2] || path.join(root, 'output/knock-anim-1217/preview'));
 const seconds = Number(process.argv[3] || 1.6);
-const target = path.join(root, 'Content/Shadyport/Motion/Erguer.bin');
-const editor = process.env.SHADYPORT_UE_EDITOR ||
-  'E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe';
+const target = path.join(root, 'Assets/Characters/Motion/Rise.bin');
 const playwright = require(require.resolve('playwright', {paths:[
   __dirname, path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node')
 ]}));
 const HZ = 30;
 
-function getReference(dir) {
-  const file = path.join(dir,'reference.json');
-  const result = spawnSync(editor, [path.join(root,'Shadyport.uproject'), '-run=pythonscript',
-    '-script='+path.join(__dirname,'Gesture11Ref.py'), '-NullRHI', '-NoSound', '-unattended',
-    '-nop4', '-NoLiveCoding', '-multiprocess', '-NoSaveConfig', '-abslog='+path.join(dir,'ref.log')],
-    {cwd:dir, windowsHide:true, stdio:'ignore', env:{...process.env,SHADYPORT_GESTURE11_REF:file}});
-  if (result.error) throw result.error;
-  if (result.status !== 0 || !fs.existsSync(file)) throw Error('UE reference read failed: '+result.status);
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
+// The proportions the approved studies were made with. RetargetDriver.py moves the clips to the driver of the game.
+function getReference() {
+  return JSON.parse(fs.readFileSync(path.join(__dirname,'StudyRig.json'), 'utf8'));
 }
 
 // Runs in galeria.js's module scope: S (stage), PROPOSTAS, evaluate, sample, poseBoth, duration.
@@ -98,7 +88,7 @@ async function main(){
   const dir=fs.mkdtempSync(path.join(output,'erguer-bake-'));
   let browser;
   try{
-    const ref=getReference(dir);
+    const ref=getReference();
     const code=fs.readFileSync(path.join(source,'galeria.js'),'utf8')
       .replaceAll('requestAnimationFrame(draw)','void 0')
       .replace("import * as T from 'three'","import * as T from 'three'\nwindow.__T=T")

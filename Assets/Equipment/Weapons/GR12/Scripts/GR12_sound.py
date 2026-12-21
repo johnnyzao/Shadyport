@@ -1,5 +1,5 @@
-# GR12 · montagem das propostas de som (Direto, Cinema, Tambor, Seco, Mola) + Anterior + contactos.
-# python -B som.py <raiz Shadyport> <pasta raw> <preview som/> <Assets Audio/>
+# GR12 · assembly of the sound proposals (Direto, Cinema, Tambor, Seco, Mola) + Previous + contacts.
+# python -B som.py <Shadyport root> <raw folder> <preview som/> <Assets Audio/>
 import sys, os, json, wave, glob
 import numpy as np
 from scipy import signal
@@ -16,7 +16,7 @@ def rd(p):
 def wr(p, a):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     a = np.asarray(a, np.float64); pk = np.abs(a).max()
-    if pk > .98: a = a * (.98 / pk)  # só protege contra saturação; não normaliza
+    if pk > .98: a = a * (.98 / pk)  # only guards against clipping; does not normalise
     w = wave.open(p, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((np.clip(a, -1, 1) * 32767).astype('<i2').tobytes()); w.close()
 def mp3(p):
@@ -47,13 +47,13 @@ def place(n, parts):
 # --- Fontes
 MK4A, b08, b09 = rd(f'{REF}/01-MK4A.wav'), rd(f'{REF}/08-GR12.wav'), rd(f'{REF}/09-GR12-vazio.wav')
 src = {
-    'tambor_fora': fade(MK4A[S(.18):S(.62)]),      # saída do carregador da MK4A (Direto 06)
-    'tambor_dentro': fade(MK4A[S(.74):S(1.25)]),   # encaixe da MK4A (fecho de caixa aprovado)
-    'manivela_tras': fade(b08[S(.19):S(.40)]),     # ferrolho atrás do GR12 (Direto 06)
-    'manivela_frente': fade(b08[S(.40):S(.85)]),   # ferrolho à frente
+    'tambor_fora': fade(MK4A[S(.18):S(.62)]),      # magazine out of the MK4A (Direto 06)
+    'tambor_dentro': fade(MK4A[S(.74):S(1.25)]),   # MK4A seat (approved box closing)
+    'manivela_tras': fade(b08[S(.19):S(.40)]),     # bolt back on the GR12 (Direto 06)
+    'manivela_frente': fade(b08[S(.40):S(.85)]),   # bolt forward
     'toque': fade(b09[S(.0):S(.15)]),              # toque de entrada a vazio do GR12
 }
-# Tomadas ElevenLabs disponíveis (convertidas e guardadas como originais em Audio/).
+# ElevenLabs takes available (converted and kept as originals in Audio/).
 def english(key):
     """File name of a gesture. The study keeps its own keys."""
     for pt, en in (('disparo', 'shot'), ('vazio', 'empty'), ('recarga', 'reload'), ('manivela', 'crank'), ('tambor', 'drum'), ('dentro', 'inside'), ('fora', 'outside')):
@@ -65,13 +65,13 @@ takes = {}
 for p in sorted(glob.glob(os.path.join(RAW, '*.mp3'))):
     k = os.path.splitext(os.path.basename(p))[0]; a = mp3(p); takes[k] = a
     wr(os.path.join(AUD, 'Originals', f'GR12_{english(k)}_EL.wav'), a)
-# Tomadas escolhidas (ouvidas e medidas: pico único, cauda curta, ruído de fundo baixo).
+# Chosen takes (listened to and measured: single peak, short tail, low background noise).
 PICK = {'toque': 'vazio_t1', 'tambor_fora': 'tambor_fora_t1', 'tambor_dentro': 'tambor_dentro_t2'}
 def around(a, pre, post, o=.06):
     pk = peak_at(a); return fade(a[max(0, pk - S(pre)):pk + S(post)], o=o)
 for g, k in PICK.items():
     if k in takes: src[g] = around(takes[k], .03 if g == 'toque' else .06, .12 if g == 'toque' else .30)
-if 'manivela_t2' in takes:  # dois contactos: atrás (~0,57 s) e frente (~1,14 s) da mesma tomada
+if 'manivela_t2' in takes:  # two contacts: back (~0.57 s) and front (~1.14 s) of the same take
     m = takes['manivela_t2']; h = S(.85)
     src['manivela_tras'] = around(m[:h], .05, .16); src['manivela_frente'] = around(m[h:], .05, .22)
 shot_raw = takes.get('disparo_t3')
@@ -95,7 +95,7 @@ def gestures(s):
     g['manivela'] = place(S(.6), [(s['manivela_tras'], .08), (s['manivela_frente'], .08 + .11 * A / .9)])
     return g
 
-# --- Interpretações (processamento aplicado a cada contacto antes da montagem)
+# --- Interpretations (processing applied to each contact before assembly)
 def peq(a, f, db, q=1.0):
     A_ = 10 ** (db / 40); w = 2 * np.pi * f / SR; al = np.sin(w) / (2 * q)
     b = [1 + al * A_, -2 * np.cos(w), 1 - al * A_]; c = [1 + al / A_, -2 * np.cos(w), 1 - al / A_]
@@ -142,14 +142,14 @@ for key, fn in PROC.items():
     for gk, a in g.items():
         rel = f'{key}/{gk}.wav'; wr(os.path.join(OUT, rel), a); wr(os.path.join(AUD, 'Proposals', FOLDERS[key], f'GR12_{english(gk)}.wav'), a)
         bank['propostas'][key]['gestos'][gk] = {'f': rel, 'lufs': round(lufs(a), 2), 'dur': round(len(a) / SR, 3)}
-# Anterior (fora das cinco): o GR12 aprovado.
+# Previous (outside the five): the approved GR12.
 ant = {'disparo': rd(f'{IMP}/shot6_0.wav'), 'vazio': place(S(.4), [(src['toque'], .05)]), 'recarga': b08, 'recarga_vazio': b09}
 bank['propostas']['anterior'] = {'nome': 'Anterior', 'gestos': {}}
 for gk, a in ant.items():
     rel = f'anterior/{gk}.wav'; wr(os.path.join(OUT, rel), a)
     bank['propostas']['anterior']['gestos'][gk] = {'f': rel, 'lufs': round(lufs(a), 2), 'dur': round(len(a) / SR, 3)}
 
-# --- Contactos do disparo. Aprovados: Estalo (materiais) e Polpa (cabeça e corpo). Os restantes são derivados provisórios.
+# --- Shot contacts. Approved: Estalo (materials) and Polpa (head and body). The rest are provisional derivatives.
 I = {k: rd(f'{IMP}/{k}_0.wav') for k in ('wall', 'metal', 'wood', 'glass', 'person', 'head', 'body')}
 def pitch(a, r): return signal.resample(a, int(len(a) / r))
 def short(a, t): n = S(t); b = a[:n].copy(); b[-S(.03):] *= np.linspace(1, 0, S(.03)); return b

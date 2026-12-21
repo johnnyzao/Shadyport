@@ -1,12 +1,12 @@
-# Monta o Ficha.mp4 do jogo (1280x1200): os sete planos aprovados em cima e, em baixo, o passe de coordenadas da
-# caixa do nome (stmap.py) em seis painéis pequenos (ver abaixo). Sem o plano 8, que passa a ser o Tambor.
-# Passo 1 (python): python assemble_film.py frames <planos> <stmap> <pasta_frames>
-# Passo 2 (blender): blender -b --python assemble_film.py -- encode <pasta_frames> <Ficha.mp4>
+# Assembles the game's Booking.mp4 (1280x1200): the seven approved shots on top and, below, the coordinate pass of the
+# name box (stmap.py) in six small panels (see below). Without shot 8, which becomes the Drum.
+# Step 1 (python): python assemble_film.py frames <shots> <stmap> <frames_folder>
+# Step 2 (blender): blender -b --python assemble_film.py -- encode <frames_folder> <Booking.mp4>
 import sys, os
 IDS = ['chegada', 'detalhe', 'visual', 'nome', 'frente', 'perfil', 'saida']
-# Painéis de 426x240 (1/3 da imagem) em 2 linhas x 3 colunas, pré-multiplicados pela cobertura:
-#   [u grosseiro | v | cobertura] / [onda 1 | onda 2 | cinzento 50%]. As ondas são triangulares, com 8 períodos e em quadratura:
-#   há sempre uma na zona linear, e o u grosseiro só tem de acertar no período.
+# 426x240 panels (1/3 of the image) in 2 rows x 3 columns, premultiplied by the coverage:
+#   [coarse u | v | coverage] / [wave 1 | wave 2 | 50% grey]. The waves are triangular, with 8 periods and in quadrature:
+#   one is always in the linear zone, and the coarse u only has to get the period right.
 PW, PH, TOP = 426, 240, 720
 def tri(x): x = x % 1; return 1-np.abs(2*x-1)
 if 'bpy' not in sys.modules and sys.argv[1] == 'frames':
@@ -21,7 +21,7 @@ if 'bpy' not in sys.modules and sys.argv[1] == 'frames':
             ok, film = cap.read()
             if not ok: break
             f += 1; frame = np.zeros((TOP+2*PH, 1280, 3), np.uint8); frame[:TOP] = film
-            frame[TOP+PH:, 2*PW:] = 128   # cinzento de referência: o jogo vê se o leitor já descodificou o sRGB
+            frame[TOP+PH:, 2*PW:] = 128   # reference grey: the game sees whether the reader has already decoded sRGB
             p = os.path.join(st, '%04d.png' % f)
             if os.path.exists(p):
                 s = lin(cv2.imread(p, -1)[..., ::-1].astype(np.float64)/65535)

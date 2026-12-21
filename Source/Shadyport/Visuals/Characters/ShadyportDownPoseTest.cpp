@@ -140,8 +140,8 @@ namespace ShadyportDownPoseTest
             {27.5,2,Own,TEXT("crawl")},{28.3,0,Own,TEXT("37_own_crawl")},{28.6,4,Own,TEXT("stop")},
             {29.,6,Own,TEXT("syringe")},{29.8,0,Own,TEXT("38_own_syringe_show")},{30.45,0,Own,TEXT("39_own_syringe_stab")},
             {32.5,0,Own,TEXT("40_own_syringe_toss")},{33.,10,Own,TEXT("stand")},{33.4,0,Own,TEXT("41_own_rise")},
-            {37.,8,Own,TEXT("revive_mate")},{38.5,0,Own,TEXT("42_own_reviver")},{38.7,12,Front34,TEXT("third")},
-            {39.,0,Front34,TEXT("43_reviver_34")},{39.6,0,Profile,TEXT("44_reviver_profile")},{40.2,0,Hands,TEXT("45_reviver_hands")},{41.6,0,Hands,TEXT("46_reviver_grip")},
+            {37.,8,Own,TEXT("revive_mate")},{38.5,0,Own,TEXT("42_own_revive")},{38.7,12,Front34,TEXT("third")},
+            {39.,0,Front34,TEXT("43_revive_34")},{39.6,0,Profile,TEXT("44_revive_profile")},{40.2,0,Hands,TEXT("45_revive_hands")},{41.6,0,Hands,TEXT("46_revive_grip")},
             {45.,9,Front34,TEXT("end")}};
         static const FBeat InjectionBeats[]={
             {4.,1,InjectionClose,TEXT("knock")},{5.5,6,InjectionClose,TEXT("syringe")},

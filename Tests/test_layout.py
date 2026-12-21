@@ -20,7 +20,7 @@ class ProjectLayout(unittest.TestCase):
                     continue
                 relative = path.relative_to(ROOT).as_posix()
                 if relative in ("Tools/Invoke-ShadyportEditor.ps1", "Tests/shadyport_editor.py",
-                                "Tools/Caldeira/Caldeira.ps1", "Tests/ShadyportLaunch.ps1"):
+                                "Tools/Caldera/Caldera.ps1", "Tests/ShadyportLaunch.ps1"):
                     continue
                 source = path.read_text(encoding="utf-8-sig")
                 if not re.search(r"UnrealEditor|Shadyport\.uproject|ShadyportEditor\b", source, re.I):
@@ -66,7 +66,7 @@ class ProjectLayout(unittest.TestCase):
         self.assertEqual(suite.count("python -B $teams "), 2)
 
     def test_import_sources(self):
-        for content in ("Content/Shadyport", "Tools/Caldeira/Content"):
+        for content in ("Content/Shadyport", "Tools/Caldera/Content"):
             checked = 0
             for package in (ROOT / content).rglob("*.uasset"):
                 for entry in set(SOURCE.findall(package.read_bytes())):

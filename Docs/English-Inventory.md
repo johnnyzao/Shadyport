@@ -1,38 +1,38 @@
-# Jogo em inglês · inventário aprovado
+# Game in English · approved inventory
 
-Estado: **aprovado pelo jogador em 16 de dezembro de 2026**, com Bica a manter o nome, título Shadyport e português de Portugal como segunda língua.
+Status: **approved by the player on 16 December 2026**, with Bica keeping its name, the title Shadyport and European Portuguese as the second language.
 
-Levantado do código em `Source/Shadyport/` (sem os testes), dos letreiros do mapa da Baía e da configuração do projeto. `%d`, `%s` e semelhantes são valores que o jogo preenche.
+Taken from the code in `Source/Shadyport/` (without the tests), the signs on the Bay map and the project configuration. `%d`, `%s` and the like are values that the game fills in.
 
-## 1. Decisões
+## 1. Decisions
 
-| N.º | Decisão | Resultado |
+| No. | Decision | Result |
 | --- | --- | --- |
-| D1 | Título do jogo | **Shadyport**. Os ficheiros do projeto e os códigos de mira `FUGA…` mantêm o prefixo. |
-| D2 | Variante do inglês | **Americano** (Sedan, Trunk, Color). |
-| D3 | Nomes próprios | Traduzir o sentido e manter o tema marítimo, em vez de deixar os nomes em português. |
-| D4 | Cidade | Hoje o jogo escreve «Baía» e «Bahia» para o mesmo sítio. Passa tudo a **The Bay**. Porto, Gaia e Marina ficam. |
-| D5 | Português como segunda língua | **Inglês por defeito e português de Portugal em opção**, em Definições → Geral → Idioma. |
+| D1 | Game title | **Shadyport**. The project files and the `FUGA…` crosshair codes keep the prefix. |
+| D2 | English variant | **American** (Sedan, Trunk, Color). |
+| D3 | Proper names | Translate the meaning and keep the maritime theme, instead of leaving the names in Portuguese. |
+| D4 | City | Today the game writes «Baía» and «Bahia» for the same place. It all becomes **The Bay**. Porto, Gaia and Marina stay. |
+| D5 | Portuguese as second language | **English by default and European Portuguese as an option**, in Settings → General → Language. |
 
-## 2. Nomes próprios
+## 2. Proper names
 
-### 2.1 Armas
+### 2.1 Weapons
 
-Nomes aprovados a 20 de dezembro de 2026. A designação é igual em todos os idiomas. O identificador não leva espaços nem hífen. As pastas e os ficheiros das armas usam o identificador do modelo. As chaves antigas só servem para ler os acessórios de perfis anteriores.
+Names approved on 20 December 2026. The designation is the same in every language. The identifier has no spaces or hyphen. The weapon folders and files use the model identifier. The old keys only serve to read the accessories of earlier profiles.
 
-| Modelo | Identificador | Tipo |
+| Model | Identifier | Type |
 | --- | --- | --- |
-| MK4-A | MK4A | Espingarda automática |
-| PX9-S | PX9S | Pistola com silenciador |
-| R-880 | R880 | Caçadeira de bomba |
-| AWX | AWX | Espingarda de precisão |
-| KA-47 | KA47 | Espingarda automática |
-| MX7 | MX7 | Submetralhadora |
-| GR-12 | GR12 | Caçadeira com tambor |
-| VX-9 | VX9 | Submetralhadora |
-| Desert Hawk | DesertHawk | Pistola pesada |
+| MK4-A | MK4A | Automatic rifle |
+| PX9-S | PX9S | Pistol with suppressor |
+| R-880 | R880 | Pump shotgun |
+| AWX | AWX | Sniper rifle |
+| KA-47 | KA47 | Automatic rifle |
+| MX7 | MX7 | Submachine gun |
+| GR-12 | GR12 | Drum shotgun |
+| VX-9 | VX9 | Submachine gun |
+| Desert Hawk | DesertHawk | Heavy pistol |
 
-| Acabamento | Inglês |
+| Finish (pt-PT) | English |
 | --- | --- |
 | Grafite e aço | Graphite and steel |
 | Aço enegrecido | Blackened steel |
@@ -42,9 +42,9 @@ Nomes aprovados a 20 de dezembro de 2026. A designação é igual em todos os id
 | Liga clara e preto | Light alloy and black |
 | Cinza-metal e preto | Gunmetal and black |
 
-### 2.2 Pendentes e acessórios de arma
+### 2.2 Weapon charms and accessories
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Sem pendente | No charm |
 | Farol | Lighthouse |
@@ -60,9 +60,9 @@ Nomes aprovados a 20 de dezembro de 2026. A designação é igual em todos os id
 | Rebojo | Backwash |
 | Bruma Baixa | Low Mist |
 
-### 2.3 Utilitários de arremesso
+### 2.3 Throwable utilities
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Caldeira | Caldera |
 | Névoa · Fumo | Mist · Smoke |
@@ -80,17 +80,17 @@ Nomes aprovados a 20 de dezembro de 2026. A designação é igual em todos os id
 | Gás | Gas |
 | Isco | Decoy |
 
-### 2.4 Veículos
+### 2.4 Vehicles
 
-| Português | Inglês | Classe |
+| Portuguese | English | Class |
 | --- | --- | --- |
-| Bica | Bica | Compacto |
-| Cais | Wharf | Furgão. No mapa, o local «Cais» passa a **Dock** |
-| Trovão | Thunder | Todo-o-terreno |
+| Bica | Bica | Compact |
+| Cais | Wharf | Van. On the map, the place «Cais» becomes **Dock** |
+| Trovão | Thunder | Off-road |
 | Vértice | Apex | SUV |
-| Regente | Regent | Berlina |
+| Regente | Regent | Sedan |
 
-| Classe | Inglês |
+| Class (pt-PT) | English |
 | --- | --- |
 | Desportivo | Sports car |
 | Compacto | Compact |
@@ -99,11 +99,11 @@ Nomes aprovados a 20 de dezembro de 2026. A designação é igual em todos os id
 | SUV | SUV |
 | Berlina | Sedan |
 
-### 2.5 Equipamento da loja
+### 2.5 Shop equipment
 
-Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os dois, traduzidos.
+Each piece today has two names, one in the shop and another in the inventory. I keep both, translated.
 
-| Loja PT | Loja EN | Inventário PT | Inventário EN |
+| Shop PT | Shop EN | Inventory PT | Inventory EN |
 | --- | --- | --- | --- |
 | Bolsos | Pockets | – | – |
 | Saco de viagem (cinco níveis) | Duffel bag | Mochila | Backpack |
@@ -123,9 +123,9 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Seringa de reanimação | Revive Syringe | Levanta-te sozinho quando caído | Self-revive while knocked |
 | Analgésicos | Painkillers | Recupera 50 pontos de vida em 4 s | Restores 50 HP over 4 s |
 
-### 2.6 Locais
+### 2.6 Places
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Baía | The Bay |
 | Bahia | The Bay |
@@ -176,9 +176,9 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Marina · Oeste | Marina · West |
 | Marina · Leste | Marina · East |
 
-### 2.7 Perfis, raridades e saque
+### 2.7 Profiles, rarities and loot
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Ladrão | Thief |
 | Polícia | Police |
@@ -213,9 +213,9 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Encomenda | Package |
 | Cartão | Keycard |
 
-### 2.8 Vestuário
+### 2.8 Wardrobe
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Cabeça | Head |
 | Mochila | Backpack |
@@ -228,9 +228,9 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 
 ## 3. Interface
 
-### 3.1 Menu, mapa e base
+### 3.1 Menu, map and base
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | MAPA | MAP |
 | Baía e a minha base | The Bay and my base |
@@ -284,9 +284,9 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Usa um endereço IPv4 com porta, como 127.0.0.1:7777. | Use an IPv4 address with a port, such as 127.0.0.1:7777. |
 | A ligar à Baía… | Connecting to the Bay… |
 
-### 3.2 Vestuário (ecrã)
+### 3.2 Wardrobe (screen)
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | PELE | SKIN |
 | OLHOS | EYES |
@@ -304,9 +304,9 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Animar | Animate |
 | Erro ao guardar o visual | Could not save the look |
 
-### 3.3 Definições
+### 3.3 Settings
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Geral | General |
 | VÍDEO | VIDEO |
@@ -381,9 +381,9 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Enter   Confirmar | Enter   Confirm |
 | O anfitrião mantém a cidade aberta | The host is keeping the city open |
 
-### 3.4 Teclas
+### 3.4 Keys
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Avançar | Move forward |
 | Recuar | Move back |
@@ -473,9 +473,9 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Prime a nova tecla       ESC   Cancelar | Press the new key       ESC   Cancel |
 | Repor todas as teclas e remover os atalhos secundários? | Reset all keys and remove the secondary bindings? |
 
-### 3.5 Editor de mira
+### 3.5 Crosshair editor
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Quadrante dinâmico | Dynamic quadrant |
 | Cruz estática | Static cross |
@@ -534,11 +534,11 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Colar código | Paste code |
 | Anular | Undo |
 
-### 3.6 HUD e partida
+### 3.6 HUD and match
 
-A bússola passa de N, NE, E, SE, S, **SO, O, NO** para N, NE, E, SE, S, **SW, W, NW**.
+The compass changes from N, NE, E, SE, S, **SO, O, NO** to N, NE, E, SE, S, **SW, W, NW**.
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | SO | SW |
 | NO | NW |
@@ -588,11 +588,11 @@ A bússola passa de N, NE, E, SE, S, **SO, O, NO** para N, NE, E, SE, S, **SW, W
 | Equipa | Team |
 | Baía aberta  ·  O jogo continua | Open Bay  ·  The game keeps running |
 
-Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEVABLE já estão em inglês.
+The notices ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC and UNBELIEVABLE are already in English.
 
-### 3.7 Avisos da cidade e ligação
+### 3.7 City and connection notices
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Partida cheia. | Match full. |
 | Não foi possível entrar na partida. | Could not join the match. |
@@ -618,9 +618,9 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | Sequência errada   /   Recomeça pela direita | Wrong sequence   /   Start again from the right |
 | Cofre aberto   /   Leva a mala ao cais de carga | Vault open   /   Take the bag to the loading dock |
 
-### 3.8 Inventário
+### 3.8 Inventory
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Pistola | Pistol |
 | Arma principal | Primary weapon |
@@ -659,9 +659,9 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | A mala continua no lugar | The bag stays in place |
 | Equipa a arma antes de a usares | Equip the weapon before using it |
 
-### 3.9 Loja e consumíveis
+### 3.9 Shop and consumables
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Coletes | Vests |
 | Utilitários | Utilities |
@@ -755,7 +755,7 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 
 ### 3.10 TestZone
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | TestZone   /   Ensaio livre | TestZone   /   Free practice |
 | Doca 09   /   %s   /   Treino livre | Dock 09   /   %s   /   Free practice |
@@ -835,9 +835,9 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | Loja de treino | Practice shop |
 | Da direita para a esquerda | From right to left |
 
-### 3.11 Menu de administrador
+### 3.11 Admin menu
 
-| Português | Inglês |
+| Portuguese | English |
 | --- | --- |
 | Veículos | Vehicles |
 | Objetos | Objects |
@@ -874,52 +874,52 @@ Os avisos ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC e UNBELIEV
 | Limpar gerados  (Backspace) | Clear spawned  (Backspace) |
 | Gerar / Equipar  (Enter) | Spawn / Equip  (Enter) |
 
-## 4. Letreiros no cenário
+## 4. Signs in the scenery
 
-| Português | Inglês | Onde |
+| Portuguese | English | Where |
 | --- | --- | --- |
-| CASA DA MARÉ | TIDE HOUSE | Baía, código |
-| RETROSARIA | FABRIC SHOP | Baía, código |
-| OURIVESARIA | JEWELRY STORE | Baía, código |
-| VENDA | SELL | Baía, código |
-| CAIS DE CARGA | LOADING DOCK | Baía, código |
-| CASA  DE  CAMBIO | EXCHANGE | Mapa da Baía |
-| MERCADO   DA   MARE | TIDE   MARKET | Mapa da Baía |
-| COFRE | VAULT | Mapa da Baía, com setas nos dois sentidos |
-| AVENIDA   DO   CAIS | DOCK   AVENUE | Mapa da Baía |
+| CASA DA MARÉ | TIDE HOUSE | Bay, code |
+| RETROSARIA | FABRIC SHOP | Bay, code |
+| OURIVESARIA | JEWELRY STORE | Bay, code |
+| VENDA | SELL | Bay, code |
+| CAIS DE CARGA | LOADING DOCK | Bay, code |
+| CASA  DE  CAMBIO | EXCHANGE | Bay map |
+| MERCADO   DA   MARE | TIDE   MARKET | Bay map |
+| COFRE | VAULT | Bay map, with arrows in both directions |
+| AVENIDA   DO   CAIS | DOCK   AVENUE | Bay map |
 | CARROS | CARS | TestZone |
 | EQUIPAMENTO | EQUIPMENT | TestZone |
 | 03    /    ALVOS | 03    /    TARGETS | TestZone |
 | ALVOS   /   CIRCUITO   /   SLALOM | TARGETS   /   CIRCUIT   /   SLALOM | TestZone |
 | DOCA 09   /   SIMULAÇÃO | DOCK 09   /   SIMULATION | TestZone |
 | ALVOS FIXOS | FIXED TARGETS | TestZone |
-| OFICINA | WORKSHOP | Doca 09 |
-| ENCOMENDAS | PACKAGES | Doca 09 |
-| CARTÕES | KEYCARDS | Doca 09 |
-| BANCO | BANK | Doca 09 |
-| ENTREGAS | DELIVERIES | Doca 09 |
-| CAPITANIA | HARBOR OFFICE | Doca 09 |
+| OFICINA | WORKSHOP | Dock 09 |
+| ENCOMENDAS | PACKAGES | Dock 09 |
+| CARTÕES | KEYCARDS | Dock 09 |
+| BANCO | BANK | Dock 09 |
+| ENTREGAS | DELIVERIES | Dock 09 |
+| CAPITANIA | HARBOR OFFICE | Dock 09 |
 
-FERRY, MARINA e PORTO ficam iguais.
+FERRY, MARINA and PORTO stay the same.
 
-## 5. Fora do jogo
+## 5. Outside the game
 
-| Português | Inglês | Onde |
+| Portuguese | English | Where |
 | --- | --- | --- |
-| Baía da Maré | Tide Bay | Descrição do projeto em `Config/DefaultGame.ini` |
-| Jogar Shadyport | Play Shadyport | Atalho na raiz, com `Tools/Shortcuts.ps1` e `Tests/ShadyportLaunch.ps1` |
+| Baía da Maré | Tide Bay | Project description in `Config/DefaultGame.ini` |
+| Jogar Shadyport | Play Shadyport | Shortcut in the root, with `Tools/Shortcuts.ps1` and `Tests/ShadyportLaunch.ps1` |
 
-## 6. O que fica como está
+## 6. What stays as it is
 
-- **Identificadores internos.** Nomes de ficheiros, pastas de `Content/`, materiais, sons e opções de ligação como `Garagem=`. Mudá-los obriga a reimportar recursos. Há uma exceção visível: a lista de malhas do menu de administrador (`K`) tira os nomes dos ficheiros, por isso continuará a mostrar nomes em português. Só aparece a administradores.
-- **Dados guardados.** O cofre, as teclas, a mira e as definições usam números e chaves próprias, separados do texto mostrado.
-- **Texto de diagnóstico** (`BICA / Desde F…`), só visível num teste de programador.
-- **Documentação, commits e previews antigas**, que continuam em português.
+- **Internal identifiers.** File names, `Content/` folders, materials, sounds and connection options such as `Garagem=`. Changing them requires reimporting resources. There is one visible exception: the mesh list of the admin menu (`K`) takes the names from the files, so it will keep showing Portuguese names. It only appears to administrators.
+- **Saved data.** The stash, the keys, the crosshair and the settings use their own numbers and keys, separate from the text shown.
+- **Diagnostic text** (`BICA / Desde F…`), only visible in a developer test.
+- **Commits and old previews**, which stay in Portuguese. The documentation has been in English since 21 December 2026.
 
-## 7. Como está feito
+## 7. How it is done
 
-- O código tem o texto em inglês. `Source/Shadyport/Core/ShadyportPortuguese.inl` guarda o português de Portugal e `ShadyportText::Show` traduz no momento de desenhar. Um texto sem tradução aparece em inglês.
-- Cada jogador vê os avisos do servidor na língua que escolheu.
-- O sufixo `##` distingue dois sentidos da mesma palavra inglesa, como `Fire##utility` (Fogo) e `Fire` (Disparar). Nunca é mostrado.
-- `python Tests/languages.py` encontra português no código, entradas repetidas ou por usar e valores trocados.
-- Para abrir numa língua sem mudar a escolha guardada, usa `-ShadyportLanguage=en` ou `-ShadyportLanguage=pt`.
+- The code holds the text in English. `Source/Shadyport/Core/ShadyportPortuguese.inl` stores the European Portuguese and `ShadyportText::Show` translates at draw time. A text without a translation appears in English.
+- Each player sees the server notices in the language they chose.
+- The suffix `##` distinguishes two senses of the same English word, such as `Fire##utility` (Fogo) and `Fire` (Disparar). It is never shown.
+- `python Tests/languages.py` finds Portuguese in the code, repeated or unused entries and swapped values.
+- To open in a language without changing the saved choice, use `-ShadyportLanguage=en` or `-ShadyportLanguage=pt`.

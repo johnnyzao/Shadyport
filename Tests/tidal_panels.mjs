@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 // Standalone checks against the actual cooked fleet inputs. Coordinates are cm.
 function readParts(name) {
-    const data = readFileSync(new URL('../Content/Shadyport/Frota/'+name+'.fvc', import.meta.url));
+    const data = readFileSync(new URL('../Content/Shadyport/Fleet/'+name+'.fvc', import.meta.url));
     assert.equal(data.toString('ascii', 0, 4), 'FVC1');
     let offset = 4;
     function uint() { const n = data.readUInt32LE(offset); offset += 4; return n; }
@@ -34,7 +34,7 @@ function readParts(name) {
     assert.equal(offset, data.length);
     return parts;
 }
-const car = readParts('mare'), bay = readParts('mareBay');
+const car = readParts('mare'), bay = readParts('tideBay');
 assert.deepEqual(Object.keys(car), ['Body','Roda_DE','Roda_DD','Roda_TE','Roda_TD','Hood','Boot','Trim']);
 assert.deepEqual(Object.keys(bay), ['Body','arm0','shaft0','arm1','shaft1']);
 for (const name of Object.keys(car).filter(k => k.startsWith('Roda_'))) {

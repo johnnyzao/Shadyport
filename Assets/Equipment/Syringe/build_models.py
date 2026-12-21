@@ -1,7 +1,7 @@
-"""Blender 4.5 / Syringe lendária. Dimensões em centímetros, como em ../build_models.py.
+"""Blender 4.5 / legendary Syringe. Dimensions in centimetres, as in ../build_models.py.
 
-blender -b -P build_models.py            exporta SM_Syringe.fbx, paleta.json e o ícone ../../Interface/Inventory/T_Field_20.png
-Variáveis opcionais: SERINGA_ICON (destino do PNG), SERINGA_FBX=0 (só o ícone).
+blender -b -P build_models.py            exports SM_Syringe.fbx, paleta.json and the icon ../../Interface/Inventory/T_Field_20.png
+Optional variables: SERINGA_ICON (PNG destination), SERINGA_FBX=0 (icon only).
 """
 from pathlib import Path
 import json, os
@@ -11,7 +11,7 @@ from mathutils import Matrix, Euler, Vector as V
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 root = Path(__file__).resolve().parent
-# Paleta do equipamento; o dourado lendário, o âmbar do líquido e o vidro são próprios da Syringe.
+# Equipment palette; the legendary gold, the amber of the liquid and the glass are specific to the Syringe.
 colors = dict(ink='212F36', steel='899795', silver='C1C3B3', gold='DCA03A', brass='99653E',
               amber='F7921E', honey='FFD77A', glass='EEF5F4')
 
@@ -48,7 +48,7 @@ def make(c, verts, faces, bevel=0):
 
 
 def lathe(c, profile, n=16, bevel=0, ry=None):
-    """Sólido de revolução à volta de Z. profile=[(raio, z), ...] de baixo para cima."""
+    """Solid of revolution around Z. profile=[(radius, z), ...] from bottom to top."""
     rings = [[(r * cos(i * 2 * pi / n), (r if ry is None else r * ry) * sin(i * 2 * pi / n), z) for i in range(n)]
              for r, z in profile]
     verts = sum(rings, [])
@@ -66,19 +66,19 @@ def cyl(c, r, z0, z1, n=16, bevel=.06, ry=None):
     return lathe(c, [(r, z0), (r, z1)], n, bevel, ry)
 
 
-# Agulha para baixo (-Z), polegar em cima.
+# Needle down (-Z), thumb on top.
 z = 0.
 lathe('silver', [(0, z), (.13, z + .35), (.13, z + 3.0)], n=8)                    # agulha
 z += 3.0
-lathe('steel', [(.38, z), (.62, z + .8)], bevel=.04)                               # canhão
+lathe('steel', [(.38, z), (.62, z + .8)], bevel=.04)                               # barrel
 z += .8
 cyl('gold', .98, z, z + .38)                                                       # anel inferior
 z += .38
-cyl('amber', .86, z, z + 4.1)                                                      # líquido
+cyl('amber', .86, z, z + 4.1)                                                      # liquid
 lathe('honey', [(.87, z + 3.85), (.87, z + 4.1)], bevel=0)                         # menisco claro
-cyl('ink', .875, z + 4.1, z + 4.45, bevel=.03)                                     # êmbolo de borracha
+cyl('ink', .875, z + 4.1, z + 4.45, bevel=.03)                                     # rubber plunger
 cyl('glass', .86, z + 4.45, z + 6.4)                                               # vidro vazio
-for k in range(4):                                                                 # graduações
+for k in range(4):                                                                 # graduations
     zz = z + .9 + k * 1.25
     lathe('ink', [(.885, zz), (.885, zz + .1)], n=16)
 z += 6.4
@@ -100,7 +100,7 @@ syringe = bpy.context.object
 syringe.name = 'SM_Syringe'
 mesh = syringe.data
 centre = sum((V(c) for c in syringe.bound_box), V()) / 8
-# Deitada como as armas e o restante equipamento: comprimento em X com a agulha em +X, como o cano das armas,
+# Lying down like the weapons and the rest of the equipment: length on X with the needle at +X, like the barrel of the weapons,
 # asas na horizontal (Y).
 lay = Matrix.Rotation(rad(180), 4, 'Z') @ Matrix.Rotation(rad(90), 4, 'Y') @ Matrix.Rotation(rad(90), 4, 'Z')
 mesh.transform(lay @ Matrix.Scale(.01, 4) @ Matrix.Translation(-centre))
@@ -119,10 +119,10 @@ if os.getenv('SERINGA_FBX', '1') != '0':
                              bake_anim=False, mesh_smooth_type='FACE', add_leaf_bones=False)
     print('SERINGA_OK', tuple(round(d, 4) for d in syringe.dimensions))
 
-# Ícone no enquadramento das fotografias das armas: deitada, agulha à esquerda, vista a três quartos.
+# Icon in the framing of the weapon photographs: lying down, needle on the left, three-quarter view.
 syringe.matrix_world = Matrix.Rotation(rad(90), 4, 'Y') @ Matrix.Rotation(rad(-18), 4, 'X') @ lay.inverted()
 scene = bpy.context.scene
-# Barro mate: luz ambiente clara e um sol de cima e da frente, como nas fotografias das armas.
+# Matte clay: bright ambient light and a sun from above and the front, as in the weapon photographs.
 scene.render.engine = 'BLENDER_EEVEE_NEXT'
 scene.eevee.taa_render_samples = 32
 world = bpy.data.worlds.new('Estudio')
@@ -145,9 +145,9 @@ cam.data.ortho_scale = length * .01 * float(os.getenv('SERINGA_FRAME', '.97'))
 cam.rotation_euler = Euler((rad(90 - 14), 0, rad(28)), 'XYZ')
 cam.location = cam.rotation_euler.to_matrix() @ V((0, 0, 1))
 scene.camera = cam
-# Centra a silhueta na célula: a vista a três quartos desloca-a para cima e para a direita.
+# Centres the silhouette in the cell: the three-quarter view shifts it up and to the right.
 cam.data.shift_x, cam.data.shift_y = .024, .033
-# Inclina o enquadramento para a syringe ocupar a célula quadrada.
+# Tilts the framing so the syringe fills the square cell.
 cam.rotation_euler.rotate_axis('Z', rad(-38))
 scene.render.filepath = os.getenv('SERINGA_ICON', str(root.parents[1] / 'Interface/Inventory/T_Field_20.png'))
 bpy.ops.render.render(write_still=True)

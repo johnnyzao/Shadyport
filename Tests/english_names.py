@@ -151,7 +151,9 @@ def broken_references():
                 continue
             if not (ROOT / ref).exists() and not _prefix_exists(ref):
                 broken.add(f"path {rel(path)} -> {ref}")
-        if "Tools/Caldeira" in rel(path):
+        # Redirects name the old path on purpose: private assets still ask for it.
+        text = re.sub(r"\bOldName=\"[^\"]*\"", "", text)
+        if "Tools/Caldera" in rel(path):
             continue
         for ref in set(GAME_REF.findall(text)):
             local = ROOT / "Content" / ref[len("/Game/"):]

@@ -4,7 +4,7 @@ src=Path(__file__).resolve().parent
 content=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir())).resolve()
 if content != (src.parents[3]/'Content').resolve() or content.parent.name!='F7':
     raise RuntimeError('F7 requires isolated F7/Content. Shared Content is forbidden.')
-dest='/Game/Shadyport/Ambientes/Farm/Coca'
+dest='/Game/Shadyport/Environments/Farm/Coca'
 data=json.loads((src/'manifest.json').read_text())
 lib=u.EditorAssetLibrary
 tools=u.AssetToolsHelpers.get_asset_tools()

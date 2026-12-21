@@ -8,6 +8,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/BoxComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
@@ -56,7 +57,7 @@ namespace ShadyportPoseSkin
         USkeletalMeshComponent* Worn=R.Ride && R.Ride->IsMotorcycle() ? &Body : nullptr;
         for (USceneComponent* Child : Body.GetAttachChildren())
             if (auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("ShadyportStreet")) && Part->GetSkeletalMeshAsset()) Worn=Part;
-        // Projects without the optional street skins render SK_Ladrao directly.
+        // Projects without the optional street skins render the driver directly.
         if (!Worn && Body.IsVisible() && Body.GetSkeletalMeshAsset() &&
             FParse::Param(FCommandLine::Get(),TEXT("PoseThrow"))) Worn=&Body;
         const FSkeletalMeshLODRenderData* Lod=Worn ? ShadyportSkinSample::Lod(*Worn) : nullptr;
@@ -366,8 +367,11 @@ struct FShadyportPoseMotionTest
         R.Consuming=Age>=0. && Now<R.ConsumeEnd ? uint8(Supply) : 0;
         if (View!=2 && Camera.IsValid())
         {
-            const FVector Offset=View ? FVector(0,-320,18) : FVector(320,0,18);
-            Camera->SetActorLocationAndRotation(R.GetActorLocation()+FVector(15,0,24)+Offset,(-Offset).Rotation());
+            // -PoseFace films the head and the hand up close.
+            static const bool bFace=FParse::Param(FCommandLine::Get(),TEXT("PoseFace"));
+            const FVector Offset=(View ? FVector(0,-320,18) : FVector(320,0,18))*(bFace ? .36 : 1.);
+            const FVector Aim=bFace ? R.GetMesh()->GetBoneLocation(TEXT("head"))+FVector(5,0,-6) : R.GetActorLocation()+FVector(15,0,24);
+            Camera->SetActorLocationAndRotation(Aim+Offset,(-Offset).Rotation());
             if (PC->GetViewTarget()!=Camera.Get()) PC->SetViewTarget(Camera.Get());
         }
         else if (PC->GetViewTarget()!=&R) PC->SetViewTarget(&R);
@@ -391,6 +395,8 @@ struct FShadyportPoseMotionTest
             FPlatformMisc::RequestExit(false);
         }
     }
+
+#include "ShadyportShellReloadTest.inl"
 
     static void Tick(AShadyportCharacter& R)
     {
@@ -464,6 +470,8 @@ struct FShadyportPoseMotionTest
         }
         static const bool bRepair=FParse::Param(FCommandLine::Get(),TEXT("PoseRepair"));
         if (bRepair) { RepairTick(R); return; }
+        static const bool bShells=FParse::Param(FCommandLine::Get(),TEXT("PoseShells"));
+        if (bShells) { ShellTick(R); return; }
         // -PosePack=<1..5> wears a backpack for the whole run, as the market does.
         static int32 Pack=-1;
         if (Pack<0 && !FParse::Value(FCommandLine::Get(),TEXT("PosePack="),Pack)) Pack=0;
@@ -856,5 +864,11 @@ struct FShadyportPoseMotionTest
 namespace ShadyportPoseMotionTest
 {
     void Tick(AShadyportCharacter& Runner){ FShadyportPoseMotionTest::Tick(Runner); }
+    void ShellNetwork(AShadyportCharacter& Runner){ FShadyportPoseMotionTest::ShellNetwork(Runner); }
+    void ShellAmmo(AShadyportPlayerController& Control,AShadyportCharacter& Runner)
+    {
+        for (int32 I=0;I<4 && Runner.Reserve()<24;++I) Control.GrantFieldAmmo(ShadyportFieldGrid::AmmoOf(2)-ShadyportFieldGrid::AmmoBase);
+        UE_LOG(LogTemp,Display,TEXT("SHELL_NET server ammo=%d reserve=%d"),Runner.Ammo(),Runner.Reserve());
+    }
 }
 #endif

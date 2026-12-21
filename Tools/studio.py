@@ -80,11 +80,11 @@ def create_scene(number,folder,names,positions,width,angle,tilt):
     studio.objects.link(floor)
     bpy.ops.object.select_all(action="DESELECT")
 
-create_scene(1,"Garagem",["Faisca","Vertice","Linha-de-Agua","Alisio","Quebra-Mar","Cabra-Montez","Estiva"],
+create_scene(1,"Garagem",["Spark","Apex","Waterline","Tradewind","Breakwater","Goat-Montez","Estiva"],
     [(-6,-3,0),(0,-3,0),(6,-3,0),(-9,3,0),(-3,3,0),(3,3,0),(9,3,0)],26,-37,30)
 create_scene(2,"Estaleiro",["MK4A","R880","AWX","KA47","PX9S","MX7","GR12"],
     [(-1.22,0,.23),(0,0,.23),(1.22,0,.23),(-1.48,0,.83),(-.58,0,.83),(.2,0,.83),(1.38,0,.83)],4.28,0,6)
-create_scene(3,"Guarda-roupa",["Mare-Alta","Farol","Oficina"],
+create_scene(3,"Guarda-roupa",["High-Tide","Lighthouse","Workshop"],
     [(-.93,0,0),(0,0,0),(.93,0,0)],3.08,110,7)
 bpy.context.window.scene=first
 for screen in bpy.data.screens:

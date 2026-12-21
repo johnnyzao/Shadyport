@@ -1,7 +1,7 @@
 """python Tools/RunTest.py -n 1 -- Tests/plate_gesture.py output/placa-test [--mode A]
 
-Filma o gesto da placa na TestZone (parado e a correr, de frente, de lado e sobre o ombro), mede as
-articulações e a pele e deixa uma folha de contacto por estado. Sem --mode usa a variante predefinida.
+Films the plate gesture in the TestZone (standing and running, from the front, side and over the shoulder), measures the
+joints and the skin and leaves a contact sheet per state. Without --mode it uses the default variant.
 """
 import argparse
 import os
@@ -17,31 +17,48 @@ root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument('folder', type=Path)
 parser.add_argument('--mode', choices=['A', 'B'])
-parser.add_argument('--kit', action='store_true', help='Filma o kit médico (5 s) em vez da placa')
-parser.add_argument('--gesture', choices=['repair', 'cocaine', 'vest'], help='Filma outro gesto que guarda e saca a arma')
-parser.add_argument('--film', action='store_true', help='Grava a pele sem a medir aqui')
+parser.add_argument('--kit', action='store_true', help='Films the medical kit (5 s) instead of the plate')
+parser.add_argument('--gesture', choices=['repair', 'cocaine', 'vest', 'pills'], help='Films another gesture that stows and draws the weapon')
+parser.add_argument('--film', action='store_true', help='Records the skin without measuring it here')
+parser.add_argument('--face', action='store_true', help='Films the head and hand up close, without measuring the skin')
+parser.add_argument('--sex', type=int, help='Personagem de rua: 0 homem, 1 mulher')
+parser.add_argument('--no-raven', action='store_true', help='Run without the private Raven base: a female profile shows the Inmate')
+parser.add_argument('--raven-from', type=Path, help='FitLab.uplugin of a copy of Raven, to view it without touching the original')
+parser.add_argument('--exec', default='', help='Comandos de consola extra')
 args = parser.parse_args()
 out = args.folder.resolve()
-if not os.getenv('SHADYPORT_TESTAR') or not out.is_relative_to((root / 'output').resolve()):
-    parser.error('Usa Tools/RunTest.py e uma pasta nova dentro de output/.')
+if not os.getenv('SHADYPORT_IN_QUEUE') or not out.is_relative_to((root / 'output').resolve()):
+    parser.error('Use Tools/RunTest.py and a new folder inside output/.')
 shots, skin = out / 'shots', out / 'skin'
 shots.mkdir(parents=True)
 skin.mkdir()
 exe = Path(os.getenv('UE_ROOT') or 'E:/EpicGames/UE_5.9') / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
 command = [str(exe), str(root / 'Shadyport.uproject'), '/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit',
            '-game', '-unattended', '-nosplash', '-nop4', '-NoSound', '-NoLiveCoding', '-NoAnalytics', '-NoSteam',
-           '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog', '-NoShadyportFicha', '-NoBots',
+           '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog', '-NoShadyportBooking', '-NoBots',
            '-RenderOffscreen', '-windowed', '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384',
            '-UseFixedTimeStep', '-FPS=30', '-ResX=640', '-ResY=360', '-ShadyportPoseMotionTest', '-PosePlate', '-PoseDrawn',
            f'-PoseShots={shots}', f'-PoseSkin={skin}', f'-abslog={out / "run.log"}', f'-UserDir={out / "user"}']
 if args.kit:
     command += ['-PoseSupply=17', '-PoseSupplySeconds=5']
 OTHERS = {'repair': (13, 6., (.15, .28, .7, 1.4, 3.5, 5.1, 5.6, 5.95)), 'cocaine': (18, 3.2, (.15, .28, .7, 1.2, 1.6, 2.4, 2.98, 3.15)),
-          'vest': (6, 2., (.15, .28, .5, .9, 1.3, 1.6, 1.79, 1.95))}
+          'vest': (6, 2., (.15, .28, .5, .9, 1.3, 1.6, 1.79, 1.95)),
+          'pills': (21, 2., (.15, .28, .45, .62, .8, 1., 1.18, 1.45, 1.79, 1.95))}
 times = (.25, 1., 2.6, 4.3, 4.6, 4.9) if args.kit else (.25, .65, 1.1, 1.5, 1.72, 1.9)
 if args.gesture:
     supply, seconds, times = OTHERS[args.gesture]
     command += [f'-PoseSupply={supply}', f'-PoseSupplySeconds={seconds}']
+if args.face:
+    command.append('-PoseFace')
+    command[command.index('-FPS=30')] = '-FPS=60'
+if args.sex is not None:
+    command += ['-StreetPick', f'-StreetSex={args.sex}']
+if args.no_raven:
+    command.append('-NoRaven')
+if args.raven_from:
+    command += [f'-PLUGIN={args.raven_from.resolve()}', '-EnablePlugins=FitLab,HairStrands']
+if args.exec:
+    command.append(f'-ExecCmds={args.exec}')
 if args.mode:
     command.append(f'-ExecCmds=Shadyport.PlateB {int(args.mode == "B")}')
 with (out / 'stdout.log').open('wb') as stdout:
@@ -68,7 +85,7 @@ for state in ('idle', 'run'):
 
 checks = {name: subprocess.Popen([sys.executable, '-B', str(root / 'Tests' / (name + '.py')), str(skin)],
                                  stdout=(out / (name + '.log')).open('wb'), stderr=subprocess.STDOUT)
-          for name in (() if args.film else ('amplitudes', 'skin'))}
+          for name in (() if args.film or args.face else ('amplitudes', 'skin'))}
 failed += [name for name, check in checks.items() if check.wait()]
 if failed:
     sys.exit('Falharam ' + ', '.join(failed))

@@ -9,18 +9,18 @@ import unreal as ue
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "Assets/Weapons/Shipyard/Art" / "Accessories"
-DESTINATION = "/Game/Shadyport/Estaleiro/Acessorios"
+DESTINATION = "/Game/Shadyport/Shipyard/Accessories"
 PALETTE_BASE = "/Game/Shadyport/Art/Palette/M_Clay"
 MESHES = {
-    "boia": "Boia",
-    "vigia-farol": "VigiaFarol",
-    "astrolabio": "Astrolabio",
-    "dobra-cais": "DobraCais",
-    "estiva-dupla": "EstivaDupla",
-    "por-do-sol": "PorDoSol",
-    "concha": "Concha",
-    "rebojo": "Rebojo",
-    "bruma-baixa": "BrumaBaixa",
+    "buoy": "Buoy",
+    "lighthouse-keeper": "LighthouseKeeper",
+    "astrolabe": "Astrolabe",
+    "dockside-wrap": "DocksideWrap",
+    "double-stow": "DoubleStow",
+    "sunset": "Sunset",
+    "seashell": "Seashell",
+    "backwash": "Backwash",
+    "low-mist": "LowMist",
 }
 ASSETS = ue.EditorAssetLibrary
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
@@ -152,11 +152,11 @@ def run():
             "sockets": sockets,
             "material_slots": keys,
         }
-        ue.log(f"ESTALEIRO_ACESSORIO {name} {report[slug]}")
+        ue.log(f"SHIPYARD_ACCESSORY {name} {report[slug]}")
 
     if report_path := os.environ.get("SHADYPORT_ACESSORIOS_REPORT"):
         Path(report_path).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    ue.log(f"ESTALEIRO_ACESSORIOS_OK count={len(report)} verify_only={verify_only}")
+    ue.log(f"SHIPYARD_ACCESSORIES_OK count={len(report)} verify_only={verify_only}")
 
 
 run()

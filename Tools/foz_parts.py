@@ -1,11 +1,11 @@
-"""Peças da Foz em metros. Cada modelo usa uma malha e uma secção de material."""
+"""Foz pieces in metres. Each model uses one mesh and one material section."""
 from math import sin,cos,pi,radians
 from clay import PALETTE
 
 
 def ink(name, intensity=0):
-    # Duas coordenadas constantes por face, exatas em meia precisão.
-    # 5 bits sRGB por canal e um índice de luz. Não há atlas nem amostras.
+    # Two constant coordinates per face, exact in half precision.
+    # 5 bits of sRGB per channel and a light index. There is no atlas or samples.
     r,g,b=(round(int(PALETTE[name][i:i+2],16)*31/255) for i in (0,2,4))
     return r*32+g,b+32*intensity
 
@@ -22,7 +22,7 @@ class Model:
             self.uv.extend([ink(tint,light)]*3)
 
     def box(self,x,y,z,w,d,h,tint,light=0,yaw=0,slope=0):
-        # Origem do módulo na base. Frente local +Y. Enrolamento do Unreal.
+        # Origin of the module at the base. Local front +Y. Unreal winding.
         a,b=cos(radians(yaw)),sin(radians(yaw))
         corners=[]
         for k in (0,h):
@@ -33,8 +33,8 @@ class Model:
             self.face(tint,*(corners[i] for i in side),light=light)
 
     def panel(self,x,y,z,w,d,h,tint,light=0,yaw=0,slope=0):
-        # Só a frente das peças encostadas à parede. A profundidade real
-        # fica reservada aos peitoris, portadas abertas e corpos salientes.
+        # Only the front of the pieces against the wall. The real depth
+        # is reserved for sills, open shutters and protruding bodies.
         a,b=cos(radians(yaw)),sin(radians(yaw))
         def point(u,v):
             return (x+u*a-b*d/2,y+u*b+a*d/2,z+v+slope/2)
@@ -46,7 +46,7 @@ class Model:
 
 def rooftile(tint):
     m=Model()
-    # Duas águas e as respetivas empenas, fechadas no topo.
+    # Gable roof and its gables, closed at the top.
     for s in (-1,1):
         m.face("pearl",(-.5*s,s*.5,0),(.5*s,s*.5,0),(0,s*.5,1))
         m.face(tint,(0,-s*.52,1.04),(0,s*.52,1.04),(.52*s,s*.52,0),(.52*s,-s*.52,0))
@@ -64,7 +64,7 @@ def window(variety):
     c(0,.15,1.32,1.28,.08,.08,trim)
     m.box(0,.135,-.06,1.64,.35,.12,trim)
     if variety==3:
-        # Duas portadas fechadas com travessas.
+        # Two closed shutters with crosspieces.
         for s in (-1,1):
             c(s*.328,.225,.1,.624,.09,1.7,trim)
         for z in (.37,1.43):
@@ -149,7 +149,7 @@ def shelter():
     c(0,0,2.72,5.3,2.56,.19,"petrol",slope=.18)
     c(0,1.23,2.63,5.33,.16,.28,"salmon")
     c(0,.7,2.65,3.9,.1,.115,"pearl",3)
-    # Pictograma de autocarro visível da via.
+    # Bus pictogram visible from the road.
     c(2.42,.77,0,.10,.10,3.65,"ink")
     c(2.42,.79,2.72,1.08,.15,1.11,"azul")
     c(2.42,.89,2.97,.68,.08,.7,"ivory")
@@ -189,7 +189,7 @@ def post(cold):
 
 
 def smoke():
-    # Nuvens opacas de poucos polígonos. A envolvente cobre todo o ciclo.
+    # Opaque clouds of a few polygons. The envelope covers the whole cycle.
     m=Model()
     for index in range(4):
         t=index/3
@@ -209,15 +209,15 @@ def smoke():
 
 
 def catalog():
-    models={"Telha":rooftile("tile"),"Barro":rooftile("terracotta"),
-            "Varanda":balcony(),"Correio":mailbox(),"Chamine":chimney(),
-            "Fumo":smoke(),"Paragem":shelter(),"Poste":post(False),"Led":post(True)}
+    models={"Rooftile":rooftile("tile"),"Clay":rooftile("terracotta"),
+            "Balcony":balcony(),"Mailbox":mailbox(),"Chimney":chimney(),
+            "Smoke":smoke(),"Stop":shelter(),"Post":post(False),"Led":post(True)}
     for i in range(5):
-        models["Janela"+str(i)]=window(i)
+        models["Window"+str(i)]=window(i)
     for i in range(3):
-        models["Sinal"+str(i)]=sign(i)
+        models["Sign"+str(i)]=sign(i)
     for i,tint in enumerate(("petrol","azul","shade")):
-        models["Porta"+str(i)]=entry(tint)
-        models["Toldo"+str(i)]=awning(("salmon","azul","mint")[i])
+        models["Door"+str(i)]=entry(tint)
+        models["Awning"+str(i)]=awning(("salmon","azul","mint")[i])
     return models
 

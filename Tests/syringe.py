@@ -1,4 +1,4 @@
-"""Measure both wrists in a 4 s ERGB v2 syringe clip using the SK_Ladrao bind pose.
+"""Measure both wrists in a 4 s ERGB v2 syringe clip using the study rig bind pose.
 
 Obtain the bind pose with Tools/Atelier/Gesture11Ref.py or use the equivalent
 reference exported by the GASP baker. World rotations use Unreal's XYZW order.
@@ -16,7 +16,7 @@ import numpy as np
 HEADER = struct.Struct("<4sIIIff")
 CONTACTS = 6
 ROOT = Path(__file__).resolve().parents[1]
-CLIPS = ROOT / "Content/Shadyport/Motion/Caido"
+CLIPS = ROOT / "Assets/Characters/Motion/Downed"
 
 
 def read_clip(path):
@@ -105,7 +105,7 @@ def check_elbow(pose, names, bind):
     """A bent arm can satisfy the flexion limit while the forearm spins around its axis."""
     upper, lower, hand = "upperarm_r", "lowerarm_r", "hand_r"
     # Rua_M visible bind plane, cross(elbow - shoulder, wrist - elbow) converted
-    # to UE axes. SK_Ladrao drives it but has a different rest-plane normal.
+    # to UE axes. The study rig drives it but has a different rest-plane normal.
     hinge = unit(np.array([.79454812, .05739366, -.60448264]))
     axis = {n: rotate(inverse(np.array(bind[n]["world"])), hinge) for n in (upper, lower)}
     chain = []
@@ -168,8 +168,8 @@ def check(path, bind, expected_names):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ref", default=ROOT / "Assets/Equipment/Syringe/GASPALS/thief.json",
-                        type=Path, help="Referência SK_Ladrao em JSON")
+    parser.add_argument("--ref", default=ROOT / "Tools/Atelier/StudyRig.json",
+                        type=Path, help="Skeleton reference of the studies, as JSON")
     parser.add_argument("clips", nargs="*", type=Path, default=[CLIPS / "syringe_gasp.bin"])
     args = parser.parse_args()
     try:

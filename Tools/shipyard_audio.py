@@ -1,4 +1,4 @@
-"""Render seven original game cues for Shadyport's Estaleiro collection."""
+"""Render seven original game cues for Shadyport's Shipyard collection."""
 
 import argparse
 import math

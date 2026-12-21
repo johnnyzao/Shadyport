@@ -11,18 +11,57 @@ namespace ShadyportBolt
     inline const FVector Knob(7.48,6.52,6.52);
     // The bolt's transform in the model's own space: lift, pull, push and close.
     FTransform At(double Phase);
-    // How far the right hand has left the grip for the knob, 0..1.
+    // How far the right hand has left the grip for the knob, 0..1. Over the left shoulder it is the free hand and comes from the magazine.
+    double Hand(double Phase,bool bFree=false);
+}
+
+// The AWX's magazine never leaves the support hand: it pulls the empty one out and lets it fall, takes a full one at the
+// belt, pushes it into the well and goes to the fore-end while the right hand works the bolt.
+namespace ShadyportMag
+{
+    inline constexpr int32 Design=ShadyportBolt::Design;
+    // The beats of the reload, 0..1.
+    inline constexpr double Grab=.14, Release=.24, AtPouch=.39, Take=.43, Leave=.45, AtWell=.62, Seated=.70, LetGo=.73, Gone=.82;
+    // The middle of the magazine at rest, in the model's own space.
+    inline const FVector Centre(16.1,0.,-.6);
+    // The magazine's middle at the weapon, in the model's space: pulled straight down out of the well and pushed back up into it.
+    FTransform Well(double Phase);
+    // How far the hand is from the well (0) to the pouch (1).
+    double Pouch(double Phase);
+    // How far the support hand is on the magazine, 0..1.
     double Hand(double Phase);
 }
 
-// The R-880's fore-end slides on the magazine tube during the reload and the support hand goes with it.
+namespace ShadyportReload
+{
+    // Whether a reload is on screen. The R-880's clock jumps from one shell to the next, so a frame that lands
+    // right on the change does not end the gesture.
+    bool Running(double Until,double Now,int32 Design);
+}
+
+// The R-880 takes one shell per cycle through the gate under the receiver. The support hand leaves the fore-end,
+// fetches the shell at the belt and thumbs it into the tube. The end of a cycle is the start of the next one.
 namespace ShadyportPump
 {
     inline constexpr int32 Design=2;
-    // How far back the fore-end is, in centimetres. Seven would touch the barrel's collar.
-    double Back(double Phase);
-    // How far the support hand has closed on the fore-end, 0..1.
-    double Hand(double Phase);
+    // The beats of a cycle, 0..1.
+    inline constexpr double AtPouch=.36, Take=.40, Leave=.42, AtGate=.74, Seated=.92;
+    // After the last shell, in seconds: back to the fore-end and, if it was empty, one stroke of the pump.
+    inline constexpr double Return=.18, Stroke=.386;
+    // After a shot, in seconds: past the automatic reload, which starts at .22 and closes with its own stroke, and over before the next shot at .72.
+    inline constexpr double ShotWait=.28, ShotStroke=.386;
+    // The approved take of the pump knocks twice, .208 s apart: with the fore-end back and closed again. This is when it starts, a frame early for the way to the speakers.
+    inline constexpr double Cue(double Wait,double Length) { return Wait+.46*Length-.187; }
+    // Where the hand holds the shell at the gate, in the model's space. X runs from the brass to the nose.
+    FTransform Gate(double Phase);
+    // The shell itself: in the hand up to the gate, then up into the tube.
+    FTransform Shell(double Phase);
+    // How far the hand is from the gate (0) to the pouch (1).
+    double Pouch(double Phase);
+    inline bool ShellShown(double Phase) { return Phase>=Take && Phase<.97; }
+    // How far back the fore-end is, in centimetres, that many seconds after the last shell or, with its own times, after a shot.
+    // Seven would touch the barrel's collar.
+    double Back(double Seconds,double Wait=Return,double Length=Stroke);
 }
 
 // The GR-12 swaps its drum. From empty it starts a little sooner, to leave room for the charging handle on the left.

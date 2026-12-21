@@ -21,8 +21,8 @@ def coords(data):
     return a.reshape(-1, 3).astype(float)
 
 
-for sex in "FM":
-    body = read(src / f"SK_Rua_{sex}.fbx")
+for sex in "M":
+    body = read(src / f"SK_Street_{sex}.fbx")
     basis = coords(body.data.vertices)
     transform = np.asarray(body.matrix_world)
     world = basis @ transform[:3, :3].T + transform[:3, 3]
@@ -68,7 +68,7 @@ for sex in "FM":
             )
         if piece == "Jacket":
             # Pose-specific residuals for the last two physique options.
-            types = ("strong", "curvy") if sex == "F" else ("bulky", "heavy")
+            types = ("bulky", "heavy")
             for tag, kind in zip(("AdjustA_", "AdjustB_"), types):
                 table = np.load(src / "Clothing" / (sex + kind + ".npz"))
                 assert np.allclose(q * [100, -100, 100], table["p"], atol=0.001)

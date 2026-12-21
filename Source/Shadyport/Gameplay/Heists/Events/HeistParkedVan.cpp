@@ -38,7 +38,7 @@ void AHeistParkedVan::BeginPlay()
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
     // Same shared meshes and hinge convention as ShadyportPlayableFleet.
     // The parked actor origin is already at ground level.
-    for (const TCHAR* Slug : {TEXT("cais"),TEXT("caisBay")})
+    for (const TCHAR* Slug : {TEXT("wharf"),TEXT("wharfBay")})
     {
         TArray<ShadyportFleetMeshes::FPart> Parts;
         if (!ShadyportFleetMeshes::LoadRaised(2,Slug,TEXT("foam"),Parts)) continue;

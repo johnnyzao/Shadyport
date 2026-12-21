@@ -3,10 +3,10 @@ from math import sin,cos,pi
 import struct
 # length, width, body height, sill, rear and front axle, tyre radius (cm)
 fleet_spec={
-    'Faisca':(461,197,116,16,-.325,.309,33),'Vertice':(472,202,119,14,-.307,.306,34),
-    'Cabra-Montez':(442,192,191,34,-.303,.304,43),'Estiva':(555,207,184,29,-.320,.320,40),
-    'Linha-de-Agua':(487,188,144,19,-.303,.318,34),'Alisio':(499,201,170,25,-.303,.315,37),
-    'Quebra-Mar':(522,202,183,26,-.308,.327,39)
+    'Spark':(461,197,116,16,-.325,.309,33),'Apex':(472,202,119,14,-.307,.306,34),
+    'Goat-Montez':(442,192,191,34,-.303,.304,43),'Estiva':(555,207,184,29,-.320,.320,40),
+    'Waterline':(487,188,144,19,-.303,.318,34),'Tradewind':(499,201,170,25,-.303,.315,37),
+    'Breakwater':(522,202,183,26,-.308,.327,39)
 }
 def add_gt(name,doc,chunk):
     length,width,height,sill,rear,front,r=fleet_spec[name]
@@ -26,7 +26,7 @@ def add_gt(name,doc,chunk):
                     pos.append(((x+u*a-v*b)*.01,(y+u*b+v*a)*.01,(z+t)*.01))
                     nor.append([(side*a,side*b,0),(-side*b,side*a,0),(0,0,side)][k])
     L=length/2
-    utility=name in ['Cabra-Montez','Estiva','Quebra-Mar']
+    utility=name in ['Goat-Montez','Estiva','Breakwater']
     # Satin splitter, body-colour tips and central baffle.
     block('rubber',L-2,sill,0,12,3,width*(.71 if utility else .77))
     block('steel',L+3,sill+1,0,2,1.3,width*.31)
@@ -53,8 +53,8 @@ def add_gt(name,doc,chunk):
         else:
             block('rubber',mid,sill+1,sign*width*.447,end-start,5,11)
             block(paint,mid,sill+3,sign*width*.472,end-start-3,2,2)
-    if name in ['Faisca','Linha-de-Agua','Alisio']:
-        tail={'Faisca':.695,'Linha-de-Agua':.655,'Alisio':.67}[name]*height
+    if name in ['Spark','Waterline','Tradewind']:
+        tail={'Spark':.695,'Waterline':.655,'Tradewind':.67}[name]*height
         for sign in (-1,1):
             block('slate',-L+27,tail+3,sign*width*.268,9,19,3,.18)
         block(paint,-L+25,tail+12,0,17,3,width*.782,-.105)

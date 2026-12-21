@@ -1,30 +1,30 @@
-# Biblioteca de acabamento
+# Finish library
 
-Abre o conceito e a captura correspondente. As imagens são referências internas do projeto. Nas comparações médicas o resultado está à direita. Na Mist a coluna da direita é o Tripo original. Usa-a para aferir desgaste, sem reutilizar a malha ou os mapas Tripo. Só incorpora novos padrões após aprovação do jogador.
+Open the concept and the corresponding capture. The images are internal references of the project. In the medical comparisons the result is on the right. In Mist the right-hand column is the original Tripo. Use it to gauge wear, without reusing the Tripo mesh or maps. Only incorporate new standards after the player's approval.
 
-| Estudo | Conceito | Resultado | Inspeção |
+| Study | Concept | Result | Inspection |
 |---|---|---|---|
-| Seringa | [PNG](../references/syringe/syringe.png) | [comparação](../references/syringe/syringe-check.png) | [líquido](../references/syringe/syringe-detail.png), [metal](../references/syringe/syringe-detail2.png) |
-| Frasco | [PNG](../references/pills/pills.png) | [comparação](../references/pills/pills-check.png) | [tampa](../references/pills/pills-detail.png), [papel](../references/pills/pills-detail2.png) |
-| Kit | [PNG](../references/medical-kit/kit.png) | [comparação](../references/medical-kit/kit-check.png) | [fecho](../references/medical-kit/kit-detail.png) |
-| Mist | [PNG](../references/grenade/smoke.png) | [comparação](../references/grenade/mist-check.png) | Contorno, riscos e desgaste junto aos orifícios |
+| Syringe | [PNG](../references/syringe/syringe.png) | [comparison](../references/syringe/syringe-check.png) | [liquid](../references/syringe/syringe-detail.png), [metal](../references/syringe/syringe-detail2.png) |
+| Bottle | [PNG](../references/pills/pills.png) | [comparison](../references/pills/pills-check.png) | [cap](../references/pills/pills-detail.png), [paper](../references/pills/pills-detail2.png) |
+| Kit | [PNG](../references/medical-kit/kit.png) | [comparison](../references/medical-kit/kit-check.png) | [latch](../references/medical-kit/kit-detail.png) |
+| Mist | [PNG](../references/grenade/smoke.png) | [comparison](../references/grenade/mist-check.png) | Outline, scratches and wear around the holes |
 
-## Receitas por superfície
+## Recipes by surface
 
-Valores iniciais de rugosidade dos estudos, a ajustar ao PNG e à luz. Confere o resultado em movimento. Não imponhas um acabamento gasto a uma peça nova.
+Initial roughness values from the studies, to be adjusted to the PNG and the light. Check the result in motion. Do not impose a worn finish on a new piece.
 
-- **Metal escovado** · [Texturas da seringa](syringe/paint.py). Alinha os sulcos UV ao eixo da haste ou em círculos nas faces torneadas. Varia a rugosidade em torno de 0,29 com o veio. Usa metal próximo de 1 no aço exposto. Mantém o contraste da gravação quando o reflexo atravessa a peça.
-- **Esmalte e aço pintado** · [Máscaras Mist](painted-metal/texture.py). Separa tinta dielétrica de aço exposto. Para um esmalte acetinado começa perto de 0,3 e aumenta nas zonas baças. Mascara as lascas por contacto e curvatura. A ferrugem do exemplo só pertence a metal oxidado. Testa o reflexo contínuo ao longo da chapa.
-- **Borracha** · [Kit](medical/paint.py). Começa em 0,57, metal zero. Usa grão fino em normal e variação suave onde os dedos alisam a superfície. Modela anéis e ranhuras que projetem sombra.
-- **Plástico** · [Kit e frasco](medical/paint.py). Distingue carcaça, fechos e tampa pela rugosidade, cerca de 0,50, 0,38 e 0,44. Mascara separadamente riscos, lascas e moldagem. Preserva arestas de contacto e detalhes de encaixe.
-- **Papel** · [Folha curva](medical/uv.py). Mantém espessura e levantamento real se visível. Usa fibras discretas, papel perto de 0,73 e tinta um pouco mais lisa. Inspeciona a impressão em UV para excluir cortes e halos.
-- **Vidro** · [Seringa](syringe/make.py). Separa invólucro, vedantes e haste. Testa espessura e ordenação nos dois fundos. A receita histórica usa alfa e realces UV estilizados. Não os confundas com refração nem copies luz fixa para superfícies opacas.
-- **Líquido** · [Seringa](syringe/make.py). Constrói o volume interno com folga mínima, menisco e bolhas quando presentes. Verifica interseções, legibilidade da escala e sobreposição em rotação. O âmbar do frasco aprovado era opaco.
+- **Brushed metal** · [Syringe textures](syringe/paint.py). Align the UV grooves with the axis of the rod, or in circles on turned faces. Vary the roughness around 0.29 with the grain. Use metal close to 1 on exposed steel. Keep the contrast of the engraving when the reflection crosses the piece.
+- **Enamel and painted steel** · [Mist masks](painted-metal/texture.py). Separate dielectric paint from exposed steel. For a satin enamel start near 0.3 and increase in the dull areas. Mask the chips by contact and curvature. The rust in the example belongs only to oxidised metal. Test the continuous reflection along the sheet.
+- **Rubber** · [Kit](medical/paint.py). Start at 0.57, metal zero. Use fine grain in the normal and smooth variation where fingers smooth the surface. Model rings and grooves that cast shadow.
+- **Plastic** · [Kit and bottle](medical/paint.py). Distinguish casing, latches and cap by roughness, about 0.50, 0.38 and 0.44. Mask scratches, chips and moulding separately. Preserve contact edges and fitting details.
+- **Paper** · [Curved sheet](medical/uv.py). Keep thickness and real lifting if visible. Use discreet fibres, paper near 0.73 and ink slightly smoother. Inspect the print in UV to rule out cuts and halos.
+- **Glass** · [Syringe](syringe/make.py). Separate casing, seals and rod. Test thickness and sorting on both backgrounds. The historical recipe uses alpha and stylised UV highlights. Do not confuse them with refraction or copy fixed light onto opaque surfaces.
+- **Liquid** · [Syringe](syringe/make.py). Build the inner volume with minimal clearance, meniscus and bubbles when present. Check intersections, legibility of the scale and overlap in rotation. The amber of the approved bottle was opaque.
 
-## Como reutilizar
+## How to reuse
 
-Copia apenas a pasta de receita para uma subpasta nova de output/ e trabalha aí. Os scripts escrevem resultados no diretório de trabalho e usam cenas limpas em Blender 4.5 em segundo plano. Nunca os executes sobre um original. Usa Python com NumPy, Pillow e OpenCV. Para os mapas consulta a [revisão VTD do projeto](../../../../Docs/Rules/Assets.md#texturas-pbr-com-vibetexturedesigner). Adapta nomes, dimensões, IDs, coordenadas e resolução antes de transferir uma receita para outra peça.
+Copy only the recipe folder to a new subfolder of output/ and work there. The scripts write results to the working directory and use clean scenes in Blender 4.5 in the background. Never run them on an original. Use Python with NumPy, Pillow and OpenCV. For the maps consult the [project's VTD revision](../../../../Docs/Rules/Assets.md#texturas-pbr-com-vibetexturedesigner). Adapt names, dimensions, IDs, coordinates and resolution before transferring a recipe to another piece.
 
-- **seringa** · Compõe steel.json com layer_composite.py para steel/ (basecolor.png e roughness.png, 1024). Executa paint.py e depois Blender em segundo plano com make.py na mesma pasta.
-- **medicos** · Executa create.py e uv.py no Blender, por ordem. Para kit e pills gera os mapas de cada *-uv.glb com bake_mesh_maps.py em *-maps, tamanho 2048, 5 amostras e distâncias de curvatura 0,0015 e oclusão 0,009. Compõe o JSON de cada peça com layer_composite.py e --save-masks para *-wear. Executa paint.py em Python e finish.py no Blender. A versão de arquivo empacota os PNG.
-- **metal-pintado** · Copia smoke.png da referência Mist junto de texture.py e executa em Python. O símbolo é extraído do PNG. Para outra peça substitui a máscara e a projeção cilíndrica. Usa os detalhes do Estiva para estudar esmalte limpo, sem importar o grafismo da Mist.
+- **syringe** · Compose steel.json with layer_composite.py into steel/ (basecolor.png and roughness.png, 1024). Run paint.py and then Blender in the background with make.py in the same folder.
+- **medical** · Run create.py and uv.py in Blender, in order. For kit and pills generate the maps of each *-uv.glb with bake_mesh_maps.py in *-maps, size 2048, 5 samples and distances of curvature 0.0015 and occlusion 0.009. Compose the JSON of each piece with layer_composite.py and --save-masks into *-wear. Run paint.py in Python and finish.py in Blender. The archive version packs the PNGs.
+- **painted-metal** · Copy smoke.png from the Mist reference next to texture.py and run it in Python. The symbol is extracted from the PNG. For another piece replace the mask and the cylindrical projection. Use the Estiva details to study clean enamel, without importing the Mist graphics.

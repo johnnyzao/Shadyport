@@ -73,9 +73,9 @@ namespace
             if (Model=="Rear1") return 32;
             if (Model=="urus") return P.X < -100.f ? (P.Y<0 ? 64 : 128) : 1;
         }
-        const bool SUV=Model=="vertice";
+        const bool SUV=Model=="apex";
         if (SUV ? (Slot!="glass" || P.Z<110.f) : Slot!="window") return 0;
-        if (Model=="mare")
+        if (Model=="tide")
         {
             // The Tidal's side windows taper inwards towards the roof.
             // Follow the sloping seals in the unraised, floor-relative FVC.
@@ -84,12 +84,12 @@ namespace
             if (FMath::Abs(P.Y)+.5f*(P.Z+13.25f) < 116.4f) return 1;
             return P.Y<0.f ? 4 : 8;
         }
-        const float Edge=Model=="bica" ? 60.f : Model=="cais" ? 69.f :
-                         Model=="trovao" ? 87.f : SUV ? 73.5f : 74.f;
+        const float Edge=Model=="bica" ? 60.f : Model=="wharf" ? 69.f :
+                         Model=="thunder" ? 87.f : SUV ? 73.5f : 74.f;
         if (FMath::Abs(P.Y)<Edge) return P.X>0.f ? 1 : 2;
         const uint8 Side=P.Y<0.f ? 4 : 8;
         if (SUV && P.X<-125.f) return Side<<4;
-        if ((SUV && P.X<-28.f) || (Model=="trovao" && P.X<54.5f) ||
+        if ((SUV && P.X<-28.f) || (Model=="thunder" && P.X<54.5f) ||
             (Model=="bica" && P.X<-65.f)) return Side<<2;
         return Side;
     }
@@ -141,7 +141,7 @@ namespace
     bool FitApexCabin(ShadyportFleetMeshes::FGeometry& Body)
     {
         TArray<ShadyportFleetMeshes::FPart> Parts;
-        if (!ShadyportFleetMeshes::Load(TEXT("regente"),TEXT("foam"),Parts)) return false;
+        if (!ShadyportFleetMeshes::Load(TEXT("regent"),TEXT("foam"),Parts)) return false;
         const auto* Trim=Parts.FindByPredicate([](const auto& Part){return Part.Name=="Trim";});
         if (!Trim) return false;
         const auto& Source=*Trim->Geometry;
@@ -284,8 +284,8 @@ namespace
         const auto& S=Seats[Model];
         const auto Fit=ShadyportDrivingPose::Fit(Model);
         // Sport 04 puts the pelvis 7 cm ahead of the face and 72.7 cm below it.
-        const double Pan=Fit.Z-ShadyportDrivingPose::CushionDrop[Model];
-        const double ScaleZ=(Fit.Z+70.-Pan)/(S.HeadZ-S.PanZ);
+        const double Pan=Fit.Z-ShadyportDrivingPose::Cushion(Model);
+        const double ScaleZ=(Fit.Z+ShadyportDrivingPose::TorsoDrop(Model)+70.-Pan)/(S.HeadZ-S.PanZ);
         int32 Start=0;
         bool Cabin=Model!=4;
         for (const auto& Section:Mesh.Sections)
@@ -413,7 +413,7 @@ namespace
         P.Y-=FMath::Sign(P.Y)*3.f*Weight;
         // The pad's low station in LamboCabin is at Z=28. Raise the centre
         // to the measured trouser contact and keep the front thigh support.
-        constexpr float Drop=28.f-float(ShadyportDrivingPose::Fit(7).Z-ShadyportDrivingPose::CushionDrop[7]);
+        constexpr float Drop=28.f-float(ShadyportDrivingPose::Fit(7).Z-ShadyportDrivingPose::Cushion(7));
         P.Z-=Weight*Cushion*FMath::Lerp(Drop,8.f,Front);
     }
 
@@ -432,7 +432,7 @@ namespace
             if (Count==0 || Count%3 || Count>1000000 || Reader.TotalSize()-Reader.Tell()<int64(Count)*(HasUV ? 32 : 24))
                 return false;
             const bool Glass=Slot==TEXT("window") || Slot==TEXT("glass");
-            const bool Deck=Geometry.BodyModel=="vertice" && Slot=="paint";
+            const bool Deck=Geometry.BodyModel=="apex" && Slot=="paint";
             TArray<FVector3f> Lining,LiningNormals;
             const int32 MovingStart=Geometry.Steering ? Geometry.Steering->Points.Num() : 0;
             for (uint32 Index=0;Index<Count;Index+=3)
@@ -521,7 +521,7 @@ namespace
                 }
                 const uint8 Pane=Model=="Hatch" && Glass ? 2 :
                     Glass ? FleetPane(Model,Slot,(Position[0]+Position[1]+Position[2])/3.f) : 0;
-                if (Model=="regente" && (Pane==4 || Pane==8))
+                if (Model=="regent" && (Pane==4 || Pane==8))
                 {
                     if (!SplitRegentSide(Geometry,Position,Normal,Pane)) return false;
                 }
@@ -538,7 +538,7 @@ namespace
             }
         }
         // Bridge the upper side seals to the headliner along the window contour.
-        if (Geometry.BodyModel=="regente")
+        if (Geometry.BodyModel=="regent")
         {
             const int32 End=Geometry.Points.Num();
             for (int32 I=0;I<End;I+=3)
@@ -689,10 +689,10 @@ namespace
             }
         }
         // Keep the liner out of the panel index and share positions for dents.
-        const bool Sedan=Geometry.BodyModel=="regente";
+        const bool Sedan=Geometry.BodyModel=="regent";
         const bool Compact=Geometry.BodyModel=="bica";
-        const bool Van=Geometry.BodyModel=="cais";
-        const bool Truck=Geometry.BodyModel=="trovao";
+        const bool Van=Geometry.BodyModel=="wharf";
+        const bool Truck=Geometry.BodyModel=="thunder";
         if (Sedan || Compact || Van || Truck)
         {
             const FName Name(TEXT("CabinRoof"));
@@ -976,7 +976,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     }
     else FileSlug=Slug;
 #endif
-    const auto Path=FPaths::ProjectContentDir()/TEXT("Shadyport/Frota")/(FileSlug+TEXT(".fvc"));
+    const auto Path=FPaths::ProjectContentDir()/TEXT("Shadyport/Fleet")/(FileSlug+TEXT(".fvc"));
     if (!FFileHelper::LoadFileToArray(Bytes,*Path) || Bytes.Num()<8) return false;
     const bool HasUV=FMemory::Memcmp(Bytes.GetData(),"FVC2",4)==0;
     if (!HasUV && FMemory::Memcmp(Bytes.GetData(),"FVC1",4)!=0) return false;
@@ -990,7 +990,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     Reader.Seek(4);
     uint32 Count=0;
     Reader << Count;
-    const bool Bike=FName(Slug)=="vento" || FName(Slug)=="faisca";
+    const bool Bike=FName(Slug)=="wind" || FName(Slug)=="spark";
     if (Urus ? Count!=(Base==TEXT("urus") ? 11u : 5u) : (Bike ? (Count<3 || Count>5) : Count<5) || Count>(FString(Slug).EndsWith(TEXT("Bay")) ? 9u : 8u)) return false;
     TArray<FPart> Loaded;
     FGeometry Mirrors;
@@ -1008,7 +1008,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         // The scissor windows are stored relative to their own hinges.
         const bool SideDoor=Part.Name=="Door-1" || Part.Name=="Door1" || (Urus && I>=6 && I<=9);
         const FName Model=SideDoor ? Part.Name : Part.Name=="Boot" ? FName(TEXT("Hatch")) : FName(*Base);
-        if (!ReadGeometry(FName(Slug)=="mare" && Part.Name=="Trim",Model,HasUV,Reader,*Part.Geometry,Mirrors)) return false;
+        if (!ReadGeometry(FName(Slug)=="tide" && Part.Name=="Trim",Model,HasUV,Reader,*Part.Geometry,Mirrors)) return false;
         if (SideDoor && !Mirrors.Points.IsEmpty())
         {
             auto& Door=*Part.Geometry;
@@ -1028,7 +1028,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     // New motorcycles append a boot after the two wheels.
     if (Bike && Count==5 && Loaded[4].Name!=TEXT("Handlebar")) return false;
     if (Bike && Count>=4 && Loaded[3].Name!=TEXT("Boot")) return false;
-    if (FName(Slug)=="vertice" && !FitApexCabin(*Loaded[0].Geometry)) return false;
+    if (FName(Slug)=="apex" && !FitApexCabin(*Loaded[0].Geometry)) return false;
     for (auto& Part:Loaded)
     {
         auto& Geometry=*Part.Geometry;
@@ -1255,8 +1255,8 @@ static bool ReadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray
             ((Variant==2 && Part.Name=="Body") || (Variant==6 && Part.Name=="Trim")) &&
             !AddRearSeat(Variant,*Geometry,FVector(Part.Offset))) return false;
         const FName Model(Slug);
-        if (Part.Name=="Body" && (Model=="vertice" || Model=="regente" || Model=="trovao"))
-            SplitBrakes(*Geometry,Part.Offset,Loaded,Model=="trovao");
+        if (Part.Name=="Body" && (Model=="apex" || Model=="regent" || Model=="thunder"))
+            SplitBrakes(*Geometry,Part.Offset,Loaded,Model=="thunder");
         Geometry->Bounds=FBox(ForceInit);
         for (auto& Batch:Geometry->Batches) Batch=FBox(ForceInit);
         for (int32 I=0;I<Geometry->Points.Num();++I)

@@ -1,5 +1,6 @@
 #include "ShadyportStreet.h"
 #include "ShadyportFitting.h"
+#include "ShadyportSavedFile.h"
 
 #include "Animation/AnimSequence.h"
 #include "AnimationRuntime.h"
@@ -22,47 +23,39 @@ namespace ShadyportStreet
 {
 namespace
 {
-    constexpr const TCHAR* Root=TEXT("/Game/Shadyport/Pessoas/Rua/");
-    // The first body and face of each sex are the base mesh. The others are morph targets.
+    constexpr const TCHAR* Root=TEXT("/Game/Shadyport/People/Street/");
+    // The first body and face are the base mesh. The others are morph targets.
     const FOption Bodies[]={
-        {TEXT("athletic"),TEXT("Athletic"),0},{TEXT("slim"),TEXT("Slim"),0},{TEXT("lean"),TEXT("Lean"),0},
-        {TEXT("bulky"),TEXT("Bulky"),0},{TEXT("heavy"),TEXT("Heavy"),0},
-        {TEXT("athletic"),TEXT("Athletic"),1},{TEXT("slim"),TEXT("Slim"),1},{TEXT("lean"),TEXT("Lean"),1},
-        {TEXT("strong"),TEXT("Strong"),1},{TEXT("curvy"),TEXT("Curvy"),1}};
-    constexpr double Heights[2][5]={{183,178,180,187,184},{173,168,170,177,168}};
+        {TEXT("athletic"),TEXT("Athletic")},{TEXT("slim"),TEXT("Slim")},{TEXT("lean"),TEXT("Lean")},
+        {TEXT("bulky"),TEXT("Bulky")},{TEXT("heavy"),TEXT("Heavy")}};
+    constexpr double Heights[]={183,178,180,187,184};
     const FOption Faces[]={
-        {TEXT("stern"),TEXT("Stern"),0},{TEXT("brawler"),TEXT("Brawler"),0},{TEXT("angular"),TEXT("Angular"),0},
-        {TEXT("sharp"),TEXT("Sharp"),0},{TEXT("veteran"),TEXT("Veteran"),0},{TEXT("lean"),TEXT("Lean"),0},
-        {TEXT("heavy"),TEXT("Heavy"),0},{TEXT("hawk"),TEXT("Hawk"),0},
-        {TEXT("bold"),TEXT("Bold"),1},{TEXT("poised"),TEXT("Poised"),1},{TEXT("feline"),TEXT("Feline"),1},
-        {TEXT("cool"),TEXT("Cool"),1},{TEXT("severe"),TEXT("Severe"),1},{TEXT("young"),TEXT("Young"),1},
-        {TEXT("tough"),TEXT("Tough"),1}};
+        {TEXT("stern"),TEXT("Stern")},{TEXT("brawler"),TEXT("Brawler")},{TEXT("angular"),TEXT("Angular")},
+        {TEXT("sharp"),TEXT("Sharp")},{TEXT("veteran"),TEXT("Veteran")},{TEXT("lean"),TEXT("Lean")},
+        {TEXT("heavy"),TEXT("Heavy")},{TEXT("hawk"),TEXT("Hawk")}};
     const FOption Cuts[]={
-        {TEXT(""),TEXT("None"),-1},
-        {TEXT("buzz"),TEXT("Buzz cut"),0},{TEXT("line_up"),TEXT("Line-up crop"),0},{TEXT("razor_lines"),TEXT("Razor lines"),0},
-        {TEXT("shadow"),TEXT("Shadow shave"),0},{TEXT("swept_back"),TEXT("Swept back"),0},{TEXT("textured"),TEXT("Textured top"),0},
-        {TEXT("bowl"),TEXT("Bowl cut"),0},{TEXT("flat_top"),TEXT("Shaved sides"),0},{TEXT("fauxhawk"),TEXT("Fauxhawk"),0},
-        {TEXT("side_part"),TEXT("Side part"),0},{TEXT("curtain"),TEXT("Centre part"),0},
-        {TEXT("close_crop"),TEXT("Close crop"),1},{TEXT("side_fringe"),TEXT("Side fringe"),1},{TEXT("bob"),TEXT("Parted bob"),1},
-        {TEXT("slick"),TEXT("Slick back"),1},{TEXT("shag"),TEXT("Layered shag"),1},{TEXT("pixie"),TEXT("Short sweep"),1},
-        {TEXT("mohawk"),TEXT("Mohawk"),1}};
+        {TEXT(""),TEXT("None")},
+        {TEXT("buzz"),TEXT("Buzz cut")},{TEXT("line_up"),TEXT("Line-up crop")},{TEXT("razor_lines"),TEXT("Razor lines")},
+        {TEXT("shadow"),TEXT("Shadow shave")},{TEXT("swept_back"),TEXT("Swept back")},{TEXT("textured"),TEXT("Textured top")},
+        {TEXT("bowl"),TEXT("Bowl cut")},{TEXT("flat_top"),TEXT("Shaved sides")},{TEXT("fauxhawk"),TEXT("Fauxhawk")},
+        {TEXT("side_part"),TEXT("Side part")},{TEXT("curtain"),TEXT("Centre part")}};
     const FOption Beards[]={
-        {TEXT(""),TEXT("None"),-1},{TEXT("short_circle"),TEXT("Short circle"),0},{TEXT("goatee"),TEXT("Long goatee"),0},
-        {TEXT("chin_strip"),TEXT("Light chin"),0},{TEXT("walrus"),TEXT("Walrus"),0},{TEXT("full"),TEXT("Full beard"),0},
-        {TEXT("chevron"),TEXT("Thick moustache"),0},{TEXT("handlebar"),TEXT("Handlebar"),0}};
+        {TEXT(""),TEXT("None")},{TEXT("short_circle"),TEXT("Short circle")},{TEXT("goatee"),TEXT("Long goatee")},
+        {TEXT("chin_strip"),TEXT("Light chin")},{TEXT("walrus"),TEXT("Walrus")},{TEXT("full"),TEXT("Full beard")},
+        {TEXT("chevron"),TEXT("Thick moustache")},{TEXT("handlebar"),TEXT("Handlebar")}};
     const FOption Paints[]={
-        {TEXT(""),TEXT("None"),-1},{TEXT("soft"),TEXT("Soft shadow"),-1},{TEXT("smoked"),TEXT("Smoked rim"),-1},
-        {TEXT("inner_lift"),TEXT("Inner lift"),-1},{TEXT("cat"),TEXT("Cat eye"),-1},{TEXT("round"),TEXT("Round haze"),-1},
-        {TEXT("star"),TEXT("Star corners"),-1},{TEXT("feather"),TEXT("Feathered wing"),-1},{TEXT("double_wing"),TEXT("Double wing"),-1},
-        {TEXT("flame"),TEXT("Flame"),-1},{TEXT("sweep"),TEXT("Wide sweep"),-1},{TEXT("outer_block"),TEXT("Outer block"),-1},
-        {TEXT("block"),TEXT("Colour block"),-1},{TEXT("dots"),TEXT("Wing and dots"),-1},{TEXT("drop"),TEXT("Forehead drop"),-1},
-        {TEXT("smear"),TEXT("Smeared"),-1},{TEXT("tears"),TEXT("Running shadow"),-1},{TEXT("jester"),TEXT("Jester"),-1}};
+        {TEXT(""),TEXT("None")},{TEXT("soft"),TEXT("Soft shadow")},{TEXT("smoked"),TEXT("Smoked rim")},
+        {TEXT("inner_lift"),TEXT("Inner lift")},{TEXT("cat"),TEXT("Cat eye")},{TEXT("round"),TEXT("Round haze")},
+        {TEXT("star"),TEXT("Star corners")},{TEXT("feather"),TEXT("Feathered wing")},{TEXT("double_wing"),TEXT("Double wing")},
+        {TEXT("flame"),TEXT("Flame")},{TEXT("sweep"),TEXT("Wide sweep")},{TEXT("outer_block"),TEXT("Outer block")},
+        {TEXT("block"),TEXT("Colour block")},{TEXT("dots"),TEXT("Wing and dots")},{TEXT("drop"),TEXT("Forehead drop")},
+        {TEXT("smear"),TEXT("Smeared")},{TEXT("tears"),TEXT("Running shadow")},{TEXT("jester"),TEXT("Jester")}};
     const FOption Marks[]={
-        {TEXT(""),TEXT("None"),-1},{TEXT("brow_cut"),TEXT("Brow cut"),-1},{TEXT("long_cut"),TEXT("Temple to chin"),-1},
-        {TEXT("jaw_slashes"),TEXT("Jaw slashes"),-1},{TEXT("under_eye"),TEXT("Under-eye cut"),-1},{TEXT("jaw_sweep"),TEXT("Jaw sweep"),-1},
-        {TEXT("claws"),TEXT("Claw marks"),-1},{TEXT("throat"),TEXT("Throat scar"),-1},{TEXT("nose_cut"),TEXT("Nose cut"),-1},
-        {TEXT("cheek_sight"),TEXT("Cheek crosshair"),-1},{TEXT("brow_sight"),TEXT("Brow crosshair"),-1},{TEXT("half_paint"),TEXT("Half-face paint"),-1},
-        {TEXT("bridge_cut"),TEXT("Cheek to cheek"),-1},{TEXT("straight_grin"),TEXT("Straight grin"),-1},{TEXT("curved_grin"),TEXT("Curved grin"),-1}};
+        {TEXT(""),TEXT("None")},{TEXT("brow_cut"),TEXT("Brow cut")},{TEXT("long_cut"),TEXT("Temple to chin")},
+        {TEXT("jaw_slashes"),TEXT("Jaw slashes")},{TEXT("under_eye"),TEXT("Under-eye cut")},{TEXT("jaw_sweep"),TEXT("Jaw sweep")},
+        {TEXT("claws"),TEXT("Claw marks")},{TEXT("throat"),TEXT("Throat scar")},{TEXT("nose_cut"),TEXT("Nose cut")},
+        {TEXT("cheek_sight"),TEXT("Cheek crosshair")},{TEXT("brow_sight"),TEXT("Brow crosshair")},{TEXT("half_paint"),TEXT("Half-face paint")},
+        {TEXT("bridge_cut"),TEXT("Cheek to cheek")},{TEXT("straight_grin"),TEXT("Straight grin")},{TEXT("curved_grin"),TEXT("Curved grin")}};
     const TCHAR* const Ink[InkAreas][5]={
         {TEXT("None"),TEXT("Three drops"),TEXT("Brow bolt"),TEXT("Temple thorns"),nullptr},
         {TEXT("None"),TEXT("Loyal lettering"),TEXT("Barbed wire"),TEXT("Throat wings"),nullptr},
@@ -85,13 +78,21 @@ namespace
     {
 #if !UE_BUILD_SHIPPING
         FString Test;
-        if (FParse::Value(FCommandLine::Get(),TEXT("RavenShots="),Test)) return Test/TEXT("Rua.ini");
+        if (FParse::Value(FCommandLine::Get(),TEXT("RavenShots="),Test)) return Test/TEXT("Street.ini");
 #endif
-        return FPaths::ProjectSavedDir()/TEXT("Rua.ini");
+        return ShadyportSavedFile::Find(FPaths::ProjectSavedDir(),TEXT("Street.ini"),TEXT("Rua.ini"));
+    }
+
+    // Profiles saved before the section had an English name still load.
+    constexpr const TCHAR* PreviousSection=TEXT("Rua");
+    void ReadLook(const FConfigFile& Profile,int32 Row,int32& Value)
+    {
+        const FString Key=FString::FromInt(Row);
+        if (!Profile.GetInt(TEXT("Street"),*Key,Value)) Profile.GetInt(PreviousSection,*Key,Value);
     }
 
     template<class T> T* Load(const FString& Path) { return LoadObject<T>(nullptr,*(Root+Path),nullptr,LOAD_NoWarn); }
-    UTexture2D* Texture(const FString& Name) { return Load<UTexture2D>(FString(TEXT("Texturas/"))+Name); }
+    UTexture2D* Texture(const FString& Name) { return Load<UTexture2D>(FString(TEXT("Textures/"))+Name); }
     UMaterialInstanceDynamic* Instance(USkeletalMeshComponent& Rig,FName Slot)
     {
         const int32 I=Rig.GetMaterialIndex(Slot);
@@ -205,7 +206,7 @@ namespace
     }
     FString Id(const FLook& Look,int32 Field)
     {
-        const auto List=Options(Field,Look[Sex]);
+        const auto List=Options(Field);
         return List.IsValidIndex(Look[Field]) ? FString(List[Look[Field]].Id) : FString();
     }
 }
@@ -217,10 +218,8 @@ bool RavenAvailable()
     static const bool Installed=[]()
     {
         if (!FApp::CanEverRender() || IsRunningCommandlet() || IsRunningDedicatedServer()) return false;
-        // Source sheets and garment regressions target the archived customizable bodies.
-        FString Folder;
-        if (FParse::Value(FCommandLine::Get(),TEXT("StreetThumbs="),Folder) ||
-            FParse::Value(FCommandLine::Get(),TEXT("StreetOutfitShots="),Folder)) return false;
+        // -NoRaven shows what a PC without the private base sees.
+        if (FParse::Param(FCommandLine::Get(),TEXT("NoRaven"))) return false;
         const FString Mount=TEXT("/FitLab/");
         if (!FPackageName::MountPointExists(Mount))
         {
@@ -240,6 +239,26 @@ bool RavenAvailable()
 #else
     return false;
 #endif
+}
+
+bool RavenFormsAvailable()
+{
+    static const bool Ready=RavenAvailable() && FPackageName::DoesPackageExist(TEXT("/FitLab/SK_Fit12_Forms")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/M_RR12_Skin_Forms")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/M_RavenLayers_Forms")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/M_RavenArmLayers_Forms")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/SK_Jacket_Raven_Forms")) &&
+        FPackageName::DoesPackageExist(TEXT("/FitLab/SK_Fit12Strap_Forms"));
+    return Ready;
+}
+
+void ApplyRavenForm(USkeletalMeshComponent& Rig,int32 Choice)
+{
+    // Body, jacket and strap share the same displacement field.
+    static constexpr float Weights[]={0.f,1.85f,1.18f,1.30f};
+    static_assert(UE_ARRAY_COUNT(Weights)==UE_ARRAY_COUNT(RavenForms));
+    if (Choice>0 && Choice<UE_ARRAY_COUNT(RavenForms) && RavenFormsAvailable())
+        Rig.SetMorphTarget(FName(*(FString(TEXT("Raven"))+RavenForms[Choice])),Weights[Choice]);
 }
 
 bool RavenLayersAvailable()
@@ -262,12 +281,11 @@ bool RavenArmAvailable()
 
 bool Available()
 {
-    static const bool bFound=FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Rua_M")) &&
-        FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Rua_F"));
+    static const bool bFound=FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Street_M"));
     return bFound;
 }
 
-// The four practice looks reuse the same hair and beard meshes. Let the
+// The practice looks reuse the same hair and beard meshes. Let the
 // editor finish compiling them before spawning the distant range targets.
 bool PracticeLooksReady()
 {
@@ -285,7 +303,7 @@ bool PracticeLooksReady()
             {
                 const FString Label=Id(Look,Field);
                 if (Label.IsEmpty()) continue;
-                const FString Name=(Field==Cut ? TEXT("SK_Corte_") : TEXT("SK_Barba_"))+Label;
+                const FString Name=(Field==Cut ? TEXT("SK_Cut_") : TEXT("SK_Beard_"))+Label;
                 const FString Package=Root+Name;
                 if (FPackageName::DoesPackageExist(Package)) Paths.AddUnique(FSoftObjectPath(Package+TEXT(".")+Name));
             }
@@ -305,15 +323,15 @@ bool PracticeLooksReady()
     return true;
 }
 
-TArray<FOption> Options(int32 Field,int32 ForSex)
+TArray<FOption> Options(int32 Field)
 {
     TArray<FOption> List;
     if (Field>=InkFace && Field<=InkLeft)
     {
-        for (const TCHAR* Name : Ink[Field-InkFace]) if (Name) List.Add({TEXT(""),Name,-1});
+        for (const TCHAR* Name : Ink[Field-InkFace]) if (Name) List.Add({TEXT(""),Name});
         return List;
     }
-    for (const FOption& Item : Table(Field)) if (Item.Sex<0 || Item.Sex==ForSex) List.Add(Item);
+    List.Append(Table(Field));
     return List;
 }
 
@@ -322,15 +340,15 @@ int32 Limit(int32 Field,int32 ForSex)
     if (Field==Sex) return 2;
     // Dedicated servers validate choices without loading private editor packages.
     if (Field>=HideHair && Field<Count) return ForSex==1 ? 2 : 1;
+    if (ForSex==1) return Field==Body ? UE_ARRAY_COUNT(RavenForms) : 1;
     if (Field==Skin || Field==Eyes || Field==Shadow || Field==Lips) return Tones;
     if (Field==Brows || Field==Hair || Field==Tips || Field==BeardColor) return HairTones;
-    return Options(Field,ForSex).Num();
+    return Options(Field).Num();
 }
 
 const TCHAR* HeroName(int32 Index)
 {
-    static const TCHAR* Names[Heroes]={TEXT("Inmate"),TEXT("Razor"),TEXT("Locksmith"),TEXT("Mohawk")};
-    if ((Index==1 || Index==3) && RavenAvailable()) return RavenName;
+    static const TCHAR* Names[Heroes]={TEXT("Inmate"),RavenName,TEXT("Locksmith")};
     return Names[FMath::Clamp(Index,0,Heroes-1)];
 }
 
@@ -339,9 +357,8 @@ FLook Hero(int32 Index)
     // Sex, body, face, skin, eyes, brows, cut, hair, tips, beard, beard colour, makeup, shadow, lips, mark, ink by area.
     static constexpr int32 Values[Heroes][Count]={
         {0,0,0,3,1,5, 4,5,5, 0,5, 0,0,3, 2, 1,1,1,1,3,4},
-        {1,2,2,1,4,17, 5,17,27, 0,17, 16,4,4, 0, 3,2,3,3,1,3},
-        {0,3,4,2,3,11, 9,13,18, 7,13, 0,0,3, 1, 2,3,2,2,2,1},
-        {1,0,0,5,0,17, 7,17,21, 0,17, 8,2,2, 9, 2,3,2,2,2,1}};
+        {1},
+        {0,3,4,2,3,11, 9,13,18, 7,13, 0,0,3, 1, 2,3,2,2,2,1}};
     FLook Look;
     for (int32 I=0;I<Count;++I) Look[I]=Values[FMath::Clamp(Index,0,Heroes-1)][I];
     return Look;
@@ -380,21 +397,16 @@ void Check(FLook& Look)
 void SetSex(FLook& Look,int32 Value)
 {
     if (Look[Sex]==Value) return;
-    Look[Sex]=Value;
-    Look[Body]=Look[Face]=Look[Beard]=0;
-    // Both lists start with the shaved and cropped cuts.
-    Look[Cut]=Look[Cut] ? 1 : 0;
-    Check(Look);
+    Look=Hero(Value ? 1 : 0);
 }
 
 FLook Shuffle()
 {
     FLook Look;
     for (int32 I=0;I<Count;++I) Look[I]=0;
-    Look[Sex]=FMath::RandRange(0,1);
-    for (int32 I=1;I<HideHair;++I) Look[I]=FMath::RandRange(0,Limit(I,Look[Sex])-1);
+    for (int32 I=1;I<HideHair;++I) Look[I]=FMath::RandRange(0,Limit(I,0)-1);
     if (FMath::RandBool()) Look[Beard]=0;
-    if (FMath::RandRange(0,2)) Look[Look[Sex] ? Mark : Makeup]=0;
+    if (FMath::RandRange(0,2)) Look[Makeup]=0;
     if (FMath::RandBool()) Look[Tips]=Look[Hair];
     if (FMath::RandBool()) InkSet(Look,FMath::RandRange(-1,InkSets-1));
     Look[Brows]=Look[BeardColor]=Look[Hair];
@@ -402,7 +414,7 @@ FLook Shuffle()
     return Look;
 }
 
-double Height(const FLook& Look) { return Look[Sex]==1 && RavenAvailable() ? 172.53 : Heights[Look[Sex]][Look[Body]]; }
+double Height(const FLook& Look) { return Look[Sex]==1 ? 172.53 : Heights[Look[Body]]; }
 
 USkeletalMeshComponent* Spawn(AActor& Owner)
 {
@@ -420,11 +432,12 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
 {
     FLook Look=Wanted;
     Check(Look);
-    const bool bWoman=Look[Sex]==1;
-    const TCHAR* Letter=bWoman ? TEXT("F") : TEXT("M");
-    const bool bRaven=bWoman && RavenAvailable();
-    auto* Mesh=bRaven ? LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Fit12.SK_Fit12"))
-                      : Load<USkeletalMesh>(FString(TEXT("SK_Rua_"))+Letter);
+    const bool bRaven=Look[Sex]==1 && RavenAvailable();
+    // Without the private base the Inmate stands in for her.
+    if (Look[Sex]==1 && !bRaven) Look=Hero(0);
+    const bool bForm=bRaven && Look[Body] && RavenFormsAvailable();
+    auto* Mesh=bRaven ? LoadObject<USkeletalMesh>(nullptr,bForm ? TEXT("/FitLab/SK_Fit12_Forms.SK_Fit12_Forms") : TEXT("/FitLab/SK_Fit12.SK_Fit12"))
+                      : Load<USkeletalMesh>(TEXT("SK_Street_M"));
     if (!Mesh) return;
     if (Rig.GetSkeletalMeshAsset()!=Mesh)
     {
@@ -449,6 +462,7 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
         Rig.ComponentTags.AddUnique(TEXT("Fit12Body"));
         Rig.SetRelativeScale3D(FVector::OneVector);
         Rig.ClearMorphTargets();
+        ApplyRavenForm(Rig,Look[Body]);
         // Warm both optional materials before the first wardrobe toggle on a cold cache.
         if (!Leader && RavenLayersAvailable())
         {
@@ -468,7 +482,7 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
                     if (auto* Resource=Slot.MaterialInterface->GetMaterialResource(GMaxRHIShaderPlatform))
                         Resource->FinishCompilation();
         for (USceneComponent* Child : Mount.GetAttachChildren())
-            if (Child->ComponentHasTag(TEXT("RuaCorte")) || Child->ComponentHasTag(TEXT("RuaBarba")))
+            if (Child->ComponentHasTag(TEXT("StreetCut")) || Child->ComponentHasTag(TEXT("StreetBeard")))
                 if (auto* Part=Cast<USkeletalMeshComponent>(Child)) Part->SetSkeletalMesh(nullptr);
         // The cloudy left eye is part of the scar. Use the healthy iris on both sides when healed.
         const auto FindRavenSlot=[Mesh](const TCHAR* Name)
@@ -490,8 +504,9 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
             const bool bArm=Look[HideArm] && RavenArmAvailable();
             if (bArm || ((Look[HideHeart] || Look[HideScar] || Look[HideMakeup]) && RavenLayersAvailable()))
             {
-                if (auto* Parent=LoadObject<UMaterialInterface>(nullptr,bArm ?
-                    TEXT("/FitLab/M_RavenArmLayers.M_RavenArmLayers") : TEXT("/FitLab/M_RavenLayers.M_RavenLayers")))
+                const FString LayerName=FString(bArm ? TEXT("M_RavenArmLayers") : TEXT("M_RavenLayers")) +
+                    (bForm ? TEXT("_Forms") : TEXT(""));
+                if (auto* Parent=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/FitLab/")+LayerName)))
                 {
                     if (!Leader) Parent->EnsureIsComplete();
                     Layers=Cast<UMaterialInstanceDynamic>(Rig.GetMaterial(SkinSlot));
@@ -502,7 +517,13 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
                     Layers->SetScalarParameterValue(TEXT("HideMakeup"),Look[HideMakeup]);
                 }
             }
-            Rig.SetMaterial(SkinSlot,Layers);
+            UMaterialInterface* SkinMaterial=Layers;
+            if (!Layers && bForm)
+            {
+                SkinMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/FitLab/M_RR12_Skin_Forms.M_RR12_Skin_Forms"));
+                if (SkinMaterial && !Leader) SkinMaterial->EnsureIsComplete();
+            }
+            Rig.SetMaterial(SkinSlot,SkinMaterial);
             if (Layers && !Leader) Rig.PrestreamTextures(5.f,true);
         }
         UE_LOG(LogTemp,Display,TEXT("RAVEN layers hair=%d heart=%d scar=%d makeup=%d arm=%d skin=%s match=%d"),
@@ -542,8 +563,8 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
     const FString FaceId=Id(Look,Face);
     Shape(Rig,TEXT("Corpo_"),Id(Look,Body));
     Shape(Rig,TEXT("Cara_"),FaceId);
-    // The base meshes are 183 cm and 173 cm tall. In a match everybody shares one skeleton and one height.
-    if (!Rig.LeaderPoseComponent.IsValid()) Rig.SetRelativeScale3D(FVector(Heights[Look[Sex]][Look[Body]]/Heights[Look[Sex]][0]));
+    // The base mesh is 183 cm tall. In a match everybody shares one skeleton and one height.
+    if (!Rig.LeaderPoseComponent.IsValid()) Rig.SetRelativeScale3D(FVector(Heights[Look[Body]]/Heights[0]));
 
     const FString CutId=Id(Look,Cut), BeardId=Id(Look,Beard), PaintId=Id(Look,Makeup), MarkId=Id(Look,Mark);
     if (auto* Mat=Instance(Rig,TEXT("Pele")))
@@ -557,13 +578,13 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
             Mat->SetScalarParameterValue(Strength,Name.IsEmpty() ? 0.f : 1.f);
             if (!Name.IsEmpty()) Put(Parameter,FString(Prefix)+Name);
         };
-        Put(TEXT("Pele"),FString::Printf(TEXT("T_Pele_%s%d"),Letter,Look[Skin]));
-        Put(TEXT("Rugosidade"),FString::Printf(TEXT("T_Pele_%s_RM"),Letter));
-        Put(TEXT("Relevo"),FString::Printf(TEXT("T_Pele_%s_N"),Letter));
-        Layer(TEXT("Maquilhagem"),TEXT("TemMaquilhagem"),TEXT("T_Maq_"),PaintId);
-        Layer(TEXT("Marca"),TEXT("TemMarca"),TEXT("T_Marca_"),MarkId);
-        Layer(TEXT("Corte"),TEXT("TemCorte"),TEXT("T_Corte_"),CutId);
-        Layer(TEXT("Barba"),TEXT("TemBarba"),TEXT("T_Barba_"),BeardId);
+        Put(TEXT("Pele"),FString::Printf(TEXT("T_Skin_M%d"),Look[Skin]));
+        Put(TEXT("Rugosidade"),TEXT("T_Skin_M_RM"));
+        Put(TEXT("Relevo"),TEXT("T_Skin_M_N"));
+        Layer(TEXT("Maquilhagem"),TEXT("TemMaquilhagem"),TEXT("T_Makeup_"),PaintId);
+        Layer(TEXT("Marca"),TEXT("TemMarca"),TEXT("T_Mark_"),MarkId);
+        Layer(TEXT("Corte"),TEXT("TemCorte"),TEXT("T_Cut_"),CutId);
+        Layer(TEXT("Barba"),TEXT("TemBarba"),TEXT("T_Beard_"),BeardId);
         // Deepened skin belongs to the wardrobe lamp, not to daylight.
         Mat->SetScalarParameterValue(TEXT("Palco"),Rig.LeaderPoseComponent.IsValid() ? 0.f : 1.f);
         Mat->SetVectorParameterValue(TEXT("CorSombra"),Swatch(Shadow,Look[Shadow]));
@@ -574,16 +595,16 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
         Mat->SetVectorParameterValue(TEXT("TintaB"),FLinearColor(Look[InkBack],Look[InkRight],Look[InkLeft]));
     }
     if (auto* Mat=Instance(Rig,TEXT("Olhos")))
-        if (auto* Map=Texture(FString::Printf(TEXT("T_Olho_%d"),Look[Eyes]))) Mat->SetTextureParameterValue(TEXT("Iris"),Map);
+        if (auto* Map=Texture(FString::Printf(TEXT("T_Eye_%d"),Look[Eyes]))) Mat->SetTextureParameterValue(TEXT("Iris"),Map);
     if (auto* Mat=Instance(Rig,TEXT("Sobrancelhas"))) Mat->SetVectorParameterValue(TEXT("Cor"),Swatch(Brows,Look[Brows]));
 
-    static const TSet<FString> Fine={TEXT("buzz"),TEXT("line_up"),TEXT("razor_lines"),TEXT("shadow"),TEXT("close_crop")};
-    static const TSet<FString> Matte={TEXT("textured"),TEXT("flat_top"),TEXT("mohawk")};
+    static const TSet<FString> Fine={TEXT("buzz"),TEXT("line_up"),TEXT("razor_lines"),TEXT("shadow")};
+    static const TSet<FString> Matte={TEXT("textured"),TEXT("flat_top")};
     const bool bFine=Fine.Contains(CutId);
-    Strands(Rig,TEXT("RuaCorte"),CutId.IsEmpty() ? FString() : TEXT("SK_Corte_")+CutId,FaceId,
+    Strands(Rig,TEXT("StreetCut"),CutId.IsEmpty() ? FString() : TEXT("SK_Cut_")+CutId,FaceId,
         Swatch(Hair,Look[Hair]),Swatch(Tips,Look[Tips]),bFine,bFine ? .75f : Matte.Contains(CutId) ? .62f : .42f);
     const FLinearColor Whiskers=Swatch(BeardColor,Look[BeardColor]);
-    Strands(Rig,TEXT("RuaBarba"),BeardId.IsEmpty() ? FString() : TEXT("SK_Barba_")+BeardId,FaceId,Whiskers,Whiskers,false,.62f);
+    Strands(Rig,TEXT("StreetBeard"),BeardId.IsEmpty() ? FString() : TEXT("SK_Beard_")+BeardId,FaceId,Whiskers,Whiskers,false,.62f);
 }
 
 void Hide(USkeletalMeshComponent& Leader)
@@ -660,8 +681,16 @@ FLook Read()
 #endif
     FConfigFile Profile;
     Profile.Read(File());
-    for (int32 I=0;I<Count;++I) Profile.GetInt(TEXT("Rua"),*FString::FromInt(I),Look[I]);
+    for (int32 I=0;I<Count;++I) ReadLook(Profile,I,Look[I]);
+    if (Look[Sex]==1)
+    {
+        // Old female indices described a retired mesh and must open as Slim.
+        Look[Body]=0;
+        Profile.GetInt(TEXT("Wardrobe"),TEXT("RavenBody"),Look[Body]);
+        if (!RavenFormsAvailable()) Look[Body]=0;
+    }
     Check(Look);
+    if (Look[Sex]==1 && !RavenAvailable()) return Hero(0);
     return Look;
 }
 
@@ -680,7 +709,7 @@ int32 Read()
     Profile.Read(File());
     int32 Pieces=0;
     int32 SavedSex=0;
-    Profile.GetInt(TEXT("Rua"),TEXT("0"),SavedSex);
+    ReadLook(Profile,0,SavedSex);
     if (SavedSex==1 && RavenAvailable())
     {
         Profile.GetInt(TEXT("Wardrobe"),TEXT("RavenPieces"),Pieces);
@@ -696,9 +725,12 @@ bool Save(const FLook& Look,int32 Pieces)
     FConfigFile Profile;
     Profile.Read(File());
     const bool bRaven=Look[Sex]==1 && RavenAvailable();
+    if (bRaven && RavenFormsAvailable())
+        Profile.SetString(TEXT("Wardrobe"),TEXT("RavenBody"),*FString::FromInt(Look[Body]));
     if (!bRaven || RavenInstalled())
         Profile.SetString(TEXT("Wardrobe"),bRaven ? TEXT("RavenPieces") : TEXT("Pieces"),*FString::FromInt(Normalize(Pieces)));
-    for (int32 I=0;I<Count;++I) Profile.SetString(TEXT("Rua"),*FString::FromInt(I),*FString::FromInt(Look[I]));
+    for (int32 I=0;I<Count;++I) Profile.SetString(TEXT("Street"),*FString::FromInt(I),*FString::FromInt(Look[I]));
+    Profile.Remove(PreviousSection);
     FString Data;
     Profile.WriteToString(Data,File());
     return !Data.IsEmpty() && FFileHelper::SaveStringToFile(Data,*File(),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);

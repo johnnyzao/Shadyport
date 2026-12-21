@@ -31,15 +31,15 @@ function Get-ShadyportSession {
 
 function Select-ShadyportMcpSession([int]$Port,[switch]$ForWrite) {
     if ($Port -lt 1 -or $Port -gt 65535) {
-        throw 'Indica -Port. Usa Tools/Atelier/Mcp.ps1 Sessions para consultar as portas.'
+        throw 'Specify -Port. Use Tools/Atelier/Mcp.ps1 Sessions to list the ports.'
     }
     $sessions=@(Get-ShadyportSession | Where-Object Port -eq $Port)
     if ($sessions.Count -ne 1) {
-        throw "Esperava uma sessão deste projeto na porta $Port. Encontrei $($sessions.Count)."
+        throw "Expected one session of this project on port $Port. Found $($sessions.Count)."
     }
     $session=$sessions[0]
     if ($ForWrite -and !$session.Live) {
-        throw "A porta $Port não pertence a uma sessão Live Development."
+        throw "Port $Port does not belong to a Live Development session."
     }
     return $session
 }
@@ -53,7 +53,7 @@ function Send-ShadyportMcpRequest([int]$Port,[string]$SessionId,[hashtable]$Body
             -ContentType 'application/json' -Body ($Body | ConvertTo-Json -Depth 8 -Compress) `
             -MaximumRedirection 0 -TimeoutSec 10 -ErrorAction Stop
     } catch {
-        throw "Pedido $($Body.method) falhou. $($_.Exception.Message)"
+        throw "Request $($Body.method) failed. $($_.Exception.Message)"
     }
 }
 
@@ -68,9 +68,9 @@ function Read-ShadyportMcpResult($Response,[int]$Id) {
         $messages=@(ConvertFrom-Json -InputObject $Response.Content -ErrorAction Stop)
     }
     $reply=@($messages | Where-Object { $_.jsonrpc -eq '2.0' -and $_.id -eq $Id })
-    if ($reply.Count -ne 1) { throw "Resposta JSON-RPC sem correspondência para o pedido $Id." }
+    if ($reply.Count -ne 1) { throw "JSON-RPC response without a match for request $Id." }
     if ($reply[0].error) { throw "JSON-RPC $($reply[0].error.code) $($reply[0].error.message)" }
-    if ($null -eq $reply[0].result) { throw "Resposta sem resultado para o pedido $Id." }
+    if ($null -eq $reply[0].result) { throw "Response without a result for request $Id." }
     return $reply[0].result
 }
 
@@ -86,7 +86,7 @@ function Invoke-ShadyportConsole {
         $listeners=@(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Stop |
             Where-Object LocalAddress -in '127.0.0.1','0.0.0.0','::')
         if ($current.Id -ne $Session.Id -or !$listeners -or @($listeners | Where-Object OwningProcess -ne $Session.Id)) {
-            throw 'O processo anunciado já não corresponde ao serviço MCP local.'
+            throw 'The announced process no longer matches the local MCP service.'
         }
         $init=Send-ShadyportMcpRequest $port '' @{
             jsonrpc='2.0'; id=1; method='initialize'
@@ -94,7 +94,7 @@ function Invoke-ShadyportConsole {
         }
         $negotiated=Read-ShadyportMcpResult $init 1
         if ($negotiated.protocolVersion -ne '2025-06-18') {
-            throw "Versão MCP incompatível ($($negotiated.protocolVersion))."
+            throw "Incompatible MCP version ($($negotiated.protocolVersion))."
         }
         $sessionId=[string]@($init.Headers['Mcp-Session-Id'])[0]
         Send-ShadyportMcpRequest $port $sessionId @{ jsonrpc='2.0'; method='notifications/initialized' } | Out-Null
@@ -104,12 +104,12 @@ function Invoke-ShadyportConsole {
         }
         $result=Read-ShadyportMcpResult $response 2
         $content=@($result.content | Where-Object type -eq 'text')
-        if ($result.isError) { throw "Ferramenta Unreal devolveu um erro. $($content.text -join ' ')" }
-        if ($content.Count -ne 1) { throw 'A ferramenta Unreal não devolveu um único resultado de texto.' }
+        if ($result.isError) { throw "Unreal tool returned an error. $($content.text -join ' ')" }
+        if ($content.Count -ne 1) { throw 'The Unreal tool did not return a single text result.' }
         $value=ConvertFrom-Json -InputObject $content[0].text -ErrorAction Stop
         return $value.returnValue
     } catch {
-        throw "MCP $Tool na porta $port (PID $($Session.Id)) falhou. $($_.Exception.Message)"
+        throw "MCP $Tool on port $port (PID $($Session.Id)) failed. $($_.Exception.Message)"
     }
 }
 
@@ -118,7 +118,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     if ($McpAction -eq 'Sessions') {
         Get-ShadyportSession
     } else {
-        if (!$McpName) { throw 'Indica -Name com o nome da variável.' }
+        if (!$McpName) { throw 'Specify -Name with the variable name.' }
         $target=Select-ShadyportMcpSession -Port $McpPort
         Invoke-ShadyportConsole $target 'GetCVarValue' @{ name=$McpName }
     }

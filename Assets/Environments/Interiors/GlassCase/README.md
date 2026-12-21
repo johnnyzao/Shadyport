@@ -1,12 +1,12 @@
-# Vitrina de vidro · bloco técnico
+# Glass display case · technical block
 
-Medidas L × P × A em cm · 110 × 55 × 140. Origem central no chão, frente −X no Blender e +X no Unreal. Materiais neutros. Sem aprovação final ou integração.
+Measurements W × D × H in cm · 110 × 55 × 140. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
 
-Blender 4.5.15 LTS · GLB reimportado, 7 caixas, 84 triângulos, erro máximo 0.000003 cm. SHA-256 6c1e011a9df5177d642ccc8986eb6828509b4b172b24e5b12e4cbf93e1fd15a4.
+Blender 4.5.15 LTS · GLB reimported, 7 boxes, 84 triangles, maximum error 0.000003 cm. SHA-256 6c1e011a9df5177d642ccc8986eb6828509b4b172b24e5b12e4cbf93e1fd15a4.
 
-Cada caixa é também um volume de colisão proposto. Movimentos em boxes.json, no referencial UE. Testes no jogo, folgas de abertura, colisões dinâmicas e leitura à distância pendentes.
+Each box is also a proposed collision volume. Movements in boxes.json, in the UE reference frame. In-game tests, opening clearances, dynamic collisions and readability at a distance pending.
 
-|Caixa|Grupo|Material|
+|Box|Group|Material|
 |---|---|---|
 |Side_00|fixed|body|
 |Side_01|fixed|body|

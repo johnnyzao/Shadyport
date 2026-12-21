@@ -1,8 +1,8 @@
-"""Import Estaleiro FPS study WAV files into the game's existing Audio folder.
+"""Import Shipyard FPS study WAV files into the game's existing Audio folder.
 
 Run with the Unreal Editor Python environment after generating the WAVs with
 Tools/shipyard_audio_studies.py. The source folder may be overridden with
-SHADYPORT_ESTALEIRO_STUDIES_SRC.
+SHADYPORT_SHIPYARD_STUDIES_SRC.
 """
 
 import os
@@ -14,21 +14,21 @@ import unreal as ue
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path(os.environ.get(
-    "SHADYPORT_ESTALEIRO_STUDIES_SRC",
+    "SHADYPORT_SHIPYARD_STUDIES_SRC",
     PROJECT_ROOT / "Assets/Weapons/Shipyard/Audio" / "StudiesFPS" / "Exports",
 ))
 DESTINATION = "/Game/Shadyport/Audio"
 NAME_PATTERN = re.compile(
-    r"Estaleiro_[AB]_(?:MK4A|R880)_(?:In|Out)_"
+    r"Shipyard_[AB]_(?:MK4A|R880)_(?:In|Out)_"
     r"(?:Shot[123]|Reload|Equip)\.wav$"
 )
 
 
 def import_studies():
-    files = sorted(SOURCE.glob("Estaleiro_*.wav"))
+    files = sorted(SOURCE.glob("Shipyard_*.wav"))
     invalid = [file.name for file in files if not NAME_PATTERN.fullmatch(file.name)]
     if invalid:
-        raise RuntimeError("Invalid Estaleiro study WAV names: " + ", ".join(invalid))
+        raise RuntimeError("Invalid Shipyard study WAV names: " + ", ".join(invalid))
     if len(files) != 40:
         raise RuntimeError(f"Expected 40 study WAVs in {SOURCE}, found {len(files)}")
 
@@ -60,8 +60,8 @@ def import_studies():
         if not ue.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
             raise RuntimeError("Unable to save loading policy for " + name)
         imported.append(name)
-        ue.log("ESTALEIRO_STUDY_IMPORTED " + name)
-    ue.log("ESTALEIRO_STUDIES_OK count=" + str(len(imported)))
+        ue.log("SHIPYARD_STUDY_IMPORTED " + name)
+    ue.log("SHIPYARD_STUDIES_OK count=" + str(len(imported)))
     return imported
 
 

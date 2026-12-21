@@ -1,23 +1,23 @@
-# Deslize frontal · referência de movimento do FUGA
+# Front slide · FUGA movement reference
 
-Aprovado pelo jogador a 13 de dezembro de 2026. A referência é a forma como a personagem passa da corrida para os dois joelhos, conserva o impulso e volta a apoiar os pés. Referência histórica do [deslize retirado](../../Future/Slide/README.md).
+Approved by the player on 13 December 2026. The reference is the way the character goes from running to both knees, keeps the momentum and plants the feet again. Historical reference of the [removed slide](../../Future/Slide/README.md).
 
-| Entrada | Descida |
+| Entry | Descent |
 | --- | --- |
-| ![Entrada](Locomotion-10-Entry.png) | ![Descida](Locomotion-03-Front.png) |
-| **Apoio visto de perfil** | **Saída** |
-| ![Apoio](Locomotion-07-Knees.png) | ![Saída](Locomotion-11-Exit.png) |
+| ![Entry](Locomotion-10-Entry.png) | ![Descent](Locomotion-03-Front.png) |
+| **Support seen in profile** | **Exit** |
+| ![Support](Locomotion-07-Knees.png) | ![Exit](Locomotion-11-Exit.png) |
 
-## O que preservar
+## What to preserve
 
-- À frente, o tronco permanece levantado e os pés seguem atrás. Os dois joelhos recebem o peso. A anca de lado pertence ao outro deslize.
-- A ação dura 0,54 s. O peso da pose cresce com uma curva suave até 0,15 s e começa a aliviar aos 0,34 s. O filtro de entrada usa taxa de 21 por segundo e a saída usa 14.
-- Na pose completa, a bacia tem como alvo (0, −16, 48) cm no espaço da malha. Os tornozelos ficam a 15 cm de cada lado e recuados 48 e 58 cm. O apoio corrige a altura pela sola. O tronco tem inclinação de −5°.
-- Conservar a velocidade de entrada durante 0,07 s e desacelerar até 175 cm/s. A uma entrada de 860 cm/s, o percurso ensaiado mediu 229,50 cm aos 0,30 s e 305,18 cm aos 0,55 s.
-- A corrida anterior pode receber captura de movimento. A contribuição da corrida termina até aos 75 ms da entrada. A curva frontal e os alvos de apoio mantêm a autoria original do FUGA.
+- From the front, the torso stays upright and the feet trail behind. Both knees take the weight. The sideways hip belongs to the other slide.
+- The action lasts 0.54 s. The weight of the pose grows with a smooth curve up to 0.15 s and starts to ease at 0.34 s. The entry filter uses a rate of 21 per second and the exit uses 14.
+- In the full pose, the pelvis targets (0, −16, 48) cm in mesh space. The ankles are 15 cm to each side and set back 48 and 58 cm. The support corrects the height from the sole. The torso has a tilt of −5°.
+- Keep the entry speed for 0.07 s and decelerate to 175 cm/s. With an entry of 860 cm/s, the rehearsed path measured 229.50 cm at 0.30 s and 305.18 cm at 0.55 s.
+- The preceding run can receive motion capture. The contribution of the run ends within 75 ms of the entry. The front curve and the support targets keep the original FUGA authorship.
 
-## Como comparar uma revisão
+## How to compare a revision
 
-Executar `Tests\Walkthrough.ps1 -Scenario LocomotionTest -Render -Fps 60` na raiz do projeto. Comparar as capturas indicadas e as linhas `FUGA_LOCOMOTION frontal=` com [Trajectory.csv](Trajectory.csv). As coordenadas estão em centímetros, relativas ao centro da personagem no piso plano. X aponta para a frente, Y para a direita e Z para cima. E e D identificam esquerda e direita.
+Run `Tests\Walkthrough.ps1 -Scenario LocomotionTest -Render -Fps 60` in the project root. Compare the captures listed and the `FUGA_LOCOMOTION frontal=` lines with [Trajectory.csv](Trajectory.csv). The coordinates are in centimetres, relative to the centre of the character on flat ground. X points forward, Y to the right and Z up. E and D identify left and right.
 
-Esta referência visual foi regravada no Unreal 5.9 com a corrida nova, a partir da curva frontal aprovada. Não existe uma gravação da sessão original do jogador. As 36 amostras incluem a saída e a desaceleração após soltar os comandos. Comparar também em movimento, porque a leitura do esqueleto pode variar um fotograma na transição.
+This visual reference was re-recorded in Unreal 5.9 with the new run, from the approved front curve. There is no recording of the player's original session. The 36 samples include the exit and the deceleration after releasing the controls. Compare in motion as well, because the skeleton reading can vary by one frame in the transition.

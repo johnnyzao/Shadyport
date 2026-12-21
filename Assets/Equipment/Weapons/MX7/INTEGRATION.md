@@ -1,46 +1,46 @@
-# MX7 · edições exatas para a integração (preparado a 18/12/2026, não aplicado)
+# MX7 · exact edits for the integration (prepared on 18/12/2026, not applied)
 
-> **Ultrapassado a 19/12/2026.** A integração foi feita com a malha original HD e outros valores. Ver «Integração no jogo» no [HANDOFF](HANDOFF.md).
+> **Superseded on 19/12/2026.** The integration was done with the original HD mesh and other values. See «Integration in the game» in the [HANDOFF](HANDOFF.md).
 
-Só aplicar quando o orquestrador der a vez (depois da KA47). Nada disto foi editado em `Source/` nem `Content/`.
+Apply only when the orchestrator gives the turn (after the KA47). None of this was edited in `Source/` or `Content/`.
 
-## 1. `Source/Shadyport/Gameplay/Equipment/ShadyportShipyard.h` (linha 41)
+## 1. `Source/Shadyport/Gameplay/Equipment/ShadyportShipyard.h` (line 41)
 
-Hoje:
+Today:
 ```cpp
         {TEXT("MX7"),TEXT("MX7"),TEXT("Petrol blue"),TEXT("mint"),.72f,.13f,19,{5,0,1},{-6,-2.9,6}},
 ```
-Novo, **opção A: com os ficheiros aprovados** (o jogador tem de autorizar o uso de `Mesh`/`Shot`/`Dry`):
+New, **option A: with the approved files** (the player has to authorise the use of `Mesh`/`Shot`/`Dry`):
 ```cpp
         // MX7: the pivot is the palm on the grip, so the model needs no centring offset.
         {TEXT("MX7"),TEXT("MX7"),TEXT("Petrol blue"),TEXT("mint"),.72f,.13f,19,{0,0,0},{-1,-2.9,7},
-            TEXT("/Game/Shadyport/Equipamento/Armas/MX7/SM_MX7"),
-            TEXT("/Game/Shadyport/Equipamento/Armas/MX7/Estaleiro_MX7_Disparo"),1.f,
-            TEXT("/Game/Shadyport/Equipamento/Armas/MX7/Estaleiro_MX7_Vazio")},
+            TEXT("/Game/Shadyport/Equipment/Weapons/MX7/SM_MX7"),
+            TEXT("/Game/Shadyport/Equipment/Weapons/MX7/Shipyard_MX7_Shot"),1.f,
+            TEXT("/Game/Shadyport/Equipment/Weapons/MX7/Shipyard_MX7_Empty")},
 ```
-- `ShotGain` fica 1.f (a afinação 1.41 da MK4A não passa para aqui sem ordem do jogador).
-- O acabamento «Petrol blue» mantém-se (o modelo novo é liga clara e preto; mudar o nome pede entrada pt-PT e `Tests/languages.py`, só com aprovação).
+- `ShotGain` stays 1.f (the MK4A tuning of 1.41 does not carry over here without the player's order).
+- The «Petrol blue» finish stays (the new model is light alloy and black; changing the name requires a pt-PT entry and `Tests/languages.py`, only with approval).
 
-**Opção B: sem `Mesh`/`Shot`/`Dry`:** só `Centre {0,0,0}` e `Tag {-1,-2.9,7}`; o modelo novo então tem de entrar no caminho Estaleiro (`/Game/Shadyport/Estaleiro/SM_MX7`), o disparo continua Estalo e o vazio fica mudo.
+**Option B: without `Mesh`/`Shot`/`Dry`:** only `Centre {0,0,0}` and `Tag {-1,-2.9,7}`; the new model then has to go in at the Shipyard path (`/Game/Shadyport/Shipyard/SM_MX7`), the shot is still Estalo and the empty stays silent.
 
-## 2. Assets a importar (opção A)
+## 2. Assets to import (option A)
 
-| Origem | Destino `Content/` |
+| Source | `Content/` destination |
 | --- | --- |
-| `SM_MX7.fbx` + `Textures/` (ligar à mão `T_MX7_MetalRough.png`: R=AO?, G=roughness, B=metal, ver §2 do HANDOFF) | `/Game/Shadyport/Equipamento/Armas/MX7/SM_MX7` |
-| Peças da recarga (`SM_MX7_Parts.fbx`: corpo e carregador) com os sufixos que `ReloadPath()` usar — **confirmar os sufixos com a importação da MK4A/KA47** (`Tools/import_equipment.py`) | `/Game/Shadyport/Equipamento/Armas/MX7/SM_MX7<sufixo>` |
-| `Audio/shot_bolt.wav` | `.../MX7/Estaleiro_MX7_Disparo` |
-| `Audio/empty_direct.wav` | `.../MX7/Estaleiro_MX7_Vazio` |
+| `SM_MX7.fbx` + `Textures/` (connect `T_MX7_MetalRough.png` by hand: R=AO?, G=roughness, B=metal, see §2 of the HANDOFF) | `/Game/Shadyport/Equipment/Weapons/MX7/SM_MX7` |
+| Reload parts (`SM_MX7_Parts.fbx`: body and magazine) with the suffixes that `ReloadPath()` uses — **confirm the suffixes with the MK4A/KA47 import** (`Tools/import_equipment.py`) | `/Game/Shadyport/Equipment/Weapons/MX7/SM_MX7<sufixo>` |
+| `Audio/shot_bolt.wav` | `.../MX7/Shipyard_MX7_Shot` |
+| `Audio/empty_direct.wav` | `.../MX7/Shipyard_MX7_Empty` |
 
-Verificar a correspondência amostra a amostra dos WAV importados. Recarga: Direto 06 `07-MX7.wav`, já no jogo, sem mudanças. Não passar o modelo pelo `export_shipyard.py`.
+Check the sample by sample match of the imported WAVs. Reload: Direto 06 `07-MX7.wav`, already in the game, no changes. Do not run the model through `export_shipyard.py`.
 
-## 3. Recarga (valores do HANDOFF §3)
+## 3. Reload (values from HANDOFF §3)
 
-- `ShadyportReloadBake.cpp`, `Moving[5]`: `{-11.,-4.5,-19.,-8.,9.}` → `{-4.,6.,-17.,-6.,9.}` (só se a peça móvel continuar a sair por ilhas; com `Mesh` a recarga usa as peças separadas e este valor pode deixar de contar, confirmar no código no momento).
+- `ShadyportReloadBake.cpp`, `Moving[5]`: `{-11.,-4.5,-19.,-8.,9.}` → `{-4.,6.,-17.,-6.,9.}` (only if the moving part still comes out by islands; with `Mesh` the reload uses the separate parts and this value may no longer count, confirm in the code at the time).
 - `ShadyportReloadView.cpp`, `Pins[5]`: `{-4,2,8}` → `{1,2,9}`.
-- `ShadyportReloadView.cpp`, pega de apoio da MX7: `(.3,-3.6,-4.5)` → `(.3,-4.0,-4.5)`.
-- Sem mudanças: `NortePull`, `NorteReturnFrom`, fases, `ShadyportViewHandling.h`, sacar da arma.
+- `ShadyportReloadView.cpp`, MX7 support grip: `(.3,-3.6,-4.5)` → `(.3,-4.0,-4.5)`.
+- No changes: `NortePull`, `NorteReturnFrom`, phases, `ShadyportViewHandling.h`, weapon draw.
 
-## 4. Validação no Unreal (`Tools/Shadyport.ps1 Live -TestZone`)
+## 4. Validation in Unreal (`Tools/Shadyport.ps1 Live -TestZone`)
 
-Menu de Administrador (`K`) gera a MX7; mão direita no punho; carregador sai e volta sem atravessar o punho; mindinho vs topo do carregador (≤1,2 cm); mira em 1.ª pessoa (2,4 cm mais baixa); silenciador junto a paredes; rajada a 70 ms com o Ferrolho; vazio num gatilho novo sem munição; 3.ª pessoa em Lean e Slim.
+The Admin menu (`K`) spawns the MX7; right hand on the grip; magazine comes out and goes back without going through the grip; little finger vs top of the magazine (≤1.2 cm); aim in 1st person (2.4 cm lower); suppressor near walls; burst at 70 ms with Ferrolho; empty on a new trigger pull with no ammunition; 3rd person on Lean and Slim.

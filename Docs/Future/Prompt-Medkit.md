@@ -1,91 +1,91 @@
-# Prompt · Refazer a animação do medkit
+# Prompt · Redo the medkit animation
 
-Cola numa sessão nova, na raiz do Shadyport, tudo o que está abaixo da linha.
+Paste everything below the line into a new session, at the Shadyport root.
 
 ---
 
-Refaz de raiz a animação de usar o medkit (`Posto`, "Medkit" no jogo), em terceira pessoa. A atual está má e não serve de base. Quero ver uma pessoa a tratar-se à pressa no meio de uma fuga, sem parar de se mexer. Quem olha de fora tem de perceber em menos de um segundo que aquele jogador se está a curar.
+Redo from scratch the animation of using the medkit (`Posto`, "Medkit" in the game), in third person. The current one is bad and is no use as a base. I want to see a person patching themselves up in a hurry in the middle of an escape, without ever stopping moving. Anyone watching from outside has to realise in less than a second that that player is healing.
 
-O trabalho é só a animação. Não mexas no som, no ícone, no inventário, no HUD, nos valores de cura nem na câmara. Segue o `AGENTS.md`, sobretudo a anatomia e a validação de animações.
+The work is the animation only. Do not touch the sound, the icon, the inventory, the HUD, the healing values or the camera. Follow `AGENTS.md`, above all the anatomy and the animation validation.
 
-## O que existe hoje
+## What exists today
 
-Confirma no código antes de mexer:
+Confirm in the code before touching anything:
 
-- `EGesture::Kit`, em `Source/Shadyport/Visuals/Characters/ShadyportConsume.cpp`, é uma fórmula: leva cada mão entre dois pontos e soma oscilações. Não há poses autoradas, dedos a agarrar nem princípio e fim reconhecíveis.
-- `Dress()`, no mesmo ficheiro, mostra o medkit como um cubo vermelho preso à mão direita. Nunca abre e nada sai de lá.
-- `BodySupply` é um único adereço. O gesto novo precisa do kit na mão esquerda e do artigo de tratamento na direita.
+- `EGesture::Kit`, in `Source/Shadyport/Visuals/Characters/ShadyportConsume.cpp`, is a formula: it takes each hand between two points and adds oscillations. There are no authored poses, no fingers gripping and no recognisable beginning and end.
+- `Dress()`, in the same file, shows the medkit as a red cube attached to the right hand. It never opens and nothing comes out of it.
+- `BodySupply` is a single prop. The new gesture needs the kit in the left hand and the treatment item in the right.
 
-Para o gesto ter onde agarrar, faz no Blender um kit simples, com tampa que abre, e uma compressa. Parte de `Assets/Equipment/Revision-03/models/socorro.glb`, que tem cerca de 22 × 19 × 11 cm. É um adereço de apoio à animação: não uses o Tripo nem gastes créditos.
+So that the gesture has something to grip, make a simple kit in Blender, with a lid that opens, and a compress. Start from `Assets/Equipment/Revision-03/models/aid.glb`, which measures about 22 × 19 × 11 cm. It is a prop that supports the animation: do not use Tripo or spend credits.
 
-## Regras do jogo que ficam iguais
+## Game rules that stay the same
 
-- O jogador cura-se em movimento: pode andar, correr, fazer sprint e saltar. Nunca ajoelha nem pousa o kit.
-- A cura dura 5 s, ou 5,5 s com a mochila Mareta muito carregada. A vida só sobe no fim e o servidor manda.
-- Levar dano interrompe e conserva o medkit.
-- Disparar devolve as mãos à arma por instantes, sem parar o tempo. O gesto retoma na fase certa.
-- A arma fica guardada durante o uso e volta a ser sacada no fim.
+- The player heals on the move: they can walk, run, sprint and jump. They never kneel or put the kit down.
+- Healing lasts 5 s, or 5.5 s with a heavily loaded Mareta backpack. Health only goes up at the end and the server is in charge.
+- Taking damage interrupts and keeps the medkit.
+- Firing returns the hands to the weapon for a moment, without stopping the clock. The gesture resumes at the right phase.
+- The weapon stays stowed during use and is drawn again at the end.
 
-## Usa o GASPALS
+## Use GASPALS
 
-O [GASPALS](https://github.com/PolygonHive/GASPALS) é a referência técnica obrigatória para pôr o gesto por cima da locomoção. Estuda como separa e mistura as camadas do corpo e adapta o princípio ao sistema de animação do Shadyport, em UE 5.9. Não importes o projeto inteiro nem substituas a locomoção atual.
+[GASPALS](https://github.com/PolygonHive/GASPALS) is the mandatory technical reference for laying the gesture over the locomotion. Study how it separates and blends the body layers and adapt the principle to Shadyport's animation system, in UE 5.9. Do not import the whole project or replace the current locomotion.
 
-Já há dois precedentes no projeto. Lê-os primeiro:
+There are already two precedents in the project. Read them first:
 
-- a reparação por camadas, aprovada, em `Assets/Equipment/RepairKit/RepairGASP.md`;
-- o porte A/B, ainda em avaliação, em `Docs/Identity/Gesture11.md` e `ShadyportCarryLayers.h`.
+- the layered repair, approved, in `Assets/Equipment/RepairKit/RepairGASP.md`;
+- the A/B carry, still under evaluation, in `Docs/Identity/Gesture11.md` and `ShadyportCarryLayers.h`.
 
-No medkit, as camadas funcionam assim:
+In the medkit, the layers work like this:
 
-- **Pernas, bacia e raiz:** são sempre da locomoção GASP. O gesto não altera a passada nem o apoio dos pés.
-- **Coluna:** o gesto soma-se ao balanço da corrida, sem o apagar. Em sprint, o tronco continua a ser o de alguém em sprint.
-- **Cabeça e olhar:** têm uma curva própria. Descem para o kit ao abrir e voltam à frente durante o tratamento.
-- **Braço esquerdo:** segura o kit contra a barriga e acompanha o tronco.
-- **Braço direito, mãos e dedos:** seguem o gesto autorado, com pesos independentes do lado esquerdo.
-- **Contactos:** resolvem-se na pose final, depois de todas as misturas, para as mãos não escorregarem com a passada.
+- **Legs, pelvis and root:** they always belong to the GASP locomotion. The gesture does not change the stride or the foot support.
+- **Spine:** the gesture is added to the sway of the run, without erasing it. In a sprint, the torso is still that of someone sprinting.
+- **Head and gaze:** they have their own curve. They drop to the kit when it opens and return to the front during the treatment.
+- **Left arm:** holds the kit against the belly and follows the torso.
+- **Right arm, hands and fingers:** follow the authored gesture, with weights independent of the left side.
+- **Contacts:** they are resolved in the final pose, after all the blends, so that the hands do not slip with the stride.
 
-O GASPALS resolve a mistura, mas não traz o gesto de cura. Procura primeiro mocap utilizável. Se não houver, autora a parte de cima no Clay Graph a partir de poses-chave. Para gravar e ler o clipe, aproveita o caminho da cocaína: `BakeSniff.cjs` → `Cheirar.bin` → `ShadyportSnortClip`.
+GASPALS solves the blending, but does not bring the healing gesture. Look for usable mocap first. If there is none, author the upper part in Clay Graph from key poses. To record and read the clip, make use of the cocaine path: `BakeSniff.cjs` → `Sniff.bin` → `ShadyportSnortClip`.
 
-## O gesto
+## The gesture
 
-Os tempos são um ponto de partida. Ajusta-os se o movimento pedir:
+The times are a starting point. Adjust them if the movement asks for it:
 
-| Tempo | Momento | O que se vê |
+| Time | Moment | What is seen |
 | --- | --- | --- |
-| 0,0–0,6 s | Sacar | A esquerda traz o kit de trás da anca e encosta-o à barriga. |
-| 0,6–1,2 s | Abrir | A direita solta o fecho e a tampa abre. Os olhos descem. |
-| 1,2–1,9 s | Escolher | A direita entra no kit e sai com a compressa. |
-| 1,9–4,0 s | Tratar | Rasga o pacote com os dentes, aperta a compressa contra as costelas e alisa-a. O corpo reage. |
-| 4,0–4,6 s | Fechar | A direita fecha a tampa. O alívio nota-se nos ombros e na cabeça. |
-| 4,6–5,0 s | Guardar | O kit vai para trás do corpo e as mãos seguem para a arma. |
+| 0.0–0.6 s | Draw | The left hand brings the kit from behind the hip and rests it against the belly. |
+| 0.6–1.2 s | Open | The right hand releases the latch and the lid opens. The eyes drop. |
+| 1.2–1.9 s | Choose | The right hand goes into the kit and comes out with the compress. |
+| 1.9–4.0 s | Treat | They tear the packet with their teeth, press the compress against the ribs and smooth it down. The body reacts. |
+| 4.0–4.6 s | Close | The right hand closes the lid. The relief shows in the shoulders and the head. |
+| 4.6–5.0 s | Stow | The kit goes behind the body and the hands move on to the weapon. |
 
-O que o separa do atual:
+What sets it apart from the current one:
 
-- **Peso e intenção:** cada ação tem antecipação, contacto e recuperação, com ritmo variado. Nada de oscilações em ciclo a fingir trabalho.
-- **Contactos reais:** os dedos fecham sobre a pega, o fecho e a compressa. O kit não flutua nem atravessa a barriga.
-- **Leitura de costas:** a câmara está atrás do ombro. Os cotovelos, o tronco e o kit têm de contar a história a partir daí.
-- **Identidade própria:** distingue-se da placa e da seringa até em silhueta.
+- **Weight and intent:** each action has anticipation, contact and recovery, with varied rhythm. No looping oscillations pretending to be work.
+- **Real contacts:** the fingers close over the grip, the latch and the compress. The kit does not float or clip through the belly.
+- **Reading from behind:** the camera is behind the shoulder. The elbows, the torso and the kit have to tell the story from there.
+- **Own identity:** it is distinct from the plate and the syringe even in silhouette.
 
-## Como avançar
+## How to proceed
 
-1. **Primeira passagem.** Mostra-me no Chrome cinco interpretações do tratamento, numa preview com ações na base do Estaleiro 07. A da tabela é a primeira e as outras quatro são tuas. Mostra cada uma parada, a correr e em sprint, com a animação atual à parte. Diz qual escolherias e **pára aqui** até eu decidir.
-2. **Jogo.** Integra a escolhida como alternativa à atual, com um script de troca A/B ao estilo de `Tools/Atelier/Repair.ps1`. Só passa a predefinição depois de eu a aprovar no jogo.
+1. **First pass.** Show me in Chrome five interpretations of the treatment, in a preview with actions on the Shipyard 07 base. The one in the table is the first and the other four are yours. Show each one standing still, running and sprinting, with the current animation separately. Say which you would choose and **stop here** until I decide.
+2. **Game.** Integrate the chosen one as an alternative to the current one, with an A/B switching script in the style of `Tools/Atelier/Repair.ps1`. It only becomes the default after I approve it in the game.
 
-## Testes na TestZone
+## Tests in the TestZone
 
-- Parado, a andar, a correr, em sprint, a saltar, agachado e a deslizar, com transições entre eles a meio da cura.
-- Ombro direito e esquerdo, e troca de ombro a meio.
-- Dano em cada uma das seis fases, sem adereços presos à mão.
-- Disparo a meio e regresso ao gesto, nas durações de 5,0 e 5,5 s.
-- Corpos masculino e feminino, Lean e Slim, com e sem mochila e colete.
-- Dois clientes: o observador vê o mesmo gesto, os mesmos adereços e a mesma fase.
+- Standing still, walking, running, sprinting, jumping, crouched and sliding, with transitions between them halfway through healing.
+- Right and left shoulder, and a shoulder switch halfway through.
+- Damage in each of the six phases, with no props stuck to the hand.
+- Shot halfway through and return to the gesture, at durations of 5.0 and 5.5 s.
+- Male and female bodies, Lean and Slim, with and without backpack and vest.
+- Two clients: the observer sees the same gesture, the same props and the same phase.
 
-## Está pronto quando
+## It is ready when
 
-- As pernas, a bacia e os pés coincidem com a mesma corrida sem medkit. Mede-o como `Tests/repair_layers.py` faz na reparação.
-- `Tests/amplitudes.py` e `Tests/skin.py` passam em todos os fotogramas. Se faltar um ensaio do medkit, cria-o à imagem de `-PoseRepair`.
-- As mãos mantêm o contacto com o kit, o fecho, a compressa e o corpo nas fases previstas, também em sprint.
-- Viste cada fase no Unreal, pela câmara de jogo. Números certos não salvam um movimento feio.
-- Abriste a TestZone em Development para eu comparar A e B.
+- The legs, the pelvis and the feet match the same run without a medkit. Measure it the way `Tests/repair_layers.py` does for the repair.
+- `Tests/amplitudes.py` and `Tests/skin.py` pass in every frame. If a medkit trial is missing, create it along the lines of `-PoseRepair`.
+- The hands keep contact with the kit, the latch, the compress and the body in the planned phases, in a sprint too.
+- You saw each phase in Unreal, through the game camera. Correct numbers do not save an ugly movement.
+- You opened the TestZone in Development for me to compare A and B.
 
-No fim, diz-me o que mudou, como alterno as versões, o que testaste, o que ficou por testar e em que momentos o som atual deixou de coincidir com o gesto. Não faças commit sem eu pedir.
+At the end, tell me what changed, how I switch between versions, what you tested, what is left to test and at which moments the current sound stopped matching the gesture. Do not commit unless I ask.

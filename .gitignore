@@ -28,5 +28,6 @@ node_modules/
 
 # Personagens de rua: derivam do pacote licenciado do MetaHuman e ficam só neste PC
 /Content/Shadyport/Pessoas/Rua/
+/Content/Shadyport/People/Street/
 /Assets/Characters/Models/Street/fbx/
 /Assets/Characters/Models/Street/out/

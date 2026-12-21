@@ -1,9 +1,9 @@
-"""Acabamento da KA47 (rifle de madeira e aço) a partir do low poly do Tripo.
+"""KA47 finish (wood and steel rifle) from the Tripo low poly.
 
-Corre com:  blender -b -P finish_KA47.py -- <lp.fbx> <pasta de texturas Tripo> <pasta da arma> <pasta de capturas>
-Resultado na pasta da arma: KA47.blend, KA47.glb, KA47.fbx, Textures/*.png e measurements.json.
-Convenção do Estaleiro (Tools/export_shipyard.py): cano em +X, Z para cima, lado direito da arma em -Y,
-FBX com axis_forward='-Y' e axis_up='Z'. Pivot no punho (HandGrip_R), em metros no Blender (cm no Unreal).
+Run with:  blender -b -P finish_KA47.py -- <lp.fbx> <Tripo textures folder> <weapon folder> <captures folder>
+Result in the weapon folder: KA47.blend, KA47.glb, KA47.fbx, Textures/*.png and measurements.json.
+Shipyard convention (Tools/export_shipyard.py): barrel on +X, Z up, weapon's right side on -Y,
+FBX with axis_forward='-Y' and axis_up='Z'. Pivot on the grip (HandGrip_R), in metres in Blender (cm in Unreal).
 """
 import bpy, bmesh, sys, math, json
 from pathlib import Path
@@ -12,7 +12,7 @@ import numpy as np
 
 a = sys.argv[sys.argv.index('--') + 1:]
 FBX, TEX, OUT, SHOTS = [Path(x).resolve() for x in a[:4]]
-LENGTH = 0.88            # comprimento real de um AKM (880 mm)
+LENGTH = 0.88            # real length of an AKM (880 mm)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 # ---------- 1. Importar e orientar ----------
@@ -34,7 +34,7 @@ pz = lambda y: 0.167 - (y - 400) * 0.0006875
 # ---------- 2. Punho e pivot ----------
 ed = np.array([e.vertices[:] for e in body.data.edges])
 def cut(z, x0, x1):
-    """Pontos onde as arestas cruzam o plano Z=z (a malha low poly tem lados planos sem vértices)."""
+    """Points where the edges cross the plane Z=z (the low poly mesh has flat sides without vertices)."""
     p0, p1 = co[ed[:, 0]], co[ed[:, 1]]
     m = (p0[:, 2] - z) * (p1[:, 2] - z) < 0
     t = ((z - p0[m, 2]) / (p1[m, 2] - p0[m, 2]))[:, None]
@@ -48,9 +48,9 @@ def slice_centre(z0, z1, x0, x1):
 top_c, top_p = slice_centre(0.165, 0.175, -0.24, -0.158)
 bot_c, bot_p = slice_centre(0.105, 0.115, -0.27, -0.15)
 axis = top_c - bot_c; axis /= np.linalg.norm(axis)
-grip_rake = math.degrees(math.atan2(-axis[0], axis[2]))      # inclinação para trás do punho
-junction_z = pz(345)                                          # encontro do punho com a caixa
-pivot_z = junction_z - 0.0145 / (LENGTH / raw_len)            # 1,45 cm abaixo do encontro (já à escala)
+grip_rake = math.degrees(math.atan2(-axis[0], axis[2]))      # rearward tilt of the grip
+junction_z = pz(345)                                          # where the grip meets the box
+pivot_z = junction_z - 0.0145 / (LENGTH / raw_len)            # 1.45 cm below the junction (already scaled)
 t = (pivot_z - top_c[2]) / axis[2]
 pivot = top_c + axis * t
 grip_width = top_p[:, 1].max() - top_p[:, 1].min()
@@ -81,7 +81,7 @@ for o, name in [(body, 'KA47_Body'), (mag, 'KA47_Mag')]:
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT')
     bpy.ops.mesh.select_non_manifold(extend=False, use_wire=True, use_boundary=True, use_multi_face=False,
                                      use_non_contiguous=False, use_verts=False)
-    bpy.ops.mesh.fill_holes(sides=0)          # tapa o corte do poço do carregador
+    bpy.ops.mesh.fill_holes(sides=0)          # caps the cut of the magazine well
     o.active_material_index = 0
     bpy.ops.object.mode_set(mode='OBJECT')
     for f in o.data.polygons: f.material_index = 1 if f.select else 0
@@ -129,7 +129,7 @@ def set_origin(o, p):
     o.data.transform(Matrix.Translation(-Vector(p))); o.location = Vector(p)
 
 mco = np.array([v.co[:] for v in mag.data.vertices])
-# o carregador do AK roda à volta do ressalto da frente
+# the AK magazine rotates around the front lug
 mag_top_front = (float(mco[mco[:, 2] > mco[:, 2].max() - 0.01][:, 0].max()), 0.0, float(mco[:, 2].max()))
 set_origin(mag, mag_top_front)
 hco = np.array([v.co[:] for v in handle.data.vertices])
@@ -163,7 +163,7 @@ def bbox(o):
 bpy.context.view_layer.update()
 allp = np.vstack([np.array([(o.matrix_world @ v.co)[:] for v in o.data.vertices]) for o in (body, mag, handle)])
 mn, mx = allp.min(0), allp.max(0)
-# Secção do guarda-mão inferior para a mão de apoio (FSupportGrip, espaço do modelo).
+# Lower handguard section for the support hand (FSupportGrip, model space).
 bco = np.array([v.co[:] for v in body.data.vertices])
 hg_front, hg_rear = px(1160), px(905)
 hx_mid = (hg_front + hg_rear) / 2
@@ -185,7 +185,7 @@ front_sight = ((px(1450) - pivot[0]) * s, 0.0, (pz(178) - pivot[2]) * s)
 faces = {o.name: len(o.data.polygons) for o in (body, mag, handle)}
 mb = bbox(mag)
 data = dict(
-    unidades='cm, espaço do modelo no Unreal (X cano, Y direita, Z cima); no Blender Y é a esquerda',
+    unidades='cm, model space in Unreal (X barrel, Y right, Z up); in Blender Y is left',
     comprimento=float((mx[0] - mn[0]) * 100), altura=float((mx[2] - mn[2]) * 100), largura=float((mx[1] - mn[1]) * 100),
     faces=faces, faces_total=sum(faces.values()), escala_aplicada=s, comprimento_tripo_m=float(raw_len),
     bbox_min_cm=(mn * 100).round(2).tolist(), bbox_max_cm=(mx * 100).round(2).tolist(),
@@ -210,7 +210,7 @@ bpy.ops.export_scene.fbx(filepath=str(OUT / 'KA47.fbx'), use_selection=True, axi
                          bake_anim=False, mesh_smooth_type='FACE', add_leaf_bones=False, path_mode='RELATIVE',
                          apply_scale_options='FBX_SCALE_ALL')
 
-# ---------- 9. Capturas de verificação ----------
+# ---------- 9. Verification captures ----------
 sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE_NEXT'
 sc.render.resolution_x, sc.render.resolution_y = 1600, 800
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
@@ -221,7 +221,7 @@ cx = (mn[0] + mx[0]) / 2; cz = (mn[2] + mx[2]) / 2
 for name, loc, rot in [('direita', (cx, -5, cz), (math.pi / 2, 0, 0)), ('esquerda', (cx, 5, cz), (math.pi / 2, 0, math.pi))]:
     cam.location = loc; cam.rotation_euler = rot
     sc.render.filepath = str(SHOTS / f'KA47_{name}.png'); bpy.ops.render.render(write_still=True)
-# peças separadas afastadas, para conferir o corte
+# separated parts moved apart, to check the cut
 mag.location.z -= 0.08; mag.location.x += 0.03; handle.location.y -= 0.04; handle.location.x -= 0.076
 cam.location = (cx, -5, cz - 0.04); cam.rotation_euler = (math.pi / 2, 0, 0); cam.data.ortho_scale = 1.1
 sc.render.filepath = str(SHOTS / 'KA47_pecas.png'); bpy.ops.render.render(write_still=True)

@@ -132,7 +132,7 @@ void ShadyportCasings::Eject(const AShadyportCharacter& Shooter,const FVector& P
         if (!Part)
         {
             auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder"));
-            auto* Paint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Estaleiro/MI_brass"));
+            auto* Paint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Shipyard/MI_brass"));
             if (!Mesh || !Paint) return;
             Part=NewObject<UStaticMeshComponent>(Owner);
             Part->SetStaticMesh(Mesh);

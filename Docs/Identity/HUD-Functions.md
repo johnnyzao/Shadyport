@@ -1,17 +1,17 @@
-# Barras inferiores · funções
+# Lower bars · functions
 
-Avaliação de 13 de dezembro de 2026. Distingue a informação já disponível no Shadyport de funções que exigem novas regras.
+Assessment of 13 December 2026. It separates the information already available in Shadyport from features that require new rules.
 
-| Função | Viabilidade no Shadyport |
+| Function | Feasibility in Shadyport |
 | --- | --- |
-| Equipa | Os nomes, a cor de cada aliado, a vida e o reaparecimento já existem. O Shadyport tem proteção temporária ao reaparecer. Os coletes têm inventário e efeitos de consumo. Não existe reserva de blindagem replicada. |
-| Atividade de voz | Requer um sinal real de transmissão por jogador e controlos de silêncio. |
-| Dinheiro | O Shadyport tem preços de venda e créditos. |
-| Nível de procurado | O Shadyport já transmite se o jogador é procurado. Mostrar níveis exigiria definir progressão e consequências para a polícia. |
-| Atalhos | O Shadyport tem cinco atalhos reordenáveis. Um sexto exigiria alterar o número de atalhos no servidor, o inventário e os testes. |
-| Mochila | O inventário de campo permite contar as células ocupadas na grelha de 6 × 4. A capacidade comercial é outra medida. |
-| Gestos e guia | Um guia pode reutilizar os objetivos da Baía. Os gestos precisam de animações e sincronização. |
+| Team | The names, the colour of each ally, the health and the respawn already exist. Shadyport has temporary protection on respawning. The vests have inventory and consumption effects. There is no replicated armour reserve. |
+| Voice activity | Requires a real transmission signal per player and mute controls. |
+| Money | Shadyport has sale prices and credits. |
+| Wanted level | Shadyport already transmits whether the player is wanted. Showing levels would require defining progression and consequences for the police. |
+| Shortcuts | Shadyport has five reorderable shortcuts. A sixth would require changing the number of shortcuts on the server, the inventory and the tests. |
+| Backpack | The field inventory lets you count the occupied cells in the 6 × 4 grid. The commercial capacity is another measure. |
+| Gestures and guide | A guide can reuse the Bay objectives. Gestures need animations and synchronisation. |
 
-## Ver também
+## See also
 
-- [Economia do Shadyport](../Economy/Guide.md) e [inventário de campo](../../Source/Shadyport/Gameplay/ShadyportFieldInventory.cpp)
+- [Shadyport economy](../Economy/Guide.md) and [field inventory](../../Source/Shadyport/Gameplay/ShadyportFieldInventory.cpp)

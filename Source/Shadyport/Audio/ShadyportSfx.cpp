@@ -146,15 +146,15 @@ namespace ShadyportSfx
 
         E Category(const FString& Name)
         {
-            if (Name.StartsWith(TEXT("PlacaV1_")) || Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
+            if (Name.StartsWith(TEXT("PlateV1_")) || Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
-            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Tambor_")) || Name.StartsWith(TEXT("Ficha_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime") || Name==TEXT("InventoryTransfer")) return E::Interface;
+            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Drum_")) || Name.StartsWith(TEXT("Booking_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime") || Name==TEXT("InventoryTransfer")) return E::Interface;
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
-            if (Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Polpa")) ||
-                Name.StartsWith(TEXT("Ecos")) || Name.StartsWith(TEXT("Estaleiro_"))) return E::Weapons;
+            if (Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Pulp")) ||
+                Name.StartsWith(TEXT("Echoes")) || Name.StartsWith(TEXT("Shipyard_"))) return E::Weapons;
             for (const TCHAR* Cue : {TEXT("GR12"),TEXT("PX9S"),TEXT("KA47"),TEXT("AWX"),
                 TEXT("MX7"),TEXT("R880"),TEXT("MK4A"),TEXT("Latch"),TEXT("Equip")})
                 if (Name==Cue) return E::Weapons;
@@ -222,7 +222,7 @@ namespace ShadyportSfx
             TEXT("Step1"),TEXT("Step2"),TEXT("Step3"),TEXT("Step4"),
             TEXT("Hard1"),TEXT("Hard2"),TEXT("Hard3"),TEXT("Hard4"),TEXT("Purchase")
         };
-        if (SupportV3.Contains(FName(Name))) return FString::Printf(TEXT("/Game/Shadyport/Audio/ApoioV3/%s.%s"),Name,Name);
+        if (SupportV3.Contains(FName(Name))) return FString::Printf(TEXT("/Game/Shadyport/Audio/SupportV3/%s.%s"),Name,Name);
         static const TSet<FName> Replacements={
             TEXT("GT_Crash"),TEXT("GT_Landing"),TEXT("GT_Skid"),
             TEXT("EngineLoop"),TEXT("Horn"),TEXT("Siren"),TEXT("SFX_Harbour"),
@@ -230,7 +230,7 @@ namespace ShadyportSfx
             TEXT("SFX_MenuMove"),TEXT("SFX_MenuConfirm"),TEXT("Ping"),TEXT("Chime")
         };
         return FString::Printf(TEXT("/Game/Shadyport/Audio/%s%s.%s"),
-            Replacements.Contains(FName(Name)) ? TEXT("ApoioV2/") : TEXT(""),Name,Name);
+            Replacements.Contains(FName(Name)) ? TEXT("SupportV2/") : TEXT(""),Name,Name);
     }
 
     void Route(USoundBase* Sound)
@@ -248,7 +248,7 @@ namespace ShadyportSfx
     {
         static TStrongObjectPtr<USoundWave> Body,Plate,Fracture;
         auto& Cue=bArmorBreak ? Fracture : bArmorHit ? Plate : Body;
-        if (!Cue.IsValid()) Cue.Reset(Load(bArmorBreak ? TEXT("PlacaV1_Break") : bArmorHit ? TEXT("PlacaV1_Armor") : TEXT("PlacaV1_Body")));
+        if (!Cue.IsValid()) Cue.Reset(Load(bArmorBreak ? TEXT("PlateV1_Break") : bArmorHit ? TEXT("PlateV1_Armor") : TEXT("PlateV1_Body")));
         return Cue.Get();
     }
 
@@ -367,7 +367,7 @@ namespace ShadyportSfx
                     {
                         auto* Player=Cast<AShadyportCharacter>(UGameplayStatics::GetPlayerPawn(World,0));
                         if (!Player) return;
-                        auto* Shot=LoadObject<USoundWave>(nullptr,TEXT("/Game/Shadyport/Equipamento/Armas/KA47/Estaleiro_KA47_Disparo"));
+                        auto* Shot=LoadObject<USoundWave>(nullptr,TEXT("/Game/Shadyport/Equipment/Weapons/KA47/Shipyard_KA47_Shot"));
                         if (!Shot) return;
                         Route(Shot);
                         UShadyportPanelAudio::NoteLocalShot(World);
@@ -418,7 +418,7 @@ namespace ShadyportSfx
             {
                 // A steady bed with isolated triggers, then the approved overlap.
                 Play(.1f,TEXT("EngineLoop"),.25f);
-                Play(.6f,TEXT("Direto11_body_01"),.88f);
+                Play(.6f,TEXT("Direct11_body_01"),.88f);
                 Play(1.3f,TEXT("SFX_MenuConfirm"),.46f);
                 Play(2.f,TEXT("Lambda0_shot0_0"),1.05f);
                 Play(2.04f,TEXT("Cinema10_head_01"),1.05f);
@@ -553,12 +553,12 @@ namespace ShadyportSfx
                 if (bCombat)
                 {
                     Play(1.7f,TEXT("Lambda0_wall_0"),.55f);
-                    Play(2.7f,TEXT("Polpa_body_0"),.83f);
-                    Play(3.7f,TEXT("Polpa_head_0"),.83f);
+                    Play(2.7f,TEXT("Pulp_body_0"),.83f);
+                    Play(3.7f,TEXT("Pulp_head_0"),.83f);
                     Play(4.7f,TEXT("Series13_1"),.59f);
-                    Play(6.7f,TEXT("Polpa_reload0"),.75f);
+                    Play(6.7f,TEXT("Pulp_reload0"),.75f);
                     Play(9.7f,TEXT("Lambda0_shot0_0"),1.05f);
-                    Play(9.756f,TEXT("Polpa_head_0"),.83f);
+                    Play(9.756f,TEXT("Pulp_head_0"),.83f);
                     Play(9.834f,TEXT("Series13_1"),.59f);
                 }
             }
@@ -578,14 +578,14 @@ namespace ShadyportSfx
         struct FMenuSound { const TCHAR* Name; int32 Takes; float Gain; };
         constexpr FMenuSound MenuSounds[]={
             {nullptr,0,0},
-            {TEXT("Tambor_Vira"),4,.12f},
-            {TEXT("Tambor_Aba"),2,.12f},
-            {TEXT("Tambor_Valor"),3,.1f},
-            {TEXT("Tambor_Liga"),2,.13f},
-            {TEXT("Tambor_Volta"),1,.13f},
-            {TEXT("Tambor_Destino"),1,.13f},
-            {TEXT("Tambor_Dispara"),2,.13f},
-            {TEXT("Tambor_Aviso"),1,.13f}
+            {TEXT("Drum_Turn"),4,.12f},
+            {TEXT("Drum_Tab"),2,.12f},
+            {TEXT("Drum_Value"),3,.1f},
+            {TEXT("Drum_Start"),2,.13f},
+            {TEXT("Drum_Lap"),1,.13f},
+            {TEXT("Drum_Target"),1,.13f},
+            {TEXT("Drum_Fire"),2,.13f},
+            {TEXT("Drum_Notice"),1,.13f}
         };
         static_assert(UE_ARRAY_COUNT(MenuSounds)==int32(EMenu::Count));
         USoundWave* MenuTake(EMenu Cue,int32 Take)

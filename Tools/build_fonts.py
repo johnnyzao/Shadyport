@@ -1,8 +1,8 @@
 """Prepara as fontes Contentor para o jogo. Precisa de fonttools e brotli.
 
-O Slate não liga funções OpenType nem tem setas no Barlow. Aqui os algarismos
-passam a ter todos a mesma largura, as setas são desenhadas e a altura da linha
-fica centrada nas maiúsculas, para o texto assentar a meio dos botões.
+Slate does not link OpenType functions and Barlow has no arrows. Here the digits
+all get the same width, the arrows are drawn and the line height
+is centred on the capitals, so the text sits in the middle of the buttons.
 
     python Tools/build_fonts.py
 """
@@ -64,7 +64,7 @@ def build(source, target, stroke):
 
     check = TTFont(OUT / target)
     cmap, widths = check.getBestCmap(), check["hmtx"]
-    assert len({widths[cmap[ord(c)]][0] for c in "0123456789"}) == 1, "algarismos com larguras diferentes"
+    assert len({widths[cmap[ord(c)]][0] for c in "0123456789"}) == 1, "digits with different widths"
     missing = [c for c in "ãçéõâêôàáíóúÁÇÉÍÓÕÚÃ·—−×«»…ªº°‹›←→↑↓€" if ord(c) not in cmap]
     assert not missing, missing
     print(target, ascent, -descent, widths[cmap[ord("0")]][0])

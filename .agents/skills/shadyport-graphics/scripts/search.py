@@ -1,4 +1,4 @@
-"""Pesquisa local por qualquer termo no caminho, sem abrir nem alterar assets."""
+"""Local search for any term in the path, without opening or altering assets."""
 from argparse import ArgumentParser
 from pathlib import Path
 from unicodedata import normalize
@@ -13,12 +13,12 @@ def main():
     parser.add_argument("termos", nargs="+")
     terms = [key(t) for t in parser.parse_args().termos]
     if not all(terms):
-        parser.error("Indica palavras ou números.")
+        parser.error("Give words or numbers.")
     root = Path(__file__).resolve().parents[4]
     for folder in ("Assets", "Content"):
         base = root / folder
         if not base.is_dir():
-            parser.error(f"Pasta indisponível: {base}")
+            parser.error(f"Folder unavailable: {base}")
         matches = sorted(p.relative_to(root) for p in base.rglob("*")
                          if p.is_file() and any(t in key(p.relative_to(base)) for t in terms))
         print(f"{folder}: {len(matches)}")

@@ -1,42 +1,42 @@
-# Shadyport · Mira
+# Shadyport · Crosshair
 
-**Predefinição escolhida pelo jogador · 15 de dezembro de 2026**
+**Default chosen by the player · 15 December 2026**
 
-O Shadyport arranca com a bolinha original: 8 px a 1920 × 1080, com contorno até 13 px, em `#F8FAFF` com contorno `#162237` a 85% de opacidade. Acompanha o tamanho da janela e mantém-se ao apontar sobre o ombro. Cada jogador pode trocá-la por uma sua em **Definições → Mira**, e **Repor original** devolve-a.
+Shadyport starts with the original dot: 8 px at 1920 × 1080, with an outline up to 13 px, in `#F8FAFF` with a `#162237` outline at 85% opacity. It follows the window size and stays the same when aiming over the shoulder. Each player can swap it for one of their own in **Settings → Crosshair**, and **Restore original** brings it back.
 
-O ponto pequeno de 4 px ao apontar pela mira da arma saiu com a primeira pessoa a 18 de dezembro de 2026 ([arquivo](../Future/FirstPerson/README.md)). Os códigos guardam ainda esses campos, para os códigos já partilhados continuarem válidos, mas o jogo ignora-os. Novas funcionalidades não mudam esta predefinição nem a escolha guardada pelo jogador.
+The small 4 px dot shown when aiming down the weapon's sight left with first person on 18 December 2026 ([archive](../Future/FirstPerson/README.md)). The codes still store those fields, so that codes already shared stay valid, but the game ignores them. New features do not change this default or the choice saved by the player.
 
-Na luneta da AWX, o retículo próprio (linhas finas, marcas e ponto vermelho) substitui a mira do jogador enquanto ele aponta. O aviso de aliado continua a aparecer, se estiver ligado. A escolha guardada não muda.
+In the AWX scope, the scope's own reticle (thin lines, marks and a red dot) replaces the player's crosshair while they aim. The ally warning still appears, if it is on. The saved choice does not change.
 
-## O que se pode mudar
+## What can be changed
 
-A aba segue a lógica do editor que o Counter-Strike 2 recebeu no outono de 2026: medidas em píxeis inteiros que escalam com a resolução, formas estáticas ou dinâmicas, cor própria para o contorno e o ponto da mira incluído no código.
+The tab follows the logic of the editor that Counter-Strike 2 received in autumn 2026: measurements in whole pixels that scale with the resolution, static or dynamic shapes, a separate colour for the outline and the crosshair dot included in the code.
 
-- **Forma.** Ponto, Cruz, Quadrante, Círculo ou Quadrado.
-- **Movimento.** **Estática** nunca mexe. **Ao disparar** abre com cada tiro. **Dinâmica** abre também com a dispersão de movimento que o servidor aplica à arma equipada, projetada com o campo de visão atual. Parado ou a apontar, essa dispersão é zero. A abertura do disparo é só visual: no Shadyport, disparar parado não desvia o tiro.
-- **Medidas.** Comprimento ou raio até 40 px, espessura até 12 px e abertura. A cruz aceita abertura negativa. O ponto mede-se em percentagem da bolinha original.
-- **Pormenores.** Ponto central, forma em T e contorno completo, só em cima e à esquerda (**Meio**) ou nenhum.
-- **Aviso de aliado.** Desligado de origem. Troca a mira por um X laranja quando o tiro acertaria num aliado. Usa as alianças das marcas no mapa, por isso na Baía só se aplica entre polícias.
-- **Cor.** Duas cores com opacidade: mira e contorno. O seletor tem plano de saturação e brilho, matiz, opacidade, doze amostras e código hexadecimal escrito no teclado.
+- **Shape.** Dot, Cross, Quadrant, Circle or Square.
+- **Movement.** **Static** never moves. **When firing** opens with each shot. **Dynamic** also opens with the movement spread that the server applies to the equipped weapon, projected with the current field of view. When standing still or aiming, that spread is zero. The opening on firing is only visual: in Shadyport, firing while standing still does not deflect the shot.
+- **Measurements.** Length or radius up to 40 px, thickness up to 12 px and gap. The cross accepts a negative gap. The dot is measured as a percentage of the original dot.
+- **Details.** Center dot, T shape and an outline that is full, only on the top and left (**Half**) or absent.
+- **Ally warning.** Off by default. It swaps the crosshair for an orange X when the shot would hit an ally. It uses the alliances of the map marks, so in the Bay it only applies between police officers.
+- **Colour.** Two colours with opacity: crosshair and outline. The picker has a saturation and brightness plane, hue, opacity, twelve swatches and a hexadecimal code typed on the keyboard.
 
-A pré-visualização mostra a mira ao tamanho real, com quatro fundos, ampliação de 3× e uma volta contínua de corrida, paragem e rajada. Um clique nela dispara.
+The preview shows the crosshair at its real size, with four backgrounds, 3× magnification and a continuous loop of running, stopping and burst fire. A click on it fires.
 
-## Guardar e partilhar
+## Saving and sharing
 
-Há seis miras predefinidas e seis espaços do jogador. Clicar num espaço vazio guarda a mira atual e clicar num ocupado usa-a. **Delete** liberta o espaço selecionado.
+There are six preset crosshairs and six player slots. Clicking an empty slot saves the current crosshair and clicking an occupied one uses it. **Delete** frees the selected slot.
 
-**Copiar código** põe na área de transferência um código de 40 caracteres começado por `Shadyport`. Quem o recebe copia-o, ou copia a mensagem inteira, e escolhe **Colar código**. O código inclui tudo o que a aba define e tem um controlo de erros, por isso um código cortado ou trocado é recusado sem alterar a mira. **Anular** repõe a mira anterior a uma importação, a uma predefinida ou a **Repor original**. Os códigos do Counter-Strike não servem no Shadyport.
+**Copy code** puts a 40-character code starting with `Shadyport` on the clipboard. Whoever receives it copies it, or copies the whole message, and chooses **Paste code**. The code includes everything the tab defines and has an error check, so a truncated or altered code is refused without changing the crosshair. **Undo** restores the crosshair from before an import, a preset or **Restore original**. Counter-Strike codes do not work in Shadyport.
 
-A escolha fica no perfil local, em `GameUserSettings.ini`, e não passa pela rede.
+The choice is stored in the local profile, in `GameUserSettings.ini`, and does not go over the network.
 
-## Onde está
+## Where it is
 
-- [ShadyportCrosshair](../../Source/Shadyport/Core/ShadyportCrosshair.h): modelo, código, gravação e geometria comum ao jogo e à pré-visualização.
-- [ShadyportCrosshairPage](../../Source/Shadyport/UI/ShadyportCrosshairPage.h): a aba, o seletor de cor, o rato e o teclado.
-- [ShadyportHUD](../../Source/Shadyport/UI/ShadyportHUD.cpp): desenho na partida, dispersão e aviso de aliado.
+- [ShadyportCrosshair](../../Source/Shadyport/Core/ShadyportCrosshair.h): model, code, saving and geometry shared by the game and the preview.
+- [ShadyportCrosshairPage](../../Source/Shadyport/UI/ShadyportCrosshairPage.h): the tab, the colour picker, the mouse and the keyboard.
+- [ShadyportHUD](../../Source/Shadyport/UI/ShadyportHUD.cpp): drawing in the match, spread and ally warning.
 
-Para acrescentar um parâmetro ao código, aumenta `CodeVersion` e continua a ler a versão anterior, para não invalidar as miras já partilhadas.
+To add a parameter to the code, increase `CodeVersion` and keep reading the previous version, so as not to invalidate the crosshairs already shared.
 
-## Repetir os ensaios
+## Repeating the trials
 
-O ensaio da aba corre no menu com `-ShadyportCrosshairProbe=<caminho>` e uma `-UserDir` própria. Verifica 500 códigos aleatórios, a predefinição, o rato, o teclado, o seletor de cor, os espaços e a gravação, e regista `SHADYPORT_CROSSHAIR … PASS`. Não mexe na área de transferência. Na partida, `Tests/HUD.ps1` abre a aba com o rato. O comando de ensaio `crosshair <código ou número da predefinida>` muda a mira, `sight on/off` aponta e `run on/off` corre.
+The tab trial runs in the menu with `-ShadyportCrosshairProbe=<caminho>` and its own `-UserDir`. It checks 500 random codes, the default, the mouse, the keyboard, the colour picker, the slots and saving, and logs `SHADYPORT_CROSSHAIR … PASS`. It does not touch the clipboard. In the match, `Tests/HUD.ps1` opens the tab with the mouse. The trial command `crosshair <código ou número da predefinida>` changes the crosshair, `sight on/off` aims and `run on/off` runs.

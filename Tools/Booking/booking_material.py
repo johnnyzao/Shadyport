@@ -1,8 +1,8 @@
-# Cria os assets da Ficha que gravam o nome na placa: a textura do filme (MT_Ficha), a textura do nome (RT_FichaNome)
-# e o material de interface M_FichaFilme. O Ficha.mp4 tem o filme em cima (1280x720) e, em baixo, o passe de
-# coordenadas da placa renderizado no Blender (seis painéis de 426x240, ver o código HLSL). O material lê o passe,
-# vai buscar a letra do nome a essas coordenadas e pinta-a sobre a placa com a luz do próprio filme.
-# Uso: UnrealEditor-Cmd.exe <Shadyport.uproject> -run=pythonscript -script=<este ficheiro> -unattended -NullRHI
+# Creates the Booking intro assets that write the name on the plate: the film texture (MT_Booking), the name texture (RT_BookingName)
+# and the M_BookingFilm interface material. Booking.mp4 has the film on top (1280x720) and, below, the plate
+# coordinate pass rendered in Blender (six 426x240 panels, see the HLSL code). The material reads the pass,
+# fetches the name's letter at those coordinates and paints it over the plate with the film's own light.
+# Usage: UnrealEditor-Cmd.exe <Shadyport.uproject> -run=pythonscript -script=<this file> -unattended -NullRHI
 import unreal
 D = '/Game/Shadyport/Movies'
 at = unreal.AssetToolsHelpers.get_asset_tools(); lib = unreal.EditorAssetLibrary
@@ -10,16 +10,16 @@ def make(name, cls, factory):
     path = f'{D}/{name}'
     if lib.does_asset_exist(path): return lib.load_asset(path)
     return at.create_asset(name, D, cls, factory)
-mt = make('MT_Ficha', unreal.MediaTexture, unreal.MediaTextureFactoryNew())
+mt = make('MT_Booking', unreal.MediaTexture, unreal.MediaTextureFactoryNew())
 mt.set_editor_property('new_style_output', True)
 mt.set_editor_property('auto_clear', True); mt.set_editor_property('clear_color', unreal.LinearColor(0, 0, 0, 1))
-rt = make('RT_FichaNome', unreal.TextureRenderTarget2D, unreal.TextureRenderTargetFactoryNew())
+rt = make('RT_BookingName', unreal.TextureRenderTarget2D, unreal.TextureRenderTargetFactoryNew())
 rt.set_editor_property('size_x', 1080); rt.set_editor_property('size_y', 237)
 rt.set_editor_property('render_target_format', unreal.TextureRenderTargetFormat.RTF_RGBA8)
 rt.set_editor_property('clear_color', unreal.LinearColor(0, 0, 0, 1))
-path = f'{D}/M_FichaFilme'
+path = f'{D}/M_BookingFilm'
 if lib.does_asset_exist(path): lib.delete_asset(path)
-m = at.create_asset('M_FichaFilme', D, unreal.Material, unreal.MaterialFactoryNew())
+m = at.create_asset('M_BookingFilm', D, unreal.Material, unreal.MaterialFactoryNew())
 m.set_editor_property('material_domain', unreal.MaterialDomain.MD_UI)
 m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_OPAQUE)
 ML = unreal.MaterialEditingLibrary
@@ -31,18 +31,18 @@ name.set_editor_property('parameter_name', 'Name'); name.set_editor_property('te
 name.set_editor_property('sampler_type', unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
 uv = ML.create_material_expression(m, unreal.MaterialExpressionTextureCoordinate, -900, 200)
 dec = ML.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -900, 300)
-dec.set_editor_property('parameter_name', 'Decoded'); dec.set_editor_property('default_value', 2.0)   # 2 = automático
+dec.set_editor_property('parameter_name', 'Decoded'); dec.set_editor_property('default_value', 2.0)   # 2 = automatic
 ink = ML.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -900, 400)
 ink.set_editor_property('parameter_name', 'Ink'); ink.set_editor_property('default_value', 1.0)
 cu = ML.create_material_expression(m, unreal.MaterialExpressionCustom, -400, 0)
 cu.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-cu.set_editor_property('description', 'FichaPlaca')
+cu.set_editor_property('description', 'BookingPlate')
 ins = []
 for n in ('Film', 'Name', 'UV', 'Decoded', 'Ink'):
     i = unreal.CustomInput(); i.set_editor_property('input_name', n); ins.append(i)
 cu.set_editor_property('inputs', ins)
 cu.set_editor_property('code', r'''
-// Ficha.mp4 is 1280x1200: the film in the top 720 rows, then 2x3 panels of 426x240 premultiplied by the board's
+// Booking.mp4 is 1280x1200: the film in the top 720 rows, then 2x3 panels of 426x240 premultiplied by the board's
 // coverage: [coarse u | v | coverage] / [wave 1 | wave 2 | 50% grey]. The waves are triangles, 8 periods across the box,
 // a quarter period apart: one of them is always in its straight part, and coarse u only has to pick the period.
 float2 P = UV;

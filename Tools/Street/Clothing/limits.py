@@ -17,7 +17,7 @@ def matrix(t):
 
 
 def limits(folder):
-    for sex in "FM":
+    for sex in "M":
         data = json.loads((folder / (sex + "poses.json")).read_text())
         ref = data["rest"]
         out = folder / ("limits" + sex)

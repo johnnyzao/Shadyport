@@ -1,13 +1,15 @@
-# Consumíveis · Recorte 09
+# Consumables · Recorte 09
 
-Seleção aprovada a 14 de dezembro de 2026. A pasta contém apenas a interpretação Recorte, sem ambiente ou troca. Cada WAV é uma exportação do gesto completo da galeria Consumo 09, com igualação ativa, em PCM mono a 48 kHz e 16 bits. O nome indica o objeto, a duração em décimos de segundo e a tomada A, B ou C.
+Selection approved on 14 December 2026. The folder contains only the Recorte interpretation, with no ambience or swap. Each WAV is an export of the complete gesture from the Consumo 09 gallery, with matching enabled, in mono PCM at 48 kHz and 16 bit. The name states the object, the duration in tenths of a second and the take A, B or C.
 
-As durações de Café e Fonte são 1 e 1,5 s, as de Conserva são 2 e 2,5 s. Posto usa 5 ou 5,5 s e Estiva usa 6 ou 6,5 s. Placa e colete usam 2 s. A seleção segue a duração replicada por FugaTradeUse. O canal Efeitos recebe a voz 2D apenas no jogador local, com ganho de 0,58 antes do master. A voz acompanha o relógio do gesto e desaparece em 9 ms ao interromper. Os sons de compra e equipamento mantêm os seus próprios eventos.
+The durations of Café and Fonte are 1 and 1.5 s, those of Conserva are 2 and 2.5 s. Posto uses 5 or 5.5 s and Estiva uses 6 or 6.5 s. Plate and vest use 2 s. The selection follows the duration replicated by FugaTradeUse. The Effects channel receives the 2D voice only on the local player, with a gain of 0.58 before the master. The voice follows the clock of the gesture and disappears in 9 ms when interrupted. The purchase and equipment sounds keep their own events.
 
-## Proveniência
+## Current use in the game
 
-- Goles de Café e Fonte provenientes das tomadas 1 a 3 do [ensaio privado ElevenLabs v3](https://elevenlabs.io/app/sound-effects/history?id=7tvF6b5IptsurokyDLPB), 0,5 s, 30% de influência, melhoria automática ligada e repetição desligada. Custo original de 20 créditos. Confirmar os direitos do plano antes de distribuição comercial.
-- Prompt original em inglês «Single small gulp of water from a half-full canteen, one rounded liquid glug and a tiny hollow bubble settling, close natural dry prop foley, no mouth sounds, no voice, no music, no ambience.»
-- [Foley CC0](../../../Weapons/Shipyard/Audio/Lambda/Foley/README.md) de Brian MacIntosh, Iochi Glaucus e AntumDeluge e [Polpa CC0](../../../Weapons/Shipyard/Audio/Lambda/Pulp/README.md) de Ben Burnes e CaptSubtle. Montagem local da proposta Recorte. Sem misturas recusadas ou novos sons de impactos.
+No take is in the game. The folder has been archive only since 21 December 2026, when the Painkillers got their own sound in [Consumables](../Consumables/README.md).
 
-Para verificar no Unreal 5.9, executar o script Tools/Audio/import_support.py via commandlet pythonscript com -FugaRecorte09 -FugaVerifySupport. Omitir -FugaVerifySupport apenas para importar o banco. A comparação após reexportação aceita até uma unidade de quantização por amostra. Os hashes dos pacotes figuram no inventário de áudio.
+## Provenance
+
+- Gulps of Café and Fonte from takes 1 to 3 of the [private ElevenLabs v3 trial](https://elevenlabs.io/app/sound-effects/history?id=7tvF6b5IptsurokyDLPB), 0.5 s, 30% influence, automatic enhancement on and looping off. Original cost of 20 credits. Confirm the rights of the plan before commercial distribution.
+- Original prompt in English «Single small gulp of water from a half-full canteen, one rounded liquid glug and a tiny hollow bubble settling, close natural dry prop foley, no mouth sounds, no voice, no music, no ambience.»
+- [CC0 foley](../../../Weapons/Shipyard/Audio/Lambda/Foley/README.md) by Brian MacIntosh, Iochi Glaucus and AntumDeluge and [CC0 Polpa](../../../Weapons/Shipyard/Audio/Lambda/Pulp/README.md) by Ben Burnes and CaptSubtle. Local assembly of the Recorte proposal. No rejected mixes or new impact sounds.

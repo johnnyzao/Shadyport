@@ -1,66 +1,66 @@
-# Shadyport · Estudos de identidade
+# Shadyport · Identity studies
 
-**Histórico.** O utilizador aprovou [C2 · Barro mate](Bay-in-game.md) no segundo estudo. Essa é a referência para o menu, o HUD e os efeitos sonoros.
+**Historical.** The user approved [C2 · Matte clay](Bay-in-game.md) in the second study. That is the reference for the menu, the HUD and the sound effects.
 
-[Abrir as três pranchas](../../../.runtime/previews/fuga-identidade-01/index.html) · [A](../../../.runtime/previews/fuga-identidade-01/mare-baixa.png) · [B](../../../.runtime/previews/fuga-identidade-01/contramare.png) · [C](../../../.runtime/previews/fuga-identidade-01/cais.png)
+[Open the three boards](../../../.runtime/previews/fuga-identidade-01/index.html) · [A](../../../.runtime/previews/fuga-identidade-01/mare-baixa.png) · [B](../../../.runtime/previews/fuga-identidade-01/contramare.png) · [C](../../../.runtime/previews/fuga-identidade-01/cais.png)
 
-As imagens são ilustrações de conceito. Na comparação, usa A, B ou C para abrir uma prancha, as setas para mudar de proposta e Esc para voltar. O modo a preto e branco permite verificar as silhuetas. A aprovação é dada na conversa principal.
+The images are concept illustrations. In the comparison, use A, B or C to open a board, the arrows to change proposal and Esc to go back. The black and white mode lets you check the silhouettes. Approval is given in the main conversation.
 
-## A mesma jogada em três direções
+## The same play in three directions
 
-Um jogador lança a mala amarela da varanda. O colega passa de Maré GT, de bagageira aberta. O ferry espera ao fundo. Este único enquadramento serve para comparar as propostas. Fixar a posição relativa da varanda, da mala, do carro e do ferry permite avaliar materiais, luz, silhuetas e cor com a mesma informação de jogo.
+A player throws the yellow bag from the balcony. The teammate drives past in a Tidal GT, with the trunk open. The ferry waits in the background. This single framing serves to compare the proposals. Fixing the relative position of the balcony, the bag, the car and the ferry makes it possible to assess materials, light, silhouettes and colour with the same game information.
 
-A Baía da Maré é um porto português fictício. O granito nos vãos, o azulejo nas fachadas, os varandins e as marcas de trabalho no cais dão-lhe lugar e escala. As três versões preservam o ritmo de uma jogada improvisada entre amigos e reservam o amarelo vivo para a mala e para os sinais que a representam.
+Baía da Maré is a fictional Portuguese port. The granite around the openings, the tiles on the facades, the small balconies and the work marks on the wharf give it place and scale. The three versions preserve the rhythm of a play improvised between friends and reserve bright yellow for the bag and for the signals that represent it.
 
 | | Maré Baixa | Contramaré | Cais em Miniatura |
 |---|---|---|---|
-| Primeira impressão | Thriller atlântico à hora azul | Cartaz serigrafado à luz do meio-dia | Diorama 3D de fim de tarde |
-| Silhueta dominante | Vãos horizontais, carro comprido, recortes firmes | Diagonais, retângulos de tinta, sombras em bloco | Volumes chanfrados, contornos redondos, profundidade visível |
-| Materiais | Granito molhado, azulejo gasto, aço pintado | Papel creme, tinta opaca, textura ligeira de impressão | Gesso, barro mate, metal esmaltado |
-| Claro-escuro | Luz fria difusa, recortes pontuais em rostos e objetos | Luz direta, sombras duras em dois ou três planos | Luz rosa difusa, sombras violetas, zonas jogáveis bem iluminadas |
-| Risco principal | Perder pessoas e entradas na penumbra | Os grafismos competirem com os sinais de jogo | A linguagem de maquete diminuir a sensação de velocidade |
+| First impression | Atlantic thriller at blue hour | Screen-printed poster in midday light | Late-afternoon 3D diorama |
+| Dominant silhouette | Horizontal openings, long car, firm cut-outs | Diagonals, rectangles of ink, block shadows | Chamfered volumes, rounded outlines, visible depth |
+| Materials | Wet granite, worn tiles, painted steel | Cream paper, opaque ink, light print texture | Plaster, matte clay, enamelled metal |
+| Light and shade | Diffuse cold light, occasional highlights on faces and objects | Direct light, hard shadows in two or three planes | Diffuse pink light, violet shadows, well-lit playable areas |
+| Main risk | Losing people and entrances in the gloom | The graphics competing with the game signals | The scale-model language reducing the sense of speed |
 
-As cores abaixo são amostras sRGB para os estudos. As cores dos materiais, dos indicadores de equipa e do texto têm funções diferentes. A legibilidade é avaliada sobre o fundo final, com o contraste, o movimento e o pós-processamento reais.
+The colours below are sRGB swatches for the studies. The colours of the materials, the team indicators and the text have different functions. Legibility is assessed over the final background, with the real contrast, movement and post-processing.
 
 ## A · Maré Baixa
 
-**Recomendação inicial.** A escala real, os materiais e a luz fria assentam na Baía e nos modelos atuais. É a direção que melhor aproxima o thriller portuário da improvisação do jogo. A bagageira, as mãos e o cais continuam reconhecíveis num fotograma pequeno. O custo criativo está em manter a noite clara o suficiente para jogar.
+**Initial recommendation.** The real scale, the materials and the cold light suit the Bay and the current models. It is the direction that best brings the harbour thriller close to the improvisation of the game. The trunk, the hands and the wharf remain recognisable in a small frame. The creative cost is in keeping the night clear enough to play.
 
-- **Cor e forma.** Azul petróleo `#244A5A`, ferrugem `#B84D4C`, marfim `#E9E1D2` e carvão `#101D24`. A iluminação fria dá espaço à mala `#FFD232`. Claridade localizada nos patamares, marcas de cal nas paredes e brilho contido no pavimento.
-- **Tipografia.** Barlow Condensed Semibold para a palavra Shadyport e cabeçalhos. Barlow para texto corrido e números tabulares para o relógio. Título largo, alinhado como a sinalética pintada num cais. Texto de instruções em caixa normal.
-- **Menu.** A baía ocupa a imagem e a sinalética organiza os pontos de entrada. O foco usa marfim e uma alteração de contorno. Movimento lento de maré e reflexos distantes deixam a navegação estável.
-- **HUD.** Caixa carvão apenas onde a imagem interfere com a leitura. Objetivo e distância agrupados. Pouca ornamentação durante a corrida e a mira.
-- **Som.** Vento entre fachadas, esteira do ferry e chapa húmida dão a escala. Para a mala, fecho seco quando entra, impacto de chapa no ressalto e toque curto de metal na confirmação de posse. Reservar as caudas longas para o fundo sonoro.
-- **Ponto de decisão.** Se, numa comparação breve, o jogador perder o carro ou confundir uma entrada com sombra, abrir a luz na faixa jogável e reduzir brilho no asfalto antes de decidir.
+- **Colour and form.** Petrol blue `#244A5A`, rust `#B84D4C`, ivory `#E9E1D2` and charcoal `#101D24`. The cold lighting gives room to the bag `#FFD232`. Localised brightness on the landings, whitewash marks on the walls and restrained shine on the paving.
+- **Typography.** Barlow Condensed Semibold for the word Shadyport and headings. Barlow for body text and tabular numbers for the clock. Wide title, aligned like the signage painted on a wharf. Instruction text in sentence case.
+- **Menu.** The bay fills the image and the signage organises the entry points. The focus uses ivory and a change of outline. Slow tide movement and distant reflections leave the navigation stable.
+- **HUD.** Charcoal box only where the image interferes with reading. Objective and distance grouped. Little ornament while running and aiming.
+- **Sound.** Wind between facades, the ferry's wake and damp sheet metal give the scale. For the bag, a dry closing when it goes in, a sheet metal impact on the bounce and a short metal touch on the confirmation of possession. Reserve the long tails for the background sound.
+- **Decision point.** If, in a brief comparison, the player loses the car or confuses an entrance with a shadow, open up the light in the playable strip and reduce the shine on the asphalt before deciding.
 
 ## B · Contramaré
 
-A jogada parece impressa em grandes formas de cor. A rota e o movimento ganham força num cartaz, num ecrã pequeno e num fotograma parado. Para chegar ao jogo seria preciso trabalhar sombras, texturas e efeitos com mais contenção em cada plano.
+The play looks printed in large shapes of colour. The route and the movement gain strength on a poster, on a small screen and in a still frame. To reach the game, shadows, textures and effects would have to be worked with more restraint in each plane.
 
-- **Cor e forma.** Papel creme `#EEE5CC`, cobalto `#204AAA`, coral `#B83350` e tinta escura `#161D2D`. O sol desenha sombras duras. Recortes de azulejo e marcas de estrada acompanham a diagonal do passe. O amarelo `#FFD232` fica livre para a mala.
-- **Tipografia.** Archivo Black para o título e Barlow para informação. Usar espessura e escala para diferenciar título e ações. Símbolos de uma só cor para manter a leitura durante o movimento.
-- **Menu.** Grandes blocos de cor, enquadramento recortado e transições breves inspiradas na sobreposição de tintas. Os botões ativos distinguem-se por contorno e contraste.
-- **HUD.** Fundos opacos em pequenas áreas, bordas nítidas e símbolos planos. Aplicar a textura de impressão ao mundo e aos ecrãs de transição. Usar formas limpas junto ao relógio, à mira e aos sinais de equipa.
-- **Som.** Ataques secos de madeira e metal. Confirmações breves com dois acentos que se distinguem pelo ritmo. Ambiente franco de rua aberta, com motor e ondas em planos separados.
-- **Ponto de decisão.** Se o utilizador reparar primeiro nas diagonais pintadas e só depois na mala, reduzir o recorte gráfico junto ao centro da jogada.
+- **Colour and form.** Cream paper `#EEE5CC`, cobalt `#204AAA`, coral `#B83350` and dark ink `#161D2D`. The sun draws hard shadows. Tile cut-outs and road markings follow the diagonal of the pass. The yellow `#FFD232` is kept free for the bag.
+- **Typography.** Archivo Black for the title and Barlow for information. Use thickness and scale to differentiate title and actions. Single-colour symbols to keep them readable during movement.
+- **Menu.** Large blocks of colour, cut-out framing and brief transitions inspired by the overprinting of inks. The active buttons stand out by outline and contrast.
+- **HUD.** Opaque backgrounds in small areas, sharp edges and flat symbols. Apply the print texture to the world and to the transition screens. Use clean shapes next to the clock, the crosshair and the team signals.
+- **Sound.** Dry attacks of wood and metal. Brief confirmations with two accents that differ in rhythm. Frank open-street ambience, with engine and waves on separate planes.
+- **Decision point.** If the user notices the painted diagonals first and only then the bag, reduce the graphic cut-out near the centre of the play.
 
 ## C · Cais em Miniatura
 
-A baía parece construída à mão. Vãos de gesso, barro e esmalte dão carácter aos modelos e ao Mostruário. Em partida, o tamanho da rua e a velocidade do carro precisam de ser evidentes para transmitir a escala de um FPS.
+The bay looks hand-built. Openings of plaster, clay and enamel give character to the models and to the Showroom. In a match, the size of the street and the speed of the car need to be evident to convey the scale of an FPS.
 
-- **Cor e forma.** Barro `#A45643`, malva `#806997`, verde-noite `#236458` e gesso `#EEE5D9`. Formas chanfradas e superfícies mates. Luz rosa suave, sombra violeta e mala `#FFD232` com silhueta limpa.
-- **Tipografia.** Bricolage Grotesque Semibold para títulos e Atkinson Hyperlegible Next para instruções. Espaçamento generoso, com algarismos estáveis no relógio.
-- **Menu.** Vista lateral ampla de um cais construído em camadas. Peças discretas sugerem profundidade, como um varandim a separar o plano próximo da água. O foco fica numa camada estável e fácil de ler.
-- **HUD.** Cantos ligeiramente arredondados e sinais com formas simples. A profundidade pertence ao fundo e às transições. O estado da mala e o relógio permanecem planos para leitura rápida.
-- **Som.** Soleiras, madeira, pano e cerâmica dão superfícies distintas aos passos e interações. O carro retém o peso através do motor e da passagem dos pneus. As confirmações usam um clique curto, com altura e ritmo diferentes consoante o evento.
-- **Ponto de decisão.** Se o carro parecer lento só pela escala dos elementos, rever a densidade e o tamanho de fachadas e marcas de estrada. Se a ação continuar a parecer uma maquete, concentrar a linguagem no Mostruário e voltar a avaliar a identidade global.
+- **Colour and form.** Clay `#A45643`, mauve `#806997`, night green `#236458` and plaster `#EEE5D9`. Chamfered shapes and matte surfaces. Soft pink light, violet shadow and bag `#FFD232` with a clean silhouette.
+- **Typography.** Bricolage Grotesque Semibold for titles and Atkinson Hyperlegible Next for instructions. Generous spacing, with stable digits on the clock.
+- **Menu.** Wide side view of a wharf built in layers. Discreet pieces suggest depth, such as a small balcony separating the near plane from the water. The focus sits on a stable layer that is easy to read.
+- **HUD.** Slightly rounded corners and signals with simple shapes. Depth belongs to the background and the transitions. The state of the bag and the clock stay flat for quick reading.
+- **Sound.** Door sills, wood, cloth and ceramic give distinct surfaces to footsteps and interactions. The car keeps its weight through the engine and the passing of the tyres. The confirmations use a short click, with different pitch and rhythm depending on the event.
+- **Decision point.** If the car looks slow just because of the scale of the elements, review the density and the size of facades and road markings. If the action still looks like a scale model, concentrate the language in the Showroom and reassess the overall identity.
 
-## Regras partilhadas para a aprovação
+## Shared rules for approval
 
-- **Marca.** Shadyport é o nome do jogo. Baía da Maré é o lugar. Cada proposta procura uma assinatura tipográfica própria que leia bem como título de ecrã, cabeçalho pequeno e versão monocromática.
-- **Mala e sinais.** Usar o amarelo vivo apenas na mala, no ícone e nas chamadas que a identificam. Usar um ponto neutro ou mudança de contorno no foco do menu, no relógio e noutros sistemas. Uma mala em voo, no chão ou em posse conserva identidade visual e recebe um estado próprio confirmado pelo servidor.
-- **Instruções.** Mensagens em português de Portugal e com verbos de ação. A voz do jogo é breve e direta, com espaço para a conversa entre jogadores. Visuais e som ajudam a distinguir passe, receção, ressalto e mudança de posse.
-- **Feedback.** Um único som por confirmação de posse. Receção e ressalto devem distinguir-se pelo ataque e pela duração, de modo a funcionarem a volume moderado. Ícone ou texto cobre todos os estados que o jogador precisa de reconhecer com o áudio desligado.
-- **Teste de leitura.** Na mesma captura reduzida, identificar quem lançou a mala, onde vai cair e onde se encontra o ferry. Comparar depois os perfis e o estado da mala a correr, em vídeo mudo e em escala de cinzentos. Depois da aprovação e da implementação, fazer o mesmo ensaio no motor a 1080p, incluindo mira, diálogo entre jogadores e modo de movimento reduzido.
+- **Brand.** Shadyport is the name of the game. Baía da Maré is the place. Each proposal looks for a typographic signature of its own that reads well as a screen title, a small heading and a monochrome version.
+- **Bag and signals.** Use bright yellow only on the bag, on the icon and on the callouts that identify it. Use a neutral dot or a change of outline for the menu focus, the clock and other systems. A bag in flight, on the ground or in possession keeps its visual identity and receives a state of its own confirmed by the server.
+- **Instructions.** Messages in European Portuguese and with action verbs. The voice of the game is brief and direct, with room for conversation between players. Visuals and sound help to distinguish pass, catch, bounce and change of possession.
+- **Feedback.** A single sound per confirmation of possession. Catch and bounce must be told apart by attack and duration, so that they work at moderate volume. An icon or text covers all the states the player needs to recognise with the audio off.
+- **Reading test.** In the same reduced capture, identify who threw the bag, where it will land and where the ferry is. Then compare the profiles and the state of the bag while running, in silent video and in greyscale. After the approval and the implementation, do the same trial in the engine at 1080p, including aiming, dialogue between players and reduced motion mode.
 
-Ao aprovar uma direção, registar o nome e os elementos a preservar. Se a preferência combinar propostas, fixar primeiro a composição, os materiais e a luz que vão orientar as três equipas de produção.
+When approving a direction, record the name and the elements to preserve. If the preference combines proposals, first fix the composition, the materials and the light that will guide the three production teams.

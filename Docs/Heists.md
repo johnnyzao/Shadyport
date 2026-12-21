@@ -1,93 +1,94 @@
-# Assaltos da Bahia
+# Bahia heists
 
-Na Bahia, põe a máscara para poderes assaltar. As regras livres de teste dispensam-na. Abre **M** para escolher o destino e consultar as missões. Mantém **E** junto do recipiente. Depois de aberto, clica numa pilha para a transferir inteira ou arrasta-a para escolher a posição. Se faltar espaço, deixa-a para outra viagem. Outro jogador pode abrir o mesmo inventário e levar o que sobrou. Para vender, fica **2 s a pé** no balcão lateral do cais (153 / 4,2) ou na faixa de carga (X de 150 a 155, Y de −1,75 a 1,75).
+In Bahia, put on the mask to be able to rob. The free test rules waive it. Open **M** to choose the destination and check the missions. Hold **E** next to the container. Once open, click a stack to transfer it whole or drag it to choose the position. If there is not enough space, leave it for another trip. Another player can open the same inventory and take what is left. To sell, stay **2 s on foot** at the side counter of the wharf (153 / 4.2) or on the loading strip (X from 150 to 155, Y from −1.75 to 1.75).
 
-**Primeira volta sem ferramenta** — Em H1, leva as notas do gaveteiro. Segue para leste até C2 e G2 e tira as notas de cada caixa. Com as três pilhas intactas, vendes pelo menos 1 275 créditos. A Bica custa 1 200 na tabela usada pelo ensaio. Se o local já tiver sido limpo, procura outra caixa disponível. Consulta os [preços e resultados por local](Economy.md#economia-dos-assaltos).
+**First run without tools** — In H1, take the banknotes from the chest of drawers. Head east to C2 and G2 and take the banknotes from each register. With all three stacks intact, you sell for at least 1 275 credits. The Bica costs 1 200 in the table used by the trial. If the site has already been cleaned out, look for another available register. See the [prices and results per site](Economy.md#economia-dos-assaltos).
 
-**Volta medida no Porto** — Da entrada 02, segue até H3 (−60 / −90), depois C1 (−126 / 0) e G1 (−133 / 95). Entra pelo sul e procura o primeiro móvel à esquerda. Leva só as notas e segue para a faixa de carga no cais (152 / 0). Na partida a solo como anfitrião, a venda devolveu o jogador à entrada 02. Daí, segue para norte até ao balcão da Tide House (−89,5 / −115) e compra a Bica. O ensaio demorou 264,35 s reais, incluindo o regresso automático. As três pilhas renderam 263, 637 e 625 créditos. Sobraram 325 depois da compra. H3 pode estar vazia. O percurso foi guiado por colisões, sem deslocações impostas pelo teste.
+**Run measured in Porto** — From entry 02, go to H3 (−60 / −90), then C1 (−126 / 0) and G1 (−133 / 95). Enter from the south and look for the first piece of furniture on the left. Take only the banknotes and head for the loading strip at the wharf (152 / 0). In the solo match as host, the sale returned the player to entry 02. From there, head north to the Tide House counter (−89.5 / −115) and buy the Bica. The trial took 264.35 real seconds, including the automatic return. The three stacks yielded 263, 637 and 625 credits. 325 were left after the purchase. H3 may be empty. The route was guided by collisions, with no movement imposed by the test.
 
-### Ferramentas da Casa da Maré
+### Tide House tools
 
-Na Bahia, vai a **Tide House → Utilities** com o perfil de ladrão. A seguir aos três utilitários, escolhe a gazua (100 créditos), o pé de cabra (400) ou a broca (3 000). Confirma com Enter. O servidor só cobra se houver saldo e espaço. São ferramentas desta visita e não podem ficar na reserva da loja.
+In Bahia, go to **Tide House → Utilities** with the thief profile. After the three utilities, choose the lockpick (100 credits), the crowbar (400) or the drill (3 000). Confirm with Enter. The server only charges if there is balance and space. They are tools for this visit and cannot stay in the shop reserve.
 
-Nos locais sem painel dedicado, o primeiro recipiente tem um painel lateral. Durante o alerta, o polícia usa E junto do painel depois de os suspeitos saírem ou serem detidos. A ocorrência paga 200 créditos uma única vez. O bónus de venda de Hot Goods não aumenta a recompensa de apreensão.
+At sites with no dedicated panel, the first container has a side panel. During the alert, the police officer uses E next to the panel after the suspects leave or are arrested. The incident pays 200 credits only once. The Hot Goods sale bonus does not increase the seizure reward.
 
-## Onde ir e o que arriscar
+## Where to go and what to risk
 
-Os centros estão em metros no mundo do Unreal, X / Y por ordem crescente de ID. O nível indica o risco. A coluna de créditos é o alvo bruto de um local completo, antes de perdas e despesas. Os tempos de reposição contam desde o último crime registado e exigem todos os jogadores a pelo menos 80 m.
+The centres are in metres in the Unreal world, X / Y in ascending ID order. The level indicates the risk. The credits column is the gross target of a complete site, before losses and expenses. Restock times count from the last recorded crime and require all players to be at least 80 m away.
 
-| Nível · ID | Destino e centros | O que experimentar | Aviso à polícia | Alvo (cr) | Reposição |
+| Level · ID | Destination and centres | What to try | Police warning | Target (cr) | Restock |
 |---|---|---|---|---:|---:|
-| 1 · 0–5 | Small House H1–H6 · −5 / 775 · −60 / 90 · −60 / −90 · −144 / 784 · −360 / 1016 · −179 / 1050 | Guarda a gazua da gaveta para o cofre. H2–H6 podem estar vazias (1/12). | Sensor em 1/3 das casas, silencioso após 15 s | 1 200 | 10 min |
-| 1 · 6–8 | Corner Store C1–C3 · −126 / 0 · 65 / 773 · −273 / 1051 | Caixa 3 s, prateleira 2 s. O cofre exige a chave dessa loja e mais 20 s. | 20 s após a primeira retirada | 1 500 | 8 min |
-| 1 · 9–10 | Gas Station G1–G2 · −133 / 95 · 86 / 777 | Procura um pé de cabra na prateleira antes de abrir a oficina (4 s). | 20 s após a primeira retirada | 1 300 | 8 min |
-| 1 · 11–14 | ATM A1–A4 · −88 / 57 · 149 / −24 · −146 / 764 · −361 / 1050 | Pé de cabra durante 25 s por 750–1 050 em notas. | Imediato | 900 | 6 min |
-| 1 · 15–19 | Street R1–R5 · −294 / 387,9 · −34 / −155 · 118 / −166 · 175 / 330 · −285 / 668 | Abre o caixote em 4 s sem ferramenta. | Sem alarme local | 600 | 6 min |
-| 1 · 20–24 | Street R6–R10 · −182 / 732 · 34 / 730 · 256 / 726 · −381 / 1039 · −83 / 1095 | Procura gazuas e pé de cabra, além das notas. | Sem alarme local | 600 | 6 min |
-| 2 · 25–27 | Townhouse · −141 / −95 · 133 / 131 · −249 / 1033 | Desliga o painel (3 s). Reserva uma gazua para a secretária (5 s) e outra para o cofre de parede (25 s). | 30 s para intervir | 3 500 | 15 min |
-| 2 · 28 | Fabric Shop · −30 / −42,5 | Caixa e prateleira livres. Gazua no cacifo do armazém (4 s). | 20 s após a primeira retirada | 2 500 | 10 min |
-| 2 · 29 | Electronics Store · −183 / 1087 | Pé de cabra na vitrina (1 s). O servidor (3 s) corta câmaras num raio de 200 m por 180 s. | Imediato ao iniciar o crime | 3 800 | 12 min |
-| 2 · 30 | Pawn Shop · −210 / 777 | Caixa livre, vitrina com pé de cabra. Armário de armas com cartão da polícia ou broca (30 s). | 20 s após a primeira retirada | 4 000 | 15 min |
-| 3 · 31 | Hospital · −74 / 777 | Receção pública. Usa o cartão médico na porta reservada. Farmácia 6 s, carrinho 1 s, arquivo 2 s, secretária com gazua 5 s. | Farmácia silenciosa, 15 s | 9 100 | 20 min |
-| 3 · 32 | Jewelry Store · 43 / 43 | Pé de cabra nas quatro vitrinas (1 s cada). Decide se ficas para a broca (60 s). | Sirene imediata | 8 000 | 20 min |
-| 3 · 33 | Dock Warehouse · 118 / 0 | Leva pé de cabra. Consulta o despacho (2 s) e usa o código ou a broca no contentor (10 s). Reserva 3 × 2 para o servidor. | Imediato, com câmaras | 7 000 | 20 min |
-| 3 · 34 | Marina Yacht · −284 / 1137 | Sobe pela prancha oeste com gazua. Mesa, roupeiro e bar levam 4 s no total. Cofre com broca, 60 s. | Silencioso, 15 s | 13 200 | 25 min |
-| 4 · 35 | Police Station · −30 / 151 | Cartão da polícia à entrada. Provas 3 s, cacifo com gazua 4 s, armaria com outro cartão ou broca 30 s. | Sirene imediata | 18 400 | 35 min |
-| 4 · 36 | Bay Bank · 22 / 0 | Frente em 17,2 / −7,9 ou traseiras em 17,2 / 7,9. Combina gazuas e broca. | 30 ou 90 s, depois mais 15 s até à sirene | 30 000 | 45 min |
+| 1 · 0–5 | Small House H1–H6 · −5 / 775 · −60 / 90 · −60 / −90 · −144 / 784 · −360 / 1016 · −179 / 1050 | Keep the lockpick from the drawer for the safe. H2–H6 may be empty (1/12). | Sensor in 1/3 of the houses, silent after 15 s | 1 200 | 10 min |
+| 1 · 6–8 | Corner Store C1–C3 · −126 / 0 · 65 / 773 · −273 / 1051 | Register 3 s, shelf 2 s. The safe requires that store's key and another 20 s. | 20 s after the first item taken | 1 500 | 8 min |
+| 1 · 9–10 | Gas Station G1–G2 · −133 / 95 · 86 / 777 | Look for a crowbar on the shelf before opening the workshop (4 s). | 20 s after the first item taken | 1 300 | 8 min |
+| 1 · 11–14 | ATM A1–A4 · −88 / 57 · 149 / −24 · −146 / 764 · −361 / 1050 | Crowbar for 25 s for 750–1 050 in banknotes. | Immediate | 900 | 6 min |
+| 1 · 15–19 | Street R1–R5 · −294 / 387.9 · −34 / −155 · 118 / −166 · 175 / 330 · −285 / 668 | Open the crate in 4 s with no tool. | No local alarm | 600 | 6 min |
+| 1 · 20–24 | Street R6–R10 · −182 / 732 · 34 / 730 · 256 / 726 · −381 / 1039 · −83 / 1095 | Look for lockpicks and a crowbar, besides the banknotes. | No local alarm | 600 | 6 min |
+| 2 · 25–27 | Townhouse · −141 / −95 · 133 / 131 · −249 / 1033 | Switch off the panel (3 s). Keep one lockpick for the desk (5 s) and another for the wall safe (25 s). | 30 s to intervene | 3 500 | 15 min |
+| 2 · 28 | Fabric Shop · −30 / −42.5 | Register and shelf are free. Lockpick for the storeroom locker (4 s). | 20 s after the first item taken | 2 500 | 10 min |
+| 2 · 29 | Electronics Store · −183 / 1087 | Crowbar for the display case (1 s). The server (3 s) cuts cameras within a 200 m radius for 180 s. | Immediate when the crime starts | 3 800 | 12 min |
+| 2 · 30 | Pawn Shop · −210 / 777 | Register is free, display case with crowbar. Gun cabinet with police pass or drill (30 s). | 20 s after the first item taken | 4 000 | 15 min |
+| 3 · 31 | Hospital · −74 / 777 | Public reception. Use the medical pass on the restricted door. Pharmacy 6 s, cart 1 s, filing cabinet 2 s, desk with lockpick 5 s. | Pharmacy silent, 15 s | 9 100 | 20 min |
+| 3 · 32 | Jewelry Store · 43 / 43 | Crowbar for the four display cases (1 s each). Decide whether to stay for the drill (60 s). | Immediate siren | 8 000 | 20 min |
+| 3 · 33 | Dock Warehouse · 118 / 0 | Bring a crowbar. Check the dispatch (2 s) and use the code or the drill on the container (10 s). Reserve 3 × 2 for the server. | Immediate, with cameras | 7 000 | 20 min |
+| 3 · 34 | Marina Yacht · −284 / 1137 | Board by the west gangplank with a lockpick. Table, wardrobe and bar take 4 s in total. Safe with drill, 60 s. | Silent, 15 s | 13 200 | 25 min |
+| 4 · 35 | Police Station · −30 / 151 | Police pass at the entrance. Evidence 3 s, locker with lockpick 4 s, armoury with another pass or drill 30 s. | Immediate siren | 18 400 | 35 min |
+| 4 · 36 | Bay Bank · 22 / 0 | Front at 17.2 / −7.9 or back at 17.2 / 7.9. Combine lockpicks and drill. | 30 or 90 s, then another 15 s until the siren | 30 000 | 45 min |
 
-## Casa de Gaia · H1
+## Gaia house · H1
 
-A casa fica a norte da Transversal, entre os armazéns, em X −5 m, Y 775 m. O piso fica a 4,03 m. A entrada sul e a saída norte dão para o exterior. A entrada de jogador mais próxima fica a 236,2 m e o balcão de venda a 786,8 m em linha reta. O levantamento completo está em `output/loot-bahia/L4/levantamento.md`.
+The house is north of the Transversal, between the warehouses, at X −5 m, Y 775 m. The floor is at 4.03 m. The south entrance and the north exit lead outside. The nearest player entry is 236.2 m away and the sales counter 786.8 m in a straight line. The full survey is in `output/loot-bahia/L4/levantamento.md`.
 
-O servidor cria a casa em `SpawnFieldCaches`. Cada mundo monta a casca de `HouseLayout.h` uma vez. O servidor guarda os objetos em cada FieldCache e usa o inventário existente. A autorização passa por `ShadyportRoles::CanRob`. A máscara e as exceções de teste pertencem a esse módulo.
+The server creates the house in `SpawnFieldCaches`. Each world assembles the shell from `HouseLayout.h` once. The server stores the items in each FieldCache and uses the existing inventory. Authorisation goes through `ShadyportRoles::CanRob`. The mask and the test exceptions belong to that module.
 
-| Ordem | Recipiente | Células | Tempo | Conteúdo |
+| Order | Container | Cells | Time | Contents |
 |---|---|---:|---:|---|
-| 0 | Gaveteiro | 4 | 1 s | Gazua e 75–225 créditos |
-| 1 | Roupeiro | 8 | 2 s | Seda (80%) ou comprimidos, 50–150 créditos e munições ou Fonte |
-| 2 | Cofre pequeno | 6 | 20 s | 250–550 créditos e 20% de probabilidade de relógio |
+| 0 | Chest of drawers | 4 | 1 s | Lockpick and 75–225 credits |
+| 1 | Wardrobe | 8 | 2 s | Silk (80%) or pills, 50–150 credits and ammunition or Fonte |
+| 2 | Small safe | 6 | 20 s | 250–550 credits and a 20% chance of a watch |
 
-Mantém a tecla de interação e clica no objeto para o levar. Arrastar escolhe o destino. A gazua só é consumida quando o cofre abre. O progresso interrompido perde um segundo por cada quatro segundos de pausa. O sensor é sorteado em cada reposição com probabilidade de 1/3. O primeiro crime agenda um aviso silencioso para 15 segundos depois. As ações seguintes adiam a reposição, sem reiniciar a contagem do aviso. A casa só repõe depois de 600 segundos e com todos os jogadores a pelo menos 80 m.
+Hold the interaction key and click the item to take it. Dragging chooses the destination. The lockpick is only consumed when the safe opens. Interrupted progress loses one second for every four seconds of pause. The sensor is drawn on each restock with a probability of 1/3. The first crime schedules a silent warning for 15 seconds later. The following actions postpone the restock, without restarting the warning countdown. The house only restocks after 600 seconds and with all players at least 80 m away.
 
-H1 corresponde ao ID 0 no catálogo. O ensaio isolado `heist_loot.cpp`, semente 1219, obteve 1 195,78 cr em média, com 582,40 e 2 111,69 nos décimos extremos. A amostra conjunta usa outra semente. Em H2–H6 abastecidas a gaveta contém 1–2 gazuas e 190–330 cr, com sorteios adicionais de chave de loja (30%) e cartão médico (10%).
+H1 corresponds to ID 0 in the catalogue. The isolated trial `heist_loot.cpp`, seed 1219, obtained 1 195.78 cr on average, with 582.40 and 2 111.69 in the extreme tenths. The joint sample uses another seed. In stocked H2–H6 the drawer contains 1–2 lockpicks and 190–330 cr, with additional draws for a store key (30%) and a medical pass (10%).
 
-## Banco e esquadra
+## Bank and police station
 
-A primeira entrada de assaltante fixa o prazo do banco. A frente dispensa cartão. As traseiras consomem o cartão do banco e dão 60 s adicionais. A chegada de um cúmplice não reinicia a contagem. A caixa abre em 3 s. Cada uma das 12 gavetas de aluguer tem duas células e custa uma gazua e 4 s.
+The first robber's entry sets the bank's deadline. The front needs no pass. The back consumes the bank pass and gives an extra 60 s. The arrival of an accomplice does not restart the countdown. The register opens in 3 s. Each of the 12 deposit boxes has two cells and costs one lockpick and 4 s.
 
-Na grade, introduz os três símbolos pela ordem indicada. Um erro reinicia a sequência. Monta a broca na porta e conta 90 s de trabalho efetivo. Pode encravar aos 30 e aos 60 s. Retoma com **E** sem gastar outra carga. O carrinho abre em 2 s e contém três barras independentes de 6 000 cr. Com ouro na mochila ficas limitado à marcha e não podes disparar. Divide a carga antes de sair. A TestZone conserva o seu exercício separado com uma mala.
+At the gate, enter the three symbols in the order shown. A mistake restarts the sequence. Mount the drill on the door and count 90 s of actual work. It can jam at 30 and at 60 s. Resume with **E** without spending another charge. The cart opens in 2 s and contains three independent bars of 6 000 cr. With gold in the backpack you are limited to walking and cannot shoot. Split the load before leaving. The TestZone keeps its separate exercise with one bag.
 
-Na esquadra, a caixa de provas começa com um saco e diamantes. Sobram três células para apreensões da sessão. A armaria pode dar uma arma em 2% dos sorteios. A simulação ignora o valor de apreensões adicionais e não vende armas no cais.
+At the police station, the evidence box starts with a bag and diamonds. Three cells are left for the session's seizures. The armoury can give a weapon in 2% of the draws. The simulation ignores the value of additional seizures and does not sell weapons at the wharf.
 
-## Quem controla o assalto
+## Who controls the heist
 
-- O servidor valida acesso, alcance, estado do jogador, dano e ferramenta durante a abertura. Largar **E**, afastar-se ou sofrer dano interrompe a ação. Uma fechadura só admite um operador de cada vez. A broca normal consome uma carga ao fim do primeiro segundo e continua montada. O código do despacho pertence ao jogador até à reposição.
-- O início de uma abertura ilícita ou a passagem reservada pode marcar o jogador como procurado antes do aviso. As câmaras podem comunicar uma posição por 30 s. O alarme dura 90 s. No banco, a passagem a sonoro inicia 90 s de sirene. Sem polícia presente ao disparar, os locais 31–36 fecham o acesso exterior após 60 s e permitem sair.
-- Um polícia pode encerrar no painel uma ocorrência real de outro jogador quando o suspeito sai do raio de 20 m ou fica fora de jogo. Recebe até 200 cr uma vez, sujeito ao limite da carteira. Uma denúncia civil e o aviso de uma câmara indicam uma posição temporária.
+- The server validates access, reach, player state, damage and tool during opening. Releasing **E**, moving away or taking damage interrupts the action. A lock only admits one operator at a time. The normal drill consumes one charge at the end of the first second and stays mounted. The dispatch code belongs to the player until the restock.
+- Starting an illegal opening or the restricted passage can mark the player as wanted before the warning. The cameras can report a position for 30 s. The alarm lasts 90 s. At the bank, the switch to an audible alarm starts 90 s of siren. With no police present when it goes off, sites 31–36 close the outside access after 60 s and allow people to leave.
+- A police officer can close at the panel a real incident by another player when the suspect leaves the 20 m radius or goes down. They receive up to 200 cr once, subject to the wallet limit. A civilian report and a camera warning indicate a temporary position.
 
-## Comandos de administrador
+## Administrator commands
 
-Abre **K → Tests → Heists**. Em **Loot**, adiciona saque e ferramentas com a mochila de campo ativa ou lê o código do armazém. **Interiors** cria peças. Em **Sites**, escolhe **Restock site**, **Trigger alarm** ou **Stop alarm**. **Missions** respeita o perfil e **Events** substitui o acontecimento atual. As ações sobre locais exigem que existam no mundo da sessão. Esta descrição segue o código de [ShadyportHeistAdmin.cpp](../Source/Shadyport/UI/ShadyportHeistAdmin.cpp) e aguarda validação no motor.
+Open **K → Tests → Heists**. In **Loot**, add loot and tools with the field backpack active or read the warehouse code. **Interiors** creates pieces. In **Sites**, choose **Restock site**, **Trigger alarm** or **Stop alarm**. **Missions** respects the profile and **Events** replaces the current event. Actions on sites require them to exist in the session's world. This description follows the code in [ShadyportHeistAdmin.cpp](../Source/Shadyport/UI/ShadyportHeistAdmin.cpp) and awaits validation in the engine.
 
-Em modo administrador, `AShadyportHouse::AdminCommand` aceita 0 para repor, 1 para disparar e 2 para parar um alarme nos IDs 0–36. A reposição manual recusa uma abertura em curso ou um local protegido por acontecimento. Um alarme administrativo não tem infrator elegível para prémio.
+In administrator mode, `AShadyportHouse::AdminCommand` accepts 0 to restock, 1 to trigger and 2 to stop an alarm on IDs 0–36. Manual restock refuses an opening in progress or a site protected by an event. An administrative alarm has no offender eligible for a reward.
 
-## Missões e acontecimentos
+## Missions and events
 
-Consulta as páginas de **M** por perfil. O cancelamento implica 120 s de espera. A equipa divide os prémios pelos membros elegíveis. O servidor acompanha as unidades originais do saque. Mudar um objeto de célula dentro do recipiente não conta como recolha. Vê os [prémios por missão](Economy.md#prémios-e-acontecimentos).
+See the **M** pages by profile. Cancelling means a 120 s wait. The team splits the rewards among the eligible members. The server tracks the original units of the loot. Moving an item between cells inside the container does not count as a pickup. See the [rewards per mission](Economy.md#prémios-e-acontecimentos).
 
-O aviso de acontecimento antecede o início em 60 s. O intervalo previsto entre inícios é de 12–15 min. **Armoured Van** usa um de cinco lugares e o ID temporário 37. **Blackout** suspende câmaras e alarmes num raio de 200 m durante 3 min. **Hot Goods**, **Auction Night**, **Shipment** e a carrinha têm janelas de 10 min. No Shipment procura a pista num dos dez caixotes de rua antes de ir ao armazém.
+The event notice comes 60 s before the start. The planned interval between starts is 12–15 min. **Armoured Van** uses one of five spots and the temporary ID 37. **Blackout** suspends cameras and alarms within a 200 m radius for 3 min. **Hot Goods**, **Auction Night**, **Shipment** and the van have windows of 10 min. In Shipment, look for the clue in one of the ten street crates before going to the warehouse.
 
-## Como acrescentar um sítio
+## How to add a site
 
-1. Em [Heists](../Source/Shadyport/Gameplay/Heists/), reserva um ID estável. O catálogo tem 37 locais permanentes (0–36). O 37 já pertence à carrinha. Antes de crescer, separa o ID temporário dos ciclos que percorrem `SiteCount` e revê os intervalos fixos, máscaras de missões e validação de administrador.
-2. Define `Site` e cada `Container` em `Tier*.h` com nível, média, segundos de reposição, células, tempo e ferramenta. Liga `Location`, `Containers`, `ContainerAt`, `ModelAt` e `IsControl` em `HeistCatalog.h`. Os controlos não têm inventário. O banco ocupa os 20 índices das fechaduras. Revê também os titulares antes de ultrapassar esse limite.
-3. Mantém a ordem dos pontos em `Tier*Layout.h` igual à da tabela. Mede em centímetros, verifica 75 m às entradas de jogadores, duas saídas nos interiores e acesso durante o alarme. Liga a planta, portas, câmaras e avisos em `ShadyportHouse.cpp` e `Security/`.
-4. Liga o sorteio `RollTier*` a `Fill`, uma chamada por recipiente e uma inserção por pilha. Confere a grelha, os IDs originais e a reposição. Atualiza mapa, catálogo de administrador, nomes em inglês, tradução PT-PT e simulação, incluindo coordenadas e tempos.
-5. Repete os ensaios de distribuição e os percursos afetados. Verifica disputa pela mesma pilha, entrada tardia, saída, venda e reposição ocupada e livre.
+1. In [Heists](../Source/Shadyport/Gameplay/Heists/), reserve a stable ID. The catalogue has 37 permanent sites (0–36). 37 already belongs to the van. Before growing, separate the temporary ID from the loops that go through `SiteCount` and review the fixed ranges, mission masks and administrator validation.
+2. Define `Site` and each `Container` in `Tier*.h` with level, average, restock seconds, cells, time and tool. Connect `Location`, `Containers`, `ContainerAt`, `ModelAt` and `IsControl` in `HeistCatalog.h`. The controls have no inventory. The bank occupies the 20 lock indices. Also review the holders before exceeding that limit.
+3. Keep the order of the points in `Tier*Layout.h` the same as in the table. Measure in centimetres, check 75 m to the player entries, two exits in interiors and access during the alarm. Connect the plan, doors, cameras and warnings in `ShadyportHouse.cpp` and `Security/`.
+4. Connect the `RollTier*` draw to `Fill`, one call per container and one insertion per stack. Check the grid, the original IDs and the restock. Update the map, administrator catalogue, English names, PT-PT translation and simulation, including coordinates and times.
+5. Repeat the distribution trials and the affected routes. Check contention over the same stack, late entry, exit, sale and restock both occupied and free.
 
-## Ensaios de referência
+<a id="ensaios-de-referência"></a>
+## Reference trials
 
-Registos locais em `output/loot-bahia/`. Os comandos seguintes são para reproduzir em Development a partir da raiz. Cada linha usa a fila do projeto.
+Local logs in `output/loot-bahia/`. The following commands are for reproducing in Development from the root. Each line uses the project queue.
 
 ```powershell
 python Tools/RunTest.py -n 3 -- python -B Tests/heist_network.py --development --port 18461
@@ -99,19 +100,19 @@ python Tools/RunTest.py -n 3 -- python -B Tests/heist_bank.py --development --po
 python Tools/RunTest.py -n 1 -- python -B Tests/heist_testzone.py --development
 ```
 
-| Registo com PASS | Cobertura observada |
+| Log with PASS | Observed coverage |
 |---|---|
-| `net3.log` | H1 com dois ladrões remotos, polícia, venda e reposição com e sem jogadores próximos. |
-| `tier1.log` | Venda de 1 388 cr, compra de 1 200, saldo 188. Viagem estimada em 418,8 s. |
-| `two1.log` e `missions2.log` | Nível 2 a solo com ferramentas fornecidas. Missões base em rede com entrada, saída, venda, falha, cancelamento e espera. |
-| `tier_three3.log` | 16 cenários nos quatro locais, 24 cliques de saque e 54 saídas durante alarme. |
-| `bank4.log` e `testzone3.log` | Banco com entrada tardia, encravamento, morte, recuperação e venda de ouro. Na TestZone, cartão, selo, erro, nova tentativa e mala única. |
-| `missions3.log` | First Night, Patrol e Pharmacy Run com recolha no hospital, falha, cancelamento e espera de 120 s. |
-| `econ2.log` e `inventory4.log` | Detenção sem perder placas, morte, recuperação, balcão, reconexão, colete, corrida, arrasto e bagageira. |
-| `store2.log` e `k2.log` | Compra das três ferramentas, recusa a saldo zero e comandos K de cada família, incluindo as 42 peças. |
+| `net3.log` | H1 with two remote thieves, police, sale and restock with and without nearby players. |
+| `tier1.log` | Sale of 1 388 cr, purchase of 1 200, balance 188. Trip estimated at 418.8 s. |
+| `two1.log` and `missions2.log` | Level 2 solo with supplied tools. Base missions over the network with entry, exit, sale, failure, cancellation and wait. |
+| `tier_three3.log` | 16 scenarios across the four sites, 24 loot clicks and 54 exits during an alarm. |
+| `bank4.log` and `testzone3.log` | Bank with late entry, jamming, death, recovery and gold sale. In the TestZone, keycard, seal, mistake, new attempt and single bag. |
+| `missions3.log` | First Night, Patrol and Pharmacy Run with pickup at the hospital, failure, cancellation and a 120 s wait. |
+| `econ2.log` and `inventory4.log` | Arrest without losing plates, death, recovery, counter, reconnection, vest, running, dragging and trunk. |
+| `store2.log` and `k2.log` | Purchase of the three tools, refusal at zero balance and K commands for each family, including the 42 pieces. |
 
-### Custo observado
+### Observed cost
 
-`L74/bench-701y5ouj/comparison.json` compara os 13 recipientes antigos com 37 sítios e 113 recipientes na mesma DLL Development 9332, em três pares AB, BA e AB. Polícia anfitrião sem renderização e ladrão remoto a 1280 × 720, escala de 40%, com uma volta de aquecimento. Mercado, tecido, relógios e cais, 5 s por ponto. A mediana do tempo médio da thread de jogo do servidor, excluindo EventWait, passou de 0,719 para 0,788 ms. O cliente passou de 2,05 para 2,21 FPS. A cadência é insuficiente para concluir sobre fluidez em condições normais. Nenhum recipiente distante medido no sistema novo tinha tick ou replicação ativa. A comparação antecede alterações à persistência, à loja e aos painéis.
+`L74/bench-701y5ouj/comparison.json` compares the 13 old containers with 37 sites and 113 containers in the same Development DLL 9332, in three pairs AB, BA and AB. Police host without rendering and remote thief at 1280 × 720, 40% scale, with one warm-up lap. Market, fabric, watches and wharf, 5 s per point. The median of the average server game thread time, excluding EventWait, went from 0.719 to 0.788 ms. The client went from 2.05 to 2.21 FPS. The frame rate is too low to draw conclusions about smoothness in normal conditions. No distant container measured in the new system had an active tick or replication. The comparison predates changes to persistence, the shop and the panels.
 
-Os ensaios usam posicionamento assistido. Faltam medições contínuas de viagem, cobertura integral da esquadra, missões adicionais e acontecimentos em rede. A etapa 7 usa peças provisórias. Os modelos finais aguardam aprovação.
+The trials use assisted positioning. Continuous travel measurements, full coverage of the police station, additional missions and networked events are missing. Stage 7 uses provisional pieces. The final models await approval.

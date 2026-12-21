@@ -15,15 +15,15 @@ import unreal
 
 DESTINATION = "/Game/Shadyport/Audio"
 RELOADS = {
-    "01-vaga.wav": "Polpa_reload0",
-    "02-brasa.wav": "Polpa_reload1",
-    "03-salina.wav": "Polpa_reload2",
-    "04-salina-vazio.wav": "Polpa_reload2_empty",
-    "05-falesia.wav": "Polpa_reload3",
-    "06-duna.wav": "Polpa_reload4",
-    "07-norte.wav": "Polpa_reload5",
-    "08-basalto.wav": "Polpa_reload6",
-    "09-basalto-vazio.wav": "Polpa_reload6_empty",
+    "01-vaga.wav": "Pulp_reload0",
+    "02-brasa.wav": "Pulp_reload1",
+    "03-salina.wav": "Pulp_reload2",
+    "04-salina-vazio.wav": "Pulp_reload2_empty",
+    "05-falesia.wav": "Pulp_reload3",
+    "06-duna.wav": "Pulp_reload4",
+    "07-norte.wav": "Pulp_reload5",
+    "08-basalto.wav": "Pulp_reload6",
+    "09-basalto-vazio.wav": "Pulp_reload6_empty",
 }
 
 
@@ -52,7 +52,7 @@ def approved_impacts(root):
     with bank.open(encoding="utf-8-sig") as source:
         pairs = next(line for line in source if line.startswith(prefix))
     polpa = json.loads(pairs[len(prefix):].strip().removesuffix(";"))["pop"]
-    return {f"Polpa_{key}": base64.b64decode(entry[0], validate=True) for key, entry in polpa.items()}
+    return {f"Pulp_{key}": base64.b64decode(entry[0], validate=True) for key, entry in polpa.items()}
 
 
 def pcm(data):

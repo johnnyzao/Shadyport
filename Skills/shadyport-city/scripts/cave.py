@@ -15,7 +15,7 @@ def project_root():
 
 def audit(root):
     farm = root / "Assets/Environments/Farm"
-    packages = root / "Content/Shadyport/Ambientes/Farm"
+    packages = root / "Content/Shadyport/Environments/Farm"
     catalog = json.loads((farm / "catalog.json").read_text(encoding="utf-8-sig"))
     if not isinstance(catalog, dict) or not catalog:
         raise ValueError("Catálogo da Cave vazio ou com formato desconhecido")

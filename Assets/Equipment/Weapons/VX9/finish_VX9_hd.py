@@ -1,16 +1,16 @@
-"""VX9 · acabamento e exportação da malha HD original do Tripo (sem retopologia), para entrar no Unreal com Nanite.
+"""VX9 · finish and export of the original HD Tripo mesh (no retopology), to enter Unreal with Nanite.
 
-Uso (Blender 4.5, a partir da raiz do Shadyport):
-    blender -b --factory-startup -P Assets/Equipment/Weapons/VX9/finish_VX9_hd.py -- <original descodificado.glb>
+Usage (Blender 4.5, from the Shadyport root):
+    blender -b --factory-startup -P Assets/Equipment/Weapons/VX9/finish_VX9_hd.py -- <decoded original.glb>
 
-O VX9_Tripo_Original.glb usa EXT_meshopt_compression, que o Blender não lê: descodifica antes com
-`npx -y @gltf-transform/cli@4 copy VX9_Tripo_Original.glb <saída>.glb`.
+VX9_Tripo_Original.glb uses EXT_meshopt_compression, which Blender cannot read: decode it first with
+`npx -y @gltf-transform/cli@4 copy VX9_Tripo_Original.glb <output>.glb`.
 
-Só muda a escala, a orientação e o pivot (no eixo do punho, o mesmo da versão leve) e separa o carregador pelo
-rebordo inclinado do poço. A malha, as UV e as texturas ficam como vêm do Tripo. Escreve:
-- HD/VX9.blend: SM_VX9_Body e SM_VX9_Mag, cano em +X, Z para cima, em metros;
-- Unreal_HD/: SM_VX9.fbx (arma inteira), SM_VX9_Fixed.fbx (corpo), SM_VX9_Piece.fbx (carregador)
-  e T_VX9_HD_BaseColor, T_VX9_HD_Normal (OpenGL) e T_VX9_HD_RM (G = roughness, B = metálico).
+Only changes the scale, orientation and pivot (on the grip axis, the same as the light version) and splits off the magazine at the
+slanted rim of the well. The mesh, UVs and textures stay as they come from Tripo. It writes:
+- HD/VX9.blend: SM_VX9_Body e SM_VX9_Mag, barrel on +X, Z up, in metres;
+- Unreal_HD/: SM_VX9.fbx (whole weapon), SM_VX9_Fixed.fbx (corpo), SM_VX9_Piece.fbx (carregador)
+  and T_VX9_HD_BaseColor, T_VX9_HD_Normal (OpenGL) and T_VX9_HD_RM (G = roughness, B = metallic).
 """
 import bpy, bmesh, math, os, sys
 import numpy as np
@@ -21,10 +21,10 @@ SRC = os.path.abspath(sys.argv[sys.argv.index('--') + 1])
 BLEND, OUT = os.path.join(HERE, 'HD'), os.path.join(HERE, 'Unreal_HD')
 for d in (BLEND, OUT): os.makedirs(d, exist_ok=True)
 
-SCALE = .84                            # o Tripo normaliza a 1 m; 84 cm do silenciador ao talão
-OFFSET = Vector((.1752, 0., .0370))    # centro da caixa até ao pivot (m)
-CUT_AT, CUT_SLOPE = Vector((.102, 0., .0160)), .222   # corte logo abaixo do rebordo do poço, com a sua inclinação
-MAG_X = (.066, .185)                   # zona do carregador (m); o resto da malha não é cortado
+SCALE = .84                            # Tripo normalises to 1 m; 84 cm from the suppressor to the heel
+OFFSET = Vector((.1752, 0., .0370))    # from the box centre to the pivot (m)
+CUT_AT, CUT_SLOPE = Vector((.102, 0., .0160)), .222   # cut just below the well rim, with its slope
+MAG_X = (.066, .185)                   # magazine zone (m); the rest of the mesh is not cut
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -45,13 +45,13 @@ def points(me):
 normal = Vector((-CUT_SLOPE, 0., 1.)).normalized()
 above = lambda co: (co - CUT_AT).dot(normal)
 bm = bmesh.new(); bm.from_mesh(body.data)
-bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)   # só as costuras de UV; as UV são por canto
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)   # only the UV seams; the UVs are per corner
 near = [f for f in bm.faces if any(MAG_X[0] < v.co.x < MAG_X[1] and abs(above(v.co)) < .004 for v in f.verts)]
 geom = near + list({e for f in near for e in f.edges}) + list({v for f in near for v in f.verts})
 bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-8, plane_co=CUT_AT, plane_no=normal)
 
 
-# Carregador: a maior ilha abaixo do plano dentro da sua zona (o guarda-mato fica no corpo).
+# Magazine: the largest island below the plane inside its zone (the trigger guard stays on the body).
 def below(f):
     c = f.calc_center_median()
     return MAG_X[0] < c.x < MAG_X[1] and above(c) < 0
@@ -78,11 +78,11 @@ def part(keep):
     bmesh.ops.delete(b, geom=[f for f in b.faces if f[tag] != keep], context='FACES')
     edge = [e for e in b.edges if e.is_boundary and all(abs(above(v.co)) < 1e-5 and MAG_X[0] < v.co.x < MAG_X[1] for v in e.verts)]
     caps = [g for g in bmesh.ops.triangle_fill(b, use_beauty=True, edges=edge)['geom'] if isinstance(g, bmesh.types.BMFace)]
-    for f in caps:   # a tampa aponta para fora: para cima no carregador, para baixo no poço
+    for f in caps:   # the cap points outwards: up on the magazine, down in the well
         f.normal_update()
         if (f.normal.dot(normal) > 0) != bool(keep): f.normal_flip()
         f.smooth = False
-    # A tampa leva toda a mesma UV, a de um ponto do contorno: fica com o preto liso do polímero.
+    # The cap all takes the same UV, that of an outline point: it ends up with the smooth polymer black.
     uv, new = b.loops.layers.uv.active, set(caps)
     rims = [k[uv].uv.copy() for e in edge for k in e.verts[0].link_loops if k.face not in new]
     tint = rims[len(rims) // 2]
@@ -110,7 +110,7 @@ for o in (body, mag):
           q.min(0).round(2).tolist(), q.max(0).round(2).tolist())
 print('VX9_HD caps', capa, capb, 'open edges', opena, openb)
 full = np.vstack([points(body.data), points(mag.data)]) * 100
-for x in (19.5, 21.5, 24, 26, 33, 35, 37, 40):   # secções do guarda-mão, para a mão de apoio
+for x in (19.5, 21.5, 24, 26, 33, 35, 37, 40):   # handguard sections, for the support hand
     s = full[np.abs(full[:, 0] - x) < .3]
     s = s[s[:, 2] > 3]
     side = s[(s[:, 2] > 9.5) & (s[:, 2] < 13)]

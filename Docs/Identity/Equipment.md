@@ -1,51 +1,51 @@
-# Equipamento da Baía · estudo 01
+# Bay equipment · study 01
 
-[Inspeção e coleção](../../Assets/Equipment/Revision-01/index.html#mareta) · [Inventário CSV](../../Assets/Equipment/Revision-01/inventory.csv) · [Kit para Unreal 5.9](../../Assets/Equipment/Revision-01/kit.zip)
+[Inspection and collection](../../Assets/Equipment/Revision-01/index.html#ripple) · [CSV inventory](../../Assets/Equipment/Revision-01/inventory.csv) · [Kit for Unreal 5.9](../../Assets/Equipment/Revision-01/kit.zip)
 
-**Arte aprovada pelo jogador · 20 de 20 · 12 de dezembro de 2026.** A [revisão 02](Equipment-02.md) substitui os usos iniciais e abre uma decisão distinta sobre cada regra. Esta página conserva o estudo de origem. A lista reúne 20 propostas de equipamento sem armas. Todos os modelos são estudos estáticos originais. A coleção parte dos cinco tipos de transporte e do rádio existentes no Provador. As novas malhas são independentes dessas versões. As entradas e os usos abaixo não alteram a partida.
+**Art approved by the player · 20 of 20 · 12 December 2026.** [Revision 02](Equipment-02.md) replaces the initial uses and opens a separate decision on each rule. This page preserves the original study. The list gathers 20 equipment proposals without weapons. All the models are original static studies. The collection starts from the five types of carrier and the radio that exist in the Fitting Room. The new meshes are independent of those versions. The entries and uses below do not change the match.
 
-## Direção C2 · Barro mate
+## C2 · Matte clay direction
 
-A cada distância deve reconhecer-se uma coisa diferente. Ao longe, a manta da Mareta ou o contorno dos ombros da Barra. A meio da rua, as presilhas e os bolsos. De perto, a cerâmica do Norteiro ou as sardinhas da Conserva. Repetir o losango do azulejo com parcimónia. Evitar grandes áreas de menta e coral que confundam as equipas. Reservar o amarelo vivo para a mala de jogo.
+At each distance something different should be recognisable. From afar, the Mareta's blanket or the outline of the Barra's shoulders. Halfway down the street, the loops and the pockets. Up close, the ceramic of the Norteiro or the sardines of the Conserva. Repeat the tile diamond sparingly. Avoid large areas of mint and coral that confuse the teams. Reserve bright yellow for the game bag.
 
-A raridade mede a singularidade visual da proposta. Um comum é um objeto quotidiano, com uma função fácil de adivinhar. Um pouco comum distingue-se pela construção ou pelo material. Um raro acrescenta compartimentos ou instrumentos próprios de um ofício. Um épico muda o contorno de forma marcante. Um lendário recebe trabalho de oficina ou um motivo local exclusivo. A cor da raridade aparece na ficha. Capacidade, atributos, frequência de aparecimento e economia ficam em aberto.
+Rarity measures the visual singularity of the proposal. A common is an everyday object, with a function that is easy to guess. An uncommon stands out by its construction or its material. A rare adds compartments or instruments specific to a trade. An epic changes the outline in a striking way. A legendary receives workshop craftsmanship or an exclusive local motif. The rarity colour appears on the sheet. Capacity, attributes, frequency of appearance and economy remain open.
 
-## Aplicação à Baía aberta
+## Application to the open Bay
 
-A [direção de jogo](../OpenBay.md) permite experimentar a mesma peça em perfis diferentes. No primeiro teste, o Civil leva a Giro com a encomenda entre o banco e o cais. O Polícia combina o Turno com o rádio Escuta. O Ladrão usa a Bica para efeitos pessoais, deixando a mala amarela visível até à entrada no ferry. São combinações de leitura visual. Nenhuma mochila substitui a mala de extração, o cartão ou a encomenda. Não se propõe bloquear equipamento por perfil.
+The [game direction](../OpenBay.md) lets the same piece be tried in different profiles. In the first test, the Civilian takes the Giro with the package between the bank and the wharf. The Police officer combines the Turno with the Escuta radio. The Thief uses the Bica for personal effects, leaving the yellow bag visible until boarding the ferry. These are combinations for visual reading. No backpack replaces the extraction bag, the keycard or the package. Locking equipment by profile is not proposed.
 
-## Lista para revisão
+## List for review
 
-| Peça | Tipo | Raridade | Uso em estudo |
+| Piece | Type | Rarity | Use under study |
 | --- | --- | --- | --- |
-| [Mareta](../../Assets/Equipment/Revision-01/index.html#mareta) | Mochila de lona | Épico | Transportar mantimentos para atravessar a Baía. |
-| [Bica](../../Assets/Equipment/Revision-01/index.html#bica) | Saco a tiracolo | Comum | Levar os essenciais junto ao corpo. |
-| [Vazante](../../Assets/Equipment/Revision-01/index.html#vazante) | Saco estanque | Pouco comum | Manter a carga seca junto ao cais. |
-| [Giro](../../Assets/Equipment/Revision-01/index.html#giro) | Mochila de estafeta | Raro | Separar encomendas dos objetos pessoais. |
-| [Calafate](../../Assets/Equipment/Revision-01/index.html#oficina) | Mala de ferramentas | Lendário | Transportar o material de reparação da equipa. |
-| [Lota](../../Assets/Equipment/Revision-01/index.html#lota) | Colete de trabalho | Comum | Guardar pequenos objetos à cintura. |
-| [Barra](../../Assets/Equipment/Revision-01/index.html#barra) | Colete de flutuação | Pouco comum | Apoiar as travessias na água. |
-| [Turno](../../Assets/Equipment/Revision-01/index.html#turno) | Colete de carga | Raro | Organizar consumíveis por bolso. |
-| [Vigia](../../Assets/Equipment/Revision-01/index.html#cabrestante) | Colete de proteção | Épico | Proteger o tronco em colisões na Baía. |
-| [Ribeira](../../Assets/Equipment/Revision-01/index.html#azulejo) | Colete de regata | Lendário | Identificar a tripulação nas regatas do porto. |
-| [Facho](../../Assets/Equipment/Revision-01/index.html#facho) | Lanterna de mão | Comum | Iluminar passagens escuras. |
-| [Volta](../../Assets/Equipment/Revision-01/index.html#volta) | Corda de cais | Pouco comum | Ajudar um colega a subir ao pontão. |
-| [Escuta](../../Assets/Equipment/Revision-01/index.html#fonia) | Rádio do cais | Raro | Comunicar um ponto de encontro à equipa. |
-| [Estiva](../../Assets/Equipment/Revision-01/index.html#macaco) | Estojo de reparação | Épico | Voltar a pôr um carro em circulação. |
-| [Norteiro](../../Assets/Equipment/Revision-01/index.html#navegante) | Bússola de bolso | Lendário | Orientar a equipa até ao ferry. |
-| [Fonte](../../Assets/Equipment/Revision-01/index.html#cantaro) | Cantil | Comum | Recuperar o fôlego numa pausa. |
-| [Dobra](../../Assets/Equipment/Revision-01/index.html#penso) | Ligadura | Comum | Tratar pequenos ferimentos. |
-| [Conserva](../../Assets/Equipment/Revision-01/index.html#lata) | Ração da lota | Pouco comum | Repor energia entre corridas. |
-| [Posto 9](../../Assets/Equipment/Revision-01/index.html#socorro) | Bolsa de socorro | Raro | Ajudar um colega ferido. |
-| [Meia-noite](../../Assets/Equipment/Revision-01/index.html#bule) | Termo de café | Épico | Partilhar café numa pausa da equipa. |
+| [Mareta](../../Assets/Equipment/Revision-01/index.html#ripple) | Canvas backpack | Epic | Carry supplies to cross the Bay. |
+| [Bica](../../Assets/Equipment/Revision-01/index.html#bica) | Shoulder bag | Common | Carry the essentials close to the body. |
+| [Vazante](../../Assets/Equipment/Revision-01/index.html#ebb) | Dry bag | Uncommon | Keep the cargo dry by the wharf. |
+| [Giro](../../Assets/Equipment/Revision-01/index.html#spin) | Courier backpack | Rare | Separate packages from personal items. |
+| [Calafate](../../Assets/Equipment/Revision-01/index.html#workshop) | Tool case | Legendary | Carry the team's repair material. |
+| [Lota](../../Assets/Equipment/Revision-01/index.html#fishmarket) | Work vest | Common | Keep small objects at the waist. |
+| [Barra](../../Assets/Equipment/Revision-01/index.html#harbor) | Flotation vest | Uncommon | Support crossings in the water. |
+| [Turno](../../Assets/Equipment/Revision-01/index.html#shift) | Load vest | Rare | Organise consumables by pocket. |
+| [Vigia](../../Assets/Equipment/Revision-01/index.html#capstan) | Protective vest | Epic | Protect the torso in collisions in the Bay. |
+| [Ribeira](../../Assets/Equipment/Revision-01/index.html#tile) | Regatta vest | Legendary | Identify the crew in the harbour regattas. |
+| [Facho](../../Assets/Equipment/Revision-01/index.html#torch) | Hand torch | Common | Light dark passages. |
+| [Volta](../../Assets/Equipment/Revision-01/index.html#turn) | Wharf rope | Uncommon | Help a teammate climb onto the pontoon. |
+| [Escuta](../../Assets/Equipment/Revision-01/index.html#phone) | Wharf radio | Rare | Communicate a meeting point to the team. |
+| [Estiva](../../Assets/Equipment/Revision-01/index.html#jack) | Repair case | Epic | Put a car back on the road. |
+| [Norteiro](../../Assets/Equipment/Revision-01/index.html#navigator) | Pocket compass | Legendary | Guide the team to the ferry. |
+| [Fonte](../../Assets/Equipment/Revision-01/index.html#jug) | Canteen | Common | Catch your breath during a break. |
+| [Dobra](../../Assets/Equipment/Revision-01/index.html#bandage) | Bandage | Common | Treat minor wounds. |
+| [Conserva](../../Assets/Equipment/Revision-01/index.html#can) | Fish market ration | Uncommon | Restore energy between runs. |
+| [Posto 9](../../Assets/Equipment/Revision-01/index.html#aid) | First-aid pouch | Rare | Help a wounded teammate. |
+| [Meia-noite](../../Assets/Equipment/Revision-01/index.html#teapot) | Coffee thermos | Epic | Share coffee during a team break. |
 
-## Como decidir
+## How to decide
 
-Em **Inspeção**, roda a peça e escolhe **Aprovar** ou **Reprovar**. Usa **Desfazer** para retirar a decisão. Uma nota pode ficar pendente. Em **Coleção**, filtra por categoria, raridade ou decisão e exporta o JSON para transportar as escolhas. O CSV do cabeçalho é o inventário de partida. Na Coleção, «CSV com decisões» junta cada peça ao veredicto e às notas. O navegador guarda as decisões localmente, por origem. O JSON é a cópia que se pode reimportar noutro dispositivo.
+In **Inspection**, rotate the piece and choose **Approve** or **Reject**. Use **Undo** to withdraw the decision. A note can stay pending. In **Collection**, filter by category, rarity or decision and export the JSON to carry the choices over. The CSV in the header is the starting inventory. In the Collection, "CSV with decisions" joins each piece to its verdict and notes. The browser stores the decisions locally, by origin. The JSON is the copy that can be reimported on another device.
 
-Antes da integração, validar as peças escolhidas em Manny e Quinn nos três perfis da cidade e com os uniformes de treino. Verificar os ombros e as alças durante a corrida, a visibilidade da mala, os cruzamentos com o banco do Maré GT e a leitura em movimento. Definir regras e orçamento de geometria para cada peça aprovada. Não há encaixes, colisões de jogo ou testes em rede neste estudo.
+Before integration, validate the chosen pieces on Manny and Quinn in the three city profiles and with the training uniforms. Check the shoulders and the straps while running, the visibility of the bag, the intersections with the Tidal GT seat and the legibility in motion. Define rules and a geometry budget for each approved piece. There are no sockets, game collisions or network tests in this study.
 
 
-## Prova de reprodução
+## Proof of reproduction
 
-Kit SHA-256 `FF596530E2DEE334607C7C21D1192079D28EA70B5C6B5D2FD0FDDAB0BCEE397E`. O teste de repetição usou o ZIP extraído, a variável PECAS com valor mareta e o argumento adicional `-Multiprocess` no UnrealEditor-Cmd para não esperar pela fila de validação de SDK de outras compilações. Voltaram a sair as 26 vistas no Unreal 5.9. O maior erro médio absoluto nos canais RGBA dos WebP foi de 0,164 em 255. Os ficheiros não são binariamente idênticos. Os 20 GLB reabriram no Blender 4.5.15. As malhas de estudo têm entre 7 004 e 66 536 triângulos, antes da otimização para jogo.
+Kit SHA-256 `FF596530E2DEE334607C7C21D1192079D28EA70B5C6B5D2FD0FDDAB0BCEE397E`. The repeat test used the extracted ZIP, the PECAS variable with the value ripple and the additional `-Multiprocess` argument in UnrealEditor-Cmd so as not to wait for the SDK validation queue of other builds. All 26 views came out again in Unreal 5.9. The largest mean absolute error in the RGBA channels of the WebP files was 0.164 out of 255. The files are not binary identical. The 20 GLBs reopened in Blender 4.5.15. The study meshes have between 7 004 and 66 536 triangles, before optimisation for the game.

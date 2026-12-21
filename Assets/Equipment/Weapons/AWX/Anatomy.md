@@ -1,44 +1,44 @@
-# AWX · verificação anatómica (18 dez 2026)
+# AWX · anatomical check (18 Dec 2026)
 
-Este estudo foi feito no banco de browser e não foi validado no Unreal. As poses foram construídas por IK sobre o SK_Ladrao com a pele Rua_M. Não são clips do jogo.
+This study was done on the browser bench and was not validated in Unreal. The poses were built by IK on SK_Thief with the Rua_M skin. They are not clips from the game.
 
-## Método
+## Method
 
-- O banco está em `output/AWX-1218/anat/`. Abre-se com `index.html` (servido por HTTP) e repete-se com `node run.mjs "index.html" relatorio.json`. Aceita os parâmetros `?so=cara` e `?so=recarga&roll=&gmz=&kno=&arc=`. Usa o verificador de referência `anatomy.js` (igual ao do `knock-anim-1217`), o motor IK, o `AWX.glb` sem alterações e a pele Rua_M.
-- As colisões foram medidas na malha visível contra um campo de distância por peça (AWX_Body, AWX_Magazine e AWX_Bolt, grelha de 3 mm), com tolerância de pele de 1,2 cm. A amostragem cobriu a palma, cada dedo, os braços, o tronco e a cabeça.
-- O punho pedido calcula-se antes do *clamp* do motor (flexão, desvio e prono-supinação a partir da pose de referência). O `anatomy.js` não mede o punho e o motor limita-o, por isso o verificador nunca acusa violações.
-- A recarga reproduz as curvas do design 3 de `ShadyportReloadView.cpp`, com T de 0 a 1 em passos de 1/48. O ferrolho levanta 65° (0–45 % do Sweep) e recua 9 cm (45–100 %). Esta divisão do Sweep é uma suposição.
-- As posições estão em cm no referencial do punho: X para a frente (cano), Y para a esquerda e Z para cima. A origem é o socket HandGrip_R.
+- The bench is in `output/AWX-1218/anat/`. Open it with `index.html` (served over HTTP) and repeat it with `node run.mjs "index.html" relatorio.json`. It accepts the parameters `?so=cara` and `?so=recarga&roll=&gmz=&kno=&arc=`. It uses the reference checker `anatomy.js` (the same as in `knock-anim-1217`), the IK engine, the unchanged `AWX.glb` and the Rua_M skin.
+- The collisions were measured on the visible mesh against a distance field per part (AWX_Body, AWX_Magazine and AWX_Bolt, 3 mm grid), with a skin tolerance of 1.2 cm. The sampling covered the palm, each finger, the arms, the torso and the head.
+- The requested wrist is calculated before the engine *clamp* (flexion, deviation and pronation-supination from the reference pose). `anatomy.js` does not measure the wrist and the engine limits it, so the checker never reports violations.
+- The reload reproduces the curves of design 3 in `ShadyportReloadView.cpp`, with T from 0 to 1 in steps of 1/48. The bolt lifts 65° (0–45 % of the Sweep) and moves back 9 cm (45–100 %). This split of the Sweep is an assumption.
+- The positions are in cm in the grip reference frame: X forward (barrel), Y to the left and Z up. The origin is the HandGrip_R socket.
 
-## Resultados por pose
+## Results per pose
 
-| Pose | Ângulos | Maior penetração | Estado |
+| Pose | Angles | Largest penetration | State |
 | --- | --- | --- | --- |
-| Mira | Pescoço 30/15/10, coluna 30/−10/0, cotovelo 87,7°. Punho D: flexão 33°, desvio −17°, pronação 81°. Sem limites ultrapassados | Mão esquerda, anelar −2,15 cm em (47,3, 0, 6,8) com X40 (médio −2,85 com X36). Coronha no tronco −1,3 cm em (−31,4, 2,1, 6,9) | Falha |
-| Pronto | Cotovelo 71,7°. Punho D: flexão 53°, desvio −18°, pronação 80° | A mão esquerda não chega a X36/40/44: faltam 10,1/13,7/17,3 cm. Coronha no tronco −1,95 cm em (−30,7, 0,8, −4,4) | Falha |
-| Anca | Cotovelo 104,8° | Coronha no tronco −3,45 cm em (−28,2, 0,2, 1,2) e braço D −2,37 cm. Faltam 3,9/7,5 cm à mão E em X36/40 | Falha |
-| Recarga (curvas do jogo) | Cotovelo E até 110°. Punho E pedido: prono-supinação até −114° (limite ±95) em T 0–0,04 e 0,958–1, desvio até 58° (limite ±25) em T 0,08–0,79 | Ver falhas 4 a 7 | Falha |
+| Aim | Neck 30/15/10, spine 30/−10/0, elbow 87.7°. R wrist: flexion 33°, deviation −17°, pronation 81°. No limits exceeded | Left hand, ring finger −2.15 cm at (47.3, 0, 6.8) with X40 (middle −2.85 with X36). Stock in the torso −1.3 cm at (−31.4, 2.1, 6.9) | Fail |
+| Ready | Elbow 71.7°. R wrist: flexion 53°, deviation −18°, pronation 80° | The left hand does not reach X36/40/44: 10.1/13.7/17.3 cm short. Stock in the torso −1.95 cm at (−30.7, 0.8, −4.4) | Fail |
+| Hip | Elbow 104.8° | Stock in the torso −3.45 cm at (−28.2, 0.2, 1.2) and R arm −2.37 cm. The L hand is 3.9/7.5 cm short at X36/40 | Fail |
+| Reload (game curves) | L elbow up to 110°. Requested L wrist: pronation-supination up to −114° (limit ±95) at T 0–0.04 and 0.958–1, deviation up to 58° (limit ±25) at T 0.08–0.79 | See failures 4 to 7 | Fail |
 
-- **Olho e luneta:** em mira, o olho fica no eixo (Z 15,7) com erro de 0,02 cm e uma distância à ocular de 6,6 cm. A cabeça fica a +1,55 cm da ocular, em (−5,1, 1,3, 19,6), sem a tocar.
-- **Mão direita e gatilho:** com o contacto deslocado para (1,4, 0, −1,5) (+2 cm em X), o indicador chega ao gatilho a 0,1 cm com fecho quase total. O polegar entra −1,17 cm, a palma e o mindinho −0,57 cm e o indicador −0,45 cm, tudo dentro da tolerância. Com o contacto original (−0,6, 0, −1,5), o polegar entrava −1,77 cm, o mindinho −1,35 cm e o indicador ficava a 1,24 cm do gatilho.
-- **Ferrolho:** a bola fica a 1,13 cm da arma (mínimo com o ferrolho levantado e sem recuo) e a 1,37 cm quando recua totalmente. A haste fica a 0,39 cm em (8, 2,9, 12,3). Não bate na ocular nem na coronha.
-- **Colisões no próprio corpo:** nenhuma, em todas as poses e em todos os T.
+- **Eye and scope:** when aiming, the eye is on the axis (Z 15.7) with an error of 0.02 cm and a distance to the eyepiece of 6.6 cm. The head is +1.55 cm from the eyepiece, at (−5.1, 1.3, 19.6), without touching it.
+- **Right hand and trigger:** with the contact moved to (1.4, 0, −1.5) (+2 cm in X), the index finger reaches the trigger at 0.1 cm with almost full closure. The thumb goes in −1.17 cm, the palm and the little finger −0.57 cm and the index finger −0.45 cm, all within tolerance. With the original contact (−0.6, 0, −1.5), the thumb went in −1.77 cm, the little finger −1.35 cm and the index finger was 1.24 cm from the trigger.
+- **Bolt:** the ball is 1.13 cm from the weapon (minimum with the bolt lifted and not pulled back) and 1.37 cm when fully back. The handle is 0.39 cm away at (8, 2.9, 12.3). It does not hit the eyepiece or the stock.
+- **Collisions with the own body:** none, in every pose and at every T.
 
-## Falhas reproduzíveis e correções
+## Reproducible failures and fixes
 
-1. **Cara sem apoio na coronha (mira).** Com o olho no eixo e o pescoço fletido 30°, a cara fica +3,46 cm acima da crista, em (−12,5, 3,9, 12). Com a cabeça direita, o queixo entrava −3,15 cm na coronha. A crista está a 6,35 cm abaixo do eixo (Z 9,35). **Correção:** acrescentar uma *cheek riser* de +3,0 a 3,5 cm (crista em Z ≈ 12,5) entre X −30 e −14. A alternativa é aceitar a cara sem apoio, mantendo o pescoço fletido 30°.
-2. **Coronha no tronco (mira, pronto, anca e recarga).** Entra entre −1,3 e −3,45 cm. **Correção:** afastar o talão do peito ao longo de +Z do corpo, 0,5 cm em mira, 1 cm em pronto, 2 cm em recarga e 2,5 cm em anca, ou deslocá-lo 2,5 cm para fora da axila.
-3. **Mão esquerda no guarda-mão.** Em mira, a mão chega a X36–40, mas os dedos entram −1,65 a −2,85 cm, e a X44 faltam 4,4 cm. Em pronto e anca não chega a X ≥ 36. O alcance máximo medido é X30 em mira, X18 em pronto e X22 em anca e recarga. **Correção:** usar X38–40 em mira com a mão em concha lateral e o fecho dos dedos limitado a ≤ 0,5, ou baixar a pega 1 cm em Z. Em pronto e anca, colocar a mão em X18–22.
-4. **Polegar E no corpo em repouso (recarga, T 0–0,04 e 0,958–1).** Entra −1,9 cm em (26,7, 1,2, 4,3) e pede uma prono-supinação de −114°. **Correção:** rodar a mão em repouso 20° em supinação e subir o polegar 1,5 cm.
-5. **Carregador (T 0,06–0,23 e 0,44–0,77).** O desvio do punho pedido fica entre 54 e 58° nas cinco orientações testadas e o motor falha o alvo em até 1,8 cm. Os dedos entram −1,65 cm no carregador e −2,25 cm no corpo. No encaixe (T 0,729), o anelar entra −2,55 cm em (16,9, 0, 3,6). **Correção testada (variante B):** roll da arma de 30° em vez de 12° e pega a Z −2,5 em vez de −1. A prono-supinação passa a −94,7° (dentro do limite) e as penetrações descem para −1,65 cm. O desvio continua entre 24 e 65°, por isso falta rodar o alvo da mão uns 35° em desvio radial.
-6. **Mão a caminho do ferrolho (T 0,81–0,83 e 0,92–0,94).** O mindinho e o anelar atravessam a caixa: −2,85 cm em (19,8, 0,1, 3,8), (11,7, −0,1, 6) e (16,6, 0, 7,5). A variante B não resolve. **Correção (não testada):** abrir os dedos (fecho 0) nestes intervalos e passar a mão 3 cm acima em Z.
-7. **Anelar na ocular (T 0,854–0,896).** Entra −1,35 a −1,97 cm em (−0,2 a 0,2, 0,5 a 1,1, 14,9 a 15,6). **Correção testada:** desviar o alvo da bola (0, +1,2, −0,8) cm e acrescentar um arco de 5 cm para fora. A penetração desce para −0,67 a −1,0 cm, dentro da tolerância.
+1. **Face without support on the stock (aim).** With the eye on the axis and the neck flexed 30°, the face is +3.46 cm above the comb, at (−12.5, 3.9, 12). With the head straight, the chin went −3.15 cm into the stock. The comb is 6.35 cm below the axis (Z 9.35). **Fix:** add a *cheek riser* of +3.0 to 3.5 cm (comb at Z ≈ 12.5) between X −30 and −14. The alternative is to accept the face without support, keeping the neck flexed 30°.
+2. **Stock in the torso (aim, ready, hip and reload).** It goes in between −1.3 and −3.45 cm. **Fix:** move the butt away from the chest along the body's +Z, 0.5 cm when aiming, 1 cm when ready, 2 cm in the reload and 2.5 cm at the hip, or move it 2.5 cm outwards from the armpit.
+3. **Left hand on the handguard.** When aiming, the hand reaches X36–40, but the fingers go in −1.65 to −2.85 cm, and at X44 it is 4.4 cm short. In ready and hip it does not reach X ≥ 36. The maximum measured reach is X30 when aiming, X18 when ready and X22 at the hip and in the reload. **Fix:** use X38–40 when aiming with the hand cupped sideways and the finger closure limited to ≤ 0.5, or lower the grip 1 cm in Z. In ready and hip, place the hand at X18–22.
+4. **L thumb in the body at rest (reload, T 0–0.04 and 0.958–1).** It goes in −1.9 cm at (26.7, 1.2, 4.3) and asks for a pronation-supination of −114°. **Fix:** rotate the hand at rest 20° in supination and raise the thumb 1.5 cm.
+5. **Magazine (T 0.06–0.23 and 0.44–0.77).** The requested wrist deviation is between 54 and 58° in the five orientations tested and the engine misses the target by up to 1.8 cm. The fingers go in −1.65 cm into the magazine and −2.25 cm into the body. At the insertion (T 0.729), the ring finger goes in −2.55 cm at (16.9, 0, 3.6). **Tested fix (variant B):** weapon roll of 30° instead of 12° and grip at Z −2.5 instead of −1. The pronation-supination becomes −94.7° (within the limit) and the penetrations drop to −1.65 cm. The deviation is still between 24 and 65°, so the hand target still needs rotating some 35° in radial deviation.
+6. **Hand on the way to the bolt (T 0.81–0.83 and 0.92–0.94).** The little finger and the ring finger go through the receiver: −2.85 cm at (19.8, 0.1, 3.8), (11.7, −0.1, 6) and (16.6, 0, 7.5). Variant B does not solve it. **Fix (not tested):** open the fingers (closure 0) in these intervals and pass the hand 3 cm higher in Z.
+7. **Ring finger in the eyepiece (T 0.854–0.896).** It goes in −1.35 to −1.97 cm at (−0.2 to 0.2, 0.5 to 1.1, 14.9 to 15.6). **Tested fix:** shift the ball target by (0, +1.2, −0.8) cm and add a 5 cm outward arc. The penetration drops to −0.67 to −1.0 cm, within tolerance.
 
-## Limites
+## Limits
 
-- O Lean e o Slim não são mensuráveis: o `Rua_M.glb` e o `Ladrao.glb` não têm *morph targets*.
-- No jogo, `FShadyportReloadView::SupportOffset` está declarado mas não é chamado, e a tabela `FSupportGrip` de ViewArms só tem o design 0. A mão esquerda da AWX não segue a peça no motor, por isso as fases 4 a 7 descrevem o alvo e não o comportamento atual.
-- Ficou por medir a elevação e a protração da clavícula (o banco devolve extensão de ombro 0). A primeira pessoa não foi verificada. O Unreal não foi aberto.
-- A malha não tem rasgo para o ferrolho. A raiz da haste em repouso fica dentro da caixa e foi excluída num raio de 4 cm.
+- Lean and Slim cannot be measured: `Rua_M.glb` and `Ladrao.glb` have no *morph targets*.
+- In the game, `FShadyportReloadView::SupportOffset` is declared but not called, and the `FSupportGrip` table in ViewArms only has design 0. The left hand of the AWX does not follow the part in the engine, so phases 4 to 7 describe the target and not the current behaviour.
+- The elevation and protraction of the clavicle were left unmeasured (the bench returns shoulder extension 0). First person was not checked. Unreal was not opened.
+- The mesh has no slot for the bolt. The root of the handle at rest is inside the receiver and was excluded within a 4 cm radius.
 
-Resultados: `report_A.json` (todas as poses), `report_B_reload.json` e `report_face.json`. As capturas estão em `capturas/A/` e `capturas/B_recarga/`.
+Results: `report_A.json` (all poses), `report_B_reload.json` and `report_face.json`. The captures are in `capturas/A/` and `capturas/B_recarga/`.

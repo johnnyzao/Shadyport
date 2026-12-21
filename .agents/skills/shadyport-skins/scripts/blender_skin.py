@@ -1,4 +1,4 @@
-"""Aplica um atlas opaco em slots explícitos de uma cópia, em Blender 4.5."""
+"""Applies an opaque atlas to explicit slots of a copy, in Blender 4.5."""
 import argparse
 import hashlib
 import json
@@ -55,7 +55,7 @@ def apply():
     mesh = obj.data
     if not mesh.uv_layers or not args.slots or any(
             i < 0 or i >= len(obj.material_slots) for i in args.slots):
-        raise ValueError("Confirmar UV e índices dos slots")
+        raise ValueError("Confirm UVs and slot indices")
     out = args.out.resolve()
     if out.suffix.lower() != ".blend" or out.exists() or out.with_suffix(".json").exists():
         raise ValueError("Usar um destino .blend novo")
@@ -86,7 +86,7 @@ def apply():
             connect(split.outputs[1],shader.inputs["Roughness"])
             connect(split.outputs[2],shader.inputs["Metallic"])
     if len(sizes) != 1:
-        raise ValueError("Resoluções incompatíveis")
+        raise ValueError("Incompatible resolutions")
     for i in args.slots:
         slot = obj.material_slots[i]
         slot.link = "OBJECT"

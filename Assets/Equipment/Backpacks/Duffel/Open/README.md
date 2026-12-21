@@ -1,12 +1,12 @@
-# Duffel de abrir
+# Opening Duffel
 
-Mala às costas com tampa, usada ao apanhar dinheiro. `build_open.py` corta a tampa de `../Duffel.blend` pelo fecho desenhado, sem alterar o original. Fechada, é igual à `SM_Duffel`.
+Bag on the back with a lid, used when picking up money. `build_open.py` cuts the lid of `../Duffel.blend` along the drawn zip, without changing the original. Closed, it is identical to `SM_Duffel`.
 
-- `SM_Duffel_Open`: corpo com a boca, o forro e os dentes do fecho.
-- `SM_Duffel_Lid`: tampa e pegas, com o pivô na dobra do lado dos bolsos. Abre 125° para fora, longe das costas.
+- `SM_Duffel_Open`: body with the mouth, the lining and the zip teeth.
+- `SM_Duffel_Lid`: lid and handles, with the pivot at the fold on the pocket side. It opens 125° outwards, away from the back.
 
-Reconstruir, a partir da raiz: `blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Backpacks/Duffel/Open/build_open.py`. O script mostra a dobra e a boca em cm. Se mudarem, atualiza `UShadyportDuffelPart::Unzip` e `Mouth` em `ShadyportWearPack.cpp` (no Unreal, o Y troca de sinal).
+Rebuild, from the root: `blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Backpacks/Duffel/Open/build_open.py`. The script shows the fold and the mouth in cm. If they change, update `UShadyportDuffelPart::Unzip` and `Mouth` in `ShadyportWearPack.cpp` (in Unreal, Y changes sign).
 
-Importar: `import_open.py` pelo editor, com `-RenderOffscreen -ExecutePythonScript=`. Usa os materiais de `/Game/Shadyport/Equipamento/Saco`.
+Import: `import_open.py` through the editor, with `-RenderOffscreen -ExecutePythonScript=`. It uses the materials in `/Game/Shadyport/Equipment/Duffel`.
 
-O movimento é gravado por `node Tools/Atelier/BakeCash.cjs`. Se os tempos mudarem, atualiza `ShadyportCashCadence.h`.
+The movement is recorded by `node Tools/Atelier/BakeCash.cjs`. If the timings change, update `ShadyportCashCadence.h`.

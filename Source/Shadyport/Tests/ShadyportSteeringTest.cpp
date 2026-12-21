@@ -109,7 +109,7 @@ namespace
                 Gap[Side]=FMath::Min(Gap[Side],D-Fit.TubeRadius);
             }
             const FVector C=Cabin.TransformPosition(FVector(Vertex))-FVector(Fit.X+7.,Fit.Y,Fit.Z+59.);
-            if (FMath::Abs(C.X)<10 && FMath::Abs(C.Y)<14) Pan=FMath::Min(Pan,C.Z+73.+ShadyportDrivingPose::CushionDrop[Model]);
+            if (FMath::Abs(C.X)<10 && FMath::Abs(C.Y)<14) Pan=FMath::Min(Pan,C.Z+73.+ShadyportDrivingPose::Cushion(Model));
             if (FMath::Abs(C.Y)<13 && C.Z>-55 && C.Z<-25) Back=FMath::Min(Back,C.X+7.);
             if (FMath::Abs(C.Y)<13 && C.Z>-75 && C.Z<-55) Hip=FMath::Min(Hip,C.X+7.);
         }

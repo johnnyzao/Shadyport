@@ -68,7 +68,7 @@ UStaticMeshComponent* AShadyportIntro::Part(const TCHAR* Asset)
     auto* Item = NewObject<UStaticMeshComponent>(this);
     Item->SetMobility(EComponentMobility::Movable);
     Item->SetupAttachment(RootComponent);
-    Item->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *(FString(TEXT("/Game/Shadyport/Art/Menu/Tambor/SM_")) + Asset)));
+    Item->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *(FString(TEXT("/Game/Shadyport/Art/Menu/Drum/SM_")) + Asset)));
     Item->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Item->SetLightingChannels(false, false, true);
     Item->SetVisibility(false);
@@ -96,13 +96,13 @@ UPointLightComponent* AShadyportIntro::Light(FVector Location, FColor Color, flo
 void AShadyportIntro::BeginPlay()
 {
     Super::BeginPlay();
-    Part(TEXT("Fundo"))->SetVisibility(true);
-    Cylinder = Part(TEXT("Tambor"));
-    Coin = Part(TEXT("Moeda"));
-    Flash = Part(TEXT("Clarao"));
+    Part(TEXT("Back"))->SetVisibility(true);
+    Cylinder = Part(TEXT("Drum"));
+    Coin = Part(TEXT("Coin"));
+    Flash = Part(TEXT("Flash"));
     Flash->SetCastShadow(false);
-    for (int32 I = 0; I < Chambers; ++I) Bullets.Add(Part(TEXT("Bala")));
-    for (int32 I = 0; I < Letters; ++I) Glyphs.Add(Part(*FString::Printf(TEXT("Letra%d"), I)));
+    for (int32 I = 0; I < Chambers; ++I) Bullets.Add(Part(TEXT("Bullet")));
+    for (int32 I = 0; I < Letters; ++I) Glyphs.Add(Part(*FString::Printf(TEXT("Letter%d"), I)));
     Light(Screen(-5, -8, 6), FColor(255, 243, 221), 190, true);
     Light(Screen(1, -9, 1), FColor::White, 46, false);
     Light(Screen(7, -5, -2), FColor(143, 221, 240), 60, false);
@@ -118,7 +118,7 @@ void AShadyportIntro::BeginPlay()
             Screen(FMath::Cos(Angle) * Speed * 1.35f, Random.FRandRange(-4.f, -.5f), FMath::Sin(Angle) * Speed + 1.6f),
             FVector(Random.FRandRange(-7.f, 7.f), Random.FRandRange(-7.f, 7.f), Random.FRandRange(-7.f, 7.f)),
             FVector(Random.FRandRange(0.f, 6.f), Random.FRandRange(0.f, 6.f), Random.FRandRange(0.f, 6.f))});
-        auto* Bill = Part(*FString::Printf(TEXT("Nota%d"), Flights.Num() % 3));
+        auto* Bill = Part(*FString::Printf(TEXT("Note%d"), Flights.Num() % 3));
         Bill->SetCastShadow(false);
         Bills.Add(Bill);
     };
@@ -133,15 +133,15 @@ void AShadyportIntro::BeginPlay()
         auto& Loader = UAssetManager::GetStreamableManager();
         for (const auto& Design : Shipyard::Designs) Link->Arsenal.Add(Loader.RequestAsyncLoad(FSoftObjectPath(Design.MeshPath())));
         Link->Arsenal.Add(Loader.RequestAsyncLoad(TArray<FSoftObjectPath>{
-            FSoftObjectPath(TEXT("/Game/Shadyport/Estaleiro/SM_TagFarol")), FSoftObjectPath(TEXT("/Game/Shadyport/Estaleiro/SM_TagMare"))}));
+            FSoftObjectPath(TEXT("/Game/Shadyport/Shipyard/SM_TagLighthouse")), FSoftObjectPath(TEXT("/Game/Shadyport/Shipyard/SM_TagTide"))}));
     }
     // Loaded ahead, so the first shot does not wait for the disk.
     if (ShadyportSfx::CanPlay(GetWorld()))
     {
-        TArray<FString> Names = {TEXT("Abre"), TEXT("Giro"), TEXT("Notas"), TEXT("Moeda"), TEXT("Remate")};
-        for (int32 I = 1; I <= SeatTakes; ++I) Names.Add(FString::Printf(TEXT("Bala%d"), I));
-        for (int32 I = 1; I <= Chambers; ++I) Names.Add(FString::Printf(TEXT("Tiro%d"), I));
-        for (const FString& Name : Names) Sounds.Add(*Name, ShadyportSfx::Load(*(TEXT("Tambor_") + Name)));
+        TArray<FString> Names = {TEXT("Open"), TEXT("Spin"), TEXT("Notes"), TEXT("Coin"), TEXT("Finish")};
+        for (int32 I = 1; I <= SeatTakes; ++I) Names.Add(FString::Printf(TEXT("Bullet%d"), I));
+        for (int32 I = 1; I <= Chambers; ++I) Names.Add(FString::Printf(TEXT("Shot%d"), I));
+        for (const FString& Name : Names) Sounds.Add(*Name, ShadyportSfx::Load(*(TEXT("Drum_") + Name)));
     }
     Pose();
 }
@@ -164,20 +164,20 @@ void AShadyportIntro::Hear()
     {
         for (auto& Item : Voices) if (IsValid(Item)) Item->FadeOut(.12f, 0.f);
         Voices.Empty();
-        if (bFired) { bClosed = true; Cue(TEXT("Remate")); }
+        if (bFired) { bClosed = true; Cue(TEXT("Finish")); }
         return;
     }
     const auto Now = [&](float At) { return Before < At && Time >= At; };
-    if (Now(.12f)) Cue(TEXT("Abre"));
+    if (Now(.12f)) Cue(TEXT("Open"));
     for (int32 I = 0; I < Filled; ++I)
-        if (Now(Entered[I] + Seat)) Cue(*FString::Printf(TEXT("Bala%d"), I % SeatTakes + 1), 1 + .035f * I);
+        if (Now(Entered[I] + Seat)) Cue(*FString::Printf(TEXT("Bullet%d"), I % SeatTakes + 1), 1 + .035f * I);
     if (!bFired) return;
-    if (Now(Fire)) Cue(TEXT("Giro"));
+    if (Now(Fire)) Cue(TEXT("Spin"));
     for (int32 I = 0; I < Chambers; ++I)
-        if (Now(Fire + ShotAt(I))) Cue(*FString::Printf(TEXT("Tiro%d"), I + 1));
-    if (Now(Fire + HitAt(0))) Cue(TEXT("Notas"));
-    if (Now(Fire + CoinLeaves)) Cue(TEXT("Moeda"));
-    if (Now(Fire + CoinLands)) { bClosed = true; Cue(TEXT("Remate")); }
+        if (Now(Fire + ShotAt(I))) Cue(*FString::Printf(TEXT("Shot%d"), I + 1));
+    if (Now(Fire + HitAt(0))) Cue(TEXT("Notes"));
+    if (Now(Fire + CoinLeaves)) Cue(TEXT("Coin"));
+    if (Now(Fire + CoinLands)) { bClosed = true; Cue(TEXT("Finish")); }
 }
 
 bool AShadyportIntro::Loaded(int32 Round) const

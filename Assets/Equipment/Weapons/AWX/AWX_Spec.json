@@ -4,7 +4,7 @@
  "design_index": 3,
  "units": "cm",
  "frame": "Grip frame: origin on the HandGrip_R point of the pistol grip. X towards the muzzle, Y to the weapon's left, Z up (Blender, right-handed). Unreal static-mesh frame = (X, -Y, Z).",
- "legacy_frame": "AWX_EstaleiroFrame.fbx = grip frame translated by (-22, 0, -6), so Shipyard::Designs[3].Centre {22,0,6} stays valid.",
+ "legacy_frame": "AWX_ShipyardFrame.fbx = grip frame translated by (-22, 0, -6), so Shipyard::Designs[3].Centre {22,0,6} stays valid.",
  "overall": {"length": 118.0, "bounds_min": [-32.8, -5.81, -8.89], "bounds_max": [85.2, 7.52, 20.89], "tris_total": 18372},
  "grip_socket": [0, 0, 0],
  "trigger_face": [3.9, 0, 0],

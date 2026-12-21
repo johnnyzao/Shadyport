@@ -1,7 +1,7 @@
 """Import the cash stack pictures of the inventory with UnrealEditor-Cmd -run=pythonscript.
 
 Assets/Interface/Inventory/Cash holds T_Cash_5k/10k/25k/50k.png (512x512, transparent).
-They land next to the other item pictures, in /Game/Shadyport/Art/Barro/HUD/Inventario/Dinheiro.
+They land next to the other item pictures, in /Game/Shadyport/Art/Clay/HUD/Inventory/Cash.
 """
 
 from pathlib import Path
@@ -9,7 +9,7 @@ from pathlib import Path
 import unreal as ue
 
 source = Path(__file__).resolve().parents[1] / 'Assets/Interface/Inventory/Cash'
-destination = '/Game/Shadyport/Art/Barro/HUD/Inventario/Dinheiro'
+destination = '/Game/Shadyport/Art/Clay/HUD/Inventory/Cash'
 icons = [source / f'T_Cash_{tier}.png' for tier in ('5k', '10k', '25k', '50k')]
 assert all(icon.is_file() for icon in icons), f'Cash pictures missing in {source}'
 

@@ -1,13 +1,13 @@
-# Shadyport · modelação e render dos ícones de inventário das armas (Blender 4.5, Cycles).
+# Shadyport · modelling and rendering of the weapon inventory icons (Blender 4.5, Cycles).
 #
 # Uso (modo background):
-#   blender -b --factory-startup -P build_icon_models.py -- --renders DIR [--glb DIR] [--blend FICHEIRO]
+#   blender -b --factory-startup -P build_icon_models.py -- --renders DIR [--glb DIR] [--blend FILE]
 #           [--props fiel,contorno,...] [--armas MK4A,PX9S,...] [--samples 96] [--largura 2000]
 #
-# Cada arma é modelada em milímetros (×0.001 m) com perfis extrudidos, tornos (lathe), booleanos
-# e bevels. O cano aponta para -X, o eixo do cano fica em z=0 e o lado visível é o -Y.
-# Os renders saem em PNG transparente, um por arma e por proposta, em DIR/<proposta>/<arma>.png.
-# O recorte e a margem uniforme são feitos depois (ver output/.../cortar.py ou a preview).
+# Each weapon is modelled in millimetres (×0.001 m) with extruded profiles, lathes, booleans
+# and bevels. The barrel points to -X, the barrel axis sits at z=0 and the visible side is -Y.
+# Renders come out as transparent PNG, one per weapon and per proposal, in DIR/<proposal>/<weapon>.png.
+# The cut-out and the uniform margin are done afterwards (see output/.../cortar.py or the preview).
 import bpy, bmesh, math, sys, os, time, colorsys
 from mathutils import Vector, Matrix, Euler
 
@@ -25,7 +25,7 @@ def arg(name, default=None):
 # Geometria
 # ---------------------------------------------------------------------------------------------
 def fillet(pts, r_default=0.0, n=5):
-    """Arredonda os cantos de um polígono 2D. Cada ponto pode ser (u,v) ou (u,v,raio)."""
+    """Rounds the corners of a 2D polygon. Each point can be (u,v) or (u,v,radius)."""
     out = []
     N = len(pts)
     for i in range(N):
@@ -70,12 +70,12 @@ def bm_extrude(poly, w0, w1, mapping):
 
 
 MAP_XZ = lambda u, v, w: (u * S, w * S, v * S)      # perfil lateral (x,z), espessura em y
-MAP_YZ = lambda u, v, w: (w * S, u * S, v * S)      # secção (y,z), comprimento em x
+MAP_YZ = lambda u, v, w: (w * S, u * S, v * S)      # section (y,z), length on x
 MAP_XY = lambda u, v, w: (u * S, v * S, w * S)      # planta (x,y), altura em z
 
 
 def bm_lathe(profile, segs=48, closed=False):
-    """Torno à volta do eixo X local. profile = [(posição, raio)] em mm."""
+    """Lathe around the local X axis. profile = [(position, radius)] in mm."""
     bm = bmesh.new()
     rings = []
     for a, r in profile:
@@ -112,7 +112,7 @@ AXES = {'X': Vector((1, 0, 0)), '-X': Vector((-1, 0, 0)), 'Y': Vector((0, 1, 0))
 
 
 class Arma:
-    """Contexto de construção de uma arma: coleção, peças e cortadores."""
+    """Build context for a weapon: collection, parts and cutters."""
 
     def __init__(self, ident):
         self.id = ident
@@ -186,14 +186,14 @@ class Arma:
 
     # --- atalhos -------------------------------------------------------------------------------
     def side(self, name, pts, t, mat, r=0, y=0, **kw):
-        """Perfil lateral (x,z) com meia-espessura t à volta de y."""
+        """Side profile (x,z) with half-thickness t around y."""
         return self.make(name, bm_extrude(fillet(pts, r), y - t, y + t, MAP_XZ), mat, **kw)
 
     def side_y(self, name, pts, y0, y1, mat, r=0, **kw):
         return self.make(name, bm_extrude(fillet(pts, r), y0, y1, MAP_XZ), mat, **kw)
 
     def sect(self, name, pts, x0, x1, mat, r=0, **kw):
-        """Secção (y,z) extrudida ao longo de x."""
+        """Section (y,z) extruded along x."""
         return self.make(name, bm_extrude(fillet(pts, r), x0, x1, MAP_YZ), mat, **kw)
 
     def box(self, name, x0, x1, z0, z1, y0, y1, mat, r=0, **kw):
@@ -211,7 +211,7 @@ class Arma:
         return self.lathe(name, [(0, r), (L, r)], mat, loc=p0, axis=(p1 - p0), segs=segs, **kw)
 
     def screw(self, x, z, y_face, r=2.6, mat='steel', proud=0.9):
-        """Cabeça de parafuso/pino a sair da face y_face para -Y, com fenda hexagonal."""
+        """Screw/pin head coming out of face y_face towards -Y, with a hexagonal slot."""
         hexcut = self.cutter(bm_lathe([(0, r * .45), (3, r * .45)], 6), loc=(x, y_face - proud + .5, z),
                              rot=Vector((1, 0, 0)).rotation_difference(Vector((0, -1, 0))).to_matrix())
         return self.lathe('parafuso', [(-1.5, r), (proud * .55, r), (proud, r * .8), (proud * 1.05, 0)], mat,
@@ -222,7 +222,7 @@ class Arma:
                           loc=(x, y_face, z), axis='-Y', segs=24, bevel=.2)
 
     def rail(self, name, x0, x1, z, mat='anod', flip=False, half=10.6, pitch=10.0, y=0):
-        """Trilho picatinny: base contínua e dentes com o passo real (10 mm)."""
+        """Picatinny rail: continuous base and teeth at the real pitch (10 mm)."""
         s = -1 if flip else 1
         base = [(-8, 0), (8, 0), (8, 2.6 * s), (half, 4.2 * s), (half, 5.6 * s), (-half, 5.6 * s), (-half, 4.2 * s),
                 (-8, 2.6 * s)]
@@ -235,7 +235,7 @@ class Arma:
         self.sect(name + '_dentes', tooth, x, x + 5.2, mat, bevel=.45, seg=2, array=(n, (pitch, 0, 0)))
 
     def slot_cuts(self, x0, z, y0, y1, length, height, count, step, angle=0.0):
-        """Cortador de ranhuras M-LOK / ventilação (cápsulas), repetido ao longo de x."""
+        """M-LOK / ventilation slot cutter (capsules), repeated along x."""
         r = min(length, height) / 2 - .01
         pts = [(0, -height / 2, r), (length, -height / 2, r), (length, height / 2, r), (0, height / 2, r)]
         bm = bm_extrude(fillet(pts, 0, 6), y0, y1, MAP_XZ)
@@ -247,10 +247,10 @@ class Arma:
 
 
 # ---------------------------------------------------------------------------------------------
-# Peças comuns
+# Common parts
 # ---------------------------------------------------------------------------------------------
 def suppressor(A, x0, length, r=19.5, z=0, mat='supp', y=0):
-    """Supressor com aneis de montagem, corpo e tampa frontal com boca recolhida."""
+    """Suppressor with mounting rings, body and front cap with recessed mouth."""
     x1 = x0 - length
     prof = [(x0 + 4, r * .5), (x0, r * .66), (x0 - 4, r - .6), (x0 - 7, r), (x0 - 16, r), (x0 - 17, r - .9),
             (x0 - 21, r - .9), (x0 - 22, r), (x1 + 14, r), (x1 + 13, r - .8), (x1 + 10, r - .8), (x1 + 9, r),
@@ -278,23 +278,23 @@ def guard(A, outer, inner, t=5, mat='polymer', r=3):
 
 
 def holo_sight(A, x0, z, mat='anod', scale=1.0):
-    """Mira holográfica de janela (capuz aberto com vidro azulado)."""
+    """Holographic window sight (open hood with bluish glass)."""
     k = scale
     X = lambda v: x0 + v * k
     Z = lambda v: z + v * k
-    # base de montagem e alavanca de aperto
+    # mounting base and clamp lever
     A.box('mira_base', X(2), X(86), Z(0), Z(9), -14 * k, 14 * k, mat, r=1.5, bevel=.8)
     A.lathe('mira_parafuso', [(-1, 4 * k), (4 * k, 4 * k), (5 * k, 3 * k), (5.2 * k, 0)], 'steel',
             loc=(X(30), -14 * k, Z(4.5)), axis='-Y', segs=20, bevel=.3)
     A.lathe('mira_parafuso', [(-1, 4 * k), (4 * k, 4 * k), (5 * k, 3 * k), (5.2 * k, 0)], 'steel',
             loc=(X(60), -14 * k, Z(4.5)), axis='-Y', segs=20, bevel=.3)
-    # corpo com botões
+    # body with buttons
     A.side('mira_corpo', [(X(0), Z(9)), (X(92), Z(9)), (X(92), Z(24)), (X(84), Z(27)), (X(0), Z(27))], 17 * k, mat,
            r=2.5, bevel=1.0)
     for i in range(3):
         A.box('mira_botao', X(54 + i * 11), X(62 + i * 11), Z(13), Z(21), -19.2 * k, -16 * k, 'rubber', r=1.2,
               bevel=.6)
-    # capuz em arco com janela lateral
+    # arched hood with side window
     win = A.hole_cut([(X(10), Z(31)), (X(84), Z(31)), (X(84), Z(63)), (X(10), Z(63))], r=6 * k)
     A.side('mira_capuz', [(X(0), Z(25)), (X(94), Z(25)), (X(94), Z(66)), (X(86), Z(74)), (X(8), Z(74)),
                           (X(0), Z(66))], 19 * k, mat, r=5 * k, cut=(win,), bevel=1.2)
@@ -304,7 +304,7 @@ def holo_sight(A, x0, z, mat='anod', scale=1.0):
 
 
 def red_dot_tube(A, x0, length, z, r=17, mat='anod'):
-    """Mira reflex tubular com montagem alta."""
+    """Tubular reflex sight with a high mount."""
     A.side('dot_montagem', [(x0 + 8, z - r - 22), (x0 + length - 8, z - r - 22), (x0 + length - 14, z - r + 4),
                             (x0 + 14, z - r + 4)], 11, mat, r=3, bevel=.8)
     A.box('dot_base', x0 + 4, x0 + length - 4, z - r - 26, z - r - 18, -15, 15, mat, r=1.5)
@@ -313,7 +313,7 @@ def red_dot_tube(A, x0, length, z, r=17, mat='anod'):
             loc=(0, 0, z), segs=56, bevel=.6)
     A.lathe('dot_lente', [(x0 + 1.5, 0), (x0 + 1.5, r - 3), (x0 + 3, r - 3), (x0 + 3, 0)], 'lens', loc=(0, 0, z),
             segs=56, bevel=0)
-    # torre de regulação
+    # adjustment tower
     A.lathe('dot_torre', [(0, 8), (10, 8), (11, 7), (11.5, 0)], mat, loc=(x0 + length / 2, 0, z + r - 2),
             axis='Z', segs=32, bevel=.4)
     A.lathe('dot_torre', [(0, 8), (9, 8), (10, 7), (10.5, 0)], mat, loc=(x0 + length / 2 + 8, -r + 2, z),
@@ -324,7 +324,7 @@ def red_dot_tube(A, x0, length, z, r=17, mat='anod'):
 # Armas
 # ---------------------------------------------------------------------------------------------
 def build_MK4A():
-    """Carabina modular: recetor anodizado, guarda-mão M-LOK grafite, mira holográfica."""
+    """Modular carbine: anodised receiver, graphite M-LOK handguard, holographic sight."""
     A = Arma('MK4A')
     # recetor superior
     port = A.cutter(bm_extrude(fillet([(42, -5), (104, -5), (104, 11), (42, 11)], 2), -30, -9.5, MAP_XZ))
@@ -337,11 +337,11 @@ def build_MK4A():
     A.side('assist_caixa', [(112, 2), (150, 2), (150, 20), (120, 20)], 4, 'anod', r=3, y=-14, bevel=.8)
     A.lathe('assist', [(150, 0), (150, 6.5), (158, 6.5), (159, 5.5), (159.5, 0)], 'steel_dark', loc=(0, -16, 11),
             segs=32)
-    # manípulo de armar
+    # charging handle
     A.box('manipulo', 172, 192, 13, 21, -15, 15, 'anod', r=2)
     A.box('manipulo_trinco', 182, 192, 13, 21, -19, -15, 'anod', r=1.5)
     A.rail('trilho', -280, 176, 22, 'anod')
-    # guarda-mão M-LOK (octogonal)
+    # M-LOK handguard (octagonal)
     mlok = A.slot_cuts(-262, -1, -40, -21.5, 30, 7, 6, 40)
     vent = A.slot_cuts(-262, 13, -40, -21.5, 12, 5, 6, 40)
     hg = [(-25, -14), (-15, -24), (15, -24), (25, -14), (25, 12), (16, 21.5), (-16, 21.5), (-25, 12)]
@@ -414,7 +414,7 @@ def build_MK4A():
 
 
 def build_PX9S():
-    """Pistola de serviço: corrediça carvão com serrilhas, armação polimérica, talas de nogueira."""
+    """Service pistol: charcoal slide with serrations, polymer frame, walnut grips."""
     A = Arma('PX9S')
     serr = A.cutter(bm_extrude([(0, -2), (2.2, -2), (6.2, 24), (4, 24)], -30, -10.8, MAP_XZ), loc=(48, 0, 0),
                     array=(8, (4.6, 0, 0)))
@@ -430,7 +430,7 @@ def build_PX9S():
     A.side('mira_frente_ponto', [(-90, 29), (-86, 29), (-86, 32), (-90, 32)], 2.2, 'lens', r=1, bevel=.2)
     notch = A.cutter(bm_extrude([(73, 31), (79, 31), (79, 40), (73, 40)], -3, 3, MAP_XZ))
     A.side('mira_tras', [(66, 26), (86, 26), (86, 35), (70, 35)], 7, 'steel_dark', r=1, cut=(notch,), bevel=.5)
-    # armação
+    # frame
     A.side('armacao', [(-100, -6), (78, -6), (84, -14), (72, -21), (40, -22), (-40, -22), (-100, -18)], 11,
            'polymer', r=2, bevel=1.0)
     A.rail('trilho', -96, -46, -22, 'polymer', flip=True, half=9.5)
@@ -442,7 +442,7 @@ def build_PX9S():
     guard(A, [(-42, -20), (-40, -46), (-34, -52), (32, -52), (42, -42), (42, -20)],
           [(-32, -20), (-31, -40), (-27, -44), (28, -44), (32, -38), (32, -20)], t=5.5, mat='polymer')
     trigger(A, 10, -22, scale=1.05)
-    # punho com talas de nogueira
+    # grip with walnut panels
     A.side('punho', [(34, -20), (80, -12), (92, -10), (98, -14), (96, -24), (112, -118), (110, -126), (70, -130),
                      (62, -124), (56, -96), (48, -66), (40, -42)], 13, 'polymer_grip', r=4, bevel=2.0)
     A.side_y('tala', [(52, -34), (86, -26), (106, -114), (76, -120), (64, -108)], -15.4, -12.4, 'walnut', r=6,
@@ -459,14 +459,14 @@ def build_PX9S():
 
 
 def build_R880():
-    """Bullpup: casco cor de areia, peças GR12, alça de transporte com trilho."""
+    """Bullpup: sand-coloured shell, GR12 parts, carrying handle with rail."""
     A = Arma('R880')
     eject = A.cutter(bm_extrude(fillet([(262, -4), (312, -4), (312, 14), (262, 14)], 3), -40, -18, MAP_XZ))
     chslot = A.cutter(bm_extrude(fillet([(-120, 13), (120, 13), (120, 20), (-120, 20)], 3.4), -40, -19, MAP_XZ))
     A.side('casco', [(-246, -30), (-246, 22), (-232, 32), (318, 32), (344, 26), (364, 6), (366, -74), (358, -84),
                      (262, -84), (254, -46), (178, -46), (176, -38), (-236, -38)], 22, 'fde', r=6,
            cut=(eject, chslot), bevel=6, seg=5)
-    # painéis moldados em relevo e linha de junta
+    # moulded relief panels and joint line
     A.side_y('casco_painel', [(-100, -30), (160, -30), (172, -22), (172, 6), (-100, 6)], -23.2, -20, 'fde', r=5,
              bevel=1.6, seg=3)
     A.side_y('casco_painel', [(272, -40), (350, -40), (350, -74), (272, -74)], -23.2, -20, 'GR12', r=6,
@@ -474,7 +474,7 @@ def build_R880():
     A.box('ferrolho', 266, 310, -2, 12, -16, 16, 'steel_dark', r=1)
     A.side('manipulo', [(-60, 14), (-44, 14), (-44, 19), (-60, 19)], 6, 'GR12', r=1.5, y=-24, bevel=.6)
     A.lathe('manipulo_eixo', [(0, 3), (6, 3)], 'steel_dark', loc=(-52, -19, 16.5), axis='-Y', segs=16)
-    # guarda-mão GR12 com ventilação inclinada
+    # GR12 handguard with slanted ventilation
     vents = A.slot_cuts(-224, 6, -40, -21.6, 26, 6, 5, 22, angle=-28)
     A.side('guarda_mao', [(-252, -40), (-118, -40), (-112, -30), (-112, 26), (-120, 34), (-238, 34),
                           (-252, 24)], 23.2, 'GR12', r=6, cut=(vents,), bevel=5, seg=4)
@@ -483,7 +483,7 @@ def build_R880():
     A.side('almofada', [(364, 28), (376, 26), (378, -82), (366, -86)], 22.5, 'rubber', r=5, bevel=2.0)
     for x, z in ((-200, -30), (-140, -30), (150, 20), (230, -30), (330, -60)):
         A.screw(x, z, -22.8 if x < -110 else -22, r=2.8)
-    # alça de transporte
+    # carrying handle
     inner = A.hole_cut([(-150, 30), (-140, 56), (230, 56), (248, 30)], r=8)
     A.side('alca', [(-196, 30), (-176, 68), (266, 68), (290, 30)], 9, 'GR12', r=8, cut=(inner,), bevel=1.6)
     A.rail('trilho', -170, 262, 68, 'anod', half=10)
@@ -521,7 +521,7 @@ def build_R880():
 
 
 def build_AWX():
-    """Espingarda de precisão: cano canelado inox, ação de ferrolho, luneta, coronha de nogueira."""
+    """Precision rifle: fluted stainless barrel, bolt action, scope, walnut stock."""
     A = Arma('AWX')
     flutes = []
     for ang in (-60, -30, 0, 30, 60):
@@ -560,7 +560,7 @@ def build_AWX():
     A.lathe('torre_vento', [(0, 13), (7, 13), (7, 15), (20, 15), (21, 13.5), (21.5, 0)], 'anod',
             loc=(10, -14, 62), axis='-Y', segs=48, bevel=.5)
     A.lathe('torre_base', [(-22, 18), (42, 18)], 'anod', loc=(0, 0, 62), segs=56, bevel=1.0)
-    # coronha de nogueira com buraco para o polegar
+    # walnut stock with thumb hole
     thumb = A.hole_cut([(238, -24), (268, -12), (296, -20), (300, -44), (286, -58), (250, -54)], r=10)
     channel = A.cutter(bm_lathe([(-330, 14.5), (-20, 14.5)], 32))
     A.side('coronha', [(-322, -4), (-40, -4), (178, -4), (250, 10), (300, 20), (540, 22), (556, 16),
@@ -585,7 +585,7 @@ def build_AWX():
 
 
 def build_KA47():
-    """Metralhadora ligeira: recetor oliva, tampa grafite, tambor de 24, bipé dobrado."""
+    """Light machine gun: olive receiver, graphite cover, 24-round drum, folded bipod."""
     A = Arma('KA47')
     port = A.cutter(bm_extrude(fillet([(40, -10), (110, -10), (110, 8), (40, 8)], 2.5), -40, -12, MAP_XZ))
     chslot = A.cutter(bm_extrude(fillet([(-100, 14), (20, 14), (20, 22), (-100, 22)], 4), -40, -14, MAP_XZ))
@@ -598,13 +598,13 @@ def build_KA47():
         A.pin(x, -24, -18, r=2.4)
     for x in (-60, 210):
         A.pin(x, 22, -18, r=2.2)
-    # tampa de alimentação e trilho
+    # feed cover and rail
     A.side('tampa', [(-70, 34), (204, 34), (204, 44), (196, 47), (-62, 47), (-70, 42)], 19, 'graphite', r=2,
            bevel=1.0)
     A.box('tampa_trinco', 196, 210, 36, 46, -20, -18, 'graphite', r=1.5)
     A.rail('trilho', -60, 198, 47, 'graphite')
     red_dot_tube(A, 46, 70, 47 + 8.4 + 34, r=16, mat='anod')
-    # guarda-mão perfurado
+    # perforated handguard
     holes = A.slot_cuts(-386, 4, -40, -23, 22, 9, 8, 32)
     low = A.slot_cuts(-370, -16, -40, -23, 10, 7, 8, 32)
     hg = [(-26, -20), (-18, -30), (18, -30), (26, -20), (26, 20), (18, 30), (-18, 30), (-26, 20)]
@@ -615,7 +615,7 @@ def build_KA47():
     A.side('mira_frente', [(-404, 28), (-382, 28), (-386, 56), (-398, 56)], 6, 'graphite', r=2)
     A.box('mira_frente_poste', -394, -390, 54, 62, -2, 2, 'graphite', bevel=.4)
     suppressor(A, -466, 140, r=20)
-    # bipé dobrado
+    # folded bipod
     A.box('bipe_base', -380, -352, -40, -30, -16, 16, 'graphite', r=2)
     A.rod('bipe_perna', (-366, -14, -36), (-180, -14, -40), 5.5, 'graphite', segs=20)
     A.rod('bipe_perna2', (-366, -14, -36), (-160, -14, -40), 3.6, 'steel', segs=16)
@@ -650,7 +650,7 @@ def build_KA47():
 
 
 def build_MX7():
-    """Pistola-metralhadora compacta: recetor azul-petróleo, carregador no punho, coronha de arame."""
+    """Compact submachine gun: teal receiver, magazine in the grip, wire stock."""
     A = Arma('MX7')
     port = A.cutter(bm_extrude(fillet([(20, -6), (80, -6), (80, 12), (20, 12)], 2), -40, -12, MAP_XZ))
     A.side('recetor', [(-104, -26), (-104, 22), (-94, 30), (166, 30), (174, 22), (174, -30), (96, -30),
@@ -663,7 +663,7 @@ def build_MX7():
         A.pin(x, -18, -16, r=2.3)
     A.rail('trilho', -96, 166, 30, 'anod')
     holo_sight(A, 24, 36.6, scale=.86)
-    # guarda-mão curto com ranhuras
+    # short handguard with slots
     slots = A.slot_cuts(-180, 0, -40, -17.5, 16, 6, 3, 26)
     A.sect('guarda_mao', [(-19, -18), (-13, -24), (13, -24), (19, -18), (19, 18), (13, 24), (-13, 24),
                           (-19, 18)], -190, -104, 'anod', r=2, cut=(slots,), bevel=1.2)
@@ -672,7 +672,7 @@ def build_MX7():
            bevel=1.4)
     barrel(A, -186, -200, 7.5, crown=False)
     suppressor(A, -196, 170, r=22)
-    # punho com carregador
+    # grip with magazine
     A.side('punho', [(36, -28), (92, -28), (98, -40), (112, -124), (104, -130), (66, -130), (58, -118),
                      (54, -96), (48, -76), (42, -50)], 15, 'polymer_grip', r=4, bevel=2.2)
     A.side('carregador', [(68, -126), (106, -126), (110, -210), (104, -218), (72, -218), (66, -210)], 11,
@@ -683,7 +683,7 @@ def build_MX7():
           [(0, -28), (1, -46), (6, -50), (40, -50), (40, -28)], t=5, mat='petrol')
     trigger(A, 20, -30)
     A.side('seletor', [(100, -10), (120, -6), (122, 0), (102, -4)], 1.4, 'steel_dark', r=1.5, y=-16.4, bevel=.4)
-    # coronha rebatível de arame
+    # folding wire stock
     A.box('dobradica', 172, 192, -24, 24, -12, 12, 'anod', r=3)
     A.rod('arame_sup', (186, 0, 14), (380, 0, 14), 5, 'anod', segs=20)
     A.rod('arame_inf', (186, 0, -16), (380, 0, -46), 5, 'anod', segs=20)
@@ -693,7 +693,7 @@ def build_MX7():
 
 
 def build_GR12():
-    """Espingarda de bomba: recetor de óxido negro, telha e coronha de madeira, tubo de carregador."""
+    """Pump shotgun: blackened-oxide receiver, wooden forend and stock, magazine tube."""
     A = Arma('GR12')
     port = A.cutter(bm_extrude(fillet([(28, -6), (112, -6), (112, 16), (28, 16)], 3), -40, -12, MAP_XZ))
     A.side('recetor', [(-62, -40), (-62, 22), (-52, 27), (186, 27), (204, 16), (210, -8), (204, -40)], 17,
@@ -709,7 +709,7 @@ def build_GR12():
           [(106, -46), (108, -64), (114, -68), (154, -68), (158, -58), (158, -46)], t=5, mat='polymer')
     trigger(A, 130, -48)
     A.lathe('seguranca', [(0, 4), (2, 4), (2.5, 0)], 'steel', loc=(186, -15.5, -46), axis='-Y', segs=20)
-    # cano com fita ventilada e ponto de mira
+    # barrel with ventilated rib and front sight
     A.lathe('cano', [(-58, 13), (-80, 13), (-84, 11.5), (-574, 11.5), (-576, 10), (-576, 7), (-572, 7)],
             'oxide', segs=56, bevel=.6)
     A.box('fita', -560, -60, 11, 14, -4, 4, 'oxide', bevel=.4)
@@ -723,7 +723,7 @@ def build_GR12():
             bevel=.6)
     A.sect('bracadeira', [(-15, -40), (15, -40), (15, 14), (-15, 14)], -450, -438, 'oxide', r=5)
     A.screw(-444, -12, -15, r=2.4)
-    # telha de bomba em madeira com ranhuras
+    # wooden pump forend with grooves
     grooves = A.cutter(bm_extrude(fillet([(0, -60), (3.2, -60), (3.2, 40), (0, 40)], 0), -40, -17.5, MAP_XZ),
                        loc=(-318, 0, 0), array=(12, (12, 0, 0)))
     A.sect('telha', [(-18, -46), (18, -46), (24, -34), (24, -6), (18, 6), (-18, 6), (-24, -6), (-24, -34)],
@@ -748,7 +748,7 @@ def srgb(*c):
     return tuple(((v / 255) / 12.92 if v / 255 <= .04045 else ((v / 255 + .055) / 1.055) ** 2.4) for v in c)
 
 
-# base (linear), metálico, rugosidade, tipo
+# base (linear), metallic, roughness, type
 FINISH = {
     'polymer': (srgb(33, 33, 35), 0.0, .4, 'poly'),
     'polymer_grip': (srgb(20, 20, 21), 0.0, .62, 'grip'),
@@ -794,7 +794,7 @@ def build_material(key, cfg):
     rough = min(1, rough * rough_mul)
     bsdf.inputs['Metallic'].default_value = metal
     tc = N.new('ShaderNodeTexCoord')
-    # variação de rugosidade
+    # roughness variation
     nz = N.new('ShaderNodeTexNoise')
     nz.inputs['Scale'].default_value = 38
     nz.inputs['Detail'].default_value = 6
@@ -848,7 +848,7 @@ def build_material(key, cfg):
         rgb = N.new('ShaderNodeRGB')
         rgb.outputs[0].default_value = (*base, 1)
         color_out = rgb.outputs[0]
-    # desgaste das arestas (bevel do shader contra a normal real)
+    # edge wear (shader bevel against the real normal)
     if kind in ('metal', 'paint', 'poly', 'grip', 'wood') and cfg['wear'] > 0:
         bev = N.new('ShaderNodeBevel')
         bev.inputs['Radius'].default_value = .0012
@@ -1023,7 +1023,7 @@ def setup_world(cfg):
     tc = N.new('ShaderNodeTexCoord')
     sep = N.new('ShaderNodeSeparateXYZ')
     L.new(tc.outputs['Generated'], sep.inputs[0])
-    # estúdio procedural: teto claro difuso, faixa de luz atrás, chão escuro
+    # procedural studio: bright diffuse ceiling, light strip behind, dark floor
     ramp = N.new('ShaderNodeValToRGB')
     els = ramp.color_ramp.elements
     els[0].position = .0
@@ -1063,7 +1063,7 @@ def area(name, loc, target, size, size_y, energy, color=(1, 1, 1)):
 
 
 def setup_lights(cfg, c, L):
-    """Luz de produto: key suave por cima, rim forte por trás, fill fraco e ressalto vermelho da tira."""
+    """Product light: soft key from above, strong rim from behind, weak fill and red accent of the strip."""
     k = L / 1.0
     warm = cfg['warm']
     key_col = (1, 1 - .25 * warm, 1 - .5 * warm)
@@ -1074,7 +1074,7 @@ def setup_lights(cfg, c, L):
          (1, .12, .1))
     area('fill', c + Vector((.4 * k, -1.6 * k, .1 * k)), c, 2.6 * k, 1.6 * k, 10 * k * k * cfg['fill'],
          (.92, .95, 1))
-    # faixa de reflexo rasante por cima: só apanha os topos e os bevels superiores
+    # grazing reflection strip from above: only catches the tops and the upper bevels
     area('strip', c + Vector((0, -.15 * k, .9 * k)), c, 2.8 * k, .05 * k, 60 * k * k * cfg['key'], (1, 1, 1))
     area('kick', c + Vector((1.1 * k, .5 * k, .35 * k)), c, .6 * k, .6 * k, 60 * k * k * cfg['rim'],
          (1, 1, 1))
@@ -1137,7 +1137,7 @@ def export_glb(A, folder):
 
 
 def crop_png(path, width=1024, margin=24):
-    """Recorta o PNG ao alfa e volta a guardá-lo com margem uniforme e largura fixa."""
+    """Crops the PNG to the alpha and saves it again with a uniform margin and fixed width."""
     import numpy as np
     img = bpy.data.images.load(path, check_existing=False)
     w, h = img.size
@@ -1179,7 +1179,7 @@ def main():
     cfg = dict(BASE_CFG)
     build_materials(cfg)
     armas = {k: BUILDERS[k]() for k in wanted}
-    print('[icones] modelação %.1fs' % (time.time() - t0))
+    print('[icons] modelling %.1fs' % (time.time() - t0))
     setup_scene(samples, width)
     if glb:
         os.makedirs(glb, exist_ok=True)

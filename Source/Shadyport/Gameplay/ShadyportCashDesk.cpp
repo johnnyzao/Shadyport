@@ -125,9 +125,9 @@ void AShadyportPlayerController::CashTick(AShadyportCharacter& Runner)
         if (!AdminMode() || !FieldReady()) return;
         CashStart=-1;
         CashBalance=Cap;
-        auto* Notes=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Dinheiro/SM_CashStack.SM_CashStack"));
-        auto* Brick=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Dinheiro/SM_CashBrick.SM_CashBrick"));
-        auto* Table=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Dinheiro/SM_MesaDinheiro.SM_MesaDinheiro"));
+        auto* Notes=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Cash/SM_CashStack.SM_CashStack"));
+        auto* Brick=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Cash/SM_CashBrick.SM_CashBrick"));
+        auto* Table=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Cash/SM_CashTable.SM_CashTable"));
         if (!Notes || !Brick || !Table) return;
         const FRotator Rotation(0,Runner.GetActorRotation().Yaw+90,0);
         const auto& Floor=Runner.GetCharacterMovement()->CurrentFloor;

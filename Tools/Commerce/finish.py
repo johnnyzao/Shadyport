@@ -1,8 +1,8 @@
 """Shared Maré finish for the existing weapon UVs. Never edit the original materials."""
 import unreal as u
 
-folder = "/Game/Shadyport/Equipamento/Armas"
-name = "M_MareFinish"
+folder = "/Game/Shadyport/Equipment/Weapons"
+name = "M_TideFinish"
 assets = u.EditorAssetLibrary
 edit = u.MaterialEditingLibrary
 prop = u.MaterialProperty

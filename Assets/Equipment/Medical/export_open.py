@@ -1,9 +1,9 @@
-"""Exporta o kit médico aberto do estudo shadyport-placa-kit-01 para FBX, pronto para import_open.py.
+"""Exports the open medical kit from study shadyport-placa-kit-01 to FBX, ready for import_open.py.
 
 blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Medical/export_open.py -- output/kit-aberto
 
-Caixa oca com interior PROVISÓRIO, tampa, dois fechos e a compressa do gesto Ombro (KitOmbro.bin). Cada peça sai no seu
-pivô. GLB (x, y, z) fica (x, z, y) no Unreal, a mesma troca de Tools/Atelier/BakeGestures.cjs.
+Hollow box with PROVISIONAL interior, lid, two clasps and the compress of the Ombro gesture (ShoulderKit.bin). Each part comes out at its
+pivot. GLB (x, y, z) becomes (x, z, y) in Unreal, the same swap as Tools/Atelier/BakeGestures.cjs.
 """
 import json
 import sys
@@ -17,15 +17,15 @@ STUDY = ROOT / ".runtime/previews/shadyport-placa-kit-01"
 OUT = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 POSTO, PILLS, SERINGA = (f"/Game/Shadyport/Equipment/{n}/" for n in ("MedicKit", "Pills", "Syringe"))
-# Acabamentos já aprovados no jogo; os restantes são constantes lidas do estudo.
+# Finishes already approved in the game; the rest are constants read from the study.
 KNOWN = {"kit": POSTO + "M_MedicKit_HD", "pills": PILLS + "M_Pills_HD", "Inox": SERINGA + "M_Syringe_Inox",
          "Champagne": SERINGA + "M_Syringe_Champagne", "Scale": SERINGA + "M_Syringe_Scale",
          "Nitrile": SERINGA + "M_Syringe_Nitrile", "Patina": SERINGA + "M_Syringe_Patina",
          "Patina.001": SERINGA + "M_Syringe_PatinaB", "Cotton": POSTO + "M_MedicKit_Cotton", "Rubber": POSTO + "M_MedicKit_Rubber",
          "Seal": POSTO + "M_MedicKit_Seal", "Pull": POSTO + "M_MedicKit_Pull", "Rescue": POSTO + "M_MedicKit_Rescue"}
-# O vidro da syringe guardada é translúcido e não cabe no Nanite: fica o soro opaco.
+# The stored syringe's glass is translucent and does not fit Nanite: the opaque serum stays.
 DROP = {"Glass", "Air"}
-AMBER = (.42, .15, .02)  # no estudo a cor vem de uma textura translúcida
+AMBER = (.42, .15, .02)  # in the study the colour comes from a translucent texture
 manifest = {"meshes": {}, "materials": {}}
 
 

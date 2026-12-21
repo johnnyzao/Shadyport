@@ -24,7 +24,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Queued.ps1')
-if (!$env:SHADYPORT_TESTAR) {
+if (!$env:SHADYPORT_IN_QUEUE) {
     Invoke-ShadyportQueuedTest $PSCommandPath $PSBoundParameters (1 + [int]$Pair.IsPresent)
     return
 }
@@ -87,7 +87,7 @@ function Start-ShadyportTest([string]$Role,[string]$Travel) {
     if ($Accessories) {
         # Distinct local preferences. A remote mesh must use the other player's selection.
         $selection=if ($Role -eq 'host') {63} else {42}
-        $profile=@('MK4A','PX9S','R880','AWX','KA47','MX7','GR12','VX9','DesertHawk') | ForEach-Object {"[Shadyport.Estaleiro]:$_=$selection"}
+        $profile=@('MK4A','PX9S','R880','AWX','KA47','MX7','GR12','VX9','DesertHawk') | ForEach-Object {"[Shadyport.Shipyard]:$_=$selection"}
         $flags+=' -ShadyportEquippedTest -ini:GameUserSettings:'+($profile -join ',')
     }
     if ($DebugGame) { $flags+=' -Multiprocess' }

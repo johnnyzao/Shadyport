@@ -1,15 +1,15 @@
-"""GR12 · importa a malha HD original, o material PBR e os sons aprovados para o Unreal 5.9 (commandlet Python).
+"""GR12 · imports the original HD mesh, the PBR material and the approved sounds into Unreal 5.9 (Python commandlet).
 
-Na raiz do Shadyport, depois de correr o finish_GR12_hd.py no Blender:
-    UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=<este ficheiro> -NullRHI -unattended
+From the Shadyport root, after running finish_GR12_hd.py in Blender:
+    UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=<this file> -NullRHI -unattended
         -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics '-ini:Editor:[AudioImporter]:EnableUEWavComp=False'
-Acrescenta -GR12Verify para só verificar e -GR12Material para só refazer o material.
+Add -GR12Verify to only verify and -GR12Material to only redo the material.
 
-- /Game/Shadyport/Equipamento/Armas/GR12/: SM_GR12 (arma inteira), SM_GR12_Fixed, SM_GR12_Piece
-  e SM_GR12_Handle (recarga), com Nanite, M_GR12 (cor, normal e rm: G = roughness, B = metálico) e as três texturas do Tripo.
-- Estaleiro_GR12_Disparo, _Vazio, _Recarga e _RecargaVazio: a proposta Direto, aprovada pelo jogador a 18-12-2026.
-  O prefixo Estaleiro_ põe-nos no canal de volume das armas.
-- Verifica as amostras de cada SoundWave contra o WAV de origem (±1 passo).
+- /Game/Shadyport/Equipment/Weapons/GR12/: SM_GR12 (whole weapon), SM_GR12_Fixed, SM_GR12_Piece
+  and SM_GR12_Handle (reload), with Nanite, M_GR12 (colour, normal and rm: G = roughness, B = metallic) and the three Tripo textures.
+- Shipyard_GR12_Shot, _Empty, _Reload and _ReloadEmpty: the Direto proposal, approved by the player on 18-12-2026.
+  The Shipyard_ prefix puts them on the weapon volume channel.
+- Verifies the samples of each SoundWave against the source WAV (±1 step).
 """
 import io, struct, tempfile, wave
 from pathlib import Path
@@ -17,15 +17,15 @@ import unreal as ue
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-SRC = HERE / 'Unreal_HD'  # malha original do Tripo, sem retopologia
-FOLDER = '/Game/Shadyport/Equipamento/Armas/GR12'
+SRC = HERE / 'Unreal_HD'  # original Tripo mesh, no retopology
+FOLDER = '/Game/Shadyport/Equipment/Weapons/GR12'
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-gr12verify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, f'Estaleiro_GR12_{name}'): HERE / f'Audio/Proposals/Direct/GR12_{wav}.wav'
-    for name, wav in (('Disparo', 'shot'), ('Vazio', 'empty'), ('Recarga', 'reload'), ('RecargaVazio', 'reload_empty'))
+    (FOLDER, f'Shipyard_GR12_{name}'): HERE / f'Audio/Proposals/Direct/GR12_{wav}.wav'
+    for name, wav in (('Shot', 'shot'), ('Empty', 'empty'), ('Reload', 'reload'), ('ReloadEmpty', 'reload_empty'))
 }
 
 
@@ -47,7 +47,7 @@ def save(asset):
 
 
 def texture(stem, name, srgb, compression, flip=False):
-    tex = ingest(SRC / f'T_GR12_HD_{stem}.png', FOLDER, name)  # texturas do Tripo, tal como vêm
+    tex = ingest(SRC / f'T_GR12_HD_{stem}.png', FOLDER, name)  # Tripo textures, as they come
     tex.set_editor_property('srgb', srgb)
     tex.set_editor_property('compression_settings', compression)
     if flip: tex.set_editor_property('flip_green_channel', True)  # glTF (OpenGL) -> Unreal (DirectX)
@@ -71,7 +71,7 @@ def material(color, normal, rm):
     m = sample(rm, ue.MaterialSamplerType.SAMPLERTYPE_MASKS, 300)
     assert EDIT.connect_material_property(c, 'RGB', ue.MaterialProperty.MP_BASE_COLOR)
     assert EDIT.connect_material_property(n, 'RGB', ue.MaterialProperty.MP_NORMAL)
-    # O Tripo deu 0,84 de metal a toda a arma, polímero incluído: desce para a média das outras armas, com menos brilho.
+    # Tripo gave 0.84 metal to the whole weapon, polymer included: it drops to the average of the other weapons, with less shine.
     def param(name, value, x, y):
         q = EDIT.create_material_expression(mat, ue.MaterialExpressionScalarParameter, x, y)
         q.set_editor_property('parameter_name', name)

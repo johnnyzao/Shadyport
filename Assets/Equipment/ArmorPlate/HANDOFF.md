@@ -1,16 +1,16 @@
-# ArmorPlate · placa balística
+# ArmorPlate · ballistic plate
 
-Conceito do jogador e modelo V3 aprovado em 20 de dezembro de 2026. A Carvão fica arquivada. O artigo 19 mantém o nome, os preços, os cinco coletes e a ação de aplicação. A frente com as faixas corresponde ao lado da antiga inscrição. A fita com o X fica do lado do corpo.
+Player's concept and model V3 approved on 20 December 2026. The Charcoal version is archived. Item 19 keeps its name, its prices, the five vests and the apply action. The front with the stripes corresponds to the side of the old lettering. The strap with the X is on the body side.
 
-## Fontes
-- ArmorPlate.blend com mapas empacotados e ArmorPlate.glb autónomo. Blender 4.5.15. 93 768 triângulos, largura 19,8 cm e altura com fita de cerca de 25,3 cm. O jogo centra a caixa e ajusta a altura para 25 cm. Colisão simples UBX. Nanite ativo.
-- Conceito do jogador em reference.png. Trama e máscaras próprias. Base de nylon VibeTextureDesigner, revisão cd2ed2f5855dc8ad30f9e803f1d6fb8758ac8a28. Para regenerar, copiar esta pasta para uma pasta de trabalho vazia. Correr paint.py com NumPy e OpenCV e depois blender -b -P build.py nessa cópia. O GLB guarda normal OpenGL, invertida uma vez na importação. RM linear com rugosidade em G e metal em B. As duas linhas são geometria com cor e rugosidade constantes.
-- Icones2D/ArmorPlate.png é o recorte ilustrado gerado a partir da frente aprovada. Na raiz correr python Assets/Equipment/ArmorPlate/Icons2D/gerar.py Assets/Interface/Inventory/T_Field_19.png para gerar o inventário e o cartão Sombra.
-- Exportar na raiz com blender -b -P Assets/Equipment/ArmorPlate/export_plate.py -- output/ArmorPlate01/ue. Importar com Tools/Testar.py -n 1 e UnrealEditor-Cmd -run=pythonscript apontado a import_plate.py em NullRHI. Acrescentar -ArmorPlateVerify para verificar sem gravar.
+## Sources
+- ArmorPlate.blend with packed maps and standalone ArmorPlate.glb. Blender 4.5.15. 93 768 triangles, width 19.8 cm and height with strap of about 25.3 cm. The game centres the box and adjusts the height to 25 cm. Simple UBX collision. Nanite enabled.
+- Player's concept in reference.png. Own weave and masks. Nylon base from VibeTextureDesigner, revision cd2ed2f5855dc8ad30f9e803f1d6fb8758ac8a28. To regenerate, copy this folder to an empty working folder. Run paint.py with NumPy and OpenCV and then blender -b -P build.py in that copy. The GLB stores an OpenGL normal, inverted once on import. Linear RM with roughness in G and metal in B. The two lines are geometry with constant colour and roughness.
+- Icones2D/ArmorPlate.png is the illustrated cutout generated from the approved front. At the root run python Assets/Equipment/ArmorPlate/Icons2D/gerar.py Assets/Interface/Inventory/T_Field_19.png to generate the inventory image and the Shadow card.
+- Export at the root with blender -b -P Assets/Equipment/ArmorPlate/export_plate.py -- output/ArmorPlate01/ue. Import with Tools/RunTest.py -n 1 and UnrealEditor-Cmd -run=pythonscript pointed at import_plate.py in NullRHI. Add -ArmorPlateVerify to verify without saving.
 
-## Validação
-Khronos GLB sem erros nem avisos. Testes no motor em Tests/armorplate.py e Tests/plates_network.py, sempre através de Tools/Testar.py com 1 e 3 instâncias respetivamente.
+## Validation
+Khronos GLB with no errors or warnings. Engine tests in Tests/armorplate.py and Tests/plates_network.py, always through Tools/RunTest.py with 1 and 3 instances respectively.
 
-### Resultado na raiz
-Unreal Development de 20 de dezembro de 2026. BASTILHA_IMPORT e BASTILHA_VERIFY passaram. Tests/armorplate.py passou na TestZone com inventário, atalho 3, malha em uso, consumo, 25 de proteção e cartão único no K. Capturas e logs em output/ArmorPlate01/use/. Idiomas passou com 1755 textos.
-PlatePose registou id 19 ok 1 nas quatro passagens a solo e nas quatro do anfitrião, com libertação 15 em ambos. O teste agregado falhou no artigo 18 e o cliente remoto excedeu o tempo limite. Em placas_rede o perfil iniciou sem mochila nem colete. Validação dos cinco coletes e inspeção visual dos contactos em rede pendentes. Logs em output/plate-f0d7fadb48434b7188d7cbccd7edb441 e output/ArmorPlate01/rede.log.
+### Result at the root
+Unreal Development of 20 December 2026. BASTILHA_IMPORT and BASTILHA_VERIFY passed. Tests/armorplate.py passed in the TestZone with inventory, shortcut 3, mesh in use, consumption, 25 protection and a single card in K. Captures and logs in output/ArmorPlate01/use/. Languages passed with 1755 texts.
+PlatePose recorded id 19 ok 1 in the four solo passes and in the host's four, with release 15 in both. The aggregate test failed on item 18 and the remote client exceeded the time limit. In placas_rede the profile started without a backpack or vest. Validation of the five vests and visual inspection of the contacts over the network are pending. Logs in output/plate-f0d7fadb48434b7188d7cbccd7edb441 and output/ArmorPlate01/rede.log.

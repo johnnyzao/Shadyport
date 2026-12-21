@@ -301,7 +301,7 @@ export class Rig{
     for(const [p,rad] of [...pts,...[.35,.65,.9].map(t=>[r.mid.clone().lerp(r.end,t),.032])]){
      const w=o.surf.skinPush(p.clone().applyMatrix4(m),rad+.006);if(w)push.add(w.applyQuaternion(iq))}
    }
-   // Margem para a mão mais comprida dos corpos de rua (até 4 cm além do SK_Ladrao).
+   // Margem para a mão mais comprida dos corpos de rua (até 4 cm além do SK_Thief).
    const lo=Math.min(...pts.map(([p,rad])=>p.y-rad*.8))-.02
    if(lo<0)push.y+=-lo
    push.addScaledVector(fpush,.7)

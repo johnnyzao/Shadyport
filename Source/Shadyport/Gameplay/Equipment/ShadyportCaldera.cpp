@@ -26,7 +26,7 @@
 
 namespace
 {
-    const TCHAR* IDs[]={TEXT("Nevoa"),TEXT("Sismo"),TEXT("Lume"),TEXT("Breu"),TEXT("Farol"),TEXT("Alga"),TEXT("Eco")};
+    const TCHAR* IDs[]={TEXT("Mist"),TEXT("Tremor"),TEXT("Glare"),TEXT("Pitch"),TEXT("Beacon"),TEXT("Kelp"),TEXT("Echo")};
     // Time since activation. The same envelope drives the material and game rules.
     constexpr double Lifetime[]={30.,3.4,5.4,10.,12.,10.,9.};
     constexpr double Radius[]={245.,720.,1750.,260.,0.,320.,1800.};
@@ -36,7 +36,7 @@ namespace
     double Drift(double Age) { return 34.*FMath::Sin(Age*.32); }
     FString AssetPath(const FString& Name)
     {
-        return FString::Printf(TEXT("/Game/Shadyport/Caldeira/%s.%s"),*Name,*Name);
+        return FString::Printf(TEXT("/Game/Shadyport/Caldera/%s.%s"),*Name,*Name);
     }
     // Prime the small shared kit once while entering the map, before the first equip.
     void PrepareKit()
@@ -50,7 +50,7 @@ namespace
             Paths.Emplace(AssetPath(FString(Id)+TEXT("_HD")));
             Paths.Emplace(AssetPath(FString(TEXT("S_"))+Id));
         }
-        for (auto Id:{TEXT("M_MareDensa_HD"),TEXT("M_Brilho"),TEXT("S_Corte"),TEXT("S_Esforco"),TEXT("S_Impacto")})
+        for (auto Id:{TEXT("M_DenseTide_HD"),TEXT("M_Gloss"),TEXT("S_Cut"),TEXT("S_Effort"),TEXT("S_Impact")})
             Paths.Emplace(AssetPath(Id));
         Requested=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths),
             FStreamableDelegate(),FStreamableManager::DefaultAsyncLoadPriority,true).IsValid();
@@ -435,7 +435,7 @@ AShadyportCloud::AShadyportCloud()
     SetReplicateMovement(true);
     SetNetUpdateFrequency(35.f);
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Anchor")));
-    Item=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Caldeira"));
+    Item=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Caldera"));
     Item->SetupAttachment(GetRootComponent());
     Item->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Volume=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Volume"));
@@ -495,7 +495,7 @@ void AShadyportCloud::Launch(AShadyportCharacter& Player,uint8 Type,FVector Velo
 }
 void AShadyportCloud::PlayThrowCue_Implementation(FVector_NetQuantize10 Point,bool bImpact)
 {
-    RouteAudio(*this,bImpact ? TEXT("Impacto") : TEXT("Esforco"),1.f,Point);
+    RouteAudio(*this,bImpact ? TEXT("Impact") : TEXT("Effort"),1.f,Point);
 }
 void AShadyportCloud::Fly(float Dt)
 {
@@ -719,7 +719,7 @@ void AShadyportCloud::Present(double Now)
         Volume->SetStaticMesh(Cube);
         Volume->SetWorldLocationAndRotation(Origin+FVector(0,0,190),FRotator::ZeroRotator);
         Volume->SetWorldScale3D(FVector(8.20,8.20,3.86));
-        Material=Volume->CreateDynamicMaterialInstance(0,Resource<UMaterialInterface>(TEXT("M_MareDensa_HD")));
+        Material=Volume->CreateDynamicMaterialInstance(0,Resource<UMaterialInterface>(TEXT("M_DenseTide_HD")));
         if (!Material){ Volume->SetVisibility(false);return; }
         Material->SetScalarParameterValue(TEXT("Kind"),Kind);
         Material->SetScalarParameterValue(TEXT("Lifetime"),float(Lifetime[Kind]));
@@ -729,7 +729,7 @@ void AShadyportCloud::Present(double Now)
         Glow->SetLightColor(Kind==Decoy ? Color(Kind) : Kind==Light ? FLinearColor(1,.86f,.54f) : FLinearColor(1,Kind==Flare?.035f:.22f,.017f));
         if (Kind==Fire || Kind==Shock || Kind==Flare)
         {
-            auto* Spark=UMaterialInstanceDynamic::Create(Resource<UMaterialInterface>(TEXT("M_Brilho")),this);
+            auto* Spark=UMaterialInstanceDynamic::Create(Resource<UMaterialInterface>(TEXT("M_Gloss")),this);
             Spark->SetVectorParameterValue(TEXT("Tint"),FLinearColor(7,1.8f,.17f));
             for(int32 I=0;I<26;++I)
             {
@@ -753,7 +753,7 @@ void AShadyportCloud::Present(double Now)
         Material->SetScalarParameterValue(TEXT("Blast"),BlastAt<0?-10.f:BurstAge);
         Material->SetVectorParameterValue(TEXT("CutPoint"),FLinearColor(CutPoint.X,CutPoint.Y,CutPoint.Z));
         Material->SetVectorParameterValue(TEXT("CutDir"),FLinearColor(CutDir.X,CutDir.Y,CutDir.Z));
-        if (ShotAt>LastCut && Now-ShotAt<.4){RouteAudio(*this,TEXT("Corte"),.49f,GetActorLocation()); LastCut=ShotAt;}
+        if (ShotAt>LastCut && Now-ShotAt<.4){RouteAudio(*this,TEXT("Cut"),.49f,GetActorLocation()); LastCut=ShotAt;}
     }
     float Power=0;
     if (Kind==Shock || Kind==Light)Power=6600*FMath::Exp(-6*T);

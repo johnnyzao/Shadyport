@@ -927,7 +927,7 @@ boot=panel_geometry(8)
 boot['Bay141920']=np.vstack(wing_caps)
 bay.append(('Boot',(-83,0,97),boot))
 def write(name,items):
- with open('Content/Shadyport/Frota/'+name+'.fvc','wb') as out:
+ with open('Content/Shadyport/Fleet/'+name+'.fvc','wb') as out:
   def num(n):out.write(struct.pack('<I',n))
   def string(s):num(len(s));out.write(s.encode())
   out.write(b'FVC2');num(len(items))

@@ -1,7 +1,7 @@
 """Run the Urus Development probes in menu/home, PÃ¡tio and BaÃ­a.
 
 python Tools/RunTest.py -n 2 -- Tests/Urus.ps1
-For one standalone mode the Testar reservation may use -n 1.
+For one standalone mode the queue reservation may use -n 1.
 """
 import argparse
 from datetime import datetime
@@ -18,7 +18,7 @@ from shadyport_editor import launch_game
 ROOT = Path(__file__).resolve().parents[1]
 TESTZONE = "/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1"
 HOME = "/Game/Shadyport/Maps/Menu?game=/Script/Shadyport.ShadyportHomeMode"
-BAY = "/Game/Shadyport/Maps/Baia?Profile=1"
+BAY = "/Game/Shadyport/Maps/Bay?Profile=1"
 ANGLES = ("front-left", "side", "rear-right", "front")
 SHOTS = {
     "compare": {f"{model}-{view}" for model in ("urus", "lambo", "mare", "apex") for view in ANGLES},
@@ -138,7 +138,7 @@ def main():
         for mode in modes:
             print(f"{mode}: {len(SHOTS[mode])} PNG, {2 if mode == 'network' else 1} process(es)")
         return
-    if not os.environ.get("SHADYPORT_TESTAR"):
+    if not os.environ.get("SHADYPORT_IN_QUEUE"):
         parser.error("Use Tools/RunTest.py to reserve the Unreal test slots")
     editor = args.engine_root / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
     if not editor.is_file():

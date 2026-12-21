@@ -25,7 +25,7 @@ namespace
         Wall->SetWorldLocation({12000,0,2700.15});
         Wall->SetWorldScale3D({54,54,54});
         Wall->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
-        Wall->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Bruma/M_Estudio.M_Estudio")));
+        Wall->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Haze/M_Studio.M_Studio")));
         Wall->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Wall->SetCastShadow(false);
         Wall->SetReverseCulling(true);
@@ -73,7 +73,7 @@ void AShadyportGallery::OpenWardrobe()
     // Room for the tallest character with the arms away from the body.
     Radius=182*FMath::Max(Aspect,1.78)*1.79+57;
     bFitting=true;
-    StreetSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Pessoas/Rua/Texturas/T_Rua_UI.T_Rua_UI"),nullptr,LOAD_NoWarn);
+    StreetSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/People/Street/Textures/T_Street_UI.T_Street_UI"),nullptr,LOAD_NoWarn);
 #if WITH_EDITOR
     if (!RavenPortrait && ShadyportStreet::RavenAvailable())
     {

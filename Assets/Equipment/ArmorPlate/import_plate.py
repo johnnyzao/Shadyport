@@ -171,7 +171,7 @@ sm=LIB.load_asset(folder+'/SM_ArmorPlate')
 geometry=sm.get_editor_property('body_setup').get_editor_property('agg_geom')
 assert len(geometry.get_editor_property('box_elems'))==1
 picture(HERE/'Icons2D/Shadow512.png',folder,'T_Supply_ArmorPlate_Card',True)
-picture(HERE.parents[1]/'Interface/Inventory/T_Field_19.png','/Game/Shadyport/Art/Barro/HUD/Inventario','T_Field_19',False)
+picture(HERE.parents[1]/'Interface/Inventory/T_Field_19.png','/Game/Shadyport/Art/Clay/HUD/Inventory','T_Field_19',False)
 for key in MANIFEST['textures']:
     t=LIB.load_asset(folder+'/'+key)
     assert t.get_editor_property('srgb')==key.endswith('_BaseColor')

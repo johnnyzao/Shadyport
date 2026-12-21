@@ -1,48 +1,48 @@
-# RepairKit v3 · Controlo de materiais 2.1
-Origem no canto superior esquerdo do PNG de 1376 × 768. Medidas em píxeis da referência. As coordenadas e os traços individuais estão na receita marks.py. Recortes · Vista inicial. Um conjunto, 322 mm com rebordo, chave de 240 mm. Distância simulada de 2 m. Verso e base inferidos na v2, sem novas marcas nessas zonas.
+# RepairKit v3 · Material control 2.1
+Origin at the upper left corner of the 1376 × 768 PNG. Measurements in pixels of the reference. The coordinates and the individual strokes are in the recipe marks.py. Crops · Initial view. One set, 322 mm with rim, screwdriver of 240 mm. Simulated distance of 2 m. Back and base inferred in v2, with no new marks in those areas.
 
-|ID|Posição e sentido|Extensão, largura, intensidade|Leitura|Máscara e canais|
+|ID|Position and direction|Extent, width, intensity|Reading|Mask and channels|
 |---|---|---|---|---|
-|A|À direita do fecho direito, de 1110,358 para 1153,366|Grupo de 4 traços quase horizontais, 13–44 × 1, claros e descontínuos|100%|Fricção, cor, normal e rugosidade|
-|B|Acima de A, de 1086,342 a 1144,320|Pontuações e dois traços de 4–7 × 1, fracos|macro|Fricção ligeira|
-|C|Frente inferior, 936,504 a 967,467 e 968,488 a 983,456|Dois arcos ascendentes, 35–49 × 1, claros|100%|Risco superficial em esmalte|
-|D|Junta esquerda, 327–390, y 303–315|Duas fiadas interrompidas, 2–19 × 1–2, contraste alto|100%|Lascas de tinta e aço|
-|E|Junta direita, 1137–1167, y 239–257|Pequenas ilhas em dois níveis, 2–12 × 1–2|100%|Lascas de tinta e aço|
-|F|Canto inferior esquerdo, 333–407, y 505–518 e ponto 365,550|Bordo raspado irregular, 1–2 de largura e uma picada|100% e macro|Lascas na sapata|
-|G|Canto direito, 1100,482 e bordo a 1151,437|Traços muito curtos, 2–7 × 1|macro|Fricção de aresta|
-|H|Nervura esquerda, 387,232|Uma pequena picada, 2 × 3|macro|Depressão e esmalte ferido|
-|I|Extremo do cabo, 204,663 e 204,708|Duas mossas escuras de 2–4 × 2|macro|Polímero, sem metal|
-|J|Símbolo, descontinuidades nas mandíbulas e travessa|Pequenas falhas de 1–5 px já no recorte da v2|macro|Preservar recorte|
-|K|Patilhas, curva de tinta coral|Faixa irregular já presente em ambas|100%|Preservar máscara existente|
-|L|Restante chapa, pega, fechos, anéis, haste, virola e ponta|Sem danos adicionais inequívocos. Reflexos e grão excluídos|100% e macro|Preservar v2 fora das máscaras|
+|A|To the right of the right latch, from 1110,358 to 1153,366|Group of 4 almost horizontal strokes, 13–44 × 1, light and broken|100%|Friction, colour, normal and roughness|
+|B|Above A, from 1086,342 to 1144,320|Specks and two strokes of 4–7 × 1, faint|macro|Light friction|
+|C|Lower front, 936,504 to 967,467 and 968,488 to 983,456|Two rising arcs, 35–49 × 1, light|100%|Surface scratch in enamel|
+|D|Left joint, 327–390, y 303–315|Two interrupted rows, 2–19 × 1–2, high contrast|100%|Chips of paint and steel|
+|E|Right joint, 1137–1167, y 239–257|Small islands on two levels, 2–12 × 1–2|100%|Chips of paint and steel|
+|F|Lower left corner, 333–407, y 505–518 and point 365,550|Irregular scraped edge, 1–2 wide and one pit|100% and macro|Chips on the foot|
+|G|Right corner, 1100,482 and edge to 1151,437|Very short strokes, 2–7 × 1|macro|Edge friction|
+|H|Left rib, 387,232|One small pit, 2 × 3|macro|Depression and damaged enamel|
+|I|End of the handle, 204,663 and 204,708|Two dark dents of 2–4 × 2|macro|Polymer, no metal|
+|J|Symbol, discontinuities in the jaws and crossbar|Small gaps of 1–5 px already in the v2 cutout|macro|Preserve cutout|
+|K|Tabs, curve of coral paint|Irregular band already present on both|100%|Preserve existing mask|
+|L|Rest of the sheet metal, handle, latches, rings, shaft, ferrule and tip|No further unequivocal damage. Reflections and grain excluded|100% and macro|Preserve v2 outside the masks|
 
-## Comparação com a base
+## Comparison with the base
 
-PNG, v2 e v3 a 100% · Chave a 100% · Ensaio antes da correção · Frente revista
+PNG, v2 and v3 at 100% · Screwdriver at 100% · Trial before the correction · Revised front
 
-|ID|Evolução da v2 para a v3 face ao PNG|Comparação a 200% e 400%|
+|ID|Evolution from v2 to v3 against the PNG|Comparison at 200% and 400%|
 |---|---|---|
-|A|Recuperei os riscos exteriores do painel com trajetórias distintas e pequenas interrupções.|200% · 400%|
-|B|Pontuações recuperadas, mantidas discretas como no PNG.|200% · 400%|
-|C|Dois arcos separados onde a frente estava lisa. A redução a 2K suaviza as interrupções.|200% · 400%|
-|D|Faltavam fragmentos claros no extremo esquerdo. Reforcei a leitura sobre os dois lábios.|200% · 400%|
-|E|Reaparecem lascas curtas junto ao extremo direito, sem alterar a linha inteira.|200% · 400%|
-|F|A faixa inicial refletia como uma linha contínua. Reduzi a força e interrompi a máscara no bordo.|200% · 400%|
-|G|Fricção localizada no contorno. O brilho da curva já existia na v2.|200% · 400%|
-|H|Picada isolada na curva da nervura. A posição é aproximada por causa da curvatura.|200% · 400%|
-|I|Duas mossas no polímero. Atenuei o contraste da primeira versão.|200% · 400%|
-|J|Mantive o recorte com falhas já presentes. Sem nova tinta.|200% · 400%|
-|K|Mantive a irregularidade do banho coral e as peças de aço.|200% · 400%|
-|L|Nada mudou nos restantes píxeis. Permanecem o grão da pega e dos três anéis, aço escovado e reflexo da chapa.|200% · 400%|
+|A|I recovered the outer scratches of the panel with distinct paths and small interruptions.|200% · 400%|
+|B|Specks recovered, kept discreet as in the PNG.|200% · 400%|
+|C|Two separate arcs where the front was smooth. The reduction to 2K softens the interruptions.|200% · 400%|
+|D|Light fragments were missing at the left end. I reinforced the reading on the two lips.|200% · 400%|
+|E|Short chips reappear near the right end, without changing the whole line.|200% · 400%|
+|F|The initial band reflected as a continuous line. I reduced the strength and interrupted the mask at the edge.|200% · 400%|
+|G|Friction localised on the outline. The shine of the curve already existed in v2.|200% · 400%|
+|H|Isolated pit on the curve of the rib. The position is approximate because of the curvature.|200% · 400%|
+|I|Two dents in the polymer. I toned down the contrast of the first version.|200% · 400%|
+|J|I kept the cutout with the gaps already present. No new paint.|200% · 400%|
+|K|I kept the irregularity of the coral coating and the steel parts.|200% · 400%|
+|L|Nothing changed in the remaining pixels. The grain of the handle and the three rings, brushed steel and reflection of the sheet metal remain.|200% · 400%|
 
-## Resultado das três passagens
+## Result of the three passes
 
-1. A construção da v2 foi preservada. Perfil neutro e verso neutro. O [comparador](compare-geometry.log) confirmou malhas, índices, UV, normais, tangentes, pivôs, transformações, nós e cenas idênticos. Os 30 blocos binários sem imagens permaneceram iguais byte a byte.
-2. Reutilizei o atlas e os mapas VTD da v2, incluindo posição, curvatura, oclusão, material e máscara de lascas. As nove máscaras A–I são independentes da geração de desgaste da v2. Mantive a oclusão. As lascas D–F alteram metalicidade. A–C e G–I não acrescentam metal. A [verificação dos PNG extraídos do GLB](proof.log) encontrou 1186 píxeis na união das máscaras em 4 194 304, zero diferenças fora. O esmalte, a pega, os fechos e as restantes superfícies preservam os mapas anteriores fora dessas marcas.
-3. Revisão à luz lateral, estúdio, fundo claro, PBR desligado, malha e distância simulada. A resolução 2K suaviza as falhas mais finas e o reflexo na sapata esquerda continua mais forte do que no PNG. Mantive os microdetalhes discretos a 2 m. Sem validação no Unreal ou alteração do jogo.
+1. The construction of v2 was preserved. Neutral profile and neutral back. The [comparator](compare-geometry.log) confirmed identical meshes, indices, UVs, normals, tangents, pivots, transforms, nodes and scenes. The 30 binary blocks without images remained the same byte for byte.
+2. I reused the v2 atlas and VTD maps, including position, curvature, occlusion, material and chip mask. The nine masks A–I are independent of the v2 wear generation. I kept the occlusion. The chips D–F change the metallic value. A–C and G–I do not add metal. The [check of the PNGs extracted from the GLB](proof.log) found 1186 pixels in the union of the masks out of 4 194 304, zero differences outside. The enamel, the handle, the latches and the remaining surfaces keep the previous maps outside those marks.
+3. Review under side light, studio, light background, PBR off, mesh and simulated distance. The 2K resolution softens the finest gaps and the reflection on the left foot is still stronger than in the PNG. I kept the microdetails discreet at 2 m. No validation in Unreal or change to the game.
 
-## Ficheiros e validação
+## Files and validation
 
-[GLB](repairkit.glb) com seis conjuntos, 61 396 triângulos, atlas de 2048 × 2048 e um material. [Blender](repairkit.blend) com três PNG empacotados e reabertos. Cor sRGB, normal tangente OpenGL e ORM linear. Reabertura do GLB, ligações, canais e [Khronos](khronos.json) sem erros ou avisos. Teste do visor com rotação, luz lateral, fundos, aproximação, alternância PBR, teclado, rato e download.
+[GLB](repairkit.glb) with six sets, 61 396 triangles, 2048 × 2048 atlas and one material. [Blender](repairkit.blend) with three PNGs packed and reopened. sRGB colour, OpenGL tangent normal and linear ORM. Reopening of the GLB, links, channels and [Khronos](khronos.json) with no errors or warnings. Viewer test with rotation, side light, backgrounds, close-up, PBR toggle, keyboard, mouse and download.
 
-Fonte do conceito fornecida pelo jogador, SHA-256 71799490B62281ADA062131FDF987EFEB8CD52907D15A48625005CACCD79D889. Base aprovada copiada em v2.glb e v2.blend. Blender 4.5.15 LTS, Python 3.13.15, NumPy 2.4.4, OpenCV 5, Pillow 13, Node 24.22.2, Khronos 2.0.0-dev.3.10 e mapas VTD da revisão cd2ed2f5855dc8ad30f9e803f1d6fb8758ac8a28.
+Source of the concept supplied by the player, SHA-256 71799490B62281ADA062131FDF987EFEB8CD52907D15A48625005CACCD79D889. Approved base copied to v2.glb and v2.blend. Blender 4.5.15 LTS, Python 3.13.15, NumPy 2.4.4, OpenCV 5, Pillow 13, Node 24.22.2, Khronos 2.0.0-dev.3.10 and VTD maps from revision cd2ed2f5855dc8ad30f9e803f1d6fb8758ac8a28.

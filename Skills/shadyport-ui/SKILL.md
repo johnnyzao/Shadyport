@@ -1,23 +1,23 @@
 ---
 name: shadyport-ui
-description: Consulta e reutiliza referências visuais e componentes Unreal do Shadyport ao implementar, comparar ou verificar menus, definições, inventário, HUD, mapa e ícones do jogo para PC.
+description: Consults and reuses Shadyport visual references and Unreal components when implementing, comparing or checking menus, settings, inventory, HUD, map and icons of the PC game.
 ---
 
-# Interface do jogo
+# Game interface
 
-Lê os AGENTS.md aplicáveis e confirma o estado local. Os nomes do projeto são termos de pesquisa. Preserva a marca em uso e os identificadores técnicos durante a migração.
+Read the applicable AGENTS.md files and confirm the local state. The project names are search terms. Preserve the brand in use and the technical identifiers during the migration.
 
-## Encontrar referências
+## Finding references
 
-Executa `python scripts/catalog.py inventario` a partir desta pasta. Sem argumento lista as áreas. Usa várias áreas para ecrãs compostos. Abre as imagens relevantes e lê as decisões nos documentos antes de consultar o código. O catálogo aponta para os originais e assinala ausências. Quando uma referência faltar, procura o novo caminho nos documentos. Distingue sempre estudo, escolha aprovada e implementação em execução.
+Run `python scripts/catalog.py inventario` from this folder. With no argument it lists the areas. Use several areas for composite screens. Open the relevant images and read the decisions in the documents before consulting the code. The catalogue points to the originals and flags absences. When a reference is missing, look for the new path in the documents. Always distinguish study, approved choice and running implementation.
 
-Para exploração, mostra até três imagens existentes relevantes com a origem e explica que elemento reutilizarias de cada uma. Se a escolha já estiver documentada, segue-a. Para definir ou rever direção artística ou gerar ou atualizar previews, se o pedido vier do Codex, aplica primeiro a regra de autorização explícita e delegação ao Astra 6.3 do AGENTS.md do jogo. Em comparações autorizadas, mantém conteúdo, estado e resolução iguais nas cinco propostas e separa a versão anterior. Segue a base de previews aprovada, se existir (o antigo Estaleiro 07 foi retirado), e as regras de captura Unreal.
+For exploration, show up to three relevant existing images with their origin and explain which element you would reuse from each one. If the choice is already documented, follow it. To define or review art direction, or generate or update previews, if the request comes from Codex, first apply the rule of explicit authorisation and delegation to Astra 6.3 in the game's AGENTS.md. In authorised comparisons, keep content, state and resolution equal across the five proposals and separate the previous version. Follow the approved preview base, if there is one (the old Shipyard 07 was withdrawn), and the Unreal capture rules.
 
-Depois do catálogo, se faltar um padrão de navegação ou leitura, aplica a [consulta do Estúdio](../../Docs/Rules/Studio.md#referências-externas). Usa Game UI Database para fluxos, Game Accessibility Guidelines para legibilidade e controlos ou Easings para transições.
+After the catalogue, if a navigation or reading pattern is missing, apply the [Studio lookup](../../Docs/Rules/Studio.md#referências-externas). Use Game UI Database for flows, Game Accessibility Guidelines for legibility and controls, or Easings for transitions.
 
-## Aplicar e verificar
+## Apply and check
 
-- Identifica a tarefa do jogador, os dados reais, a ação principal e as formas de sair. Localiza o código que desenha o ecrã e o que recebe o input. Confirma que estão ativos antes de editar.
-- Reutiliza os estilos, tipos, ícones e controlos locais. Mantém texto, fundo e ícones independentes. Consulta as decisões atuais de tipografia e paleta mesmo quando uma captura antiga diverge.
-- Para implementação pedida, altera o código do jogo. Verifica no Unreal a escala de jogo, teclado, rato, foco, retorno e persistência quando aplicável. Testa texto longo e estados vazio, indisponível e selecionado se existirem. Para ícones verifica 16, 24 e 32 px.
-- Indica referências usadas, alterações e verificações realizadas. Distingue validação do catálogo de validação no motor. Regista decisões novas apenas após aprovação.
+- Identify the player's task, the real data, the main action and the ways out. Locate the code that draws the screen and the code that receives the input. Confirm that they are active before editing.
+- Reuse the local styles, typefaces, icons and controls. Keep text, background and icons independent. Consult the current typography and palette decisions even when an old capture differs.
+- For requested implementation, change the game code. Check in Unreal the game scale, keyboard, mouse, focus, back navigation and persistence when applicable. Test long text and the empty, unavailable and selected states if they exist. For icons check 16, 24 and 32 px.
+- State the references used, changes and checks performed. Distinguish validation of the catalogue from validation in the engine. Record new decisions only after approval.

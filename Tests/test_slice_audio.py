@@ -1,4 +1,4 @@
-"""Regression checks for the approved Recorte 09 browser renders and cooked source assets."""
+"""Regression checks for the consumable sounds: source WAVs, packages, inventory and code table."""
 import csv
 import hashlib
 from pathlib import Path
@@ -9,36 +9,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SliceBank(unittest.TestCase):
-    def test_all_server_durations(self):
-        durations = {'Cafe': (10, 15), 'Fonte': (10, 15), 'Conserva': (20, 25),
-                     'Posto': (50, 55), 'Estiva': (60, 65),
-                     'Placa': (20,), 'Colete': (20,)}
-        expected = {f'{name}_{t}_{take}': t * 4800 for name, times in durations.items()
-                    for t in times for take in 'ABC'}
-        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
-            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Recorte 09']
-        self.assertEqual(len(rows), len(expected))
-        self.assertEqual({p.stem for p in (ROOT / 'Content/Shadyport/Audio/Recorte09').glob('*.uasset')}, set(expected))
-        distinct = set()
-        for row in rows:
-            source = ROOT / row['Fonte WAV']
-            package = ROOT / row['Pacote Unreal']
-            self.assertEqual(package.stem, source.stem)
-            self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
-            with wave.open(str(source)) as clip:
-                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
-                self.assertEqual(clip.getnframes(), expected[source.stem])
-                pcm = clip.readframes(clip.getnframes())
-                self.assertEqual(pcm[:2] + pcm[-2:], bytes(4))
-                self.assertTrue(any(pcm))
-                distinct.add(hashlib.sha256(pcm).digest())
-        self.assertEqual(len(distinct), len(expected))
+    def test_slice_bank_retired(self):
+        """Recorte 09 is only an archive of WAVs. Every consumable has its own bank."""
+        self.assertNotIn('Recorte 09;', (ROOT / 'Docs/Identity/Audio-Inventory.csv').read_text(encoding='utf-8-sig'))
+        self.bank_in_table('Slice09', 0)
+        for folder in ('Slice09', 'PlateKit'):
+            self.assertEqual(list((ROOT / 'Content/Shadyport/Audio' / folder).glob('*.uasset')), [])
 
     def test_plate_and_medkit(self):
-        """The generated bank that replaces the plate and medkit takes in the game."""
+        """Clean takes for plate, medkit and pills: exact length, main actions only, digital silence between them."""
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
-            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Placa e kit']
-        expected = {f'{name}_{t}_{take}': t * 4800 for name, t in (('Placa', 20), ('Kit', 50), ('Kit', 55))
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Consumíveis limpos']
+        expected = {f'{name}_{t}_{take}': t * 4800 for name, t in (('Plate', 20), ('Kit', 50), ('Kit', 55), ('Pills', 20), ('Pills', 25))
                     for take in 'ABC'}
         self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(expected))
         for row in rows:
@@ -49,14 +31,16 @@ class SliceBank(unittest.TestCase):
                 self.assertEqual(clip.getnframes(), expected[package.stem])
                 pcm = clip.readframes(clip.getnframes())
                 self.assertEqual(pcm[:2] + pcm[-2:], bytes(4))
-        self.bank_in_table('PlacaKit', 3)
+                self.assertEqual(self.sounds(pcm), {'Plate': 2, 'Kit': 4, 'Pills': 3}[package.stem.split('_')[0]], package.stem)
+        self.bank_in_table('Consumables', 5)
+        self.bank_in_table('PlateKit', 0)
 
     def test_gestures_with_the_weapon(self):
         """Repair, cocaine and vests, with the stow and the draw inside the same time."""
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Gesto e arma']
         expected = {f'{name}_{t}_{take}': t * 4800 for name, t, takes in (('RepairKit', 60, 'ABC'), ('RepairKit', 65, 'ABC'),
-                    ('Colete', 20, 'ABC'), ('Cocaine', 32, 'AB')) for take in takes}
+                    ('Vest', 20, 'ABC'), ('Cocaine', 32, 'AB')) for take in takes}
         self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(expected))
         for row in rows:
             package = ROOT / row['Pacote Unreal']
@@ -64,7 +48,19 @@ class SliceBank(unittest.TestCase):
             with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
                 self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
                 self.assertEqual(clip.getnframes(), expected[package.stem])
-        self.bank_in_table('GestoArma', 4)
+        self.bank_in_table('WeaponGesture', 4)
+
+    @staticmethod
+    def sounds(pcm, gap=1440):
+        """Separate sounds, split wherever at least 30 ms are true zeros."""
+        found, quiet = 0, gap
+        for sample in memoryview(pcm).cast('h'):
+            if sample:
+                found += quiet >= gap
+                quiet = 0
+            else:
+                quiet += 1
+        return found
 
     def bank_in_table(self, bank, count):
         table = (ROOT / 'Source/Shadyport/Audio/ShadyportConsumeAudio.cpp').read_text(encoding='utf-8')

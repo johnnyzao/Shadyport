@@ -76,7 +76,7 @@ EGesture For(int32 Item)
     {
     case Plate: return EGesture::Plate;
     case Cocaine: return EGesture::Snort;
-    // Pills: the right hand keeps the bottle at the chest, the left takes the pills to the mouth.
+    // Pills: the recorded Lançado, one hand (ShadyportMedkit). Eat stays as the fallback without the clip.
     case Pills: return EGesture::Eat;
     case MedicKit: return EGesture::Kit;
     case RepairKit: return EGesture::Repair;
@@ -103,7 +103,7 @@ bool HasBeats(int32 Item)
 {
     using namespace ShadyportTrade;
     return (Item==Plate && PlatePalm()) || (Item==MedicKit && ShadyportMedkit::KitShoulder()) ||
-        Item==RepairKit || Item==Cocaine || Wear(Item);
+        Item==RepairKit || Item==Cocaine || Item==Pills || Wear(Item);
 }
 
 double StowTime(int32 Item) { return Item==ShadyportTrade::Cocaine ? .4 : StowSeconds; }
@@ -116,7 +116,8 @@ EBeat GestureBeat(int32 Item,double Start,double End,double Now)
 
 float HandProgress(int32 Item,double Start,double End,double Now)
 {
-    if (!HasBeats(Item)) return Progress(Start,End,Now);
+    // The Painkillers were recorded on the clock of the use, with the stow and the draw already in it.
+    if (!HasBeats(Item) || Item==ShadyportTrade::Pills) return Progress(Start,End,Now);
     if (Item==ShadyportTrade::MedicKit)
     {
         // Seconds of the 5 s clip: both latches are shut at 4.54 and the case is away before 4.9.

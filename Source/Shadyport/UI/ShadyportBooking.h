@@ -17,12 +17,12 @@ struct FKey;
 
 // Booking at the station: the cinematic of a profile's first entry. It plays before the Drum menu opening,
 // which is the game's loading screen, and hands over to it at the end of the exit shot.
-// The film was rendered in Blender (output/ficha-1217) and plays from Content/Movies/Ficha.mp4 through Electra.
-// The name typed on the board is written into the film by M_FichaFilme, through the board-coordinate pass under the picture.
+// The film was rendered in Blender (output/ficha-1217) and plays from Content/Movies/Booking.mp4 through Electra.
+// The name typed on the board is written into the film by M_BookingFilm, through the board-coordinate pass under the picture.
 class FShadyportBooking
 {
 public:
-    // First entry of this profile. -ShadyportFicha forces it, -NoShadyportFicha skips it.
+    // First entry of this profile. -ShadyportBooking forces it, -NoShadyportBooking skips it.
     static bool Wanted();
     // The name signed on the board, or empty before the first entry.
     static FString StoredName();
@@ -47,7 +47,7 @@ private:
     TStrongObjectPtr<UFileMediaSource> Source;
     TStrongObjectPtr<UAudioComponent> Music, Hum;
     FSlateBrush Film;
-    // The name is lettered into RT_FichaNome; M_FichaFilme writes it onto the board through the board-coordinate pass
+    // The name is lettered into RT_BookingName; M_BookingFilm writes it onto the board through the board-coordinate pass
     // rendered in Blender under the film, pixel by pixel, so it moves, blurs and hides behind the fingers with the board.
     TStrongObjectPtr<UTextureRenderTarget2D> Ink;
     TStrongObjectPtr<UMaterialInstanceDynamic> Plate;

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const [source, destination] = process.argv.slice(2);
-if (!source || !destination) throw new Error('node export_fleet.mjs <pasta GLB> <destino>');
+if (!source || !destination) throw new Error('node export_fleet.mjs <GLB folder> <destination>');
 fs.mkdirSync(destination, {recursive:true});
 
 const fleet = ['bica','cais','trovao','vertice','regente'];

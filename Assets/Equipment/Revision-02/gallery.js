@@ -199,7 +199,7 @@ function select(position, updateHash = true) {
   $('effect').textContent = item.fase+' · '+item.efeito;
   $('limit').textContent=item.limite;
   $('cost').textContent=item.categoria==='Coletes'?'Tronco':item.categoria==='Mochilas'?'Costas':item.v+(item.v===1?' espaço':' espaços');
-  $('demo').textContent= ['lata','socorro','penso'].includes(item.id)?'Comparar curas':['bule','cantaro'].includes(item.id)?'Testar corrida':['navegante','fonia'].includes(item.id)?'Comparar orientação':'Experimentar carga';
+  $('demo').textContent= ['can','aid','bandage'].includes(item.id)?'Comparar curas':['teapot','jug'].includes(item.id)?'Testar corrida':['navigator','phone'].includes(item.id)?'Comparar orientação':'Experimentar carga';
   $('use').textContent = item.uso;
   pill($('rarity'), item.raridade, 'rarity-' + rarities[item.raridade]);
   hero.alt = 'Estudo 3D · ' + item.nome;
@@ -353,7 +353,7 @@ function changeVerdict(verdict) {
 }
 
 function selectHash() {
-  const position = items.findIndex(item => '#' + item.id === (location.hash||'#penso'));
+  const position = items.findIndex(item => '#' + item.id === (location.hash||'#bandage'));
   if ($('inspection').hidden) collection(false);
   select(Math.max(0, position));
 }

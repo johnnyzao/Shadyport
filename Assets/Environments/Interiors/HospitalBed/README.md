@@ -1,12 +1,12 @@
-# Cama de hospital · bloco técnico
+# Hospital bed · technical block
 
-Medidas L × P × A em cm · 105 × 218 × 95. Origem central no chão, frente −X no Blender e +X no Unreal. Materiais neutros. Sem aprovação final ou integração.
+Measurements W × D × H in cm · 105 × 218 × 95. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
 
-Blender 4.5.15 LTS · GLB reimportado, 10 caixas, 120 triângulos, erro máximo 0.000006 cm. SHA-256 fdd28221cb0c527145a27b50df44682d7bf5b44cf15585afb409d998fe6f51de.
+Blender 4.5.15 LTS · GLB reimported, 10 boxes, 120 triangles, maximum error 0.000006 cm. SHA-256 fdd28221cb0c527145a27b50df44682d7bf5b44cf15585afb409d998fe6f51de.
 
-Cada caixa é também um volume de colisão proposto. Movimentos em boxes.json, no referencial UE. Testes no jogo, folgas de abertura, colisões dinâmicas e leitura à distância pendentes.
+Each box is also a proposed collision volume. Movements in boxes.json, in the UE reference frame. In-game tests, opening clearances, dynamic collisions and readability at a distance pending.
 
-|Caixa|Grupo|Material|
+|Box|Group|Material|
 |---|---|---|
 |Leg_00|fixed|dark|
 |Leg_01|fixed|dark|

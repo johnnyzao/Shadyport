@@ -1,16 +1,16 @@
-"""DesertHawk · acabamento e exportação da malha HD original do Tripo (sem retopologia), para entrar no Unreal com Nanite.
+"""DesertHawk · finish and export of the original HD Tripo mesh (no retopology), to enter Unreal with Nanite.
 
-Uso (Blender 4.5, a partir da raiz do Shadyport):
-    blender -b --factory-startup -P Assets/Equipment/Weapons/DesertHawk/finish_DesertHawk_hd.py -- <original descodificado.glb>
+Usage (Blender 4.5, from the Shadyport root):
+    blender -b --factory-startup -P Assets/Equipment/Weapons/DesertHawk/finish_DesertHawk_hd.py -- <decoded original.glb>
 
-O DesertHawk_Tripo_Original.glb usa EXT_meshopt_compression, que o Blender não lê: descodifica antes com
-`npx -y @gltf-transform/cli@4 copy DesertHawk_Tripo_Original.glb <saída>.glb`.
+DesertHawk_Tripo_Original.glb uses EXT_meshopt_compression, which Blender cannot read: decode it first with
+`npx -y @gltf-transform/cli@4 copy DesertHawk_Tripo_Original.glb <output>.glb`.
 
-Só muda a escala, a orientação, o pivot (a palma no punho) e separa a base do carregador, a única peça que o jogo
-move. A malha, as UV e as texturas ficam como vêm do Tripo. Escreve:
-- HD/DesertHawk.blend: SM_DesertHawk_Body e SM_DesertHawk_Mag, cano em -X, Z para cima, em metros;
-- Unreal_HD/: SM_DesertHawk.fbx (arma inteira), SM_DesertHawk_Fixed.fbx (corpo), SM_DesertHawk_Piece.fbx (base), cano em +X,
-  e T_DesertHawk_HD_BaseColor, T_DesertHawk_HD_Normal (OpenGL) e T_DesertHawk_HD_RM (G = roughness, B = metálico).
+It only changes the scale, orientation, pivot (palm on the grip) and splits off the magazine base, the only part the game
+moves. The mesh, UVs and textures stay as they come from Tripo. It writes:
+- HD/DesertHawk.blend: SM_DesertHawk_Body and SM_DesertHawk_Mag, barrel on -X, Z up, in metres;
+- Unreal_HD/: SM_DesertHawk.fbx (whole weapon), SM_DesertHawk_Fixed.fbx (body), SM_DesertHawk_Piece.fbx (base), barrel on +X,
+  and T_DesertHawk_HD_BaseColor, T_DesertHawk_HD_Normal (OpenGL) and T_DesertHawk_HD_RM (G = roughness, B = metallic).
 """
 import bpy, bmesh, math, os, sys
 import numpy as np
@@ -21,9 +21,9 @@ SRC = os.path.abspath(sys.argv[sys.argv.index('--') + 1])
 BLEND, OUT = os.path.join(HERE, 'HD'), os.path.join(HERE, 'Unreal_HD')
 for d in (BLEND, OUT): os.makedirs(d, exist_ok=True)
 
-LENGTH = .27                           # comprimento real de uma pistola .50 de 6 polegadas (m)
+LENGTH = .27                           # real length of a 6-inch .50 pistol (m)
 GRIP_UE = Vector((-7.2, 0., -1.4))     # palma, cm no Unreal a partir do centro da caixa
-SLIDE_Z = 3.                           # a corrediça dá o eixo em Y
+SLIDE_Z = 3.                           # the slide gives the axis on Y
 MAG_Z, MAG_X = float(os.environ.get('MAG_Z', -7.46)), 99.  # base do carregador: tudo abaixo do plano
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -50,7 +50,7 @@ sl = p[p[:, 2] - cz > SLIDE_Z / 100, 1]
 cy = float(sl.min() + sl.max()) / 2
 body.data.transform(Matrix.Translation((-cx, -cy, -cz)))
 
-# Corta só a base. Os vértices duplicados nas costuras de UV são soldados (as UV são por canto).
+# Cuts only the base. Duplicate vertices at UV seams are welded (the UVs are per corner).
 bm = bmesh.new(); bm.from_mesh(body.data)
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
 near = [f for f in bm.faces if any(-v.co.x * 100 < MAG_X + 1 and v.co.z * 100 < MAG_Z + 1.5 for v in f.verts)]
@@ -69,7 +69,7 @@ def part(source, keep_mag):
     plane = [e for e in b.edges if e.is_boundary and all(abs(v.co.z - MAG_Z / 100) < 1e-6 for v in e.verts)]
     caps = bmesh.ops.triangle_fill(b, use_beauty=True, edges=plane)['geom']
     n = sum(isinstance(g, bmesh.types.BMFace) for g in caps)
-    # A tampa aponta para fora da peça: para cima na base, para baixo no punho.
+    # The cap points out of the part: up on the base, down on the grip.
     for f in (g for g in caps if isinstance(g, bmesh.types.BMFace)):
         f.normal_update()
         if (f.normal.z > 0) != keep_mag: f.normal_flip()

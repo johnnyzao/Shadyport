@@ -1,12 +1,12 @@
-# Balcão de joalharia · bloco técnico
+# Jewellery counter · technical block
 
-Medidas L × P × A em cm · 150 × 62 × 95. Origem central no chão, frente −X no Blender e +X no Unreal. Materiais neutros. Sem aprovação final ou integração.
+Measurements W × D × H in cm · 150 × 62 × 95. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
 
-Blender 4.5.15 LTS · GLB reimportado, 7 caixas, 84 triângulos, erro máximo 0.000001 cm. SHA-256 d9a5893a435d8258a15117740a4d5d40041df77ac9bc0e373b5edf3c8a2477ce.
+Blender 4.5.15 LTS · GLB reimported, 7 boxes, 84 triangles, maximum error 0.000001 cm. SHA-256 d9a5893a435d8258a15117740a4d5d40041df77ac9bc0e373b5edf3c8a2477ce.
 
-Cada caixa é também um volume de colisão proposto. Movimentos em boxes.json, no referencial UE. Testes no jogo, folgas de abertura, colisões dinâmicas e leitura à distância pendentes.
+Each box is also a proposed collision volume. Movements in boxes.json, in the UE reference frame. In-game tests, opening clearances, dynamic collisions and readability at a distance pending.
 
-|Caixa|Grupo|Material|
+|Box|Group|Material|
 |---|---|---|
 |Side_00|fixed|body|
 |Side_01|fixed|body|

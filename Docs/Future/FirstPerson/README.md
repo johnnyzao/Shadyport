@@ -1,63 +1,63 @@
-# Futuro · Primeira pessoa
+# Future · First person
 
-**Retirada do jogo a 18 de dezembro de 2026, por decisão do jogador.** Desenhar armas e modelos para duas câmaras estava a atrasar a produção. O Shadyport passa a ser jogado só em terceira pessoa. Esta pasta guarda as decisões que tomámos sobre a primeira pessoa, para as recuperar se a ideia voltar. O [estudo da Reflex 02 na Breaker](Reflex02/README.md) inclui capturas do Unreal e o protótipo arquivado a 20 de dezembro de 2026.
+**Removed from the game on 18 December 2026, by decision of the player.** Designing weapons and models for two cameras was slowing production down. Shadyport is now played in third person only. This folder keeps the decisions we made about first person, so that they can be recovered if the idea comes back. The [study of the Reflex 02 on the Breaker](Reflex02/README.md) includes Unreal captures and the prototype archived on 20 December 2026.
 
-O código completo está no commit `113ac6f` (último antes da remoção). Para o recuperar, parte desse commit e dos ficheiros listados em [Onde estava o código](#onde-estava-o-código).
+The complete code is in commit `113ac6f` (the last one before the removal). To recover it, start from that commit and from the files listed in [Where the code was](#onde-estava-o-código).
 
-## O que fica no jogo
+## What stays in the game
 
-- A pé, a câmara está sempre em terceira pessoa, sobre o ombro, com o enquadramento aprovado a 17 de dezembro (195 cm atrás, 62 cm de lado, 12 cm acima).
-- O botão direito aproxima a câmara sobre o ombro (90 cm atrás, 64 cm de lado, 4 cm acima) e o campo de visão passa de 94° para 85°.
-- **Modo de mira** (Segurar/Alternar), **Ombro** (Direito/Esquerdo) e a tecla **N** para trocar de ombro mantêm-se.
-- Os veículos continuam com a vista exterior.
-- A mira original continua: a bolinha, também ao apontar sobre o ombro.
+- On foot, the camera is always in third person, over the shoulder, with the framing approved on 17 December (195 cm behind, 62 cm to the side, 12 cm above).
+- The right button brings the camera in over the shoulder (90 cm behind, 64 cm to the side, 4 cm above) and the field of view goes from 94° to 85°.
+- **Aim mode** (Hold/Toggle), **Shoulder** (Right/Left) and the **N** key to switch shoulder remain.
+- Vehicles keep the exterior view.
+- The original crosshair remains: the dot, also when aiming over the shoulder.
 
-## Decisões arquivadas
+## Archived decisions
 
-### Definições → Perspetiva (13 de dezembro de 2026)
+### Settings → Perspective (13 December 2026)
 
-Três escolhas, guardadas em `GameUserSettings.ini`, secção do Shadyport, chave `PerspectiveMode` (0 Automática, 1 Primeira, 2 Terceira). Um perfil antigo com `AutoFirstPerson=False` lia-se como Terceira.
+Three choices, saved in `GameUserSettings.ini`, Shadyport section, key `PerspectiveMode` (0 Automatic, 1 First, 2 Third). An old profile with `AutoFirstPerson=False` was read as Third.
 
-- **Automática (predefinição).** Terceira pessoa fora da mira. O botão direito entrava em primeira pessoa pela mira do modelo e, ao largar, voltava à terceira. O botão esquerdo, sozinho, disparava sem mudar de vista nem de campo de visão.
-- **Primeira.** Sempre em primeira pessoa e, ao apontar, a mira do modelo.
-- **Terceira.** Sempre em terceira pessoa, com aproximação sobre o ombro ao apontar (é o que fica).
+- **Automatic (default).** Third person when not aiming. The right button entered first person through the model's sight and, on release, returned to third. The left button, on its own, fired without changing the view or the field of view.
+- **First.** Always in first person and, when aiming, the model's sight.
+- **Third.** Always in third person, moving in over the shoulder when aiming (this is the one that stays).
 
-### Tecla Z · trocar de vista
+### Z key · switch view
 
-- **Z** por defeito, reatribuível em **Teclas** (ação `Perspective`). Alternava diretamente entre as duas vistas fixas e guardava a escolha. Voltava-se a Automática em Definições.
-- Em Automática, a troca era temporária e anulava-se quando a mira mudava de estado.
-- Pedir a outra vista a meio de uma troca invertia o percurso no ponto em que ia.
+- **Z** by default, rebindable in **Keys** (`Perspective` action). It switched directly between the two fixed views and saved the choice. You returned to Automatic in Settings.
+- In Automatic, the switch was temporary and was cancelled when the aim changed state.
+- Asking for the other view halfway through a switch reversed the path from the point it had reached.
 
-### Transição entre vistas
+### Transition between views
 
-- **150 ms** para entrar em primeira pessoa, **100 ms** para voltar à terceira, interpolação suave (smoothstep). O rato continuava ativo durante a troca.
-- Medido no Unreal 5.9: entrar 200/167/158 ms e voltar 133/117/108 ms a 30/60/120 FPS.
-- O campo de visão interpolava entre o da terceira e o da primeira com o peso da transição.
-- A mira mantinha o mesmo ponto visado ao entrar e sair da primeira pessoa, também sobre o ombro esquerdo (deriva medida de 0,02 cm).
+- **150 ms** to enter first person, **100 ms** to return to third, smooth interpolation (smoothstep). The mouse stayed active during the switch.
+- Measured in Unreal 5.9: entering 200/167/158 ms and returning 133/117/108 ms at 30/60/120 FPS.
+- The field of view interpolated between the third person one and the first person one with the transition weight.
+- The aim kept the same target point when entering and leaving first person, also over the left shoulder (measured drift of 0.02 cm).
 
-### Mira pelo modelo (ADS)
+### Aiming through the model (ADS)
 
-- Ao apontar em primeira pessoa, a câmara enquadrava a mira do próprio modelo. A arma recentrava-se por baixo do ponto visado.
-- Campo de visão ao apontar, sobre 84° de base: Vaga 62°, Brasa 67°, Salina 60°, Falésia 45° (círculo largo), Duna 63°, Norte 65°, Basalto 66°.
-- Os acessórios de mira Vigia do Farol e Astrolábio aproximavam mais a vista.
-- A Falésia mantinha a lente opaca na malha original. A ampliação não simulava uma lente ótica transparente.
-- Sem impulso visual na câmara em posição estável: o impulso ia para o conjunto de mãos e modelo e para a abertura do cursor (8,5% da base).
+- When aiming in first person, the camera framed the sight of the model itself. The weapon recentred below the target point.
+- Field of view when aiming, over a base of 84°: Vaga 62°, Brasa 67°, Salina 60°, Falésia 45° (wide circle), Duna 63°, Norte 65°, Basalto 66°.
+- The sight attachments Lighthouse Keeper and Astrolabe brought the view in further.
+- The Falésia kept the opaque lens in the original mesh. The magnification did not simulate a transparent optical lens.
+- No visual kick in the camera in a stable position: the kick went to the set of hands and model and to the cursor gap (8.5% of the base).
 
-### Mira do HUD em primeira pessoa (15 de dezembro de 2026)
+### HUD crosshair in first person (15 December 2026)
 
-- A apontar pela mira da arma: ponto quadrado de 4 px, contorno até 7 px a 1920 × 1080, `#F8FAFF` com contorno `#162237` a 85%.
-- Em **Definições → Mira**, a secção **Ao apontar** escolhia o ponto pequeno (tamanho e cor próprios) ou a mesma mira de sempre. O botão **Preview aiming** mostrava essa vista.
-- O HUD desenhava por cima o retículo do modelo (`Shipyard::Lens`), com a opacidade da mira.
-- Os campos `bAimCross`, `AimSize` e `AimColor` continuam no código partilhado da mira, para os códigos `FUGA…`/`Shadyport…` já partilhados continuarem válidos. Deixaram de ter efeito no jogo.
+- When aiming through the weapon's sight: a square dot of 4 px, outline up to 7 px at 1920 × 1080, `#F8FAFF` with outline `#162237` at 85%.
+- In **Settings → Crosshair**, the **When aiming** section chose the small dot (with its own size and colour) or the same crosshair as always. The **Preview aiming** button showed that view.
+- The HUD drew the model's reticle (`Shipyard::Lens`) on top, with the opacity of the aim.
+- The fields `bAimCross`, `AimSize` and `AimColor` remain in the shared crosshair code, so that the `FUGA…`/`Shadyport…` codes already shared stay valid. They no longer have any effect in the game.
 
-### Braços de câmara
+### Camera arms
 
-- Malha de braços própria, só visível ao dono, com a arma na mão direita.
-- Depois da recarga, a mão de apoio fechava sobre a arma que se via: palma por baixo do guarda-mão, dedos à volta do lado de lá, polegar ao longo do lado de cá.
-- Pegas da mão de apoio, em `X, Yaw, Roll, Y, Z, A, B, Swing`: Breaker `33.3, 20, 10, 0, 10.9, 3.6, 3.55, 30`; Duna `31, 20, 10, 0, 5.52, 3.01, 1.98, 30`. As outras armas deixavam a mão de apoio livre. Afinava-se com `-SupportGrip="…"`.
-- Perfis de manuseamento por modelo (`ReadyDrop, ReadyRoll, RunDrop, RunPitch, SlideRoll, ReloadDip, RecoilPitch`, em unidades e graus):
+- An arms mesh of its own, visible only to the owner, with the weapon in the right hand.
+- After the reload, the support hand closed over the visible weapon: palm under the handguard, fingers around the far side, thumb along the near side.
+- Support hand grips, in `X, Yaw, Roll, Y, Z, A, B, Swing`: Breaker `33.3, 20, 10, 0, 10.9, 3.6, 3.55, 30`; Duna `31, 20, 10, 0, 5.52, 3.01, 1.98, 30`. The other weapons left the support hand free. It was tuned with `-SupportGrip="…"`.
+- Handling profiles per model (`ReadyDrop, ReadyRoll, RunDrop, RunPitch, SlideRoll, ReloadDip, RecoilPitch`, in units and degrees):
 
-  | Modelo | Valores |
+  | Model | Values |
   | --- | --- |
   | Vaga | 0, 0, 4, 8, 11, 2, 4 |
   | Brasa | 0.7, 1.8, 2.5, 11, 7, 1.4, 3.2 |
@@ -67,44 +67,45 @@ Três escolhas, guardadas em `GameUserSettings.ini`, secção do Shadyport, chav
   | Norte | 0.8, 2.4, 2.9, 10, 9, 1.5, 3 |
   | Basalto | 0.9, -2.1, 6.1, 5, 16, 3.4, 5.2 |
 
-- A recarga e os consumíveis tinham uma versão de câmara própria, em camada de primeira pessoa (`SetFirstPersonPrimitiveType`), além da versão no corpo que os outros veem.
-- O próprio corpo ficava escondido em primeira pessoa e a cabeça dobrava-se para não entrar na lente.
-- O cano, para os efeitos do disparo, saía da arma dos braços em primeira pessoa.
+- The reload and the consumables had a camera version of their own, in a first person layer (`SetFirstPersonPrimitiveType`), besides the version on the body that the others see.
+- The player's own body was hidden in first person and the head folded away so as not to enter the lens.
+- The muzzle, for the firing effects, came from the weapon of the arms in first person.
 
-### Rede
+### Network
 
-- O cliente enviava com cada disparo o peso da terceira pessoa (0–255), a aproximação da mira e o lado do ombro. O servidor reconstruía a origem do tiro: no olho em primeira pessoa, na lente sobre o ombro em terceira. Agora a origem é sempre a lente de terceira pessoa.
+- With each shot the client sent the third person weight (0–255), the aim zoom and the shoulder side. The server reconstructed the origin of the shot: at the eye in first person, at the lens over the shoulder in third. Now the origin is always the third person lens.
 
-### Câmara e lado do ombro
+### Camera and shoulder side
 
-- Sobre o ombro esquerdo, a arma passava para a mão esquerda. Ao entrar em primeira pessoa desse lado, o retículo continuava sobre o mesmo ponto.
-- Entrar num veículo cancelava a mira, mesmo a meio da transição, e sair recuperava a perspetiva escolhida a pé.
+- Over the left shoulder, the weapon moved to the left hand. On entering first person from that side, the reticle stayed over the same point.
+- Entering a vehicle cancelled the aim, even halfway through the transition, and leaving restored the perspective chosen on foot.
 
-## Ensaios que existiam
+## Trials that existed
 
-- `Tests/Walkthrough.ps1 -Scenario PerspectiveTest -Render` na Baía: troca em movimento, centro da vista, recuo junto a uma parede, inversão durante a mira, saída do condutor e mão da arma nos dois ombros.
-- `Tests/Walkthrough.ps1 -Scenario Settings`: seleção dos três modos e gravação.
-- Critérios de aceitação: orientação do rato ao atravessar silhuetas, entrada pela mira nos sete modelos, Alternar com dois toques em Automática, entrar no carro a meio da troca, medir a 30, 60 e 120 FPS.
-- Depuração dos braços: `-ArmsProbe`, `-ArmsTurn`, `-SupportGrip`.
+- `Tests/Walkthrough.ps1 -Scenario PerspectiveTest -Render` in the Bay: switching on the move, view centre, pulling back next to a wall, reversal while aiming, driver exit and weapon hand on both shoulders.
+- `Tests/Walkthrough.ps1 -Scenario Settings`: selection of the three modes and saving.
+- Acceptance criteria: mouse orientation when crossing silhouettes, entry through the sight on the seven models, Toggle with two taps in Automatic, entering the car halfway through the switch, measuring at 30, 60 and 120 FPS.
+- Debugging the arms: `-ArmsProbe`, `-ArmsTurn`, `-SupportGrip`.
 
-## Onde estava o código
+<a id="onde-estava-o-código"></a>
+## Where the code was
 
-No commit `113ac6f`:
+In commit `113ac6f`:
 
-- `Source/Shadyport/Visuals/Characters/ShadyportViewArms.h/.cpp` e `ShadyportViewHandling.h` (apagados).
-- `Source/Shadyport/Core/ShadyportPerspective.*` (`FState`, peso da terceira pessoa) e `ShadyportSettings.*` (`EPerspectiveMode`, `FPerspectiveOptions::WantsFirstPerson/ToggleView`).
-- `Source/Shadyport/Core/ShadyportKeys.*` (ação `Perspective`, tecla Z).
-- `Source/Shadyport/Gameplay/ShadyportCharacter.cpp`, `Gameplay/Equipment/ShadyportCombat.cpp` (`SetPerspectiveVisibility`, campo de visão), `Visuals/Characters/ShadyportRig.cpp` (braços, pose das mãos, recarga de câmara), `ShadyportConsumeRig.cpp`, `ShadyportReloadView.cpp`, `ShadyportBodyMesh.cpp`, `ShadyportAccessories.cpp`.
+- `Source/Shadyport/Visuals/Characters/ShadyportViewArms.h/.cpp` and `ShadyportViewHandling.h` (deleted).
+- `Source/Shadyport/Core/ShadyportPerspective.*` (`FState`, third person weight) and `ShadyportSettings.*` (`EPerspectiveMode`, `FPerspectiveOptions::WantsFirstPerson/ToggleView`).
+- `Source/Shadyport/Core/ShadyportKeys.*` (`Perspective` action, Z key).
+- `Source/Shadyport/Gameplay/ShadyportCharacter.cpp`, `Gameplay/Equipment/ShadyportCombat.cpp` (`SetPerspectiveVisibility`, field of view), `Visuals/Characters/ShadyportRig.cpp` (arms, hand pose, camera reload), `ShadyportConsumeRig.cpp`, `ShadyportReloadView.cpp`, `ShadyportBodyMesh.cpp`, `ShadyportAccessories.cpp`.
 - `Source/Shadyport/UI/ShadyportHUD.cpp`, `ShadyportCrosshairPage.cpp`, `ShadyportSettingsPanel.cpp`.
-- Documentos: [Camera.md](../../Identity/Camera.md) e [Crosshair.md](../../Identity/Crosshair.md) no mesmo commit. A [revisão FPS da Doca 07](../../Shipyard-FPS.md) é histórica.
+- Documents: [Camera.md](../../Identity/Camera.md) and [Crosshair.md](../../Identity/Crosshair.md) in the same commit. The [FPS revision of Dock 07](../../Shipyard-FPS.md) is historical.
 
-## Se a primeira pessoa voltar
+## If first person comes back
 
-Começa pelas armas: cada modelo precisa de uma mira utilizável vista de trás, das pegas das duas mãos e da camada de primeira pessoa. Recupera a seguir a câmara, as Definições e os ensaios, e revê a regra da câmara nos dois `AGENTS.md`.
+Start with the weapons: each model needs a usable sight seen from behind, grips for both hands and the first person layer. Then recover the camera, the Settings and the trials, and revise the camera rule in the two `AGENTS.md` files.
 
-## Ensaios retirados ou adaptados
+## Trials removed or adapted
 
-- `Walkthrough.ps1 -Scenario HandlingTest` (braços de câmara dos sete modelos, cinco estados cada) foi apagado.
-- `Walkthrough.ps1 -Scenario PerspectiveTest` passou a `ShoulderTest`: perdeu a troca por **Z**, a entrada pela mira em primeira pessoa e as medições de 150/100 ms, e manteve o agachar, a parede, o disparo, os dois ombros, o carro, o olhar para trás e o `-FleetBootCheck`.
-- No cenário `Settings`, a escolha de perspetiva e a tecla **Z** foram trocadas pelo ombro e pela tecla **N**.
-- O ensaio de consumo deixou de alternar vistas e o de pose de mira deixou de medir a primeira pessoa.
+- `Walkthrough.ps1 -Scenario HandlingTest` (camera arms of the seven models, five states each) was deleted.
+- `Walkthrough.ps1 -Scenario PerspectiveTest` became `ShoulderTest`: it lost the **Z** switch, entry through the sight in first person and the 150/100 ms measurements, and kept crouching, the wall, firing, both shoulders, the car, looking back and `-FleetBootCheck`.
+- In the `Settings` scenario, the perspective choice and the **Z** key were replaced by the shoulder and the **N** key.
+- The consumption trial no longer switches views and the aim pose trial no longer measures first person.

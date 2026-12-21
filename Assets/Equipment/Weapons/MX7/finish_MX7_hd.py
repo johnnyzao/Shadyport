@@ -1,17 +1,17 @@
-"""MX7 · acabamento e exportação da malha HD original do Tripo (sem retopologia), para entrar no Unreal com Nanite.
+"""MX7 · finish and export of the original HD Tripo mesh (no retopology), to enter Unreal with Nanite.
 
-Uso (Blender 4.5, a partir da raiz do Shadyport):
-    blender -b --factory-startup -P Assets/Equipment/Weapons/MX7/finish_MX7_hd.py -- <original descodificado.glb>
+Usage (Blender 4.5, from the Shadyport root):
+    blender -b --factory-startup -P Assets/Equipment/Weapons/MX7/finish_MX7_hd.py -- <decoded original.glb>
 
-O MX7_Tripo_Original.glb usa EXT_meshopt_compression, que o Blender não lê: descodifica antes com
-`npx -y @gltf-transform/cli@4 copy MX7_Tripo_Original.glb <saída>.glb`.
+MX7_Tripo_Original.glb uses EXT_meshopt_compression, which Blender cannot read: decode it first with
+`npx -y @gltf-transform/cli@4 copy MX7_Tripo_Original.glb <output>.glb`.
 
-Muda a escala, a orientação e o pivot (no eixo do punho, o mesmo da versão leve), recolhe a coronha e separa o
-carregador pelo rebordo do fundo do punho. A coronha aberta entrava 10 a 20 cm no ombro ao apontar: fica só a chapa,
-encostada à caixa, como numa SMG de coronha telescópica fechada. O resto da malha, as UV e as texturas ficam como vêm do Tripo. Escreve:
-- HD/MX7.blend: SM_MX7_Body e SM_MX7_Mag, cano em +X, Z para cima, em metros;
-- Unreal_HD/: SM_MX7.fbx (arma inteira), SM_MX7_Fixed.fbx (corpo), SM_MX7_Piece.fbx (carregador)
-  e T_MX7_HD_BaseColor, T_MX7_HD_Normal (OpenGL) e T_MX7_HD_RM (G = roughness, B = metálico).
+Changes the scale, orientation and pivot (on the grip axis, the same as the light version), retracts the stock and splits off the
+magazine at the rim of the grip bottom. The open stock went 10 to 20 cm into the shoulder when aiming: only the plate stays,
+resting against the box, as on an SMG with a closed telescopic stock. The rest of the mesh, UVs and textures stay as they come from Tripo. Writes:
+- HD/MX7.blend: SM_MX7_Body and SM_MX7_Mag, barrel on +X, Z up, in metres;
+- Unreal_HD/: SM_MX7.fbx (whole weapon), SM_MX7_Fixed.fbx (body), SM_MX7_Piece.fbx (magazine)
+  and T_MX7_HD_BaseColor, T_MX7_HD_Normal (OpenGL) and T_MX7_HD_RM (G = roughness, B = metallic).
 """
 import bpy, bmesh, math, os, sys
 import numpy as np
@@ -22,11 +22,11 @@ SRC = os.path.abspath(sys.argv[sys.argv.index('--') + 1])
 BLEND, OUT = os.path.join(HERE, 'HD'), os.path.join(HERE, 'Unreal_HD')
 for d in (BLEND, OUT): os.makedirs(d, exist_ok=True)
 
-SCALE = .76                            # o Tripo normaliza a 1 m; 76 cm do silenciador ao talão da coronha
-OFFSET = Vector((.02484, 0., .00185))  # centro da caixa até ao pivot, o ponto da palma no punho (m)
-CUT_AT, CUT_SLOPE = Vector((.01, 0., -.0667)), 0.   # corte logo abaixo do rebordo do punho, que é horizontal
-MAG_X = (-.035, .06)                    # zona do carregador (m); o resto da malha não é cortado
-STOCK = (-.326, -.158, -.155)          # frente da chapa, corte do tubo e onde a chapa encosta à caixa (m)
+SCALE = .76                            # Tripo normalises to 1 m; 76 cm from the suppressor to the stock heel
+OFFSET = Vector((.02484, 0., .00185))  # from the box centre to the pivot, the palm point on the grip (m)
+CUT_AT, CUT_SLOPE = Vector((.01, 0., -.0667)), 0.   # cut just below the grip rim, which is horizontal
+MAG_X = (-.035, .06)                    # magazine zone (m); the rest of the mesh is not cut
+STOCK = (-.326, -.158, -.155)          # front of the plate, tube cut and where the plate meets the box (m)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -47,18 +47,18 @@ def points(me):
 normal = Vector((-CUT_SLOPE, 0., 1.)).normalized()
 above = lambda co: (co - CUT_AT).dot(normal)
 bm = bmesh.new(); bm.from_mesh(body.data)
-bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)   # só as costuras de UV; as UV são por canto
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)   # only the UV seams; the UVs are per corner
 
 
 def cut(bm, x):
-    """Corta num plano vertical x e devolve as arestas do corte."""
+    """Cuts on a vertical plane x and returns the cut edges."""
     near = [f for f in bm.faces if any(abs(v.co.x - x) < .006 for v in f.verts)]
     geom = near + list({e for f in near for e in f.edges}) + list({v for f in near for v in f.verts})
     bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-8, plane_co=(x, 0, 0), plane_no=(1, 0, 0))
 
 
 def cap(bm, x, front):
-    """Tapa o corte em x com a cor de um ponto do contorno."""
+    """Caps the cut at x with the colour of a point on the outline."""
     edge = [e for e in bm.edges if e.is_boundary and all(abs(v.co.x - x) < 1e-5 for v in e.verts)]
     caps = [g for g in bmesh.ops.triangle_fill(bm, use_beauty=True, edges=edge)['geom'] if isinstance(g, bmesh.types.BMFace)]
     uv, new = bm.loops.layers.uv.active, set(caps)
@@ -71,7 +71,7 @@ def cap(bm, x, front):
     return len(caps)
 
 
-# Coronha recolhida: saem o braço e o esqueleto, fica a chapa.
+# Stock retracted: the arm and the skeleton go, the plate stays.
 for x in STOCK[:2]: cut(bm, x)
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if STOCK[0] < f.calc_center_median().x < STOCK[1]], context='FACES')
 print('MX7_HD stock caps', cap(bm, STOCK[0], True), cap(bm, STOCK[1], False), 'open', sum(e.is_boundary for e in bm.edges))
@@ -81,7 +81,7 @@ geom = near + list({e for f in near for e in f.edges}) + list({v for f in near f
 bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-8, plane_co=CUT_AT, plane_no=normal)
 
 
-# Carregador: a maior ilha abaixo do plano dentro da sua zona (o guarda-mato fica no corpo).
+# Magazine: the largest island below the plane inside its zone (the trigger guard stays on the body).
 def below(f):
     c = f.calc_center_median()
     return MAG_X[0] < c.x < MAG_X[1] and above(c) < 0
@@ -108,11 +108,11 @@ def part(keep):
     bmesh.ops.delete(b, geom=[f for f in b.faces if f[tag] != keep], context='FACES')
     edge = [e for e in b.edges if e.is_boundary and all(abs(above(v.co)) < 1e-5 and MAG_X[0] < v.co.x < MAG_X[1] for v in e.verts)]
     caps = [g for g in bmesh.ops.triangle_fill(b, use_beauty=True, edges=edge)['geom'] if isinstance(g, bmesh.types.BMFace)]
-    for f in caps:   # a tampa aponta para fora: para cima no carregador, para baixo no poço
+    for f in caps:   # the cap points outwards: up on the magazine, down in the well
         f.normal_update()
         if (f.normal.dot(normal) > 0) != bool(keep): f.normal_flip()
         f.smooth = False
-    # A tampa leva toda a mesma UV, a de um ponto do contorno: fica com o preto liso do polímero.
+    # The cap all takes the same UV, that of an outline point: it ends up with the smooth polymer black.
     uv, new = b.loops.layers.uv.active, set(caps)
     rims = [k[uv].uv.copy() for e in edge for k in e.verts[0].link_loops if k.face not in new]
     tint = rims[len(rims) // 2]
@@ -140,7 +140,7 @@ for o in (body, mag):
           q.min(0).round(2).tolist(), q.max(0).round(2).tolist())
 print('MX7_HD caps', capa, capb, 'open edges', opena, openb)
 full = np.vstack([points(body.data), points(mag.data)]) * 100
-for x in (12, 14, 16, 18, 20, 22):   # secções do guarda-mão, para a mão de apoio
+for x in (12, 14, 16, 18, 20, 22):   # handguard sections, for the support hand
     s = full[(np.abs(full[:, 0] - x) < .3) & (full[:, 2] < 12)]
     print('MX7_HD section', x, 'z', s[:, 2].min().round(2), 'half width', np.abs(s[:, 1]).max().round(2))
 for z in (-6.2, -6.4, -6.5, -6.6, -6.7, -6.8, -7., -7.4):   # rebordo do punho e topo do carregador

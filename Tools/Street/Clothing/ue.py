@@ -155,7 +155,7 @@ def custom():
     ]
     correction = [swivel(rawaim[i]) for i in range(14)]
     crouch, low = tracks("CrouchGASP.bin", 7)
-    sprint, fast = tracks("LocomocaoGASP.bin", 3)
+    sprint, fast = tracks("LocomotionGASP.bin", 3)
     assert crouch == sprint
     ctrl = clip.controller
     ctrl.open_bracket("Temporary outfit poses", False)
@@ -210,8 +210,8 @@ for usage in [
     u.MaterialEditingLibrary.set_material_usage(mat, usage)
 u.MaterialEditingLibrary.recompile_material(mat)
 cmd("Editor.AsyncAssetCompilationFinishAll")
-for sex, y in [("F", 0), ("M", 1000)]:
-    body = actor(u.load_asset("/Game/Shadyport/Pessoas/Rua/SK_Rua_" + sex), y, ["foam"])
+for sex, y in [("M", 1000)]:
+    body = actor(u.load_asset("/Game/Shadyport/People/Street/SK_Street_" + sex), y, ["foam"])
     jacket = mesh("SK_Jacket_" + sex)
     coat = actor(jacket, y, ["slate"])
     mask = actor(mesh("SK_Mask_" + sex), y, ["road", "rubber", "slate", "steel", "bag"])
@@ -286,7 +286,7 @@ for sex, y in [("F", 0), ("M", 1000)]:
 
     snapshot("rest")
     shot(sex + "front", y, 180)
-    shot(sex + "profile", y, 100, 155 if sex == "F" else 164, 90)
+    shot(sex + "profile", y, 100, 164, 90)
     for name, anim, times in [
         ("idle", "Unarmed/MM_Idle", [0]),
         ("jog", "Unarmed/Jog/MF_Unarmed_Jog_Fwd", [i / 30 for i in range(16)]),

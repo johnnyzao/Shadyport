@@ -45,8 +45,8 @@ void AShadyportGallery::BeginPlay()
     Catalog();
     ShadyportDrumMenu::Warm();
     ShadyportSfx::WarmMenu(GetWorld());
-    MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/T_Baia.T_Baia"), nullptr, LOAD_NoWarn);
-    NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/Tambor/T_Shadyport.T_Shadyport"), nullptr, LOAD_NoWarn);
+    MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/T_Bay.T_Bay"), nullptr, LOAD_NoWarn);
+    NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/Drum/T_Shadyport.T_Shadyport"), nullptr, LOAD_NoWarn);
     Panel=CreateWidget<UShadyportGalleryUI>(this,UShadyportGalleryUI::StaticClass());
     Panel->SetIsFocusable(true);
     Panel->AddToViewport();
@@ -404,7 +404,7 @@ void AShadyportGallery::UpdateCamera(float Dt)
 #if !UE_BUILD_SHIPPING
             // The probe also shows the hand-over to the Drum menu opening, then closes the game.
             FString Folder;
-            if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportFichaProbe="),Folder))
+            if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportBookingProbe="),Folder))
             {
                 FTimerHandle Shot,Quit;
                 GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([Folder]{ FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,TEXT("drum.png")),true,false); }),1.5f,false);

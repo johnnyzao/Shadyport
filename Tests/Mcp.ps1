@@ -13,7 +13,7 @@ function Assert-McpFailure([scriptblock]$Operation,[string]$Expected) {
 }
 
 $project=Join-Path $root 'Shadyport.uproject'
-$other=Join-Path $root 'output/copias/1/Shadyport.uproject'
+$other=Join-Path $root 'output/copies/1/Shadyport.uproject'
 function Get-CimInstance {
     [CmdletBinding()]
     param($ClassName,$Filter)

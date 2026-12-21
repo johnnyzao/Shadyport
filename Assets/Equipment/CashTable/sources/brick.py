@@ -1,4 +1,4 @@
-# Pilha leve: 5 maços numa peça, detalhe do maço original cozido em cor, normal e rugosidade.
+# Light stack: 5 bundles in one piece, detail of the original bundle baked into colour, normal and roughness.
 import bpy,bmesh,os,math,random
 from mathutils import Matrix as M
 D=os.path.dirname(os.path.abspath(__file__));bpy.ops.wm.open_mainfile(filepath=os.path.join(D,'..','..','Cash','CashStack.blend'));bpy.context.preferences.filepaths.save_version=0
@@ -13,12 +13,12 @@ for o,m in zip(highs,tr):
  if o is not h:bpy.context.scene.collection.objects.link(o)
  o.matrix_world=m
 bm=bmesh.new();uv=bm.loops.layers.uv.new('UV')
-W,H=.1478,.0684 # ligeiramente dentro do papel para os raios acertarem sempre
+W,H=.1478,.0684 # slightly inside the paper so the rays always hit
 for k,m in enumerate(tr):
  g=bmesh.ops.create_cube(bm,size=1)['verts']
  for v in g:v.co=m@M.Translation((0,0,T/2))@(v.co*1).__class__((v.co.x*W,v.co.y*H,v.co.z*(T-.0007 if k<4 else T-.0003)))
  for f in {f for v in g for f in v.link_faces}:f.material_index=0
-# Empacotamento automático com faces visíveis em escala real e escondidas reduzidas.
+# Automatic packing with visible faces at real scale and hidden ones reduced.
 low=bpy.data.meshes.new('SM_CashBrick');bm.to_mesh(low);bm.free();o=bpy.data.objects.new('SM_CashBrick',low);bpy.context.scene.collection.objects.link(o)
 bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o
 bpy.ops.object.mode_set(mode='EDIT');b=bmesh.from_edit_mesh(low);ul=b.loops.layers.uv.active;b.normal_update()
@@ -46,14 +46,14 @@ for s,t in(('BaseColor','DIFFUSE'),('Normal','NORMAL'),('Roughness','ROUGHNESS')
  nt.nodes.active=im[s];bpy.ops.object.bake(type=t)
 import numpy as np
 px={k:np.array(n.image.pixels[:],np.float32).reshape(1024,1024,4) for k,n in im.items()}
-# Raios falhados e frinchas sem papel: preenche a partir dos vizinhos, nos três mapas
+# Missed rays and paperless gaps: fill from the neighbours, in the three maps
 mau=(px['BaseColor'][...,:3].max(-1)<.16)|(px['Normal'][...,2]<.55);print('TIJOLO falhas',round(float(mau.mean())*100,2),'%')
 for k,a in px.items():
  f=mau.copy();a=a.copy();a[f]=0
  for _ in range(60):
   if not f.any():break
   w=(~f).astype(np.float32);t=sum(np.roll(a*w[...,None],d,(0,1)) for d in((1,0),(-1,0),(0,1),(0,-1)));c=sum(np.roll(w,d,(0,1)) for d in((1,0),(-1,0),(0,1),(0,-1)));g=f&(c>0);a[g]=t[g]/c[g][:,None];f&=~g
- if k=='BaseColor': a[...,:3]=np.where(mau[...,None],a[...,:3]*.82,a[...,:3]) # frincha mantém uma sombra leve
+ if k=='BaseColor': a[...,:3]=np.where(mau[...,None],a[...,:3]*.82,a[...,:3]) # the gap keeps a light shadow
  a[...,3]=1;im[k].image.pixels.foreach_set(a.ravel());im[k].image.update();im[k].image.pack()
 nt.links.new(im['BaseColor'].outputs[0],bs.inputs['Base Color']);nt.links.new(im['Roughness'].outputs[0],bs.inputs['Roughness']);q=nt.nodes.new('ShaderNodeNormalMap');nt.links.new(im['Normal'].outputs[0],q.inputs[1]);nt.links.new(q.outputs[0],bs.inputs['Normal']);bs.inputs['Metallic'].default_value=0
 for x in highs:bpy.data.objects.remove(x)

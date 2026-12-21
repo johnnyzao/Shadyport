@@ -2,7 +2,7 @@ import bpy as b, bmesh, pathlib
 from mathutils import Vector
 p=pathlib.Path(__file__).parent
 b.ops.wm.read_factory_settings(use_empty=True)
-b.ops.import_scene.gltf(filepath=str(p.parents[1]/'Revision-03/models/socorro.glb'))
+b.ops.import_scene.gltf(filepath=str(p.parents[1]/'Revision-03/models/aid.glb'))
 src=next(o for o in b.context.scene.objects if o.type=='MESH')
 def mat(n,c,r=.56):
  m=b.data.materials.new(n);m.use_nodes=True;s=m.node_tree.nodes.get('Principled BSDF');s.inputs['Base Color'].default_value=(*c,1);s.inputs['Roughness'].default_value=r;return m

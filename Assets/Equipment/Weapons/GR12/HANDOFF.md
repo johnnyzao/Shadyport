@@ -1,199 +1,199 @@
 # GR12 · HANDOFF
 
-## Integração no jogo · malha original HD
+## Integration in the game · original HD mesh
 
-Feita a 19/12/2026 a pedido do jogador, com a receita da MK4A, PX9S, AWX, KA47, VX9 e MX7. Substitui os valores propostos para a integração, a geometria e a anatomia do estudo, escritos mais abaixo.
+Done on 19/12/2026 at the player's request, with the recipe of the MK4A, PX9S, AWX, KA47, VX9 and MX7. It replaces the values proposed for the integration, the geometry and the anatomy of the study, written further down.
 
-**Recursos**
+**Assets**
 
-- `finish_GR12_hd.py` parte do `GR12_Tripo_Original.glb` e grava `HD/GR12.blend` e `Unreal_HD/`. A malha não é reduzida: corpo com 762 956 triângulos, tambor com 216 040 e manivela com 11 366, os três fechados, com 0 arestas abertas.
-- Escala de 0,86, com o pivot na palma. Mede 84,2 × 19,6 × 33,0 cm.
-- `split_GR12_hd.py` acha o tambor e a manivela por corte mínimo: o contorno segue os vincos da malha, sem dentes. Os cortes estão tapados no preto do polímero.
-- O tambor mantém a forma redonda do Tripo, com 19,6 cm. No estudo tinha sido achatado para 11,8 cm, o que o deformava.
-- A coronha está recolhida 1,8 cm sobre o tubo, até ao anel. Ficam 25,9 cm atrás da mão (a MK4A tem 25,3).
-- `import_GR12.py` importa quatro malhas com Nanite, o `M_GR12`, as três texturas e os quatro sons Direto para `/Game/Shadyport/Equipamento/Armas/GR12/`. O Tripo deu metal (0,84) também ao polímero: o material limita-o a 0,65.
+- `finish_GR12_hd.py` starts from `GR12_Tripo_Original.glb` and saves `HD/GR12.blend` and `Unreal_HD/`. The mesh is not reduced: body with 762 956 triangles, drum with 216 040 and charging handle with 11 366, all three closed, with 0 open edges.
+- Scale of 0.86, with the pivot in the palm. It measures 84.2 × 19.6 × 33.0 cm.
+- `split_GR12_hd.py` finds the drum and the charging handle by minimum cut: the outline follows the creases of the mesh, with no jagged teeth. The cuts are capped in the black of the polymer.
+- The drum keeps the round shape from Tripo, with 19.6 cm. In the study it had been flattened to 11.8 cm, which deformed it.
+- The stock is collapsed 1.8 cm over the tube, up to the ring. That leaves 25.9 cm behind the hand (the MK4A has 25.3).
+- `import_GR12.py` imports four meshes with Nanite, `M_GR12`, the three textures and the four Direto sounds to `/Game/Shadyport/Equipment/Weapons/GR12/`. Tripo gave metal (0.84) to the polymer too: the material limits it to 0.65.
 
-**Código**
+**Code**
 
-| Ficheiro | Valor |
+| File | Value |
 | --- | --- |
-| `ShadyportShipyard.h` | Índice 6, acabamento «Light alloy and black», Tag {6,-3.1,7.5}. Campo novo `ReloadEmpty`, para uma arma ter outro som na recarga a vazio. |
-| `BodyGrip` | (1,7; -1,6; 2,8) cm e 3,8° para alinhar o cano com a mira, como na KA47. |
-| `ShadyportSupportGrip.cpp` | {36, 20, 60, 0, 11.45, 3.4, 5, 0}: a mão de apoio segura o guarda-mão de lado. Por baixo, o antebraço atravessava o tambor 3,8 cm. |
-| `ShadyportBodyMesh.cpp` | `ClearCheek`: só na GR12 e só a apontar, a cabeça sobe 10° e inclina 11° para longe da coronha, que é mais alta e larga do que as outras. |
-| `ShadyportReloadBake.cpp`, `ShadyportReloadView.cpp` | Tambor {14,24,-5,0,13}. Sai e volta por baixo. A vazio, a manivela recua 5,7 cm e volta nos toques do som. `ShadyportDrum` guarda os tempos e o caminho do tambor. |
-| Mão de apoio na recarga | O clip partilhado foi feito para um carregador estreito e a mão atravessava o tambor 4 cm. Passa a ter uma pega no tambor {19, 0, 80, 0, -2.75, 10.1, 9.9, 20, 2} e outra na manivela {32, 0, 90, -4, 14, 2.2, 1.2, 40}: tira o tambor, larga-o, volta com o novo e, a vazio, puxa a manivela. `-DrumGrip` e `-HandleGrip` trocam os valores nos testes. |
-| `EaseFist` | O punho da arma é mais grosso do que o gesto partilhado: os dedos da mão forte abrem 45% na recarga e 50% na mira. |
-| `ShadyportRig.cpp`, `ShadyportWeaponAudio.h` | A recarga usa os sons da GR12 em vez dos da bomba antiga. |
+| `ShadyportShipyard.h` | Index 6, finish «Light alloy and black», Tag {6,-3.1,7.5}. New field `ReloadEmpty`, for a weapon to have another sound in the empty reload. |
+| `BodyGrip` | (1.7; -1.6; 2.8) cm and 3.8° to align the barrel with the aim, as on the KA47. |
+| `ShadyportSupportGrip.cpp` | {36, 20, 60, 0, 11.45, 3.4, 5, 0}: the support hand holds the handguard from the side. From below, the forearm went 3.8 cm through the drum. |
+| `ShadyportBodyMesh.cpp` | `ClearCheek`: only on the GR12 and only when aiming, the head rises 10° and tilts 11° away from the stock, which is higher and wider than the others. |
+| `ShadyportReloadBake.cpp`, `ShadyportReloadView.cpp` | Drum {14,24,-5,0,13}. It leaves and returns from below. When empty, the charging handle moves back 5.7 cm and returns on the hits of the sound. `ShadyportDrum` holds the timings and the path of the drum. |
+| Support hand in the reload | The shared clip was made for a narrow magazine and the hand went 4 cm through the drum. It now has one grip on the drum {19, 0, 80, 0, -2.75, 10.1, 9.9, 20, 2} and another on the charging handle {32, 0, 90, -4, 14, 2.2, 1.2, 40}: it takes the drum out, lets it go, returns with the new one and, when empty, pulls the charging handle. `-DrumGrip` and `-HandleGrip` swap the values in the tests. |
+| `EaseFist` | The weapon's grip is thicker than the shared gesture: the fingers of the strong hand open 45% in the reload and 50% when aiming. |
+| `ShadyportRig.cpp`, `ShadyportWeaponAudio.h` | The reload uses the GR12 sounds instead of those of the old pump. |
 | `ShadyportAccessories.cpp` | {11, 20, -11.6, 10.8, .38, 4}. |
-| `ShadyportKillIcons.h` | Silhueta gerada por `Tools/kill_icons.cjs` a partir de `SM_GR12_Silhouette.glb`. |
+| `ShadyportKillIcons.h` | Silhouette generated by `Tools/kill_icons.cjs` from `SM_GR12_Silhouette.glb`. |
 
-A munição só é conhecida pelo próprio jogador. Por isso os outros veem sempre a recarga parcial, sem a manivela.
+The ammunition is known only to the player themselves. That is why the others always see the partial reload, without the charging handle.
 
-**Validação a 19/12/2026, na cópia isolada 2**
+**Validation on 19/12/2026, in isolated copy 2**
 
-- `GR12_IMPORT PASS`, com o PCM dos quatro sons igual aos WAV aprovados (±1 passo). Compilação sem erros. `Tests/languages.py`: 0 problemas.
-- `-ShadyportPoseMotionTest -PoseWeapon=6`: PASS nos dois ombros, com e sem acessórios. Fotografias vistas em repouso, sprint, mira e recarga. A mira, a ponteira e a base assentam no sítio.
-- `Shadyport.TestDamageZones`: PASS, 174/174. `Tests/field_inventory.py --casings`: PASS nas oito armas.
-- `Walkthrough ViewTest -Render`: **FAIL no passo 9, o da AWX**, como já estava registado no HANDOFF da R880.
-- Pele do corpo de rua contra a malha HD, maior penetração:
+- `GR12_IMPORT PASS`, with the PCM of the four sounds equal to the approved WAVs (±1 step). Build with no errors. `Tests/languages.py`: 0 problems.
+- `-ShadyportPoseMotionTest -PoseWeapon=6`: PASS on both shoulders, with and without attachments. Photographs viewed at rest, sprinting, aiming and reloading. The sight, the muzzle device and the base sit in place.
+- `Shadyport.TestDamageZones`: PASS, 174/174. `Tests/field_inventory.py --casings`: PASS on the eight weapons.
+- `Walkthrough ViewTest -Render`: **FAIL at step 9, the AWX one**, as already recorded in the R880 HANDOFF.
+- Skin of the street body against the HD mesh, largest penetration:
 
-| Ação | Ombro direito | Ombro esquerdo |
+| Action | Right shoulder | Left shoulder |
 | --- | --- | --- |
-| Repouso e agachado | 1,1 cm | 1,1 cm |
-| Corrida | 1,4 (antebraço na coronha) | 1,0 |
-| Sprint | 1,5 (antebraço na coronha) | 1,2 |
-| Mira | 1,2 | 1,3 |
-| Recarga parcial | 1,3 | 1,3 |
-| Recarga a vazio | 1,3, com um instante a 2,5 | 1,3 |
+| Rest and crouched | 1.1 cm | 1.1 cm |
+| Run | 1.4 (forearm in the stock) | 1.0 |
+| Sprint | 1.5 (forearm in the stock) | 1.2 |
+| Aim | 1.2 | 1.3 |
+| Partial reload | 1.3 | 1.3 |
+| Empty reload | 1.3, with one instant at 2.5 | 1.3 |
 
-**Limitações**
+**Limitations**
 
-- O limite é 1,2 cm. Ficam acima o antebraço em corrida e sprint, o indicador na mira e o polegar no tambor. Na recarga a vazio, o antebraço roça 2,5 cm no tambor, no instante em que a mão vai para a manivela.
-- `Tests/amplitudes.py` não passa, e a MK4A também não, na mesma versão: são as poses partilhadas. Em repouso o punho desvia 64° na GR12 e 64° na MK4A (o limite é 25°). Na recarga a GR12 chega a 110° de rotação, a entrar no tambor, e a MK4A a 101° (o limite é 95°). Na mira o punho da GR12 cumpre e o da MK4A não.
-- Com a arma no ombro esquerdo, a manivela recua sozinha, porque está do outro lado da arma.
+- The limit is 1.2 cm. Above it are the forearm while running and sprinting, the index finger when aiming and the thumb on the drum. In the empty reload, the forearm grazes the drum by 2.5 cm, at the instant the hand goes to the charging handle.
+- `Tests/amplitudes.py` does not pass, and neither does the MK4A, in the same version: it is the shared poses. At rest the wrist deviates 64° on the GR12 and 64° on the MK4A (the limit is 25°). In the reload the GR12 reaches 110° of rotation, going into the drum, and the MK4A 101° (the limit is 95°). When aiming the GR12 wrist complies and the MK4A one does not.
+- With the weapon on the left shoulder, the charging handle moves back on its own, because it is on the other side of the weapon.
 
-**Por verificar:** rede com dois clientes, FPS, corpos Lean e Slim, as outras opções de acessórios, o som ouvido dentro do jogo e o pacote Windows.
+**To be checked:** network with two clients, FPS, Lean and Slim bodies, the other attachment options, the sound heard inside the game and the Windows package.
 
-**Na raiz, a 19/12/2026:** compilação sem erros, `Tests/languages.py` com 0 problemas e poses PASS. As medidas da pele e os testes de dano e de cápsulas são da cópia 2. O jogador aprovou a arma no jogo.
-## Estudo de 18 de dezembro de 2026
+**At the root, on 19/12/2026:** build with no errors, `Tests/languages.py` with 0 problems and poses PASS. The skin measurements and the damage and casing tests are from copy 2. The player approved the weapon in the game.
+## Study of 18 December 2026
 
-Slot 6, id interno `GR12`, nome visível **GR12**. Estudo de 18 de dezembro de 2026, na altura **não integrado**: não toquei em `Source/`, `Config/` nem `Content/`, não abri o Unreal e não fiz commits.
-Conceito: `output/concepts/icon_drum_shotgun.jpg`. Preview: `.runtime/previews/shadyport-gr12-01/index.html` (provisória, sem render no Unreal). Abre com duplo clique (`file://`): scripts clássicos, com modelos e som em `dados/*.js`. O visor usa um GLB leve com texturas de 1024 px; os downloads são os ficheiros completos. Fonte editável em `app.js` e `recarga.js`; o `app.bundle.js` é gerado com `npx esbuild app.js --bundle --format=iife --alias:three=./lib/three.module.min.js --minify --outfile=app.bundle.js`.
+Slot 6, internal id `GR12`, visible name **GR12**. Study of 18 December 2026, **not integrated** at the time: I did not touch `Source/`, `Config/` or `Content/`, did not open Unreal and made no commits.
+Concept: `output/concepts/icon_drum_shotgun.jpg`. Preview: `.runtime/previews/shadyport-gr12-01/index.html` (provisional, with no Unreal render). It opens with a double click (`file://`): classic scripts, with models and sound in `dados/*.js`. The viewer uses a light GLB with 1024 px textures; the downloads are the complete files. Editable source in `app.js` and `recarga.js`; `app.bundle.js` is generated with `npx esbuild app.js --bundle --format=iife --alias:three=./lib/three.module.min.js --minify --outfile=app.bundle.js`.
 
-## Ficheiros
+## Files
 
-| Ficheiro | O que é |
+| File | What it is |
 | --- | --- |
-| `GR12_Tripo_Original.glb` | Tripo HD v3.1 Image-to-3D com PBR. Tarefa `01a2887d-9b3c-75fc-b02e-de0ec1ef8d90`, 992 042 triângulos, meshopt. |
-| `GR12_Tripo_LowPoly.glb` | Tripo Smart Low Poly P-v4.0 com 16k e bake. Tarefa `01a2887f-2e9c-7c14-b424-db508bcb49ca`, 19 409 triângulos, meshopt. |
-| `GR12.blend` | Editável: cano em +X, Y para o lado esquerdo da arma (o lado do conceito), Z para cima, origem no punho. Texturas empacotadas. |
-| `GR12.fbx` | Os mesmos eixos do `.blend`. Três malhas: `GR12_Body`, `GR12_Drum` e `GR12_ChargingHandle`. |
-| `GR12.glb` | Eixos do Estaleiro: o GLB tem o cano em −X do Blender, que dá +X no UE. Hierarquia: `GR12_Body` como pai do tambor e da manivela. |
-| `GR12_Centered.glb` | Malha única centrada na bbox, nos eixos do `GR12.glb` antigo. **Substitui diretamente `SM_GR12`.** |
-| `Textures/T_GR12_{BaseColor,Normal,ORM}.png` | ORM: oclusão, roughness e metálico. |
-| `GR12_report.json` | Medições da limpeza, das peças e da comparação com o legado. |
-| `Scripts/GR12_finish.py` | Acabamento no Blender 4.5 sem interface, reproduzível. |
-| `Scripts/GR12_sound.py` | Montagem das propostas de som. |
-| `Audio/` | Tomadas originais, cinco propostas, `prompts.json` e `credits.txt`. |
+| `GR12_Tripo_Original.glb` | Tripo HD v3.1 Image-to-3D with PBR. Task `01a2887d-9b3c-75fc-b02e-de0ec1ef8d90`, 992 042 triangles, meshopt. |
+| `GR12_Tripo_LowPoly.glb` | Tripo Smart Low Poly P-v4.0 with 16k and bake. Task `01a2887f-2e9c-7c14-b424-db508bcb49ca`, 19 409 triangles, meshopt. |
+| `GR12.blend` | Editable: barrel at +X, Y towards the left side of the weapon (the side of the concept), Z up, origin on the grip. Packed textures. |
+| `GR12.fbx` | The same axes as the `.blend`. Three meshes: `GR12_Body`, `GR12_Drum` and `GR12_ChargingHandle`. |
+| `GR12.glb` | Shipyard axes: the GLB has the barrel at Blender's −X, which gives +X in UE. Hierarchy: `GR12_Body` as parent of the drum and the charging handle. |
+| `GR12_Centered.glb` | Single mesh centred on the bbox, on the axes of the old `GR12.glb`. **Directly replaces `SM_GR12`.** |
+| `Textures/T_GR12_{BaseColor,Normal,ORM}.png` | ORM: occlusion, roughness and metallic. |
+| `GR12_report.json` | Measurements of the cleaning, the parts and the comparison with the legacy one. |
+| `Scripts/GR12_finish.py` | Finish in Blender 4.5 without interface, reproducible. |
+| `Scripts/GR12_sound.py` | Assembly of the sound proposals. |
+| `Audio/` | Original takes, five proposals, `prompts.json` and `credits.txt`. |
 
-## Geometria, escala e pivot
+## Geometry, scale and pivot
 
-- **Triângulos: 19 606** depois de triangular, contados na reimportação (no Blender: Body 17 822, Drum 1 521, ChargingHandle 268, com 5 polígonos de enchimento ainda não triangulados). Dentro do orçamento de armas (8k–20k).
-- **Escala real:** 94,0 cm de comprimento. O GR12 antigo media 91,3 × 6,7 × 17,6 cm; a GR12 mede 94,0 × 13,1 × 36,3 cm.
-- **Pivot no punho**, à altura da palma direita, calculado na pega do Tripo.
-  - Bounds a partir do pivot: X −32,9..61,1, Z −9,6..26,7 cm.
-- **Peças móveis separadas:**
-  - **Tambor:** origem no assento, topo-centro, em (18,03; 0; 10,8) cm. Bounds X 11,4..24,6, Y −5,8..6,0, Z −9,6..10,8.
-  - **Manivela:** origem na raiz da frente, em (34,08; 3,74; 19,28) cm, com curso de 6,2 cm para trás.
-- **Limpeza:**
-  - 3 faces degeneradas removidas.
-  - Cortes fechados com 123 + 60 + 22 faces de enchimento.
-  - O Tripo deu ao tambor 21,6 cm de largura, mais largo do que a caixa. Comprimi-o para **11,8 cm** para condizer com o conceito.
+- **Triangles: 19 606** after triangulation, counted on reimport (in Blender: Body 17 822, Drum 1 521, ChargingHandle 268, with 5 fill polygons not yet triangulated). Within the weapons budget (8k–20k).
+- **Real scale:** 94.0 cm long. The old GR12 measured 91.3 × 6.7 × 17.6 cm; the GR12 measures 94.0 × 13.1 × 36.3 cm.
+- **Pivot on the grip**, at the height of the right palm, calculated on the Tripo grip.
+  - Bounds from the pivot: X −32.9..61.1, Z −9.6..26.7 cm.
+- **Separate moving parts:**
+  - **Drum:** origin at the seat, top centre, at (18.03; 0; 10.8) cm. Bounds X 11.4..24.6, Y −5.8..6.0, Z −9.6..10.8.
+  - **Charging handle:** origin at the front root, at (34.08; 3.74; 19.28) cm, with a backward stroke of 6.2 cm.
+- **Cleaning:**
+  - 3 degenerate faces removed.
+  - Cuts closed with 123 + 60 + 22 fill faces.
+  - Tripo gave the drum a width of 21.6 cm, wider than the receiver. I compressed it to **11.8 cm** to match the concept.
 - **Material:**
-  - Roughness média: 0,34 → **0,63**.
-  - Metálico médio: 0,80 → **0,28**, com só 9,8 % da superfície em metal.
-  - Ambos foram remapeados a partir da luminância da base color. O polímero fica mate e o aço fica acetinado.
+  - Average roughness: 0.34 → **0.63**.
+  - Average metallic: 0.80 → **0.28**, with only 9.8 % of the surface in metal.
+  - Both were remapped from the luminance of the base color. The polymer is matte and the steel is satin.
 
-### Diferenças face a `Assets/Weapons/Shipyard/Models/GR12.glb`
+### Differences from `Assets/Weapons/Shipyard/Models/GR12.glb`
 
-| | GR12 antigo | GR12 nova |
+| | Old GR12 | New GR12 |
 | --- | --- | --- |
-| Tipo | Bomba com fore-end deslizante | Semiautomática de tambor com manivela |
-| Triângulos | 7 696 | 19 606 |
-| Materiais | 11 slots planos (rub, steel, wood…) | 1 material PBR (BaseColor/Normal/ORM) |
-| Altura | 17,6 cm | 36,3 cm (tambor por baixo, mira e manivela por cima) |
-| Peça móvel | Fore-end, ilha `{14,32,-.05,2,22}` | Tambor, mais a manivela só a vazio |
+| Type | Pump with sliding fore-end | Semi-automatic with drum and charging handle |
+| Triangles | 7 696 | 19 606 |
+| Materials | 11 flat slots (rub, steel, wood…) | 1 PBR material (BaseColor/Normal/ORM) |
+| Height | 17.6 cm | 36.3 cm (drum below, sight and charging handle above) |
+| Moving part | Fore-end, island `{14,32,-.05,2,22}` | Drum, plus the charging handle only when empty |
 
-## Valores para a integração (por aplicar, a cargo do orquestrador)
+## Values for the integration (to be applied by the orchestrator)
 
-Distâncias em cm do UE com os eixos do Estaleiro: X para o cano e Z para cima. O UE tem Y para a direita, por isso o lado esquerdo da arma corresponde a −Y no UE.
+Distances in UE cm with the Shipyard axes: X towards the muzzle and Z up. UE has Y to the right, so the left side of the weapon corresponds to −Y in UE.
 
-1. **`Shipyard::Designs[6].Centre`**: `{18,0,5}` passa a **`{14.1, 0.4, 8.5}`** (centro da bbox em relação ao punho, medido no `GR12_Centrado`).
-   - `Tag` (`{-10,-3.2,1}`) não foi recalculado: verifica no Unreal se o autocolante continua na coronha.
-2. **`ShadyportReloadBake.cpp` · `Moving[6]`**: `{14.,32.,-.05,2.,22.}` passa a **`{-3.5,11.5,-19.,-.5,14.5}`**.
-   - Validei com uma simulação Python da `Partition` (mesma soldadura a 1e-4 cm e mesmo teste de centro e comprimento).
-   - No `GR12_Centrado` move-se **uma ilha, o tambor** (1 519 faces, centro (3,9; −7,9), 13,2 cm). Fica tudo o resto.
-   - A simulação no GR12 antigo reproduz o fore-end da bomba (centro 22,6 cm, 20,8 cm), o que confirma o mapeamento de eixos.
-3. **`ShadyportReloadView.cpp` · Design 6** deixa de ser `Slide` (bomba com varrimento de −8 cm) e passa a **troca de carregador ao estilo MK4A**.
-   - O tambor desce 8 cm e abre 3 cm para a esquerda, rodando −4° de pitch e 6° de roll. Some em `Release` e volta de baixo, 22 cm abaixo, a subir até `Seat`.
-   - Tempos da recarga normal (fase T da ReloadView, iguais aos da MK4A):
+1. **`Shipyard::Designs[6].Centre`**: `{18,0,5}` becomes **`{14.1, 0.4, 8.5}`** (centre of the bbox in relation to the grip, measured on `GR12_Centrado`).
+   - `Tag` (`{-10,-3.2,1}`) was not recalculated: check in Unreal whether the sticker is still on the stock.
+2. **`ShadyportReloadBake.cpp` · `Moving[6]`**: `{14.,32.,-.05,2.,22.}` becomes **`{-3.5,11.5,-19.,-.5,14.5}`**.
+   - I validated it with a Python simulation of `Partition` (same welding at 1e-4 cm and same centre and length test).
+   - On `GR12_Centrado` **one island moves, the drum** (1 519 faces, centre (3.9; −7.9), 13.2 cm). Everything else stays.
+   - The simulation on the old GR12 reproduces the pump fore-end (centre 22.6 cm, 20.8 cm), which confirms the axis mapping.
+3. **`ShadyportReloadView.cpp` · Design 6** is no longer `Slide` (pump with a −8 cm sweep) and becomes a **magazine swap in the MK4A style**.
+   - The drum goes down 8 cm and opens 3 cm to the left, rotating −4° of pitch and 6° of roll. It disappears at `Release` and returns from below, 22 cm lower, rising to `Seat`.
+   - Timings of the normal reload (phase T of ReloadView, the same as the MK4A):
 
-     | Puxar | Release | Reaparece | Subida | Seat |
+     | Pull | Release | Reappears | Rise | Seat |
      | --- | --- | --- | --- | --- |
      | .10–.23 | **.23** | .43 | .46–.71 | **.71** |
 
-   - Tempos da recarga a vazio:
+   - Timings of the empty reload:
 
-     | Puxar | Release | Reaparece | Subida | Seat | Manivela atrás | Manivela à frente |
+     | Pull | Release | Reappears | Rise | Seat | Handle back | Handle forward |
      | --- | --- | --- | --- | --- | --- | --- |
      | .08–.20 | **.20** | .38 | .40–.62 | **.62** | .69–.75 | **.86** |
 
-   - A manivela, com 6,2 cm de curso, só se move na recarga a vazio. **No `GR12_Centrado` a manivela fica soldada ao corpo.** Para a animar no jogo, a ReloadBake precisa de uma segunda ilha (no referencial centrado a manivela ocupa X 16,3..20,0 e Z 9,7..11,8 cm, ou seja `{15.5,21.,9.,12.5,5.}`, num GLB com a manivela como ilha própria) ou usa-se o `GR12.glb` hierárquico. Até essa decisão, a vazio só se mexe o tambor.
-   - Coreografia completa e reutilizável: `.runtime/previews/shadyport-gr12-01/recarga.js` (metros, origem no punho, X cano, Y esquerda, Z cima).
-4. **Pega de suporte da mão esquerda** (no lugar da pega da bomba `(3.5,-3.3,-3.7)`):
-   - No tambor, relativa ao assento: palma em (0,5; −7,8; −12,5) cm UE, dedos para baixo e para dentro, fecho 0,42.
-   - Em repouso a mão fica no guarda-mão, em (33; 0; 9,2) cm UE, com fecho 0,7.
-   - Afastamentos que o banco de anatomia exigiu, já embutidos no `recarga.js` como curvas suaves pela normal da palma:
-     - Na chegada ao tambor, 2,6 cm.
-     - No fim da subida do tambor novo, até 5 cm (fase .585–.66 a subir; desce depois de a mão largar o tambor).
-   - Entre o guarda-mão e o tambor, a mão contorna a caixa num arco de 7,5 cm para a esquerda e 3 cm para baixo. Em linha reta atravessava a caixa.
-   - A mão direita fica no punho a (−0,4; 4,6; 0) cm UE da palma, 0,6 cm mais para fora do que o primeiro ensaio.
-5. **`ShadyportViewHandling.h` · `Profiles[6]`**: mantém `{.9,-2.1,6.1,5,16,3.4,5.2}` como ponto de partida. O `SlideRoll` de 16° era da bomba; para a troca de tambor sugiro ~11°, como a MK4A. A confirmar em primeira pessoa no Unreal.
-6. **Regras de tiro:** `Patterns[6]={Tap,.93,7,0}` já é shotgun Tap de 7 bagos. Passar a semiautomática exige baixar o intervalo de 0,93 s, um valor de design que **depende da aprovação do jogador**. `Primary{24,1.32}` mantém-se: a troca do tambor cabe em 1,15 s ativos dentro dos 1,32 s.
-7. **O sacar fica igual.**
-8. **Menu de Administrador (`K`):** o slot 6 já está registado em `Shipyard::Designs`, por isso a troca da malha mantém-no visível. Não há texto novo para o jogador; o nome "GR12" já existe.
+   - The charging handle, with a 6.2 cm stroke, only moves in the empty reload. **On `GR12_Centrado` the charging handle is welded to the body.** To animate it in the game, ReloadBake needs a second island (in the centred reference frame the charging handle occupies X 16.3..20.0 and Z 9.7..11.8 cm, that is `{15.5,21.,9.,12.5,5.}`, in a GLB with the charging handle as its own island) or the hierarchical `GR12.glb` is used. Until that decision, when empty only the drum moves.
+   - Complete, reusable choreography: `.runtime/previews/shadyport-gr12-01/recarga.js` (metres, origin on the grip, X barrel, Y left, Z up).
+4. **Support grip of the left hand** (in place of the pump grip `(3.5,-3.3,-3.7)`):
+   - On the drum, relative to the seat: palm at (0.5; −7.8; −12.5) cm UE, fingers down and inwards, closure 0.42.
+   - At rest the hand is on the handguard, at (33; 0; 9.2) cm UE, with closure 0.7.
+   - Clearances required by the anatomy bench, already built into `recarga.js` as smooth curves along the palm normal:
+     - On arrival at the drum, 2.6 cm.
+     - At the end of the rise of the new drum, up to 5 cm (phase .585–.66 rising; it goes down after the hand lets go of the drum).
+   - Between the handguard and the drum, the hand goes around the receiver in an arc of 7.5 cm to the left and 3 cm down. In a straight line it went through the receiver.
+   - The right hand is on the grip at (−0.4; 4.6; 0) cm UE from the palm, 0.6 cm further out than in the first trial.
+5. **`ShadyportViewHandling.h` · `Profiles[6]`**: keep `{.9,-2.1,6.1,5,16,3.4,5.2}` as a starting point. The `SlideRoll` of 16° belonged to the pump; for the drum swap I suggest ~11°, like the MK4A. To be confirmed in first person in Unreal.
+6. **Firing rules:** `Patterns[6]={Tap,.93,7,0}` is already a Tap shotgun with 7 pellets. Moving to semi-automatic requires lowering the 0.93 s interval, a design value that **depends on the player's approval**. `Primary{24,1.32}` stays: the drum swap fits in 1.15 s active within the 1.32 s.
+7. **The draw stays the same.**
+8. **Admin menu (`K`):** slot 6 is already registered in `Shipyard::Designs`, so the mesh swap keeps it visible. There is no new text for the player; the name "GR12" already exists.
 
-## Marcas de contacto (som ↔ animação)
+## Contact marks (sound ↔ animation)
 
-24 fps sobre 1,15 s ativos, mais 0,14 s de folga (1,29 s, como a MK4A). Segundos a partir do início da recarga.
+24 fps over 1.15 s active, plus 0.14 s of slack (1.29 s, like the MK4A). Seconds from the start of the reload.
 
-**Recarga normal:**
+**Normal reload:**
 
-| Contacto | Fase | Segundos |
+| Contact | Phase | Seconds |
 | --- | --- | --- |
-| Tambor sai | .23 | 0,2645 |
-| Tambor encaixa | .71 | 0,8165 |
+| Drum out | .23 | 0.2645 |
+| Drum in | .71 | 0.8165 |
 
-**Recarga a vazio:**
+**Empty reload:**
 
-| Contacto | Fase | Segundos |
+| Contact | Phase | Seconds |
 | --- | --- | --- |
-| Toque | .03 | 0,035 |
-| Tambor sai | .20 | 0,230 |
-| Tambor encaixa | .62 | 0,713 |
-| Manivela atrás | .75 | 0,8625 |
-| Manivela à frente | .86 | 0,989 |
+| Touch | .03 | 0.035 |
+| Drum out | .20 | 0.230 |
+| Drum in | .62 | 0.713 |
+| Handle back | .75 | 0.8625 |
+| Handle forward | .86 | 0.989 |
 
-Os vales de silêncio entre gestos ficam entre −47 e −90 dB (o encaixe apaga-se antes da manivela). Entre a manivela atrás e à frente fica um vale de ~−30 dB, porque é um único gesto rápido.
+The valleys of silence between gestures are between −47 and −90 dB (the insertion dies out before the charging handle). Between handle back and forward there is a valley of ~−30 dB, because it is a single fast gesture.
 
-## Som
+## Sound
 
-Tomadas no ElevenLabs (`eleven_text_to_sound_v3`, flow `qCaBwiHQASaWQgyWMkAg`): **21 gerações, 216,6 créditos**. Ids, prompts e razões das escolhas em `Audio/prompts.json`.
+Takes in ElevenLabs (`eleven_text_to_sound_v3`, flow `qCaBwiHQASaWQgyWMkAg`): **21 generations, 216.6 credits**. Ids, prompts and reasons for the choices in `Audio/prompts.json`.
 
-| Gesto | Tomada escolhida | Porquê |
+| Gesture | Chosen take | Why |
 | --- | --- | --- |
-| Disparo | t3 | Ataque imediato, −30 dB aos 310 ms (o disparo anterior aprovado faz 330 ms), 75 % da energia entre 200 Hz e 1 kHz. |
-| Disparo a vazio | t1 | Clique único, cauda de 50 ms, ruído de fundo a −81 dB. |
-| Tambor fora | t1 | Um toque seco, cauda de 40 ms. |
-| Tambor dentro | t2 | Um encaixe, cauda de 35 ms. |
-| Manivela | t2 | Dois contactos, atrás e à frente, recortados em separado. |
+| Shot | t3 | Immediate attack, −30 dB at 310 ms (the previous approved shot takes 330 ms), 75 % of the energy between 200 Hz and 1 kHz. |
+| Empty shot | t1 | Single click, 50 ms tail, background noise at −81 dB. |
+| Drum out | t1 | One dry hit, 40 ms tail. |
+| Drum in | t2 | One insertion, 35 ms tail. |
+| Charging handle | t2 | Two contacts, back and forward, cut separately. |
 
-- Ficheiros em `Audio/Proposals/{Direto,Cinema,Tambor,Seco,Mola}/GR12_<gesto>.wav`, com 7 gestos: disparo, vazio, recarga, recarga_vazio, tambor_fora, tambor_dentro, manivela. PCM 16 bits, mono, 48 kHz, ganho unitário.
-- A proposta **Anterior** (Estalo shot6_0 com 08/09-GR12 do Direto 06) só existe na preview, como referência.
-- Contactos na preview:
-  - Ar.
-  - Aprovados: Personagem, Parede, Metal, Madeira, Vidro, Cabeça, Corpo.
-  - **Derivados provisórios:** Proteção, Pedra, Desconhecido, Chapa, Janela, Pneu e Farol. Precisam de tomadas próprias antes de entrar no jogo.
-- Aprovação do jogador: **Direto em tudo** (ver abaixo).
+- Files in `Audio/Proposals/{Direto,Cinema,Tambor,Seco,Mola}/GR12_<gesto>.wav`, with 7 gestures: disparo, vazio, recarga, recarga_vazio, tambor_fora, tambor_dentro, manivela. PCM 16 bit, mono, 48 kHz, unity gain.
+- The **Anterior** proposal (Estalo shot6_0 with 08/09-GR12 from Direto 06) exists only in the preview, as a reference.
+- Contacts in the preview:
+  - Air.
+  - Approved: Character, Wall, Metal, Wood, Glass, Head, Body.
+  - **Provisional derivatives:** Protection, Stone, Unknown, Sheet metal, Window, Tyre and Headlight. They need takes of their own before going into the game.
+- Player's approval: **Direto for everything** (see below).
 
-### Aprovado pelo jogador · 18 de dezembro de 2026
+### Approved by the player · 18 December 2026
 
-O jogador escolheu **Direto em todos os gestos**: disparo, disparo a vazio, recarga, recarga a vazio, tambor fora, tambor dentro e manivela. As propostas Cinema, Tambor, Seco e Mola ficam só como arquivo de comparação.
+The player chose **Direto for every gesture**: shot, empty shot, reload, empty reload, drum out, drum in and charging handle. The Cinema, Tambor, Seco and Mola proposals stay only as comparison archive.
 
-Importa estes WAV tal como estão (PCM 16 bits, mono, 48 kHz, ganho unitário) e confirma o SHA-1 antes de integrar:
+Import these WAVs as they are (PCM 16 bit, mono, 48 kHz, unity gain) and confirm the SHA-1 before integrating:
 
-| Ficheiro | SHA-1 (12) |
+| File | SHA-1 (12) |
 | --- | --- |
 | `Audio/Proposals/Direct/GR12_shot.wav` | 5918fbe54148 |
 | `Audio/Proposals/Direct/GR12_crank.wav` | a8f62219fb1c |
@@ -203,51 +203,51 @@ Importa estes WAV tal como estão (PCM 16 bits, mono, 48 kHz, ganho unitário) e
 | `Audio/Proposals/Direct/GR12_drum_outside.wav` | 902833285238 |
 | `Audio/Proposals/Direct/GR12_empty.wav` | c9de40ff0684 |
 
-Nas recargas, sincroniza as marcas de contacto da secção anterior com os fotogramas. Os contactos derivados (Proteção, Pedra, Desconhecido, Chapa, Janela, Pneu, Farol) **não** fazem parte desta aprovação.
+In the reloads, synchronise the contact marks of the previous section with the frames. The derived contacts (Protection, Stone, Unknown, Sheet metal, Window, Tyre, Headlight) are **not** part of this approval.
 
-## Anatomia (banco `anatomia.js` do estudo de knockdown, corpo Rua_M sobre SK_Ladrao)
+## Anatomy (`anatomia.js` bench from the knockdown study, Rua_M body on SK_Thief)
 
-**Aprovado nas duas variantes, fotograma a fotograma (29 + 29 fotogramas a 24 fps, 18 dez 2026):**
+**Approved in both variants, frame by frame (29 + 29 frames at 24 fps, 18 Dec 2026):**
 
-| Variante | Amplitudes fora da tabela | Colisões no próprio corpo (1,2 cm) | Mão/antebraço dentro da arma > 1,2 cm | Penetração máxima |
+| Variant | Amplitudes outside the table | Collisions with the own body (1.2 cm) | Hand/forearm inside the weapon > 1.2 cm | Maximum penetration |
 | --- | --- | --- | --- | --- |
-| Normal | 0 | 0 | 0 | **0,81 cm** (fotograma 0, ponta do médio direito no punho) |
-| A vazio | 0 | 0 | 0 | **0,85 cm** (fotograma 3, ponta do médio esquerdo) |
+| Normal | 0 | 0 | 0 | **0.81 cm** (frame 0, tip of the right middle finger in the grip) |
+| Empty | 0 | 0 | 0 | **0.85 cm** (frame 3, tip of the left middle finger) |
 
-- **Residual:** o solver ainda afasta a mão esquerda num só fotograma no fim da chegada ao tambor: 2,2 cm no fotograma 4 da normal e 1,3 cm no fotograma 3 da vazio. É um pequeno salto. Na integração, alarga a curva `late` do `recarga.js` (hoje 2,6 cm) para ~4 cm ou suaviza esse troço.
-- A mão direita precisa só de 0,1 cm de folga, dentro da tolerância.
-- O ensaio usou o corpo Rua_M (licenciado, só local) sobre o esqueleto SK_Ladrao. **Falta validar no Unreal** nos corpos competitivos Lean/Slim e em primeira e terceira pessoa.
+- **Residual:** the solver still moves the left hand away in a single frame at the end of the arrival at the drum: 2.2 cm at frame 4 of the normal one and 1.3 cm at frame 3 of the empty one. It is a small jump. On integration, widen the `late` curve in `recarga.js` (today 2.6 cm) to ~4 cm or smooth that stretch.
+- The right hand needs only 0.1 cm of clearance, within tolerance.
+- The trial used the Rua_M body (licensed, local only) on the SK_Thief skeleton. **Validation in Unreal is missing** on the competitive bodies Lean/Slim and in first and third person.
 
-Métodos:
-- As amplitudes vêm de `surf.limits()` e as colisões do próprio corpo de `surf.collisions(null,.012)`.
-- A penetração mão/antebraço na arma é medida por paridade de raios na malha visível da GR12, com o tambor na pose de cada fotograma.
-- Os dedos fecham por contacto: cada dedo abre por bisseção até assentar à superfície. O polegar reduz a oposição em vez de abraçar o punho. A mão afasta-se pela normal da palma só se ainda entrar.
-- Valores resolvidos por fotograma (fecho por dedo e afastamento em cm) estão no fim deste ficheiro.
+Methods:
+- The amplitudes come from `surf.limits()` and the collisions with the own body from `surf.collisions(null,.012)`.
+- The hand/forearm penetration into the weapon is measured by ray parity on the visible GR12 mesh, with the drum in the pose of each frame.
+- The fingers close by contact: each finger opens by bisection until it rests on the surface. The thumb reduces the opposition instead of wrapping around the grip. The hand moves away along the palm normal only if it still goes in.
+- Values solved per frame (closure per finger and clearance in cm) are at the end of this file.
 
-## Riscos e limites
+## Risks and limits
 
-- **Preview provisória:** não houve render no Unreal. Falta importar, rever a luz da Baía, configurar a colisão simples e os LODs.
-- **Import não testado no Unreal.** Reimportados no Blender 4.5 sem erros: `GR12.fbx` e `GR12.glb` com 3 malhas, `GR12_Centered.glb` com 1. Os três com 19 606 triângulos e 94,0 × 13,1 × 36,3 cm. O FBX está nos eixos do `.blend`, com cano em +X, e **só referencia BaseColor e Normal**: no Unreal liga `T_GR12_ORM` à mão (R = AO, G = roughness, B = metálico). Os GLB trazem as três texturas.
-- A largura do tambor foi alterada à mão (21,6 → 11,8 cm), o que pode esticar ligeiramente a textura nas faces laterais.
-- Os cortes do tambor e da manivela foram fechados com enchimento plano, visível só com a peça fora.
-- A manivela só se anima na hierarquia (`GR12.glb`). No `GR12_Centrado` está soldada ao corpo.
-- A cadência semiautomática e o `SlideRoll` ainda dependem da aprovação do jogador (o som já está aprovado).
-- Os contactos derivados são provisórios.
-- Créditos: 216,6 do ElevenLabs. O Tripo gastou da conta Pro uma geração HD e um low poly.
+- **Provisional preview:** there was no render in Unreal. Still to do: import, review the Bay light, set up the simple collision and the LODs.
+- **Import not tested in Unreal.** Reimported in Blender 4.5 with no errors: `GR12.fbx` and `GR12.glb` with 3 meshes, `GR12_Centered.glb` with 1. All three with 19 606 triangles and 94.0 × 13.1 × 36.3 cm. The FBX is on the axes of the `.blend`, with the barrel at +X, and **only references BaseColor and Normal**: in Unreal connect `T_GR12_ORM` by hand (R = AO, G = roughness, B = metallic). The GLBs bring the three textures.
+- The width of the drum was changed by hand (21.6 → 11.8 cm), which may slightly stretch the texture on the side faces.
+- The cuts of the drum and the charging handle were closed with flat fill, visible only with the part out.
+- The charging handle is only animated in the hierarchy (`GR12.glb`). On `GR12_Centrado` it is welded to the body.
+- The semi-automatic fire rate and the `SlideRoll` still depend on the player's approval (the sound is already approved).
+- The derived contacts are provisional.
+- Credits: 216.6 from ElevenLabs. Tripo spent one HD generation and one low poly from the Pro account.
 
-## Anexo · fecho dos dedos resolvido por contacto
+## Annex · finger closure solved by contact
 
-A mão direita tem ainda a oposição do polegar a −0,489: o polegar fica rente ao lado esquerdo do punho, sem o abraçar.
+The right hand also has the thumb opposition at −0.489: the thumb sits flush with the left side of the grip, without wrapping around it.
 
 ### Normal
 
-| Fotograma | Fecho direito (indicador, médio, anelar, mindinho, polegar) | Fecho esquerdo | Afastamento cm (dir/esq) |
+| Frame | Right closure (index, middle, ring, little finger, thumb) | Left closure | Clearance cm (right/left) |
 | --- | --- | --- | --- |
 | 0 | [0.555, 0.589, 0.479, 0.011, 0] | [0.659, 0.727, 0.76, 0.81, 0.3] | 0.1/0 |
 | 1 | [0.555, 0.589, 0.479, 0.011, 0] | [0.634, 0.701, 0.734, 0.784, 0.3] | 0.1/0 |
 | 2 | [0.555, 0.589, 0.479, 0.011, 0] | [0.547, 0.61, 0.644, 0.694, 0.3] | 0.1/0 |
 | 3 | [0.555, 0.589, 0.479, 0.011, 0] | [0.454, 0.513, 0.548, 0.598, 0.3] | 0.1/0 |
-| 4 | [0.555, 0.589, 0.479, 0.011, 0] | [0.026, 0, 0.508, 0.558, 0] · oposição 0.025 | 0.1/2.2 |
+| 4 | [0.555, 0.589, 0.479, 0.011, 0] | [0.026, 0, 0.508, 0.558, 0] · opposition 0.025 | 0.1/2.2 |
 | 5 | [0.555, 0.589, 0.479, 0.011, 0] | [0.415, 0.472, 0.508, 0.558, 0.3] | 0.1/0 |
 | 6 | [0.555, 0.589, 0.479, 0.011, 0] | [0.415, 0.472, 0.508, 0.558, 0.3] | 0.1/0 |
 | 7 | [0.555, 0.589, 0.479, 0.011, 0] | [0.415, 0.472, 0.508, 0.558, 0.3] | 0.1/0 |
@@ -263,8 +263,8 @@ A mão direita tem ainda a oposição do polegar a −0,489: o polegar fica rent
 | 17 | [0.555, 0.589, 0.479, 0.011, 0] | [0.415, 0.472, 0.508, 0.558, 0.3] | 0.1/0 |
 | 18 | [0.555, 0.589, 0.479, 0.011, 0] | [0.415, 0.472, 0.508, 0.558, 0.3] | 0.1/0 |
 | 19 | [0.555, 0.589, 0.479, 0.011, 0] | [0.11, 0.059, 0.508, 0.558, 0.267] | 0.1/0 |
-| 20 | [0.555, 0.589, 0.479, 0.011, 0] | [0.032, 0.015, 0.508, 0.558, 0] · oposição -0.084 | 0.1/0 |
-| 21 | [0.555, 0.589, 0.479, 0.011, 0] | [0.032, 0.015, 0.508, 0.558, 0] · oposição -0.073 | 0.1/0 |
+| 20 | [0.555, 0.589, 0.479, 0.011, 0] | [0.032, 0.015, 0.508, 0.558, 0] · opposition -0.084 | 0.1/0 |
+| 21 | [0.555, 0.589, 0.479, 0.011, 0] | [0.032, 0.015, 0.508, 0.558, 0] · opposition -0.073 | 0.1/0 |
 | 22 | [0.555, 0.589, 0.479, 0.011, 0] | [0.425, 0.483, 0.518, 0.568, 0.3] | 0.1/0 |
 | 23 | [0.555, 0.589, 0.479, 0.011, 0] | [0.466, 0.525, 0.56, 0.61, 0.3] | 0.1/0 |
 | 24 | [0.555, 0.589, 0.479, 0.011, 0] | [0.524, 0.585, 0.62, 0.67, 0.3] | 0.1/0 |
@@ -273,14 +273,14 @@ A mão direita tem ainda a oposição do polegar a −0,489: o polegar fica rent
 | 27 | [0.555, 0.589, 0.479, 0.011, 0] | [0.658, 0.726, 0.759, 0.809, 0.3] | 0.1/0 |
 | 28 | [0.555, 0.589, 0.479, 0.011, 0] | [0.659, 0.727, 0.76, 0.81, 0.3] | 0.1/0 |
 
-### Vazio
+### Empty
 
-| Fotograma | Fecho direito (indicador, médio, anelar, mindinho, polegar) | Fecho esquerdo | Afastamento cm (dir/esq) |
+| Frame | Right closure (index, middle, ring, little finger, thumb) | Left closure | Clearance cm (right/left) |
 | --- | --- | --- | --- |
 | 0 | [0.555, 0.589, 0.479, 0.011, 0] | [0.659, 0.727, 0.76, 0.81, 0.3] | 0.1/0 |
 | 1 | [0.555, 0.589, 0.479, 0.011, 0] | [0.625, 0.692, 0.725, 0.775, 0.3] | 0.1/0 |
 | 2 | [0.555, 0.589, 0.479, 0.011, 0] | [0.516, 0.577, 0.612, 0.662, 0.3] | 0.1/0 |
-| 3 | [0.555, 0.589, 0.479, 0.011, 0] | [0.033, 0, 0.518, 0.568, 0] · oposição 0.025 | 0.1/1.3 |
+| 3 | [0.555, 0.589, 0.479, 0.011, 0] | [0.033, 0, 0.518, 0.568, 0] · opposition 0.025 | 0.1/1.3 |
 | 4 | [0.555, 0.589, 0.479, 0.011, 0] | [0.097, 0.022, 0.508, 0.558, 0.3] | 0.1/0 |
 | 5 | [0.555, 0.589, 0.479, 0.011, 0] | [0.415, 0.472, 0.508, 0.558, 0.3] | 0.1/0 |
 | 6 | [0.555, 0.589, 0.479, 0.011, 0] | [0.415, 0.472, 0.508, 0.558, 0.3] | 0.1/0 |
@@ -294,7 +294,7 @@ A mão direita tem ainda a oposição do polegar a −0,489: o polegar fica rent
 | 14 | [0.555, 0.589, 0.479, 0.011, 0] | [0.415, 0.472, 0.508, 0.558, 0.3] | 0.1/0 |
 | 15 | [0.555, 0.589, 0.479, 0.011, 0] | [0.415, 0.472, 0.508, 0.558, 0.3] | 0.1/0 |
 | 16 | [0.555, 0.589, 0.479, 0.011, 0] | [0.415, 0.118, 0.508, 0.558, 0.3] | 0.1/0 |
-| 17 | [0.555, 0.589, 0.479, 0.011, 0] | [0.019, 0, 0.509, 0.559, 0] · oposição 0.047 | 0.1/0 |
+| 17 | [0.555, 0.589, 0.479, 0.011, 0] | [0.019, 0, 0.509, 0.559, 0] · opposition 0.047 | 0.1/0 |
 | 18 | [0.555, 0.589, 0.479, 0.011, 0] | [0.465, 0.524, 0.559, 0.609, 0.3] | 0.1/0 |
 | 19 | [0.555, 0.589, 0.479, 0.011, 0] | [0.442, 0.5, 0.535, 0.585, 0.3] | 0.1/0 |
 | 20 | [0.555, 0.589, 0.479, 0.011, 0] | [0.442, 0.499, 0.535, 0.585, 0.3] | 0.1/0 |

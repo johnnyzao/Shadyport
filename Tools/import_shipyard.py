@@ -1,10 +1,10 @@
-﻿"""Run with the Unreal Python commandlet and SHADYPORT_ESTALEIRO_SRC set to the FBX staging directory."""
+﻿"""Run with the Unreal Python commandlet and SHADYPORT_SHIPYARD_SRC set to the FBX staging directory."""
 import os, json
 from pathlib import Path
 import unreal as ue
 
-src=Path(os.environ['SHADYPORT_ESTALEIRO_SRC'])
-folder='/Game/Shadyport/Estaleiro'
+src=Path(os.environ['SHADYPORT_SHIPYARD_SRC'])
+folder='/Game/Shadyport/Shipyard'
 audio='/Game/Shadyport/Audio'
 root=Path(__file__).resolve().parents[1]
 tools=ue.AssetToolsHelpers.get_asset_tools()
@@ -85,6 +85,6 @@ for file in files:
         name=file.stem[3:]
         wave=ingest(root/'Assets/Weapons/Shipyard/Audio'/(name+'.wav'),audio)
         assert wave.get_editor_property('duration')>0
-    ue.log('ESTALEIRO_OK '+file.stem)
+    ue.log('SHIPYARD_OK '+file.stem)
 
 

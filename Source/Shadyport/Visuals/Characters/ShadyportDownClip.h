@@ -5,7 +5,7 @@ class USkeletalMesh;
 struct FReferenceSkeleton;
 
 // The approved Downed study (Elbows), recorded by Tools/Atelier/BakeDowned.cjs into
-// Content/Shadyport/Motion/Caido/*.bin at 60 Hz and played at the study's own speed.
+// Content/Shadyport/Motion/Downed/*.bin at 60 Hz and played at the study's own speed.
 // The two-body actions carry the patient (Caido) and the helper (Ajuda); the helper is recorded in
 // its own frame and stands at HelperPlace from the patient, as in the study.
 namespace ShadyportDownClip
@@ -22,7 +22,7 @@ namespace ShadyportDownClip
     // Crawl stride of the study: one cycle carries the body this far (cm).
     constexpr double CrawlStride=58.;
     // The helper's place in the patient's body frame (+Y front, +X left, cm) and its yaw (degrees).
-    inline const FVector HelperPlace(-66.,-8.,0.);
+    inline const FVector HelperPlace(-60.,-7.7,0.);
     constexpr double HelperYaw=-90.;
 
     // Length of a clip in seconds, 0 when it is missing or invalid.

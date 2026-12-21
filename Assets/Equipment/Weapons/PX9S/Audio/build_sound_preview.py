@@ -1,9 +1,9 @@
-"""PX9S · sons da preview shadyport-px9s-01. Corre a partir da raiz do Shadyport.
+"""PX9S · sounds for preview shadyport-px9s-01. Runs from the Shadyport root.
 
-Disparo: cinco interpretações das duas tomadas do ElevenLabs (PX9S_Disparo_EL_A/B.wav, ver PROMPTS.md).
-Disparo a vazio: ainda PROVISÓRIO, sintetizado (ruído filtrado e ressonâncias amortecidas). As sínteses antigas
-do disparo ficam em shot_sintese() e em Provisorio/. Recarga: Direto 06 e a seleção aprovada (02-brasa).
-Impactos: Estalo e Polpa aprovados (Impacts02/bank.js); contactos sem gravação própria são aproximações.
+Shot: five interpretations of the two ElevenLabs takes (PX9S_Disparo_EL_A/B.wav, see PROMPTS.md).
+Dry fire: still PROVISIONAL, synthesised (filtered noise and damped resonances). The old shot syntheses
+stay in shot_sintese() and in Provisorio/. Reload: Direto 06 and the approved selection (02-brasa).
+Impacts: Estalo and Polpa approved (Impacts02/bank.js); contacts without their own recording are approximations.
 """
 import base64, io, json, re, sys, zipfile
 from pathlib import Path
@@ -39,21 +39,21 @@ HERE = Path(__file__).resolve().parent
 def take(k):
     sr, x = wavfile.read(HERE / f'PX9S_Shot_EL_{k}.wav'); return x.astype(np.float64) / 32768
 def tail(x, start, end):
-    """Apaga a cauda entre start e end (s): termina antes do gesto seguinte, como pede a identidade."""
+    """Erases the tail between start and end (s): ends before the next gesture, as the identity requires."""
     x = x[:int(end * SR)].copy(); n0 = int(start * SR); x[n0:] *= np.linspace(1, 0, len(x) - n0) ** 2; return x
 
 def shot(kind):
     A, B = take('A'), take('B')
-    if kind == 'direto':     # tomada B tal como veio: seca, ferrolho aos 50 ms; corta o tique solto dos 120 ms
+    if kind == 'direto':     # take B as it came: dry, bolt at 50 ms; cuts the stray tick at 120 ms
         b = tail(B, .095, .200)
-    elif kind == 'cinema':   # tomada A, corpo grave inteiro e primeiras reflexões curtas
+    elif kind == 'cinema':   # take A, whole low body and first short reflections
         b = tail(A, .200, .320); d = b.copy()
         for dl, g in [(.011, .20), (.019, .14), (.027, .10), (.041, .07)]: place(b, lp(d, 3000), dl, g)
-    elif kind == 'polpa':    # B mais redonda: graves para a frente, ferrolho abafado
+    elif kind == 'polpa':    # B rounder: bass to the front, muffled bolt
         b = tail(B, .095, .200); b = lp(b, 2400, 2) + 1.2 * lp(b, 220, 2)
-    elif kind == 'trinco':   # B com o metal do ferrolho em evidência (agudos somados a partir dos 40 ms)
+    elif kind == 'trinco':   # B with the bolt metal emphasised (highs added from 40 ms)
         b = tail(B, .095, .200); h = hp(b, 2200, 2); h[:int(.04 * SR)] = 0; b = b + h
-    elif kind == 'camurca':  # A suave e curta: sem o estalido agudo, cauda fora aos 180 ms
+    elif kind == 'camurca':  # A soft and short: without the sharp click, tail out at 180 ms
         b = tail(A, .110, .180); b = bp(b, 120, 3200, 2)
     return fade(norm(b))
 
@@ -115,7 +115,7 @@ for k, title in NAMES.items():
                            'reload': write(f'recarga-{k}.wav', read_wav(rel))}
     if k == 'direto': (OUT / 'recarga-direto.wav').write_bytes(rel)  # Direto 06 aprovado: bytes originais, amostra a amostra
 
-# Banco aprovado do Impactos02: disparo Estalo da Brasa (versão anterior) e impactos.
+# Approved bank of Impactos02: Brasa's Estalo shot (previous version) and impacts.
 s = (ROOT / 'Docs/Identity/Impacts02/bank.js').read_text(encoding='utf-8')
 a, b = s.index('const PARES'), s.index('const BANK')
 EST = json.loads(s[s.index('{'):a].rstrip().rstrip(';'))
@@ -127,7 +127,7 @@ man['reference'] = {'title': 'Brasa atual', 'shot': write('anterior-disparo.wav'
 def mix(a, b):
     n = max(len(a), len(b)); return np.r_[a, np.zeros(n - len(a))] + np.r_[b, np.zeros(n - len(b))]
 def pitch(x, r): return resample_poly(x, 100, int(100 * r))
-IMP = {  # contacto: (fonte, transformação, aproximação?)
+IMP = {  # contact: (source, transform, approximation?)
     'personagem': (EST['person_0'], None, False), 'cabeca': (PAR['head_0'], None, False), 'corpo': (PAR['body_0'], None, False),
     'protecao': (EST['metal_0'], lambda x: mix(.6 * lp(x, 1400), .7 * dec(EST['person_0'])), True),
     'parede': (EST['wall_0'], None, False), 'metal': (EST['metal_0'], None, False), 'madeira': (EST['wood_0'], None, False),

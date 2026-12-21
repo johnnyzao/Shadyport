@@ -60,15 +60,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('-n', type=int, default=1, help='Unreal instances open at once')
     parser.add_argument('--limit', type=int, default=LIMIT, help=argparse.SUPPRESS)
-    # The folder name is shared with sessions still running the old script: keep it.
-    parser.add_argument('--folder', type=Path, default=Path(tempfile.gettempdir()) / 'Shadyport-Testar', help=argparse.SUPPRESS)
+    parser.add_argument('--folder', type=Path, default=Path(tempfile.gettempdir()) / 'Shadyport-TestQueue', help=argparse.SUPPRESS)
     parser.add_argument('--no-scan', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     run = args.command[1:] if args.command[:1] == ['--'] else args.command
     if not run or args.n < 1:
         parser.error('give -n and the test to run')
-    if os.environ.get('SHADYPORT_TESTAR'):
+    if os.environ.get('SHADYPORT_IN_QUEUE'):
         return subprocess.call(command(run))  # Already inside a turn.
 
     # A test above the limit still runs, alone.
@@ -98,7 +97,7 @@ def main():
                 told = state
             time.sleep(0.2 if args.no_scan else 3)
         write(True)
-        code = subprocess.call(command(run), env={**os.environ, 'SHADYPORT_TESTAR': '1'})
+        code = subprocess.call(command(run), env={**os.environ, 'SHADYPORT_IN_QUEUE': '1'})
     mine.unlink(missing_ok=True)
     return code
 

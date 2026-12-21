@@ -20,7 +20,7 @@ export async function stage(canvas){
  const load=async()=>{const s=(await loader.loadAsync('./Ladrao.glb')).scene;s.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});return s}
  const [a,b,c,d]=await Promise.all([load(),load(),body(loader,0xb07a55),body(loader,0x8a5a3c)])
  // A IK calcula com as proporções do corpo que se vê: as articulações do condutor passam para as do
- // corpo de rua (as rotações de referência do SK_Ladrao mantêm-se, por isso a gravação não muda).
+ // corpo de rua (as rotações de referência do SK_Thief mantêm-se, por isso a gravação não muda).
  if(c&&d){fit(a,c);fit(b,d)}
  const patient=new Rig(a),helper=new Rig(b)
  if(c&&d){patient.skin=new Skin(c,patient);helper.skin=new Skin(d,helper)
@@ -71,7 +71,7 @@ export function frame(S,w,h,view,target,dist){
  camera.updateProjectionMatrix();renderer.render(scene,camera)
 }
 
-// Corpo de rua (SK_Rua_M) a seguir o esqueleto SK_Ladrao, como no jogo: cada osso recebe a rotação
+// Corpo de rua (SK_Street_M) a seguir o esqueleto SK_Thief, como no jogo: cada osso recebe a rotação
 // do condutor em relação à pose de referência e mantém as suas próprias articulações.
 async function body(loader,skin){
  let s

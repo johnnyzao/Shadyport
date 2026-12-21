@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 root=Path(__file__).resolve().parents[2]
-if not os.environ.get("SHADYPORT_TESTAR"):
+if not os.environ.get("SHADYPORT_IN_QUEUE"):
     raise SystemExit("Reserve one Unreal with Tools/RunTest.py")
 engine=Path(os.environ.get("UE_ROOT","E:/EpicGames/UE_5.9"))/"Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
 out=root/"output"/datetime.now().strftime("urus-lab-import-%Y%m%d-%H%M%S-%f")

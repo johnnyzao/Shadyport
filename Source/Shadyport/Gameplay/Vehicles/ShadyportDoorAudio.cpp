@@ -20,7 +20,7 @@ void ShadyportDoorAudio::Play(UWorld* World, const FVector& Position)
     static TArray<uint8> Clip;
     if (Clip.IsEmpty())
     {
-        const FString File = FPaths::ProjectContentDir() / TEXT("Shadyport/Frota/door-direto01.pcm");
+        const FString File = FPaths::ProjectContentDir() / TEXT("Shadyport/Fleet/door-direct01.pcm");
         if (!FFileHelper::LoadFileToArray(Clip, *File) || Clip.IsEmpty()) return;
     }
 

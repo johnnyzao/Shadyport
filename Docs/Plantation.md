@@ -1,30 +1,30 @@
-# A Cave
+# The Basement
 
-## A primeira volta
+## The first round
 
-Na base vazia, procura o alçapão 3,5 m para o lado do eixo X negativo a partir do centro do terreno. Ao fundo das escadas tens os vasos ao centro, as duas bancadas nos lados opostos e a prateleira e o cacifo na parede do fundo.
+In the empty base, look for the hatch 3.5 m towards the negative X axis from the centre of the plot. At the bottom of the stairs you have the pots in the centre, the two benches on opposite sides and the shelf and the locker on the back wall.
 
-Na base privada, usa **Interagir** (por defeito **E**) no alçapão. Começas com quatro vasos e uma única muda de oferta por perfil. Usa a mesma tecla num vaso vazio para plantar. Volta ao fim de uma hora e colhe antes do automatismo para obteres dez folhas. Na bancada, mantém Interagir durante três segundos para terminar o saco em curso. Recolhe-o na prateleira para o guardar no depósito da base.
+In the private base, use **Interact** (**E** by default) on the hatch. You start with four pots and a single free cutting per profile. Use the same key on an empty pot to plant. Come back after an hour and harvest before the automation to get ten leaves. At the bench, hold Interact for three seconds to finish the bag in progress. Collect it from the shelf to store it in the base storage.
 
-O tempo continua a contar na Bahia e com o jogo fechado. Ao regressar, consulta o resumo e liberta espaço onde a produção tenha parado. Uma planta pronta espera 15 minutos e depois dá seis folhas automaticamente. Se não couberem todas, fica à espera. Ao fim de 24 colheitas, limpa a planta seca e coloca outra muda. As folhas ficam na Cave. A bancada usa cinco unidades de jogo por saco em cinco minutos. O armazém guarda 120 folhas. A prateleira para a produção aos 40 sacos.
+Time keeps counting in Bahia and with the game closed. When you return, check the summary and free up space where production has stopped. A ready plant waits 15 minutes and then gives six leaves automatically. If they do not all fit, it stays waiting. After 24 harvests, clear the dry plant and put in another cutting. The leaves stay in the Basement. The bench uses five game units per bag in five minutes. The store holds 120 leaves. The shelf stops production at 40 bags.
 
-## Equilíbrio
+## Balance
 
-A opção 1 é a disposição predefinida. Esta etapa inclui o interior da Cave. A recolha na Bahia, o transporte para a cidade e a montagem de acessórios em armas ficam para a integração seguinte.
+Option 1 is the default layout. This stage includes the interior of the Basement. Collection in Bahia, transport to the city and fitting accessories to weapons are left for the next integration.
 
-## Quadro elétrico
+## Electrical panel
 
-| Melhoria | Créditos | Efeito |
+| Upgrade | Credits | Effect |
 | --- | ---: | --- |
-| Mesa de vasos | 5 000 por nível | Mais quatro por nível, até doze |
-| Holofotes fortes | 7 500 | Crescimento em 48 minutos |
-| Ventilação | 5 000 | Mais uma folha por colheita automática |
-| Rega | 10 000 | Mais duas folhas por colheita automática |
-| Segunda bancada | 12 000 | Um saco em 150 segundos |
-| Prateleira grande | 8 000 | Capacidade para 80 sacos |
+| Pot table | 5 000 per level | Four more per level, up to twelve |
+| Strong floodlights | 7 500 | Growth in 48 minutes |
+| Ventilation | 5 000 | One more leaf per automatic harvest |
+| Irrigation | 10 000 | Two more leaves per automatic harvest |
+| Second bench | 12 000 | One bag in 150 seconds |
+| Larger shelf | 8 000 | Capacity for 80 bags |
 
-## Manutenção
+## Maintenance
 
-Ajusta os valores iniciais em [Balance e Rules](../Source/Shadyport/Gameplay/Farm/ShadyportFarmRules.h). Os tempos estão em segundos. Crops contém o tipo de planta e o rendimento. UpgradeCost e UpgradeLevels seguem a ordem da tabela. A função Advance usa acontecimentos e segundos UTC. Recuar o relógio conserva o tempo em falta. Adiantá-lo pode favorecer o jogador enquanto o perfil for local.
+Adjust the initial values in [Balance and Rules](../Source/Shadyport/Gameplay/Farm/ShadyportFarmRules.h). The times are in seconds. Crops contains the plant type and the yield. UpgradeCost and UpgradeLevels follow the order of the table. The Advance function uses events and UTC seconds. Setting the clock back keeps the remaining time. Setting it forward may favour the player while the profile is local.
 
-A plantação usa Saved/SaveGames/Farm-v1.json e uma cópia anterior. Os créditos ficam no perfil. Perante um aviso de gravação, conserva ambos os ficheiros, fecha a janela concorrente e verifica o saldo antes de repetir uma compra. Um recibo repetido não deve voltar a somar a carga. Os ensaios usam perfis isolados com -ShadyportBayProbe. O avanço de uma ou dez horas pelo menu K é só para desenvolvimento.
+The plantation uses Saved/SaveGames/Farm-v1.json and one previous copy. The credits stay in the profile. If a save warning appears, keep both files, close the competing window and check the balance before repeating a purchase. A repeated receipt must not add the cargo again. The trials use isolated profiles with -ShadyportBayProbe. The one-hour or ten-hour advance through the K menu is for development only.

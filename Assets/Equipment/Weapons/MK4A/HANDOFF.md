@@ -1,208 +1,208 @@
-# MK4A · entrega ao orquestrador (18/12/2026)
+# MK4A · delivery to the orchestrator (18/12/2026)
 
-Substituto do modelo da **MK4A** (slot 0, id interno `MK4A`, nome MK4A). **Ainda não está integrado.** Não mexi em `Source/`, `Config/` nem `Content/`, não abri o Unreal e não fiz commits. Estado: **Em revisão**. O modelo e os sons dependem da aprovação do jogador.
+Replacement for the model of the **MK4A** (slot 0, internal id `MK4A`, name MK4A). **Not integrated yet.** I did not touch `Source/`, `Config/` or `Content/`, did not open Unreal and made no commits. State: **Under review**. The model and the sounds depend on the player's approval.
 
-## 1. Ficheiros finais (`Assets/Equipment/Weapons/MK4A/`)
+## 1. Final files (`Assets/Equipment/Weapons/MK4A/`)
 
-| Ficheiro | O que é | Triângulos |
+| File | What it is | Triangles |
 | --- | --- | ---: |
-| `MK4A_Tripo_Original.glb` | Tripo HD v3.5 Image-to-3D, PBR, conforme saiu (EXT_meshopt) | 295 780 |
-| `MK4A_Tripo_LowPoly15k.glb` | Tripo Smart Low Poly P2.0, alvo de 15k triângulos com bake de textura e normais (EXT_meshopt) | 17 995 |
-| `MK4A.blend` | Editável: `SM_MK4A_Body` + `SM_MK4A_Mag`, pivot no punho | 18 103 + 162 |
-| `SM_MK4A.glb` | As duas peças, com o mesmo pivot e texturas embebidas | 18 265 |
-| `SM_MK4A_Body.glb` · `SM_MK4A_Mag.glb` | As peças em separado | 18 103 · 162 |
-| `SM_MK4A.fbx` | Pronto para o Unreal: cano em +X, Z para cima, texturas embebidas (mesma transformação de `Tools/export_shipyard.py`) | 18 265 |
-| `finish_MK4A.py` | Script do Blender que gera tudo o que está acima a partir do low poly descodificado | — |
-| `render_preview.py` | Renders da preview (360°, recarga e disparo) | — |
-| `Audio/` | Som (ver secção 5) | — |
+| `MK4A_Tripo_Original.glb` | Tripo HD v3.5 Image-to-3D, PBR, as it came out (EXT_meshopt) | 295 780 |
+| `MK4A_Tripo_LowPoly15k.glb` | Tripo Smart Low Poly P2.0, target of 15k triangles with texture and normal bake (EXT_meshopt) | 17 995 |
+| `MK4A.blend` | Editable: `SM_MK4A_Body` + `SM_MK4A_Mag`, pivot on the grip | 18 103 + 162 |
+| `SM_MK4A.glb` | Both parts, with the same pivot and embedded textures | 18 265 |
+| `SM_MK4A_Body.glb` · `SM_MK4A_Mag.glb` | The parts separately | 18 103 · 162 |
+| `SM_MK4A.fbx` | Ready for Unreal: barrel at +X, Z up, embedded textures (same transformation as `Tools/export_shipyard.py`) | 18 265 |
+| `finish_MK4A.py` | Blender script that generates everything above from the decoded low poly | — |
+| `render_preview.py` | Preview renders (360°, reload and shot) | — |
+| `Audio/` | Sound (see section 5) | — |
 
-- Tarefas Tripo: image_to_model `01a28878-f105-7846-8494-5aaa844ad092` (modelo `01a28879-a459-…`) e smart low poly `01a28879-c97f-7af1-9d9a-3cd59971e409` (modelo `01a2887a-6abf-…`). Conceito: `output/concepts/icon_m4_MK4A.jpg`.
-- Texturas (2K): base color, normal e `rm` (1K). No `rm`, G é o roughness (0,36–0,49) e B o metálico (média 0,76). R está a 1, sem uso. **O roughness não está excessivo e não foi alterado.**
-- Os GLB do Tripo usam `EXT_meshopt_compression`, que o Blender 4.5 não lê. Para descodificar: `npx -y @gltf-transform/cli@4 copy in.glb out.glb`.
-- **Não passes este modelo por `Tools/export_shipyard.py`.** Esse script refaz as UVs em projeção de caixa e usa cores planas da paleta, o que apaga as texturas PBR. Importa o `SM_MK4A.fbx` (ou o GLB) diretamente como `/Game/Shadyport/Estaleiro/SM_MK4A`, para preservar o id. O material usa as três texturas: o G do `rm` no Roughness e o B no Metallic.
+- Tripo tasks: image_to_model `01a28878-f105-7846-8494-5aaa844ad092` (model `01a28879-a459-…`) and smart low poly `01a28879-c97f-7af1-9d9a-3cd59971e409` (model `01a2887a-6abf-…`). Concept: `output/concepts/icon_m4_MK4A.jpg`.
+- Textures (2K): base color, normal and `rm` (1K). In `rm`, G is the roughness (0.36–0.49) and B the metallic (average 0.76). R is at 1, unused. **The roughness is not excessive and was not changed.**
+- The Tripo GLBs use `EXT_meshopt_compression`, which Blender 4.5 cannot read. To decode: `npx -y @gltf-transform/cli@4 copy in.glb out.glb`.
+- **Do not run this model through `Tools/export_shipyard.py`.** That script redoes the UVs as a box projection and uses flat palette colours, which erases the PBR textures. Import `SM_MK4A.fbx` (or the GLB) directly as `/Game/Shadyport/Shipyard/SM_MK4A`, to preserve the id. The material uses the three textures: the G of `rm` in Roughness and the B in Metallic.
 
-## 2. Escala, frente e pivot
+## 2. Scale, front and pivot
 
-- **Escala real de M4 com coronha aberta: 84,0 cm** do quebra-chamas ao talão (fator 0,8404 sobre o Tripo, que normaliza a 1 m). Caixa no Unreal: X −25,3…58,7, Y ±3,63, Z −5,93…20,7 cm. A MK4A tem 95,3 × 7,1 × 32,4 cm.
-- **Frente:** cano em +X no Unreal (no Blender/GLB em −X, a mesma convenção da `MK4A.glb`). O lado do seletor e do retém do ferrolho fica em −Y.
-- **Pivot = ponto da palma no punho** (o equivalente ao `HandGrip_R` da MK4A): 31 % abaixo da saída do punho e 45 % da traseira para a frente, como na MK4A. A inclinação do punho é de ~18,6°, contra ~17,9° na MK4A, por isso as rotações de `ModelGrip()` ficam iguais.
-- **Carregador:** peça própria (`SM_MK4A_Mag`), cortada na base do poço (Z = +2,2 cm), com tampa nas duas faces. No modelo combinado é uma ilha solta, por isso o particionador da recarga encontra-a. O ferrolho e a alavanca de armar não foram separados: o Tripo funde a malha numa única superfície, e a recarga da MK4A não tem gesto de ferrolho (marcas 6 e 20).
-- O acabamento fechou 38 buracos de fronteira no corpo (o poço e aberturas do remesh). Nos renders não se vê nenhum artefacto, mas convém verificar o sombreamento no Unreal.
+- **Real scale of an M4 with the stock extended: 84.0 cm** from the flash hider to the butt (factor 0.8404 over Tripo, which normalises to 1 m). Box in Unreal: X −25.3…58.7, Y ±3.63, Z −5.93…20.7 cm. The MK4A is 95.3 × 7.1 × 32.4 cm.
+- **Front:** barrel at +X in Unreal (in Blender/GLB at −X, the same convention as `MK4A.glb`). The side of the selector and the bolt catch is at −Y.
+- **Pivot = point of the palm on the grip** (the equivalent of the MK4A `HandGrip_R`): 31 % below where the grip starts and 45 % from the rear to the front, as on the MK4A. The tilt of the grip is ~18.6°, against ~17.9° on the MK4A, so the `ModelGrip()` rotations stay the same.
+- **Magazine:** its own part (`SM_MK4A_Mag`), cut at the base of the well (Z = +2.2 cm), with a cap on both faces. In the combined model it is a loose island, so the reload partitioner finds it. The bolt and the charging handle were not separated: Tripo merges the mesh into a single surface, and the MK4A reload has no bolt gesture (marks 6 and 20).
+- The finish closed 38 boundary holes in the body (the well and remesh openings). No artefact is visible in the renders, but it is worth checking the shading in Unreal.
 
-### Comparação com a MK4A (cm no Unreal, a partir da palma da mão direita, X para a frente, Z para cima)
+### Comparison with the MK4A (cm in Unreal, from the palm of the right hand, X forward, Z up)
 
-| Ponto | MK4A | MK4A | Diferença |
+| Point | MK4A | MK4A | Difference |
 | --- | --- | --- | --- |
-| Boca do cano (X) | 65,6 | 58,7 | −6,9 |
-| Talão (X) | −29,6 | −25,3 | +4,3 |
-| Eixo do cano (Z) | 10,3 (TipZ 11) | 10,8 | +0,5 |
-| Centro da ótica (X, Z) | 3,2 · 17,9 | 10,8 · 18,3 | +7,6 · **+0,4** |
-| Topo da ótica (Z) | 20,2 | 20,7 | +0,5 |
-| Carregador X / Z | 10,6…23,3 / −12,1…2,5 | 10,2…20,3 / −10,2…2,2 | 2,3 cm mais baixo, 2,7 cm mais curto |
-| Espessura do punho (Y) | ±2,55 | ±1,7 | 1,7 cm mais fino no total |
-| Frente do punho vertical (X) | 35,6 | 29,9 | −5,7 |
-| Guarda-mão no apoio (Z / ½ largura / ½ altura) | 10,5 / 3,3 / 3,48 | 10,9 / 3,6 / 3,55 | quase igual |
+| Muzzle (X) | 65.6 | 58.7 | −6.9 |
+| Butt (X) | −29.6 | −25.3 | +4.3 |
+| Barrel axis (Z) | 10.3 (TipZ 11) | 10.8 | +0.5 |
+| Centre of the optic (X, Z) | 3.2 · 17.9 | 10.8 · 18.3 | +7.6 · **+0.4** |
+| Top of the optic (Z) | 20.2 | 20.7 | +0.5 |
+| Magazine X / Z | 10.6…23.3 / −12.1…2.5 | 10.2…20.3 / −10.2…2.2 | 2.3 cm lower, 2.7 cm shorter |
+| Grip thickness (Y) | ±2.55 | ±1.7 | 1.7 cm thinner in total |
+| Front of the vertical foregrip (X) | 35.6 | 29.9 | −5.7 |
+| Handguard at the support (Z / ½ width / ½ height) | 10.5 / 3.3 / 3.48 | 10.9 / 3.6 / 3.55 | almost equal |
 
-Na primeira pessoa, a linha de mira depende só de `Centre` e do socket da mão: confirmei que a câmara não lê os bounds da malha. Com o pivot proposto, a lente fica 0,4 cm acima da da MK4A. Para alinhar a mira exatamente, baixa o pivot 0,4 cm no `finish_MK4A.py` (`GRIP_UE.z = 10.6`).
+In first person, the sight line depends only on `Centre` and the hand socket: I confirmed that the camera does not read the bounds of the mesh. With the proposed pivot, the lens is 0.4 cm above the MK4A one. To align the sight exactly, lower the pivot by 0.4 cm in `finish_MK4A.py` (`GRIP_UE.z = 10.6`).
 
-## 3. Novos valores de pega e offsets (para o orquestrador escrever — não editei estes ficheiros)
+## 3. New grip values and offsets (for the orchestrator to write — I did not edit these files)
 
-Todos em cm, no espaço local da nova malha (pivot na palma). **Mudar o pivot obriga a mudar todos os offsets locais do slot 0.** O comentário de `ShadyportAccessories.cpp` («Display meshes have centred pivots») deixa de valer para este slot.
+All in cm, in the local space of the new mesh (pivot in the palm). **Changing the pivot means changing all the local offsets of slot 0.** The comment in `ShadyportAccessories.cpp` («Display meshes have centred pivots») no longer holds for this slot.
 
-| Ficheiro · campo (slot 0) | Atual (MK4A) | Proposto (MK4A) |
+| File · field (slot 0) | Current (MK4A) | Proposed (MK4A) |
 | --- | --- | --- |
 | `Gameplay/Equipment/ShadyportShipyard.h` · `Designs[0].Centre` | `{18,0,4}` | `{0,0,0}` |
-| idem · `Designs[0].Tag` | `{-5,-3.3,6}` | `{13,-2.9,10}` |
-| idem · `ModelGrip()` rotações | `Grip(-16.28,11.49,-12.48)`, `Rest(0,-4,1)` | sem alteração |
-| idem · `BodyGrip()` desvio do Model 0 | `(0,-2.5,0)` | `(0,-1.65,0)` (o punho é 0,85 cm mais fino por lado) |
+| same · `Designs[0].Tag` | `{-5,-3.3,6}` | `{13,-2.9,10}` |
+| same · `ModelGrip()` rotations | `Grip(-16.28,11.49,-12.48)`, `Rest(0,-4,1)` | unchanged |
+| same · `BodyGrip()` offset of Model 0 | `(0,-2.5,0)` | `(0,-1.65,0)` (the grip is 0.85 cm thinner per side) |
 | `Visuals/Characters/ShadyportAccessories.cpp` · `Layout[0]` | `{-14,-1,-12,7,.40,4.7}` | `{10.8,15.2,-7.1,10.8,.40,4.7}` |
-| idem · `DetailScale` (Model 0) | `.55,.53,.53` | sem alteração (rever no motor) |
+| same · `DetailScale` (Model 0) | `.55,.53,.53` | unchanged (review in the engine) |
 | `Visuals/Characters/ShadyportReloadBake.cpp` · `Moving[0]` | `{-6.5,2.5,-18.,-1.7,14.}` | `{9.,21.5,-11.,1.,12.}` |
 | `Visuals/Characters/ShadyportReloadView.cpp` · `Pins[0]` | `{-10,2.4,6}` | `{8,2.6,10}` |
-| idem · `SupportOffset` `Grip` (MK4A) | `(-.8,-3.2,-4.5)` | `(-.6,-3.0,-4.0)` |
+| same · `SupportOffset` `Grip` (MK4A) | `(-.8,-3.2,-4.5)` | `(-.6,-3.0,-4.0)` |
 | `Visuals/Characters/ShadyportViewArms.cpp` · `Grips[0]` (X Yaw Roll Y Z A B Swing) | `{21,20,10,0,6.52,3.3,3.48,30}` | `{33.3,20,10,0,10.9,3.6,3.55,30}` |
-| `Visuals/Characters/ShadyportViewHandling.h` · `Profiles[0]` | `{0,0,4,8,11,2,4}` | sem alteração (sensação de arma, não geometria) |
-| `Designs[0]` Motion, Recovery, Zoom | `1, .17, 22` | sem alteração |
+| `Visuals/Characters/ShadyportViewHandling.h` · `Profiles[0]` | `{0,0,4,8,11,2,4}` | unchanged (weapon feel, not geometry) |
+| `Designs[0]` Motion, Recovery, Zoom | `1, .17, 22` | unchanged |
 
-- O `Muzzle()` lê `Box.Max.X` sozinho (58,7) e o `TipZ` passa a 10,8.
-- O apoio a X = 33,3 mantém a mesma relação da MK4A com o punho vertical: a palma fica 3,4 cm à frente da frente do punho.
-- Para afinar no motor sem compilar, o `-SupportGrip="33.3 20 10 0 10.9 3.6 3.55 30"` já existe (fora de Shipping).
-- `Moving[0]` só se aplica se o FBX for importado como **uma** malha combinada. Também podes usar o `SM_MK4A_Mag` diretamente como peça da recarga.
+- `Muzzle()` reads `Box.Max.X` by itself (58.7) and `TipZ` becomes 10.8.
+- The support at X = 33.3 keeps the same relation as on the MK4A with the vertical foregrip: the palm is 3.4 cm in front of the front of the foregrip.
+- To tune in the engine without compiling, `-SupportGrip="33.3 20 10 0 10.9 3.6 3.55 30"` already exists (outside Shipping).
+- `Moving[0]` only applies if the FBX is imported as **one** combined mesh. You can also use `SM_MK4A_Mag` directly as the reload part.
 
-## 4. Anatomia e colisões (estimativa geométrica — falta a verificação no motor)
+## 4. Anatomy and collisions (geometric estimate — the check in the engine is missing)
 
-O `anatomia.js` e o `Tests/amplitudes.py` precisam das poses exportadas pelo Unreal (`-ShadyportPoseMotionTest -PoseSkin=…`). Não os corri, porque a tarefa não permite abrir o Unreal. O que medi na geometria:
+`anatomia.js` and `Tests/amplitudes.py` need the poses exported by Unreal (`-ShadyportPoseMotionTest -PoseSkin=…`). I did not run them, because the task does not allow Unreal to be opened. What I measured on the geometry:
 
-- **Apoio mais perto:** a distância da palma direita à palma esquerda passa de 40,4 para 35,0 cm (−5,4 cm). O cotovelo esquerdo dobra mais, cerca de +8° a +12° (estimativa). Fica dentro dos 145° se o clip atual estiver abaixo de ~130°. Confirma com `-ArmsProbe` e `Tests/amplitudes.py`.
-- **Palma esquerda (largura ~8,5 cm) entre X 29,05 e 37,55:** sobrepõe-se 0,85 cm à frente do punho vertical, como na MK4A (0,88 cm), dentro da tolerância de 1,2 cm. Fica a 2,4 cm do bloco de gases. O fundo do guarda-mão está a Z 7,36 (MK4A 3,04 + 4 = 7,0).
-- **Mão direita:** com o `ModelGrip` igual, o punho mais fino deixa 0,85 cm de folga por lado entre a palma e a superfície na primeira pessoa. Os dedos podem não tocar no punho. Pode ser preciso mais flexão dos dedos (Animação). Na terceira pessoa, o `BodyGrip` proposto (−1,65) compensa essa folga.
-- **Recarga:** o carregador é 2,3 cm mais baixo e 2,7 cm mais curto. O alvo da mão no carregador já está escalado (`SupportOffset`). A trajetória da peça é a do clip da MK4A (marcas 6 e 20). **O sacar fica igual, sem alterações.**
+- **Closer support:** the distance from the right palm to the left palm goes from 40.4 to 35.0 cm (−5.4 cm). The left elbow bends more, about +8° to +12° (estimate). It stays within the 145° if the current clip is below ~130°. Confirm with `-ArmsProbe` and `Tests/amplitudes.py`.
+- **Left palm (width ~8.5 cm) between X 29.05 and 37.55:** it overlaps the front of the vertical foregrip by 0.85 cm, as on the MK4A (0.88 cm), within the 1.2 cm tolerance. It is 2.4 cm from the gas block. The bottom of the handguard is at Z 7.36 (MK4A 3.04 + 4 = 7.0).
+- **Right hand:** with the same `ModelGrip`, the thinner grip leaves 0.85 cm of clearance per side between the palm and the surface in first person. The fingers may not touch the grip. More finger flexion may be needed (Animation). In third person, the proposed `BodyGrip` (−1.65) makes up for that clearance.
+- **Reload:** the magazine is 2.3 cm lower and 2.7 cm shorter. The hand target on the magazine is already scaled (`SupportOffset`). The trajectory of the part is that of the MK4A clip (marks 6 and 20). **The draw stays the same, unchanged.**
 
-## 5. Som (`Audio/`, ver `Audio/CREDITS.md`)
+## 5. Sound (`Audio/`, see `Audio/CREDITS.md`)
 
-| Gesto | Proposta | Estado |
+| Gesture | Proposal | State |
 | --- | --- | --- |
-| Recarga | **Direto 06 `01-MK4A.wav`, sem alterações** (SHA-256 confere com `Direct-06.sha256`). O mecanismo e os contactos mantêm-se. | Reaproveitado (aprovado) |
-| Disparo | **Aprovado a 18/12: `MK4A_Shot_EL04.wav`** (ElevenLabs · Cheio, PCM 16 bits, mono, 48 kHz, 470 ms). Substitui o Estalo na MK4A. As outras tomadas (EL01–EL03) e o Cinema ficam como referência. | **Aprovado** |
-| Disparo a vazio | `MK4A_Empty_EL01.wav` (ElevenLabs SFX v3, 1 tomada, 50 créditos), PCM 16 bits, mono, 48 kHz, 0,301 s | **Aprovado a 18/12** |
-| Troca de modo | — | Não gerado |
+| Reload | **Direto 06 `01-MK4A.wav`, unchanged** (SHA-256 matches `Direct-06.sha256`). The mechanism and the contacts stay the same. | Reused (approved) |
+| Shot | **Approved on 18/12: `MK4A_Shot_EL04.wav`** (ElevenLabs · Cheio, PCM 16 bit, mono, 48 kHz, 470 ms). It replaces Estalo on the MK4A. The other takes (EL01–EL03) and Cinema stay as reference. | **Approved** |
+| Empty shot | `MK4A_Empty_EL01.wav` (ElevenLabs SFX v3, 1 take, 50 credits), PCM 16 bit, mono, 48 kHz, 0.301 s | **Approved on 18/12** |
+| Mode change | — | Not generated |
 
-- O disparo foi gerado a 18/12, depois do aumento da subscrição. A troca de modo continua por gerar; o prompt está em `CREDITS.md`.
-- `prepare_audio.py` reconstrói os WAV e o banco da preview a partir dos arquivos aprovados.
+- The shot was generated on 18/12, after the subscription upgrade. The mode change is still to be generated; the prompt is in `CREDITS.md`.
+- `prepare_audio.py` rebuilds the WAVs and the preview bank from the approved archives.
 
-## 6. Marcas de contacto (24 fps, 2 000 amostras por fotograma a 48 kHz)
+## 6. Contact marks (24 fps, 2 000 samples per frame at 48 kHz)
 
-| Ação | Marcas | Amostra |
+| Action | Marks | Sample |
 | --- | --- | --- |
-| Recarga (Direto 06) | 6 (carregador sai) · 20 (carregador encaixa) · duração 1,29 s | 12 000 · 40 000 |
-| Disparo | 0 (tiro e clarão). Na preview, o impacto entra a +45 ms | 0 |
-| Disparo a vazio | 0 (gatilho) | 0 |
+| Reload (Direto 06) | 6 (magazine out) · 20 (magazine in) · duration 1.29 s | 12 000 · 40 000 |
+| Shot | 0 (shot and flash). In the preview, the impact comes in at +45 ms | 0 |
+| Empty shot | 0 (trigger) | 0 |
 
-Na preview, a peça desce entre as imagens 4 e 6 (solta), sai entre 6 e 12, o carregador novo sobe entre 14 e 20 e assenta em 20.
+In the preview, the part goes down between images 4 and 6 (release), leaves between 6 and 12, the new magazine rises between 14 and 20 and seats at 20.
 
 ## 7. Preview
 
-`.runtime/previews/shadyport-mk4a-01/index.html` (base do Estaleiro 07, só Chrome desktop). Inclui:
+`.runtime/previews/shadyport-mk4a-01/index.html` (Shipyard 07 base, desktop Chrome only). It includes:
 
-- Inspeção e Coleção, 360° com arrasto, perfil, topo, rotação automática, zoom e expansão, e miniaturas da MK4A e da MK4A anterior.
-- Painel de ações com Disparo, Vazio, Recarga e Sequência, reprodução e pausa, repetição, velocidade, linha de tempo e forma de onda com as marcas.
-- Cinco propostas de som mais a Anterior, os 15 contactos (≈ marca os derivados, sem som aprovado), Combinado/Só a arma/Só o impacto, as tomadas A e B, volume, silêncio, igualação de volume e downloads com créditos.
+- Inspection and Collection, 360° by dragging, profile, top, automatic rotation, zoom and expansion, and thumbnails of the MK4A and the previous MK4A.
+- Action panel with Shot, Empty, Reload and Sequence, play and pause, repeat, speed, timeline and waveform with the marks.
+- Five sound proposals plus Anterior, the 15 contacts (≈ marks the derived ones, with no approved sound), Combined/Weapon only/Impact only, takes A and B, volume, mute, volume matching and downloads with credits.
 
-Validei no Chrome a 1600×900: o layout, a navegação, o 360°, o perfil e o topo, o zoom, a Coleção e a sincronização da recarga (r20 a t = 0,852 s, ou seja 20/24 = 0,833 s, mais o arranque). A sequência agenda 8 fontes e a troca de proposta e a igualação funcionam. Não houve erros de consola. **É provisória:** as imagens são do Blender EEVEE, não do Unreal, e a recarga mostrada é uma reconstrução simples do movimento do carregador, não o clip real da MK4A.
+I validated in Chrome at 1600×900: the layout, the navigation, the 360°, the profile and the top, the zoom, the Collection and the reload sync (r20 at t = 0.852 s, that is 20/24 = 0.833 s, plus the start-up). The sequence schedules 8 sources and the proposal swap and the matching work. There were no console errors. **It is provisional:** the images are from Blender EEVEE, not from Unreal, and the reload shown is a simple reconstruction of the magazine movement, not the real MK4A clip.
 
-## 8. Riscos e pendências
+## 8. Risks and pending items
 
-1. **Pivot novo:** todos os offsets locais do slot 0 mudam (tabela 3). Se algum código assumir um pivot centrado, verifica a galeria, a loja e o menu de Administrador (`K`).
-2. **Arma mais curta (84 contra 95 cm):** a boca do cano fica 6,9 cm mais perto, o que muda o enquadramento na primeira pessoa e o ponto do tracer. Verifica o `ShadyportAimPoseTest`.
-3. **Anatomia não verificada no motor** (secção 4): é preciso o `anatomia.js`/`amplitudes.py` a cada fotograma e a colisão de 1,2 cm nas mãos, nos dois corpos (Lean/Slim).
-4. **Mão direita na primeira pessoa:** possível folga nos dedos com o punho mais fino.
-5. **Disparo:** o jogador aprovou o EL04 (Cheio) a 18/12, e a recarga Direto 06 mantém-se. O WAV não tem igualação de volume (pico do original −5,4 dBFS): acertar o nível no jogo contra o Estalo das outras armas. **Troca de modo** sem tomada; só faz sentido se o jogo tiver seletor de modo.
-6. **Malha Tripo:** o ferrolho e a alavanca de armar não estão separados e os 38 buracos foram tapados. Os LODs e a colisão simples ficam para a importação no Unreal.
-7. **Licença:** modelo gerado na conta Tripo Pro do jogador (termos Tripo) e tomadas ElevenLabs na conta do jogador.
-8. Os contactos derivados (Pedra, Desconhecido, Chapa, Janela, Pneu, Farol, Proteção) são processamentos provisórios no browser. Não há som aprovado para eles.
+1. **New pivot:** all the local offsets of slot 0 change (table 3). If any code assumes a centred pivot, check the gallery, the shop and the Admin menu (`K`).
+2. **Shorter weapon (84 against 95 cm):** the muzzle is 6.9 cm closer, which changes the framing in first person and the tracer point. Check `ShadyportAimPoseTest`.
+3. **Anatomy not checked in the engine** (section 4): `anatomia.js`/`amplitudes.py` is needed on every frame and the 1.2 cm collision on the hands, on both bodies (Lean/Slim).
+4. **Right hand in first person:** possible clearance at the fingers with the thinner grip.
+5. **Shot:** the player approved EL04 (Cheio) on 18/12, and the Direto 06 reload stays. The WAV has no volume matching (peak of the original −5.4 dBFS): set the level in the game against the Estalo of the other weapons. **Mode change** without a take; it only makes sense if the game has a mode selector.
+6. **Tripo mesh:** the bolt and the charging handle are not separate and the 38 holes were capped. The LODs and the simple collision are left for the import into Unreal.
+7. **Licence:** model generated in the player's Tripo Pro account (Tripo terms) and ElevenLabs takes in the player's account.
+8. The derived contacts (Stone, Unknown, Sheet metal, Window, Tyre, Headlight, Protection) are provisional processing in the browser. There is no approved sound for them.
 
-## 7. Integração no jogo · 18/12/2026
+## 7. Integration in the game · 18/12/2026
 
-**Estado: integrada, por commitar.** O orquestrador junta os commits.
+**State: integrated, to be committed.** The orchestrator puts the commits together.
 
-- **Assets** em `Content/Shadyport/Equipamento/Armas/MK4A/`, importados com o `import_MK4A.py` a partir dos ficheiros que o `exportar_unreal.py` tira do `MK4A.blend` (pasta `Unreal/`):
-  - Malhas: `SM_MK4A` (18 265 triângulos), `SM_MK4A_Fixed` e `SM_MK4A_Piece` (recarga, já separados, sem passar pelo bake).
-  - Material e texturas: `M_MK4A`, com `T_MK4A_BaseColor`, `T_MK4A_Normal` (verde invertido, glTF → DirectX) e `T_MK4A_RM`. O roughness é remapeado para 0,55–0,85 e o metálico para 0–0,45, com os parâmetros `RoughnessMin/Max` e `MetallicMin/Max`, porque os valores do Tripo davam um aspeto de plástico envernizado.
-  - Sons: `Estaleiro_MK4A_Disparo` (EL04) e `Estaleiro_MK4A_Vazio` (EL01), em PCM inline. O PCM confere com os WAV (±1 passo).
-- **Código:**
-  - `ShadyportShipyard.h`: o `FDesign` ganha `Mesh`, `Shot`, `ShotGain` e `Dry`, e a função `ReloadPath()`. Linha do slot 0 com os valores da secção 3.
-  - `ShadyportAccessories.cpp`, `ShadyportViewArms.cpp`, `ShadyportReloadView.cpp` e `ShadyportReloadBake.cpp`: valores da secção 3.
-  - `ShadyportRig.cpp`: qualquer arma com `Shot` usa essa tomada nas duas variações, a tocar a `ShotGain` (MK4A: 1,41, +3 dB, a pedido do jogador).
-  - `ShadyportCharacter.cpp`: disparo a vazio local, um clique por toque no gatilho, com o carregador vazio, para as armas com `Dry`. Antes da recarga automática.
-- **Validação:**
-  - `Tools/Shadyport.ps1 Build` sem erros.
-  - `Walkthrough ViewTest -Render`: PASS, mira centrada e arma na mão em terceira pessoa.
+- **Assets** in `Content/Shadyport/Equipment/Weapons/MK4A/`, imported with `import_MK4A.py` from the files that `exportar_unreal.py` takes from `MK4A.blend` (folder `Unreal/`):
+  - Meshes: `SM_MK4A` (18 265 triangles), `SM_MK4A_Fixed` and `SM_MK4A_Piece` (reload, already separate, without going through the bake).
+  - Material and textures: `M_MK4A`, with `T_MK4A_BaseColor`, `T_MK4A_Normal` (inverted green, glTF → DirectX) and `T_MK4A_RM`. The roughness is remapped to 0.55–0.85 and the metallic to 0–0.45, with the parameters `RoughnessMin/Max` and `MetallicMin/Max`, because the Tripo values gave a varnished plastic look.
+  - Sounds: `Shipyard_MK4A_Shot` (EL04) and `Shipyard_MK4A_Empty` (EL01), in inline PCM. The PCM matches the WAVs (±1 step).
+- **Code:**
+  - `ShadyportShipyard.h`: `FDesign` gains `Mesh`, `Shot`, `ShotGain` and `Dry`, and the function `ReloadPath()`. Slot 0 line with the values of section 3.
+  - `ShadyportAccessories.cpp`, `ShadyportViewArms.cpp`, `ShadyportReloadView.cpp` and `ShadyportReloadBake.cpp`: values of section 3.
+  - `ShadyportRig.cpp`: any weapon with `Shot` uses that take in both variations, playing at `ShotGain` (MK4A: 1.41, +3 dB, at the player's request).
+  - `ShadyportCharacter.cpp`: local empty shot, one click per trigger press, with the magazine empty, for the weapons with `Dry`. Before the automatic reload.
+- **Validation:**
+  - `Tools/Shadyport.ps1 Build` with no errors.
+  - `Walkthrough ViewTest -Render`: PASS, aim centred and weapon in the hand in third person.
   - `PerspectiveTest`: PASS.
-  - `HandlingTest`: a MK4A (model=1) passou em todos os estados, com desvio da mira 0. O teste falhou depois, na R880 (model=3, stage 1, seleção da arma), fora da MK4A.
-- **Por verificar:**
-  - Anatomia do cotovelo esquerdo com `-ShadyportPoseMotionTest` e `Tests/amplitudes.py` nos corpos Lean e Slim. O teste de poses tem alterações por commitar de outra sessão.
-  - Recarga e disparo a vazio, só ouvidos e vistos no jogo pelo jogador.
-  - O sacar, em ensaio dedicado. O código do sacar não mudou.
+  - `HandlingTest`: the MK4A (model=1) passed in every state, with an aim deviation of 0. The test failed afterwards, on the R880 (model=3, stage 1, weapon selection), outside the MK4A.
+- **To be checked:**
+  - Anatomy of the left elbow with `-ShadyportPoseMotionTest` and `Tests/amplitudes.py` on the Lean and Slim bodies. The pose test has uncommitted changes from another session.
+  - Reload and empty shot, only heard and seen in the game by the player.
+  - The draw, in a dedicated trial. The draw code did not change.
 
-## 8. Ótica com mais detalhe · bake 4K e lentes · 18/12/2026
+## 8. Optic with more detail · 4K bake and lenses · 18/12/2026
 
-**Estado:** importado no Unreal, por commitar. Falta a aprovação do jogador na primeira pessoa.
+**State:** imported into Unreal, to be committed. The player's approval in first person is missing.
 
-- O jogador achou a ótica pobre em detalhe na primeira pessoa. A malha leve tinha 18k triângulos e uma textura de 2K, e as UV do Tripo estavam 54 % sobrepostas (ilhas simétricas empilhadas).
-- O `bake_4k.py` resolve isto:
-  - guarda as UV do Tripo em `UVTripo`;
-  - reprojeta a primeira camada de UV num atlas sem sobreposição (0,6 %);
-  - passa o modelo original do Tripo (296k triângulos) para texturas 4K: `Unreal/T_MK4A_4K_BaseColor.png` (sRGB), `_Normal.png` (OpenGL) e `_RM.png` (G = roughness, B = metálico).
-  - Precisa do `MK4A_Tripo_Original.glb` descodificado com `npx -y @gltf-transform/cli@4 copy`.
-- Lentes: o `exportar_unreal.py` junta à malha dois discos, na ocular (X 5,95 cm) e no objetivo (X 15,4 cm), com centro em Z 17,9 cm e raio de 1,52 cm, e o material `M_MK4A_Lens`. É um vidro opaco, escuro e esverdeado, com specular 1 e roughness 0,04.
-- O `import_MK4A.py` importa as texturas 4K e cria o `M_MK4A_Lens`. O `M_MK4A` mantém o remapeamento mate da secção 7.
-- Resultado:
-  - `SM_MK4A`: 18 325 triângulos.
+- The player found the optic poor in detail in first person. The light mesh had 18k triangles and a 2K texture, and the Tripo UVs were 54 % overlapped (symmetric islands stacked).
+- `bake_4k.py` solves this:
+  - it keeps the Tripo UVs in `UVTripo`;
+  - it reprojects the first UV layer into an atlas without overlap (0.6 %);
+  - it transfers the original Tripo model (296k triangles) to 4K textures: `Unreal/T_MK4A_4K_BaseColor.png` (sRGB), `_Normal.png` (OpenGL) and `_RM.png` (G = roughness, B = metallic).
+  - It needs `MK4A_Tripo_Original.glb` decoded with `npx -y @gltf-transform/cli@4 copy`.
+- Lenses: `exportar_unreal.py` adds two discs to the mesh, on the eyepiece (X 5.95 cm) and on the objective (X 15.4 cm), with the centre at Z 17.9 cm and a radius of 1.52 cm, and the material `M_MK4A_Lens`. It is an opaque, dark, greenish glass, with specular 1 and roughness 0.04.
+- `import_MK4A.py` imports the 4K textures and creates `M_MK4A_Lens`. `M_MK4A` keeps the matte remapping of section 7.
+- Result:
+  - `SM_MK4A`: 18 325 triangles.
   - `SM_MK4A_Fixed`: 18 163.
   - `SM_MK4A_Piece`: 162.
   - `MK4A_IMPORT PASS`.
-  - No HandlingTest, a MK4A passou em todos os estados. O teste continua a falhar na R880 (model=3, stage 1).
-- Por verificar: o grande plano na primeira pessoa, no jogo, pelo jogador.
+  - In HandlingTest, the MK4A passed in every state. The test still fails on the R880 (model=3, stage 1).
+- To be checked: the close-up in first person, in the game, by the player.
 
-## 9. M4 HD original no jogo, com Nanite · 18/12/2026
+## 9. Original HD M4 in the game, with Nanite · 18/12/2026
 
-**Estado:** no jogo, por commitar. É o que está ativo, substitui as secções 7 e 8 na arte, e fica à espera da comparação do jogador.
+**State:** in the game, to be committed. It is what is active, it replaces sections 7 and 8 in the art, and it awaits the player's comparison.
 
-- O jogador recusou a retopologia: «não vamos fazer smart poly nisto, coloca dentro do jogo a original hd».
-- Fonte: `MK4A_Tripo_Original.glb` (tarefa `01a28878-f105…`, modelo `01a28879-a459-7eda-a930-ad33c2f58996`).
-  - Tem 295 780 triângulos e texturas de 2K (o normal em PNG).
-  - Pelo MCP, o Tripo só exporta isto: um export novo com `texture_size` 4096 voltou a dar 2K e 296k triângulos, com o normal em JPEG, e foi apagado.
-  - O viewer do Tripo mostra 1,97 milhões de faces, que só se obtêm pela exportação web, se existir.
-- Passos:
-  1. `finish_MK4A.py` sobre o GLB descodificado → `HD/MK4A.blend`. Escala de 84 cm, pivot na palma e carregador separado. A malha não é reduzida.
-  2. `export_unreal_hd.py` → `Unreal_HD/`: os três FBX e as texturas `T_MK4A_HD_*`, tal como vêm do Tripo.
-  3. `import_MK4A.py` → Nanite ligado nas três malhas e material com remapeamento neutro (roughness 0–1, metálico 0–1, valores do Tripo).
-- Malhas: corpo com 274 648 triângulos, carregador com 22 464. A malha de recurso do Nanite tem cerca de 10k.
-- Validação: `MK4A_IMPORT PASS` e Walkthrough ViewTest -Render PASS. A arma está na mão e na posição certa. Os encaixes e a recarga continuam a servir, porque o pivot e o carregador são os mesmos.
-- O `M_MK4A_Lens` e os ficheiros de `Unreal/` (versão leve com bake 4K) ficam como histórico e já não são usados.
+- The player refused the retopology: «não vamos fazer smart poly nisto, coloca dentro do jogo a original hd».
+- Source: `MK4A_Tripo_Original.glb` (task `01a28878-f105…`, model `01a28879-a459-7eda-a930-ad33c2f58996`).
+  - It has 295 780 triangles and 2K textures (the normal in PNG).
+  - Through the MCP, Tripo only exports this: a new export with `texture_size` 4096 again gave 2K and 296k triangles, with the normal in JPEG, and was deleted.
+  - The Tripo viewer shows 1.97 million faces, which can only be obtained through the web export, if it exists.
+- Steps:
+  1. `finish_MK4A.py` on the decoded GLB → `HD/MK4A.blend`. Scale of 84 cm, pivot in the palm and separate magazine. The mesh is not reduced.
+  2. `export_unreal_hd.py` → `Unreal_HD/`: the three FBX files and the textures `T_MK4A_HD_*`, as they come from Tripo.
+  3. `import_MK4A.py` → Nanite on in the three meshes and material with neutral remapping (roughness 0–1, metallic 0–1, Tripo values).
+- Meshes: body with 274 648 triangles, magazine with 22 464. The Nanite fallback mesh has about 10k.
+- Validation: `MK4A_IMPORT PASS` and Walkthrough ViewTest -Render PASS. The weapon is in the hand and in the right position. The sockets and the reload still work, because the pivot and the magazine are the same.
+- `M_MK4A_Lens` and the files in `Unreal/` (light version with 4K bake) stay as history and are no longer used.
 
-## 10. M4 completa da exportação web do Tripo · 18/12/2026
+## 10. Complete M4 from the Tripo web export · 18/12/2026
 
-**Estado:** versão final, aprovada pelo jogador a 18/12/2026. Substitui a secção 9 na arte.
+**State:** final version, approved by the player on 18/12/2026. It replaces section 9 in the art.
 
-- O jogador exportou na página do Tripo a M4 que quer seguir. É outra geração, sem ótica.
-  - Fica guardada em `MK4A_Tripo_Full.glb`: 1 976 340 triângulos, texturas de 4K, sem meshopt.
-- A exportação web vem com outra orientação: roda-se 90° em Z para a convenção do acabamento, alinhando por distância à HD anterior (desvio médio de cerca de 1 cm em 84 cm).
-- O corte do carregador desta geração passa-se ao `finish_MK4A.py`:
-  `-- full_aligned.glb HD 13.35 -4.0 7.2` (Z do corte e X do carregador, em cm do Unreal antes do pivot).
-- Malhas: corpo com 1 823 118 triângulos e carregador com 157 246, com Nanite. As texturas `T_MK4A_HD_*` são de 4K.
-- Validação: `MK4A_IMPORT PASS` e ViewTest -Render PASS, com a arma na mão em terceira pessoa.
-- O alinhamento foi feito uma vez por script temporário. A fonte que vale é o `HD/MK4A.blend`: para refazer o Unreal basta o `export_unreal_hd.py` e o `import_MK4A.py`.
-- A primeira pessoa saiu do jogo a 18/12/2026, por isso já não há malha própria para a vista da câmara.
-- Retirados por terem sido substituídos: `Unreal/` e `bake_4k.py`, do bake 4K, e `exportar_unreal.py`. O `M_MK4A_Lens` fica no Content mas já não é usado, porque esta geração não tem ótica.
+- The player exported from the Tripo page the M4 they want to go with. It is another generation, without an optic.
+  - It is kept in `MK4A_Tripo_Full.glb`: 1 976 340 triangles, 4K textures, no meshopt.
+- The web export comes with another orientation: it is rotated 90° in Z to the convention of the finish, aligning by distance to the previous HD one (average deviation of about 1 cm in 84 cm).
+- The magazine cut of this generation is passed to `finish_MK4A.py`:
+  `-- full_aligned.glb HD 13.35 -4.0 7.2` (Z of the cut and X of the magazine, in Unreal cm before the pivot).
+- Meshes: body with 1 823 118 triangles and magazine with 157 246, with Nanite. The textures `T_MK4A_HD_*` are 4K.
+- Validation: `MK4A_IMPORT PASS` and ViewTest -Render PASS, with the weapon in the hand in third person.
+- The alignment was done once by a temporary script. The source that counts is `HD/MK4A.blend`: to redo the Unreal files, `export_unreal_hd.py` and `import_MK4A.py` are enough.
+- First person was removed from the game on 18/12/2026, so there is no longer a dedicated mesh for the camera view.
+- Removed because they were replaced: `Unreal/` and `bake_4k.py`, from the 4K bake, and `exportar_unreal.py`. `M_MK4A_Lens` stays in Content but is no longer used, because this generation has no optic.
 
-## 11. Mão de apoio e medidas da M4 final · 18/12/2026
+## 11. Support hand and measurements of the final M4 · 18/12/2026
 
-- Mão de apoio em terceira pessoa: `Source/Shadyport/Visuals/Characters/ShadyportSupportGrip.h/.cpp`, que entrou no commit `4c86ff1`. É chamada pelo `ShadyportBodyMesh`.
-  - Com a arma levantada, a mão esquerda fecha à volta do guarda-mão: palma por baixo, dedos à volta do lado de lá e polegar ao longo do lado de cá.
-  - Só a MK4A usa a mão de apoio. A sessão «Arma posicionamento em movimento» também a liga ao porte em baixo.
-- Guarda-mão da M4 final (quad rail de X 26 a 40, Y ±3,7, Z 9,8 a 17,3): `{33.3,20,10,.09,13.52,3.7,3.76,30}`.
-- Medidas acertadas à nova geometria:
-  - amuleto `Tag` {13,-2.9,12.7};
-  - acessórios Layout[0] {10.8,18,-7.1,13.4,.40,3.2} (encaixe de cima, carregador e ponta do cano);
-  - recarga: ilha do carregador {12,24,-11,1,12} e pino {8,2.6,12.7}.
+- Support hand in third person: `Source/Shadyport/Visuals/Characters/ShadyportSupportGrip.h/.cpp`, which went in with commit `4c86ff1`. It is called by `ShadyportBodyMesh`.
+  - With the weapon raised, the left hand closes around the handguard: palm underneath, fingers around the far side and thumb along the near side.
+  - Only the MK4A uses the support hand. The session «Arma posicionamento em movimento» also connects it to the low carry.
+- Handguard of the final M4 (quad rail from X 26 to 40, Y ±3.7, Z 9.8 to 17.3): `{33.3,20,10,.09,13.52,3.7,3.76,30}`.
+- Measurements adjusted to the new geometry:
+  - charm `Tag` {13,-2.9,12.7};
+  - attachments Layout[0] {10.8,18,-7.1,13.4,.40,3.2} (top mount, magazine and tip of the barrel);
+  - reload: magazine island {12,24,-11,1,12} and pin {8,2.6,12.7}.

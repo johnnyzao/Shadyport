@@ -1,6 +1,6 @@
 """Import the medical HD meshes prepared by finish_hd.py into Unreal 5.9.
 
-Run through Tools/Testar.py with UnrealEditor-Cmd -run=pythonscript (see HANDOFF.md). Reads output/medicos-hd.
+Run through Tools/RunTest.py with UnrealEditor-Cmd -run=pythonscript (see HANDOFF.md). Reads output/medicos-hd.
 Replaces SM_MedicKit_Kit, SM_MedicKit_Lid, SM_Syringe, SM_SyringeBarrel and SM_SyringePlunger in place, so the hand clips keep
 their paths, and adds SM_MedicKit_Closed and SM_Pills. Add -MedicalVerify to check the saved assets without importing.
 """
@@ -186,7 +186,7 @@ def pictures():
     """Field icons (transparent, drawn over the slot) and the neutral Sombra cards for the K menu and the shop."""
     icons = HERE / "Icons2D"
     inventory = HERE.parents[1] / "Interface" / "Inventory"
-    jobs = [(inventory / f"T_Field_{n}.png", "/Game/Shadyport/Art/Barro/HUD/Inventario", f"T_Field_{n}", False)
+    jobs = [(inventory / f"T_Field_{n}.png", "/Game/Shadyport/Art/Clay/HUD/Inventory", f"T_Field_{n}", False)
             for n in (20,)]
     jobs.append((inventory / "T_Field_21.png", "/Game/Shadyport/Equipment/Pills/Icons2D", "T_Supply_Painkillers", False))
     jobs.append((inventory / "T_Field_17.png", "/Game/Shadyport/Equipment/MedicKit/Icons2D", "T_Supply_MedicKit", False))

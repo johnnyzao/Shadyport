@@ -1,13 +1,13 @@
-# Reparação, cocaína e colete com a arma
+# Repair, cocaine and vest with the weapon
 
-Sons de 20 de dezembro de 2026 para os gestos que passaram a guardar e a sacar a arma dentro do mesmo tempo de uso. WAV mono, 48 kHz, 16 bits. Cada ficheiro é o gesto completo, tocado em 2D só para o jogador local.
+Sounds of 20 December 2026 for the gestures that now stow and draw the weapon within the same usage time. WAV mono, 48 kHz, 16 bit. Each file is the complete gesture, played in 2D only for the local player.
 
-Não há sons gerados de novo. `mix_weapon_gesture.py` volta a colocar os sons já aprovados de cada gesto (chave de fendas de `Screwdriver/`, fungadela de `Cocaine/`, colete de `Slice09/`) nos tempos de `HandProgress` em ShadyportConsume.cpp, e junta-lhes guardar e sacar do `PlateKit/`. A proveniência e os direitos estão nessas pastas.
+No new sounds are generated. `mix_weapon_gesture.py` places the already approved sounds of each gesture (screwdriver from `Screwdriver/`, sniff from `Cocaine/`, vest from `Slice09/`) at the times of `HandProgress` in ShadyportConsume.cpp, and adds the stow and draw from `PlateKit/`. The provenance and the rights are in those folders.
 
-## Instantes
+## Instants
 
-- Reparação a 6,0 s: guardar 0,18 · cinco apertos entre 1,20 e 5,00 · sacar 5,94 s. A versão de 6,5 s segue o mesmo relógio.
-- Cocaína, 3,2 s: guardar 0,26 (0,40 s no total, ao ritmo de uma troca de arma) · fungadela 1,20, como antes · sacar 3,14 s.
-- Colete, 2,0 s: guardar 0,18 · pegar 0,36 · vestir 0,88 · apertar 1,57 · sacar 1,94 s.
+- Repair at 6.0 s: stow 0.18 · five tightenings between 1.20 and 5.00 · draw 5.94 s. The 6.5 s version follows the same clock.
+- Cocaine, 3.2 s: stow 0.26 (0.40 s in total, at the pace of a weapon swap) · sniff 1.20, as before · draw 3.14 s.
+- Vest, 2.0 s: stow 0.18 · pick up 0.36 · put on 0.88 · fasten 1.57 · draw 1.94 s.
 
-Se `HandProgress` mudar, corre `python mix_weapon_gesture.py` e reimporta com Tools/Audio/import_support.py e `-ShadyportGestoArma`. Com `-ShadyportVerifySupport` só verifica.
+If `HandProgress` changes, run `python mix_weapon_gesture.py` and reimport with Tools/Audio/import_support.py and `-ShadyportGestoArma`. With `-ShadyportVerifySupport` it only verifies.

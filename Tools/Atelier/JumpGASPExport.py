@@ -4,7 +4,7 @@ Run on the GASP project, never on Shadyport:
   UnrealEditor-Cmd.exe <GameAnimationSample.uproject> -run=pythonscript -script=<this file>
       -NullRHI -NoSound -unattended -nop4 -NoLiveCoding
 with SHADYPORT_SALTO_OUT naming the JSON to write. It records the UEFN mannequin's reference pose
-and, at 60 Hz, the local transforms of root and the Gesto 11 tracks for each source clip.
+and, at 60 Hz, the local transforms of root and the Gesture 11 tracks for each source clip.
 """
 import json
 import os

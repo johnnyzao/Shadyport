@@ -1,6 +1,6 @@
 """Import the fixed syringe body and plunger from SyringeParts.py.
 
-Run via Tools/Testar.py with UnrealEditor-Cmd.exe and the project's Python
+Run via Tools/RunTest.py with UnrealEditor-Cmd.exe and the project's Python
 commandlet. Reuse the material instances from the original assembled syringe.
 """
 from pathlib import Path

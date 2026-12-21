@@ -4,7 +4,7 @@
 class USkeletalMesh;
 
 // Self-rise of the approved Downed study (Elbows), recorded by Tools/Atelier/BakeLift.cjs
-// into Content/Shadyport/Motion/Erguer.bin. The run-over lies in its first frame and stands up with it.
+// into Content/Shadyport/Motion/Rise.bin. The run-over lies in its first frame and stands up with it.
 namespace ShadyportRiseClip
 {
     // Length of the recorded clip in seconds, 0 when it is missing or invalid.

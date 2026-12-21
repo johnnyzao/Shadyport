@@ -48,7 +48,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
     {
         const FName Key(Name);
         if (auto* Cached=Materials.Find(Key)) return *Cached;
-        const FString Path=FString::Printf(TEXT("/Game/Shadyport/Art/Barro/M_%s.M_%s"),Name,Name);
+        const FString Path=FString::Printf(TEXT("/Game/Shadyport/Art/Clay/M_%s.M_%s"),Name,Name);
         auto* Loaded=LoadObject<UMaterialInterface>(nullptr,*Path);
         Materials.Add(Key,Loaded);
         return Loaded;
@@ -134,7 +134,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
             {
                 const double Angle=FMath::Atan2(Rise,2200.);
                 Solid({3000+Dir*(1100-20*FMath::Sin(Angle)),Y,Rise*.5-20*FMath::Cos(Angle)},
-                    {FMath::Sqrt(2200.*2200.+Rise*Rise)+2,1100,40},TEXT("azul"),
+                    {FMath::Sqrt(2200.*2200.+Rise*Rise)+2,1100,40},TEXT("azure"),
                     FRotator(-Dir*FMath::RadiansToDegrees(Angle),0,0));
                 // Wheel traces use the original deck. Give chassis sweeps the
                 // entire solid wedge, including the space below the thin slab.
@@ -158,11 +158,11 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
                           FRotator(-Dir*FMath::RadiansToDegrees(Angle),0,0));
             }
             for (int I=0;I<5;++I)
-                Paint({-1150.+I*330,Y,1},{100,850,1},TEXT("azul"));
+                Paint({-1150.+I*330,Y,1},{100,850,1},TEXT("azure"));
             // Recessed counters face the pedestrian entrance.
             const bool Cars=S<0;
             const auto Desk=Cars ? FShadyportBlockShop::CarDesk : FShadyportBlockShop::EquipmentDesk;
-            const TCHAR* Trim=Cars ? TEXT("azul") : TEXT("mint");
+            const TCHAR* Trim=Cars ? TEXT("azure") : TEXT("mint");
             Solid(Desk+FVector(170,0,186),{180,720,372},TEXT("petrol"));
             Solid(Desk+FVector(0,0,43),{110,706,86},TEXT("ivory"));
             Solid(Desk+FVector(-36,0,305),{346,810,36},Trim);
@@ -174,12 +174,12 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
             for (double Edge : {-1.,1.})
                 Solid(Desk+FVector(-12,Edge*348,177),{48,30,215},Trim);
             for (int I=0;I<12;++I)
-                Paint(Desk+FVector(-59,-324.+I*59,12),{6,55,18},I%2 ? TEXT("azul") : TEXT("mint"));
+                Paint(Desk+FVector(-59,-324.+I*59,12),{6,55,18},I%2 ? TEXT("azure") : TEXT("mint"));
         }
         for (double S : {-1.,1.})
         {
             Paint({-4010,S*370,1},{2090,14,1},TEXT("ivory"));
-            Paint({-4200,S*835,1},{470,755,1},S<0 ? TEXT("azul") : TEXT("mint"));
+            Paint({-4200,S*835,1},{470,755,1},S<0 ? TEXT("azure") : TEXT("mint"));
         }
         // Five marked delivery bays, facing the open apron.
         for (int I=0;I<5;++I)
@@ -194,7 +194,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         for (int I=-3;I<=3;++I)
         {
             const double Y=I*590.;
-            Solid({9460,Y,63},{65,74,126},TEXT("azul"));
+            Solid({9460,Y,63},{65,74,126},TEXT("azure"));
             Solid({9460,Y,175},{46,168,168},TEXT("ivory"));
             for (int N=0;N<3;++N)
                 Paint({9435.-N*3,Y,175},{4,126.-N*44,126.-N*44},N==1 ? TEXT("ivory") : TEXT("terracotta"));
@@ -212,7 +212,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
             }
         }
         for (int I=0;I<7;++I)
-            Solid({-9600.+I*940,3600.+(I%2)*890,55},{110,110,110},TEXT("azul"));
+            Solid({-9600.+I*940,3600.+(I%2)*890,55},{110,110,110},TEXT("azure"));
         // Run-over rig: shunt lane and open lane, start line, parked bay and the two marks.
         for (const double Lane : {FShadyportBlock::RigStart.Y,FShadyportBlock::RigOpen.Y})
         {
@@ -221,7 +221,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
                       {FShadyportBlock::RigPost(FShadyportBlock::RigFirst).X+600.-FShadyportBlock::RigStart.X,14,1},TEXT("ivory"));
             Paint({FShadyportBlock::RigStart.X+320,Lane,1},{18,900,1},TEXT("ivory"));
         }
-        Paint({FShadyportBlock::RigParked.X,FShadyportBlock::RigParked.Y,.8},{560,260,1},TEXT("azul"));
+        Paint({FShadyportBlock::RigParked.X,FShadyportBlock::RigParked.Y,.8},{560,260,1},TEXT("azure"));
         for (int32 Id=FShadyportBlock::RigFirst;Id<=FShadyportBlock::RigLast;++Id)
             Paint(FShadyportBlock::RigPost(Id)+FVector(0,0,1.2),{150,150,1},TEXT("terracotta"));
         return;
@@ -264,7 +264,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         Solid({X,-7600.+1100*I,40},{110,110,80},TEXT("terracotta"));
         Paint({X,-7600.+1100*I,84},{115,115,10},TEXT("ivory"));
     }
-    Paint({0,-2040,395},{2020,50,88},TEXT("azul"));
+    Paint({0,-2040,395},{2020,50,88},TEXT("azure"));
     Sign({0,-2010,395},90,TEXT("TARGETS   /   CIRCUIT   /   SLALOM"),49);
     Sign({0,-2070,395},-90,TEXT("DOCK 09     /     SIMULATION"),49);
     Solid({-900,-5500,155},{3300,80,310},TEXT("petrol"));
@@ -274,7 +274,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         const double X=-1900.+1000*I;
         Paint({X,-5000,1},{360,360,1},TEXT("oat"));
         Paint({X,-5000,2},{300,300,1},TEXT("shale"));
-        Solid({X,-6800,68},{80,80,136},TEXT("azul"));
+        Solid({X,-6800,68},{80,80,136},TEXT("azure"));
         Solid({X,-6800,160},{46,46,46},TEXT("oat"));
     }
     for (int32 I=0;I<5;++I)
@@ -283,12 +283,12 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
     {
         Paint({-2995,Y,180},{12,450,330},TEXT("ink"));
         Paint({2995,Y,97},{12,610,180},TEXT("shale"));
-        Paint({2993,Y,192},{15,610,11},TEXT("azul"));
+        Paint({2993,Y,192},{15,610,11},TEXT("azure"));
     }
 
     const TCHAR* Plaster[]={TEXT("ivory"),TEXT("oat"),TEXT("ivory"),TEXT("pink"),TEXT("ivory"),TEXT("lime")};
     const TCHAR* Shop[]={TEXT("WORKSHOP"),TEXT("PACKAGES"),TEXT("KEYCARDS"),TEXT("BANK"),TEXT("DELIVERIES"),TEXT("HARBOR OFFICE")};
-    const TCHAR* ShopPaint[]={TEXT("petrol"),TEXT("petrol"),TEXT("azul"),TEXT("petrol"),TEXT("azul"),TEXT("petrol")};
+    const TCHAR* ShopPaint[]={TEXT("petrol"),TEXT("petrol"),TEXT("azure"),TEXT("petrol"),TEXT("azure"),TEXT("petrol")};
     const double FacadeX[]={-2500.,-1650.,-716.,710.,1730.,2656.};
     const double FacadeWidth[]={996.,698.,1168.,1672.,360.,1488.};
     for (int32 I=0;I<UE_ARRAY_COUNT(FacadeX);++I)
@@ -300,7 +300,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         Paint({X,1846,70},{Width,12,136},TEXT("oat"));
         const double DoorWidth=FMath::Min(Width-42.,450.);
         Paint({X,1842,115},{14,14,14},TEXT("oat"));
-        Paint({X,1843,124},{DoorWidth,15,248},TEXT("azul"));
+        Paint({X,1843,124},{DoorWidth,15,248},TEXT("azure"));
         Paint({X,1832,130},{DoorWidth-29,9,216},TEXT("glass"));
         Paint({X,1826,158},{DoorWidth-25,5,7},TEXT("oat"));
         Paint({X,1826,141},{6,5,209},TEXT("oat"));
@@ -315,7 +315,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         for (double DX : {-.28,.28})
         {
             const double Window=FMath::Min(165.,Width*.30);
-            Paint({X+DX*Width,1845,Top-83},{Window,12,101},TEXT("azul"));
+            Paint({X+DX*Width,1845,Top-83},{Window,12,101},TEXT("azure"));
             Paint({X+DX*Width,1836,Top-83},{Window-19,7,82},TEXT("glass"));
             Paint({X+DX*Width,1831,Top-83},{6,5,80},TEXT("ivory"));
             Paint({X+DX*Width,1830,Top-133},{Window+20,34,11},TEXT("ivory"));
@@ -323,7 +323,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
     }
     for (double X : {-2560.,-1560.,1440.,2440.})
     {
-        Paint({X,-1844,225},{720,10,208},TEXT("azul"));
+        Paint({X,-1844,225},{720,10,208},TEXT("azure"));
         Paint({X,-1838,224},{665,7,164},TEXT("ink"));
         for (double DX : {-220.,0.,220.})
             Paint({X+DX,-1833,228},{8,4,162},TEXT("petrol"));
@@ -335,7 +335,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
     const FVector ShopAt=FShadyportBlockShop::Counter;
     Solid(ShopAt+FVector(65,0,118),{130,208,236},TEXT("petrol"));
     Paint(ShopAt+FVector(-2,0,144),{5,192,103},TEXT("glass"));
-    Paint(ShopAt+FVector(-3,0,44),{8,205,85},TEXT("azul"));
+    Paint(ShopAt+FVector(-3,0,44),{8,205,85},TEXT("azure"));
     Paint(ShopAt+FVector(-13,0,93),{35,219,8},TEXT("oat"));
     Paint(ShopAt+FVector(-9,0,218),{22,214,44},TEXT("petrol"));
     Sign(ShopAt+FVector(-22,0,219),180,TEXT("SHOP"),34);
@@ -357,12 +357,12 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
     // The central wall's darker plinth and trim share the exact collision footprint.
     Solid({0,0,105},{230,820,210},TEXT("oat"));
     Paint({0,0,206},{230,820,8},TEXT("terracotta"));
-    Paint({-115.1,0,23},{.2,820,46},TEXT("azul"));
-    Paint({115.1,0,23},{.2,820,46},TEXT("azul"));
+    Paint({-115.1,0,23},{.2,820,46},TEXT("azure"));
+    Paint({115.1,0,23},{.2,820,46},TEXT("azure"));
     for (int32 I=0;I<14;++I)
     {
         const double Y=-364.+56.*I;
-        const auto* Tile=I%2 ? TEXT("azul") : TEXT("ivory");
+        const auto* Tile=I%2 ? TEXT("azure") : TEXT("ivory");
         Paint({-115.2,Y,62},{.2,25,25},Tile,FRotator(45,0,0));
         Paint({115.2,Y,62},{.2,25,25},Tile,FRotator(45,0,0));
     }

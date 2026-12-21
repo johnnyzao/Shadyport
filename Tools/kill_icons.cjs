@@ -1,5 +1,5 @@
 const fs=require('fs')
-let out='#pragma once\n// Generated from the Estaleiro GLBs by Tools/kill_icons.cjs. Coordinates on a 55 x 22 HUD grid.\nnamespace ShadyportKillIcons\n{\n    struct FSpan { uint8 X,Y,W,H; };\n'
+let out='#pragma once\n// Generated from the Shipyard GLBs by Tools/kill_icons.cjs. Coordinates on a 55 x 22 HUD grid.\nnamespace ShadyportKillIcons\n{\n    struct FSpan { uint8 X,Y,W,H; };\n'
 const names=['MK4A','PX9S','R880','AWX','KA47','MX7','GR12','VX9','DesertHawk']
 // Later weapons keep their GLB in their own folder; flip when the barrel points along +X.
 const own={GR12:{file:'Assets/Equipment/Weapons/GR12/SM_GR12_Silhouette.glb',flip:-1},MX7:{file:'Assets/Equipment/Weapons/MX7/SM_MX7_Silhouette.glb',flip:-1},R880:{file:'Assets/Equipment/Weapons/R880/R880.glb',flip:-1},VX9:{file:'Assets/Equipment/Weapons/VX9/SM_VX9.glb',flip:-1},DesertHawk:{file:'Assets/Equipment/Weapons/DesertHawk/DesertHawk.glb',flip:-1}}

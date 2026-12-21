@@ -1,95 +1,95 @@
-# Nametags e emblema da guilda
+# Nametags and guild emblem
 
-**Estado: implementado em código e compilado ficheiro a ficheiro a 17 de dezembro de 2026. Falta validar no Unreal.** O estudo aprovado é a [preview 02](../.runtime/previews/shadyport-nametags-02/index.html), com o estilo Stencil de rua e a revelação **Carimbo**.
+**Status: implemented in code and compiled file by file on 17 December 2026. Validation in Unreal is still missing.** The approved study is [preview 02](../.runtime/previews/shadyport-nametags-02/index.html), with the street Stencil style and the **Stamp** reveal.
 
-## Regras em jogo
+## Rules in play
 
-- **Sem mira em cima:** cada jogador visível mostra só um ponto, verde nos amigos e vermelho em qualquer inimigo, também na Baía. Os bots contam como inimigos.
-- **Alcance:** o ponto aparece até 50 m.
-  - Amigos e inimigos só aparecem quando estão visíveis. Uma parede, o fumo da Névoa ou o encandeamento de uma flash escondem logo o ponto e o nome, sem esbatimento (decidido a 17 de dezembro de 2026).
-- **Com a mira em cima:** o ponto dá lugar ao emblema da guilda, à sigla e ao nome.
-  - O alvo é o que o tiro acertaria (`ShadyportShot::Resolve`), desde que esteja visível: um tiro através do fumo ou de uma parede fina não revela o nome.
-  - Aparece um nome de cada vez. Mirar outro jogador corta logo o anterior.
-- **Carimbo:**
-  - Entra em 0,16 s, a cair de 1,4× com um pequeno ressalto.
-  - Fica mais 0,3 s depois de a mira sair.
-  - Sai em 0,2 s, só a esbater.
-- **Escala com a distância:** `clamp(1,15 − d·0,012, 0,6, 1,1)`, com `d` em metros.
-- **Daltonismo:** troca as cores por um preset. O inimigo passa a triângulo e o amigo a anel.
+- **Without aiming at them:** each visible player shows only a dot, green for friends and red for any enemy, also in the Bay. Bots count as enemies.
+- **Range:** the dot appears up to 50 m.
+  - Friends and enemies only appear when they are visible. A wall, the smoke of the Mist or being blinded by a flash hides the dot and the name at once, with no fade (decided on 17 December 2026).
+- **Aiming at them:** the dot gives way to the guild emblem, the tag and the name.
+  - The target is whatever the shot would hit (`ShadyportShot::Resolve`), as long as it is visible: a shot through smoke or a thin wall does not reveal the name.
+  - One name appears at a time. Aiming at another player cuts the previous one at once.
+- **Stamp:**
+  - Enters in 0.16 s, dropping from 1.4× with a small bounce.
+  - Stays another 0.3 s after the aim leaves.
+  - Exits in 0.2 s, only fading.
+- **Scale with distance:** `clamp(1,15 − d·0,012, 0,6, 1,1)`, with `d` in metres.
+- **Colour vision:** swaps the colours for a preset. The enemy becomes a triangle and the friend a ring.
 
-## Definições → Geral
+## Settings → General
 
-A página Geral tem agora três grupos (PgUp / PgDn), como o Vídeo:
+The General page now has three groups (PgUp / PgDn), like Video:
 
 - **Nametags:**
-  - **Nomes ao apontar:** ligado por defeito.
-  - **Daltonismo:** Desligado, Protanopia, Deuteranopia ou Tritanopia. Mudar de preset repõe as duas cores.
-  - **Cor dos amigos:** Lima, Ciano, Azul ou Branco.
-  - **Cor dos inimigos:** Vermelho, Laranja, Dourado, Âmbar, Rosa ou Rosa-choque.
-  - Ao lado das linhas aparece uma amostra do ponto e do carimbo.
-- **Emblema da guilda:**
-  - **Guilda:** Desligado, uma das seis predefinidas ou Personalizado. **Enter** cola um código `CLA1.` copiado para a área de transferência.
-  - **Forma**, **Símbolo**, **Acento** e **Cor do acento** editam o emblema. Qualquer alteração passa a Personalizado.
-  - O emblema aparece em grande e a 16, 24 e 32 px.
+  - **Names on aim:** on by default.
+  - **Colour vision:** Off, Protanopia, Deuteranopia or Tritanopia. Changing preset resets both colours.
+  - **Friend colour:** Lime, Cyan, Blue or White.
+  - **Enemy colour:** Red, Orange, Gold, Amber, Rose or Pink.
+  - A sample of the dot and the stamp appears next to the rows.
+- **Guild emblem:**
+  - **Guild:** Off, one of the six presets or Custom. **Enter** pastes a `CLA1.` code copied to the clipboard.
+  - **Shape**, **Symbol**, **Accent** and **Accent colour** edit the emblem. Any change switches to Custom.
+  - The emblem appears large and at 16, 24 and 32 px.
 
-As preferências ficam em `GameUserSettings.ini`, na secção `[Shadyport.Nametags]`, com as chaves `Vision`, `Friend`, `Enemy`, `Names`, `Guild`, `GuildCode` e `GuildCustom`.
+The preferences are kept in `GameUserSettings.ini`, in the `[Shadyport.Nametags]` section, with the keys `Vision`, `Friend`, `Enemy`, `Names`, `Guild`, `GuildCode` and `GuildCustom`.
 
-## Guildas predefinidas
+## Preset guilds
 
-A sigla tem **exatamente 3 letras, de A a Z**.
+The tag has **exactly 3 letters, from A to Z**.
 
-| Guilda | Sigla | Forma | Símbolo | Acento | Cor |
+| Guild | Tag | Shape | Symbol | Accent | Colour |
 | --- | --- | --- | --- | --- | --- |
-| Faroleiros | FAR | Escudo | Farol | Barras | Ciano |
-| Lota | LOT | Círculo | Peixe | Onda | Coral |
-| Gaivotas | GVT | Losango | Gaivota | Pontos | Areia |
-| Âncora | ANC | Hexágono | Âncora | — | Ciano |
-| Foz | FOZ | Estandarte | Coroa | Estrela | Dourado |
-| Raio | RAI | Quadrado | Raio | Corte | Violeta |
+| Faroleiros | FAR | Shield | Lighthouse | Bars | Cyan |
+| Lota | LOT | Circle | Fish | Wave | Coral |
+| Gaivotas | GVT | Diamond | Gull | Dots | Sand |
+| Âncora | ANC | Hexagon | Anchor | — | Cyan |
+| Foz | FOZ | Banner | Crown | Star | Gold |
+| Raio | RAI | Square | Bolt | Slash | Violet |
 
-## Nome do jogador
+## Player name
 
-- **Regra:** o nome tem de 3 a 10 letras, números, `_` ou `-`, a mesma regra do serviço de guildas (`validAlias`).
-- **Onde se aplica:** o servidor aplica-a na entrada (`?ShadyportName=`) e em cada mudança de nome (`AShadyportGameMode::ChangeName`, incluindo `setname`).
-- **Nome em falta ou inválido:** um nome vazio, curto demais ou com caracteres inválidos passa a `PlayerNNNN`, único por jogador. Um nome longo é cortado aos 10 caracteres.
-- **Registo de eliminações:** a killfeed mostra o mesmo emblema, sigla e nome da nametag, também nos bots. O emblema monocromático, de 20 px e com sombra, vem primeiro e a sigla segue-se, mais pequena e um pouco esbatida. Na assistência fica `+ emblema SIGLA Nome`. O servidor fixa nome e sigla no momento da eliminação. Quem cai em knock entra no registo quando é eliminado, seja acabado a tiro, por sangrar ou por desistir, com o crédito de quem o derrubou ou acabou. Os bots de treino da sala Alpha-Tester também aparecem, sem contar para a pontuação. As cores continuam a indicar o papel (ladrão ou polícia).
-- **Largura máxima:** a nametag inteira (emblema, sigla e nome) não passa de 9 vezes a altura do texto. Um nome largo, como `WWWWWWWWWW`, encolhe o carimbo todo em vez de crescer.
+- **Rule:** the name has 3 to 10 letters, numbers, `_` or `-`, the same rule as the guild service (`validAlias`).
+- **Where it applies:** the server applies it on entry (`?ShadyportName=`) and on every name change (`AShadyportGameMode::ChangeName`, including `setname`).
+- **Missing or invalid name:** a name that is empty, too short or has invalid characters becomes `PlayerNNNN`, unique per player. A long name is cut to 10 characters.
+- **Elimination log:** the killfeed shows the same emblem, tag and name as the nametag, for bots too. The monochrome emblem, 20 px and with a shadow, comes first and the tag follows, smaller and slightly faded. For an assist it reads `+ emblema SIGLA Nome`. The server fixes name and tag at the moment of the elimination. Whoever is knocked enters the log when eliminated, whether finished by a shot, by bleeding out or by giving up, with the credit going to whoever knocked or finished them. The practice bots in the Alpha-Tester room also appear, without counting towards the score. The colours still indicate the role (thief or police).
+- **Maximum width:** the whole nametag (emblem, tag and name) does not exceed 9 times the text height. A wide name, such as `WWWWWWWWWW`, shrinks the whole stamp instead of growing.
 
-## Bots da TestZone
+## TestZone bots
 
-- Na TestZone, cada bot nasce com um nome de rua diferente, por exemplo Ruca, Tico ou Vasco.
-- Cinco em cada seis bots têm guilda: metade usa uma das 6 predefinidas e a outra metade uma sigla e um emblema aleatórios. Os restantes não têm guilda, para se ver o caso só com o nome.
-- O servidor escreve estes valores (`ShadyportNametags::DressBot`) e marca-os como assinados, por isso não mudam durante a partida.
-- Os bots nunca são aliados, por isso aparecem sempre a vermelho.
-- **Repetir a captura:** `-NametagBots -ShadyportNametagTest=<pasta em output/>` na TestZone, a solo. O log lista nome e guilda de cada bot e grava `bot-1..4.png` com a mira em cima.
+- In the TestZone, each bot spawns with a different street name, for example Ruca, Tico or Vasco.
+- Five in every six bots have a guild: half use one of the 6 presets and the other half a random tag and emblem. The rest have no guild, to show the case with the name only.
+- The server writes these values (`ShadyportNametags::DressBot`) and marks them as signed, so they do not change during the match.
+- Bots are never allies, so they always appear in red.
+- **Repeat the capture:** `-NametagBots -ShadyportNametagTest=<pasta em output/>` in the TestZone, solo. The log lists the name and guild of each bot and saves `bot-1..4.png` with the aim on them.
 
-## Código
+## Code
 
-- **`UI/ShadyportGuildEmblem.*`:** geometria dos emblemas na estrutura Bruma.
-  - Grelha de 96, traço de 6,2 e um acento de cor.
-  - Desenho no HUD (Canvas).
-  - Validação da sigla e do nome.
-  - Códigos `CLA1.`, iguais aos do estudo.
-  - Forma compacta de 16 bits para a rede (`PackLook`).
-- **`UI/ShadyportNametags.*`:** desenho no HUD, preferências e linhas das Definições.
-  - Também tem `ServerGuild`, que valida a sigla e o emblema no servidor.
-- **`AShadyportPlayerState`:** `GuildTag` e `GuildLook` são replicados.
-  - O cliente envia a sua guilda com `ServerGuild`, até 1 vez a cada 2 s, quando muda.
-- **Ligações:** `ShadyportHUD.cpp` chama a nametag logo a seguir ao canvas Bruma, por baixo do resto do HUD. `ShadyportSettings.cpp` e `ShadyportSettingsPanel.*` passam as linhas novas para o módulo.
+- **`UI/ShadyportGuildEmblem.*`:** emblem geometry on the Haze structure.
+  - Grid of 96, stroke of 6.2 and one accent colour.
+  - Drawing on the HUD (Canvas).
+  - Validation of the tag and the name.
+  - `CLA1.` codes, the same as in the study.
+  - Compact 16-bit form for the network (`PackLook`).
+- **`UI/ShadyportNametags.*`:** drawing on the HUD, preferences and Settings rows.
+  - It also has `ServerGuild`, which validates the tag and the emblem on the server.
+- **`AShadyportPlayerState`:** `GuildTag` and `GuildLook` are replicated.
+  - The client sends its guild with `ServerGuild`, at most once every 2 s, when it changes.
+- **Links:** `ShadyportHUD.cpp` calls the nametag right after the Haze canvas, underneath the rest of the HUD. `ShadyportSettings.cpp` and `ShadyportSettingsPanel.*` pass the new rows to the module.
 
-## Limites e pendências
+## Limits and pending work
 
-- **Validação no Unreal (17 dez 2026, DebugGame, TestZone, anfitrião + 1 cliente, 1280×720):**
-  - A guilda chega aos dois lados: o anfitrião vê `Rival=FAR/530` e o cliente vê `Johnny=FAR/530`.
-  - Sem apontar aparece só o ponto vermelho. Ao apontar entra o Carimbo `FAR RIVAL` com emblema e escorridos. Ao desviar a mira o nome fica 0,3 s e depois volta ao ponto. O mesmo acontece no cliente com `JOHNNY`.
-  - Definições → Geral mostra os grupos Nametags (amostras de amigo e inimigo) e Guild emblem (150 px e 16/24/32 px).
-  - O teste encontrou e corrigiu um assert no `Paint` do emblema, causado por um `TArray::Add` de um elemento do próprio array.
-  - **Oclusão (17 de dezembro de 2026, TestZone a solo):** com a mira num bot a 8 m, o nome aparece; uma parede entre os dois esconde ponto e nome; o fumo da Névoa também; ao limpar, o nome volta. Resultado `PASS` nos quatro passos, com capturas em `output/nametag-occl-1217/run1/`. **Repetir:** `-ShadyportNametagTest=<pasta em output/> -NametagOcclusion` no mapa `TestZone`; cada passo regista `SHADYPORT_NAMETAG_OCCLUSION`.
-  - **Por testar:** modo daltónico em jogo, mais de dois jogadores e a Baía com bilhete de esquadra.
-  - **Repetir:** lança o anfitrião e o cliente com `-ShadyportNametagTest=<pasta em output/>`, como em `Tests/ShadyportNametagTest.cpp`. Cada janela grava `aim`, `linger` e `dot`, e o anfitrião grava também `settings-nametags` e `settings-emblem`.
-- **Inclinação do Stencil:** o texto do Canvas não inclina. Fica o traço Archivo em maiúsculas com sombra, halo escuro e escorridos de tinta, sem a inclinação de −9° da preview.
-- **Origem da sigla e do emblema ([Guildas](Guilds.md)):**
-  - O `SyncGuild` usa a guilda do serviço (`UShadyportGuild::State`) quando existe, com o emblema em `CLA1.`. Se a guilda não tiver emblema, usa o desenho local.
-  - Sem guilda no serviço, usa a guilda das Definições.
-  - Na Baía com esquadra, o servidor escreve a sigla e o emblema a partir do bilhete assinado (`JoinGuildSquad`, `bGuildSigned`). A partir daí, o `ServerGuild` ignora o cliente.
-  - Sem bilhete, o servidor aceita o valor do cliente, depois de validar a sigla e o emblema.
+- **Validation in Unreal (17 Dec 2026, DebugGame, TestZone, host + 1 client, 1280×720):**
+  - The guild reaches both sides: the host sees `Rival=FAR/530` and the client sees `Johnny=FAR/530`.
+  - Without aiming only the red dot appears. On aiming, the `FAR RIVAL` Stamp comes in with emblem and drips. On moving the aim away the name stays 0.3 s and then returns to the dot. The same happens on the client with `JOHNNY`.
+  - Settings → General shows the Nametags (friend and enemy samples) and Guild emblem (150 px and 16/24/32 px) groups.
+  - The test found and fixed an assert in the emblem's `Paint`, caused by a `TArray::Add` of an element of the array itself.
+  - **Occlusion (17 December 2026, TestZone solo):** with the aim on a bot at 8 m, the name appears; a wall between the two hides dot and name; the smoke of the Mist does too; when it clears, the name returns. Result `PASS` in all four steps, with captures in `output/nametag-occl-1217/run1/`. **Repeat:** `-ShadyportNametagTest=<pasta em output/> -NametagOcclusion` on the `TestZone` map; each step logs `SHADYPORT_NAMETAG_OCCLUSION`.
+  - **Not tested yet:** colour vision mode in play, more than two players and the Bay with a squad ticket.
+  - **Repeat:** launch the host and the client with `-ShadyportNametagTest=<pasta em output/>`, as in `Tests/ShadyportNametagTest.cpp`. Each window saves `aim`, `linger` and `dot`, and the host also saves `settings-nametags` and `settings-emblem`.
+- **Stencil slant:** Canvas text does not slant. What remains is the Archivo stroke in capitals with a shadow, dark halo and paint drips, without the −9° slant of the preview.
+- **Origin of the tag and the emblem ([Guilds](Guilds.md)):**
+  - `SyncGuild` uses the service guild (`UShadyportGuild::State`) when there is one, with the emblem in `CLA1.`. If the guild has no emblem, it uses the local design.
+  - Without a guild in the service, it uses the guild from Settings.
+  - In the Bay with a squad, the server writes the tag and the emblem from the signed ticket (`JoinGuildSquad`, `bGuildSigned`). From then on, `ServerGuild` ignores the client.
+  - Without a ticket, the server accepts the client's value, after validating the tag and the emblem.

@@ -1,7 +1,7 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $work=New-Item -ItemType Directory -Path (Join-Path $root ('output/qa/guard-'+[guid]::NewGuid().ToString('N')))
-$previous=$env:SHADYPORT_TESTAR
+$previous=$env:SHADYPORT_IN_QUEUE
 $parentReport=$env:SHADYPORT_QA_DIR
 $state=@{calls=@()}
 function python {
@@ -9,7 +9,7 @@ function python {
     $global:LASTEXITCODE=0
 }
 try {
-    $env:SHADYPORT_TESTAR=$null
+    $env:SHADYPORT_IN_QUEUE=$null
     & (Join-Path $PSScriptRoot 'Walkthrough.ps1') -Pair -Scenario Duel -Executable 'C:\Game path\Game.exe'
     & (Join-Path $PSScriptRoot 'Gallery.ps1') -Fps 30
     if ($state.calls.Count -ne 2 -or $state.calls[0] -notlike '*RunTest.py|-n|2|--|*Walkthrough.ps1*' -or
@@ -30,7 +30,7 @@ try {
     }
     'SHADYPORT_TEST PASS queue guard'
 } finally {
-    $env:SHADYPORT_TESTAR=$previous
+    $env:SHADYPORT_IN_QUEUE=$previous
     $env:SHADYPORT_QA_DIR=$parentReport
     if ($work.Name -match '^guard-[0-9a-f]{32}$') { Remove-Item -LiteralPath $work.FullName -Recurse -Force }
 }

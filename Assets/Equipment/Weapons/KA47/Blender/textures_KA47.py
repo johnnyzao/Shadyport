@@ -1,8 +1,8 @@
-"""Texturas PBR da KA47 a partir das do Tripo (low poly). Corre antes do acabamento no Blender.
+"""KA47 PBR textures from the Tripo ones (low poly). Runs before the finish in Blender.
 
-python textures_KA47.py <pasta de texturas Tripo> <pasta Textures de saída>
-Madeira (castanho na cor de base): metálico 0 e roughness 0,48-0,70, com o veio do Tripo preservado.
-Aço: roughness limitado a 0,30-0,58 e metálico mínimo 0,85 onde já era metal.
+python textures_KA47.py <Tripo textures folder> <output Textures folder>
+Wood (brown in the base colour): metallic 0 and roughness 0.48-0.70, with the Tripo grain preserved.
+Steel: roughness limited to 0.30-0.58 and minimum metallic 0.85 where it was already metal.
 """
 import sys
 from pathlib import Path
@@ -15,7 +15,7 @@ read = lambda n: np.asarray(Image.open(src / f'KA47_Tripo_LowPoly_{n}.jpg').conv
 base, rough, metal, normal = read('basecolor'), read('roughness')[..., 0], read('metallic')[..., 0], read('normal')
 r, g, b = base[..., 0], base[..., 1], base[..., 2]
 wood = (((r - b) > 0.05) & (r > g) & (r > 0.06)).astype(np.float32)
-# Suaviza a máscara para não deixar arestas duras entre madeira e aço.
+# Smooths the mask so as not to leave hard edges between wood and steel.
 wood = np.asarray(Image.fromarray((wood * 255).astype(np.uint8)).resize((512, 512), Image.BILINEAR)
                   .resize(wood.shape[::-1], Image.BILINEAR)).astype(np.float32) / 255
 lum = (r + g + b) / 3
@@ -28,5 +28,5 @@ save = lambda a, n: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint
 save(base, 'T_KA47_BaseColor'); save(normal, 'T_KA47_Normal')
 save(new_r, 'T_KA47_Roughness'); save(new_m, 'T_KA47_Metallic')
 w = wood > 0.5
-print(f'madeira {w.mean()*100:.1f}% da textura · roughness madeira {new_r[w].mean():.2f} aço {new_r[~w].mean():.2f}'
-      f' · metálico aço {new_m[~w].mean():.2f}')
+print(f'wood {w.mean()*100:.1f}% of the texture · wood roughness {new_r[w].mean():.2f} steel {new_r[~w].mean():.2f}'
+      f' · steel metallic {new_m[~w].mean():.2f}')

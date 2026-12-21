@@ -178,7 +178,7 @@ export class Anatomy{
   }
   return hits
  }
- // Ângulos articulares do esqueleto condutor (SK_Ladrao).
+ // Ângulos articulares do esqueleto condutor (SK_Thief).
  joints(){
   const r=this.rig,b=r.b,out={}
   const dir=(a,c)=>r.pos(c).sub(r.pos(a)).normalize()

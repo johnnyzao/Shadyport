@@ -1,33 +1,33 @@
-# Da Fit 12 ao jogo
+# From Fit 12 to the game
 
-## Onde se perdeu qualidade
+## Where quality was lost
 
-- Compara frente, perfis, três quartos, topo e nuca. Mantém distância, lente, pose e exposição comparáveis. Usa as vistas adicionais para procurar falhas mesmo quando não existe referência correspondente. Confirma a silhueta antes do detalhe.
-- Na Raven, a camada interpolada preenche a risca e a coroa. Preserva os fios principais, o volume e a superfície contínua atrás. Evita recortar um buraco à volta da orelha. Algumas mechas finas cruzam a parte superior e deixam ver o contorno. Inspeciona contra fundos claros e escuros, com o cabelo da camada inferior visível e oculto.
-- Compara as curvas no Blender e o Groom Alembic no Unreal. Mede contagens, raio, unidades em centímetros, UV das raízes, orientação e pivô no osso head. A Raven tinha 52 971 fios e 480 guias. Recalcula para cada penteado. A simulação puxava a franja e a nuca. O resultado aprovado usa Rigid12 preso à cabeça. Só volta a testar físicas se pedidas, numa cópia, comparando repouso, rotação e paragem.
-- Antes de texturas novas consulta a biblioteca de materiais e Content. Identifica mapas pelas ligações dos nós. Verifica cor em sRGB, normal e ORM como dados, canais e orientação. Compara pele sob luz neutra e no jogo, ajustando rugosidade, normal e dispersão. Preserva íris distintas, olho velado, cicatriz, coração e lábios escuros da Raven. Evita incorporar sombras da iluminação na cor. Espera pela compilação dos shaders.
+- Compare front, profiles, three quarters, top and nape. Keep distance, lens, pose and exposure comparable. Use the additional views to look for faults even when there is no matching reference. Confirm the silhouette before the detail.
+- On Raven, the interpolated layer fills the parting and the crown. Preserve the main strands, the volume and the continuous surface behind. Avoid cutting a hole around the ear. A few thin locks cross the upper part and let the outline show. Inspect against light and dark backgrounds, with the hair of the lower layer visible and hidden.
+- Compare the curves in Blender and the Groom Alembic in Unreal. Measure counts, radius, units in centimetres, root UVs, orientation and pivot on the head bone. Raven had 52 971 strands and 480 guides. Recalculate for each hairstyle. The simulation pulled the fringe and the nape. The approved result uses Rigid12 attached to the head. Only test physics again if requested, on a copy, comparing rest, rotation and stop.
+- Before new textures consult the material library and Content. Identify maps by the node connections. Check colour in sRGB, normal and ORM as data, channels and orientation. Compare skin under neutral light and in the game, adjusting roughness, normal and scattering. Preserve Raven's distinct irises, veiled eye, scar, heart and dark lips. Avoid baking lighting shadows into the colour. Wait for the shaders to compile.
 
-## Exportação de corpo fixo
+## Fixed body export
 
-Usa apenas com cópia Blender Humanoit compatível em pose de referência no fotograma 1. Confirma Skeleton, Fitted body, Right eye, Left eye, Individual brow hairs, Articulated lashes e Teeth. Verifica a pose antes da conversão. Não uses esta exportação para preservar morphs editáveis ou animação facial. O corpo é avaliado e as peças faciais ficam rígidas na cabeça. O cabelo, as texturas e a roupa seguem separados.
+Use only with a compatible Humanoit Blender copy in the reference pose at frame 1. Confirm Skeleton, Fitted body, Right eye, Left eye, Individual brow hairs, Articulated lashes and Teeth. Check the pose before the conversion. Do not use this export to preserve editable morphs or facial animation. The body is evaluated and the facial parts become rigid on the head. The hair, the textures and the clothing go separately.
 
 ~~~powershell
 blender -b "$copiaBlend" --python-exit-code 1 -P "$tools/export_body.py" -- output/male-01
 ~~~
 
-O script usa o SK_Rua_F ou SK_Rua_M local, transfere pesos para o ancestral compatível, normaliza até oito influências e recusa vértices do corpo sem correspondência. Gera FBX e relatório JSON junto da ficha. Verifica seis materiais, escala, pivôs, UV e pesos após reimportar. A prova feminina da Raven deu 168 949 vértices, 88 ossos e zero sem pesos. Estes números não são limites para outras personagens.
+The script uses the local SK_Street_M, transfers weights to the compatible ancestor, normalises up to eight influences and refuses body vertices without a match. It generates an FBX and a JSON report next to the record. Check six materials, scale, pivots, UVs and weights after reimporting. Raven's proof, made on the old female rig that has since been deleted, gave 168 949 vertices, 88 bones and zero without weights. These numbers are not limits for other characters.
 
-## Prova Unreal
+## Unreal proof
 
-Consulta ShadyportStreet.cpp, ShadyportStreetRunner.cpp, ShadyportFitting.cpp e ShadyportWearPack.cpp em Source/Shadyport. Conserva SK_Ladrao como líder invisível das poses e impactos. Usa o seguimento existente. A Raven privada usa /FitLab/ em WITH_EDITOR. Testa também a ausência do conteúdo. Não copies a seleção feminina como identificador de uma personagem nova.
+Consult ShadyportStreet.cpp, ShadyportStreetRunner.cpp, ShadyportFitting.cpp and ShadyportWearPack.cpp in Source/Shadyport. Keep SK_Driver, with Raven's measurements, as the invisible leader of the poses and impacts. Use the existing following. The private Raven uses /FitLab/ in WITH_EDITOR. Also test the absence of the content. Do not copy the female selection as the identifier of a new character.
 
-A correia Fit12 usa uma peça própria. Inferir a base pelo sufixo _F selecionou a correia masculina e causou 4,6 cm de penetração. Usa a identidade da malha. Mede ombros, costas e contacto com o braço. Revê Tests/duffel.py check, amplitudes e pele de forma independente. Compara com a base antes de atribuir regressões. Nunca executes um gerador que escreve em Assets sem verificar o destino.
+The Fit12 strap uses its own piece. Inferring the base from the _F suffix selected the male strap and caused 4.6 cm of penetration. Use the identity of the mesh. Measure shoulders, back and contact with the arm. Review Tests/duffel.py check, joint ranges and skin independently. Compare with the base before attributing regressions. Never run a generator that writes to Assets without checking the destination.
 
-Para o Unreal usa Development, fila e Tools/RunTest.py conforme Development.md. Usa -RenderOffscreen, -unattended, -NoSaveConfig, -NoSteam, -NoShadyportFicha e diretórios -UserDir e -abslog distintos em output por execução. Não uses o perfil real.
+For Unreal use Development, the queue and Tools/RunTest.py as described in Development.md. Use -RenderOffscreen, -unattended, -NoSaveConfig, -NoSteam, -NoShadyportBooking and distinct -UserDir and -abslog directories in output per run. Do not use the real profile.
 
-1. Em /Game/Shadyport/Maps/Menu usa -ShadyportWardrobe -RavenShots=<pasta-absoluta> para regressão da Raven. Confirma os nove passos e o Rua.ini de teste. Para outra identidade adapta a prova à seleção real. O teste Raven sozinho não prova uma personagem nova.
-2. Copia apenas o Rua.ini de teste para Saved/Rua.ini do novo UserDir. Em /Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit usa -ShadyportPoseMotionTest -PoseWeapon=0 -PosePack=5 -PoseShots=<pasta-absoluta> -UseFixedTimeStep -FPS=30. Revê as poses fotograma a fotograma e identifica o jogador local. Se for pedido desempenho mede em execução separada sem passo fixo, com câmara e resolução iguais, após aquecimento.
-3. Passa os logs frescos ao verificador. Substitui os marcadores pelos da aparência e do equipamento realmente esperados. Confirma que pertencem ao jogador local, pois os logs podem incluir bots. O verificador procura sinais textuais e não associa atores.
+1. In /Game/Shadyport/Maps/Menu use -ShadyportWardrobe -RavenShots=<pasta-absoluta> for the Raven regression. Confirm the nine steps and the test Street.ini. For another identity adapt the proof to the real selection. The Raven test alone does not prove a new character.
+2. Copy only the test Street.ini to Saved/Street.ini of the new UserDir. In /Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit use -ShadyportPoseMotionTest -PoseWeapon=0 -PosePack=5 -PoseShots=<pasta-absoluta> -UseFixedTimeStep -FPS=30. Review the poses frame by frame and identify the local player. If performance is requested, measure in a separate run without a fixed step, with equal camera and resolution, after warm-up.
+3. Pass the fresh logs to the checker. Replace the markers with those of the appearance and equipment actually expected. Confirm that they belong to the local player, since the logs can include bots. The checker looks for textual signals and does not associate actors.
 
 ~~~powershell
 python "$tools/character.py" logs $wardLog $matchLog --identity 'RAVEN body=SK_Fit12 hair=Rigid12 match=1' --equipment 'FIT12 pack strap=SK_Fit12Strap'

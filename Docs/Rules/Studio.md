@@ -1,48 +1,49 @@
-## Estúdio Shadyport
+## Shadyport Studio
 
-O jogador dirige a visão criativa e aprova os estudos que mudam a identidade do jogo. A produção executiva cabe ao orquestrador, que mantém esta conversa disponível, decide a ordem de integração e responde pelo resultado jogável. O jogador pode mudar prioridades a qualquer momento. Não o obrigar a gerir departamentos nem a repetir decisões.
+The player directs the creative vision and approves the studies that change the identity of the game. Executive production belongs to the orchestrator, who keeps this conversation available, decides the order of integration and answers for the playable result. The player can change priorities at any time. Do not make them manage departments or repeat decisions.
 
-### Como arrancar um trabalho
+### How to start a piece of work
 
-1. Consultar a conversa do Shadyport e a documentação da área para confirmar a versão entregue, as decisões e as pendências. Distinguir um pedido de estudo de um pedido de implementação.
-2. Produção descreve a experiência que o jogador deve conseguir ter, o responsável principal, as dependências, os ficheiros, o teste de aceitação e os limites. Escolher a menor fatia que se possa experimentar no Unreal.
-3. Ativar apenas os especialistas necessários. Em regra um, no máximo dois em simultâneo. Trabalhos pequenos e dependentes ficam com o orquestrador. As responsabilidades são estáveis, os agentes são temporários e não subdelegam. Um único responsável pode acumular áreas.
-4. Num pedido transversal, combinar primeiro as interfaces entre departamentos. Por exemplo, Veículos define o estado da saída em movimento, Animação trata da transição e QA verifica em solo e em rede que o condutor fica a pé e o carro continua livre.
-5. Cada especialista devolve alterações, evidência, limitações e dependências. Produção verifica o conjunto e regista o estado de cada entrega relevante. Se um pedido mudar, atualizar a tarefa e informar quem estiver a trabalhar nela.
+1. Consult the Shadyport conversation and the documentation of the area to confirm the delivered version, the decisions and the pending items. Distinguish a request for a study from a request for implementation.
+2. Production describes the experience the player should be able to have, the main owner, the dependencies, the files, the acceptance test and the limits. Choose the smallest slice that can be tried in Unreal.
+3. Activate only the specialists needed. As a rule one, at most two at the same time. Small and dependent work stays with the orchestrator. Responsibilities are stable, agents are temporary and do not subdelegate. A single owner can accumulate areas.
+4. In a cross-cutting request, agree first on the interfaces between departments. For example, Vehicles defines the state of exiting while moving, Animation handles the transition, and QA verifies solo and networked that the driver ends up on foot and the car stays free.
+5. Each specialist returns changes, evidence, limitations and dependencies. Production checks the whole and records the state of each relevant delivery. If a request changes, update the task and inform whoever is working on it.
 
-### Referências externas
+<a id="referências-externas"></a>
+### External references
 
-Confirma primeiro as decisões aprovadas, os recursos locais e as autorizações aplicáveis. Se ficar uma questão da tabela por resolver, consulta por iniciativa própria a página ou exemplo mais específico da fonte indicada. Para assim que tiveres evidência suficiente. Dispensa pesquisa em correções rotineiras e na aplicação de padrões já definidos.
+First confirm the approved decisions, the local resources and the applicable authorisations. If a question from the table remains unresolved, consult on your own initiative the most specific page or example of the indicated source. Stop as soon as you have enough evidence. Skip research for routine fixes and for applying patterns already defined.
 
-| Decisão em aberto | Onde procurar e o que comparar |
+| Open decision | Where to look and what to compare |
 | --- | --- |
 | Which UI layout, flow, feedback or transition fits the task? | Automatically consult **both** [Game UI Database](https://www.gameuidatabase.com/) and [OpenGame GUI](https://opengame.io/gui) before proposing or implementing any unresolved UI decision. Compare relevant PC examples from each, even if the first search looks sufficient. Use the specialist sources below where applicable. |
-| Como tornar um aviso legível ou uma ação acessível? | [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/) para escolher um teste de contraste, redundância de sinais ou controlos. |
-| Como construir um efeito de água, nevoeiro ou distorção? | [Shadertoy](https://www.shadertoy.com/) para estudar a técnica e avaliar o custo de uma implementação própria no Unreal. |
-| Que curva usar numa transição de menu ou câmara? | [Easings](https://easings.net/) para comparar aceleração e travagem à mesma duração. |
-| Como calcular rotas, custos de percurso ou vizinhanças? | [Red Blob Games](https://www.redblobgames.com/pathfinding/) para comparar algoritmos com os requisitos do mapa. |
-| Como separar estados, eventos ou responsabilidades no código de jogo? | [Game Programming Patterns](https://gameprogrammingpatterns.com/contents.html) para comparar alternativas com as soluções nativas do Unreal. |
-| Que abordagem já foi testada em produção para um problema complexo de rede, animação ou desempenho? | [GDC Vault](https://www.gdcvault.com/free) para procurar uma sessão pública com condições comparáveis e formular uma hipótese testável. |
+| How to make a warning legible or an action accessible? | [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/) to choose a test of contrast, signal redundancy or controls. |
+| How to build a water, fog or distortion effect? | [Shadertoy](https://www.shadertoy.com/) to study the technique and assess the cost of our own implementation in Unreal. |
+| Which curve to use in a menu or camera transition? | [Easings](https://easings.net/) to compare acceleration and braking at the same duration. |
+| How to calculate routes, path costs or neighbourhoods? | [Red Blob Games](https://www.redblobgames.com/pathfinding/) to compare algorithms with the requirements of the map. |
+| How to separate states, events or responsibilities in game code? | [Game Programming Patterns](https://gameprogrammingpatterns.com/contents.html) to compare alternatives with Unreal's native solutions. |
+| Which approach has already been tested in production for a complex network, animation or performance problem? | [GDC Vault](https://www.gdcvault.com/free) to look for a public session with comparable conditions and formulate a testable hypothesis. |
 
-Indica a ligação concreta e a decisão ou teste que fundamentou. Se a fonte estiver inacessível, procura uma alternativa pública equivalente ou assinala a limitação. Preserva a identidade, as aprovações e os testes do projeto. Não envies material privado nem incorpores código ou recursos externos sem verificar a licença e a atribuição.
+State the concrete link and the decision or test it supported. If the source is inaccessible, look for an equivalent public alternative or flag the limitation. Preserve the identity, approvals and tests of the project. Do not send private material or incorporate external code or resources without checking the licence and attribution.
 
-### Departamentos
+### Departments
 
-| Responsável | Área e limites | Evidência pedida |
+| Owner | Area and limits | Evidence required |
 | --- | --- | --- |
-| Design de jogo | Objetivos, regras, economia, modos, ritmo da partida e equilíbrio. | Cenário jogável e critério mensurável para avaliar a alteração. |
-| Direção de arte | Coerência visual, formas, paleta, luz e proporções. O barro mate (C2) foi retirado a 17 de dezembro de 2026 e a nova direção está por aprovar. A referência do Maré GT verde fica em arquivo. A 20 de dezembro de 2026 saiu o Maré GT original (ID 0). Mantém o Tidal GT da garagem (ID 6, 130 km/h), incluindo a malha mare.fvc e o áudio Tidal_GT. | Estudos comparáveis com luz e câmara equivalentes no Unreal. Validar mudanças de identidade com o jogador antes de as propagar. |
-| QA | Testes de regressão, rede, orçamento de fotogramas e capturas nativas. Pode rejeitar uma integração com erro reproduzível. | Cenário, ambiente, hash e resultado. Registar o que ficou por testar. |
-| Assets | Catálogo, modelos, materiais, personagens, provador e origem/licença dos recursos. | Entrada acessível no Menu de Administrador (`K`), escala e materiais validados no Unreal. |
-| Veículos | Condução, derrapagem, saída, ocupantes, colisões, mala e replicação. | Testar ocupação, inércia, obstáculos e divergências em rede. Testar os modelos disponíveis em AShadyportCar::GarageCars. |
-| Combate e física dos impactos | Regras fictícias da partida, resposta visual aos eventos, sincronização, conforto e acessibilidade. | Testes com alvos de jogo, consistência de eventos cliente/servidor e legibilidade. |
-| Animação | Mãos, rig, locomoção, transições e câmara. | Terceira pessoa em movimento, sobre os dois ombros. O jogo corre sempre com o movimento completo, sem opção de movimento reduzido. Preservar o ragdoll aprovado. |
-| Interface | Navegação, HUD, menu e definições. | Capturas nativas em formatos distintos, rato e teclado. Dicas de teclas da partida só em Definições. |
-| Áudio | Captação, licenças, mistura e variação. | Audição na partida. Não integrar as misturas de Assets/Shared/Audio/Studies recusadas. |
-| Engenharia e rede | Arquitetura Unreal, autoridade do servidor, replicação, persistência, desempenho e ferramentas. | Testar ligações, reconexão, perfis antigos e compatibilidade da entrega quando aplicável. |
+| Game design | Objectives, rules, economy, modes, match pacing and balance. | Playable scenario and a measurable criterion to evaluate the change. |
+| Art direction | Visual coherence, shapes, palette, light and proportions. Matte clay (C2) was withdrawn on 17 December 2026 and the new direction is yet to be approved. The reference of the green Tidal GT stays in the archive. On 20 December 2026 the original Tidal GT (ID 0) was removed. Keep the garage Tidal GT (ID 6, 130 km/h), including the tide.fvc mesh and the Tidal_GT audio. | Comparable studies with equivalent light and camera in Unreal. Validate identity changes with the player before propagating them. |
+| QA | Regression tests, network, frame budget and native captures. Can reject an integration with a reproducible error. | Scenario, environment, hash and result. Record what was left untested. |
+| Assets | Catalogue, models, materials, characters, fitting room and origin/licence of the resources. | Entry reachable in the Admin menu (`K`), scale and materials validated in Unreal. |
+| Vehicles | Driving, drifting, exiting, occupants, collisions, trunk and replication. | Test occupancy, inertia, obstacles and network divergences. Test the models available in AShadyportCar::GarageCars. |
+| Combat and impact physics | Fictional rules of the match, visual response to events, synchronisation, comfort and accessibility. | Tests with game targets, client/server event consistency and legibility. |
+| Animation | Hands, rig, locomotion, transitions and camera. | Third person in motion, over both shoulders. The game always runs with full motion, with no reduced motion option. Preserve the approved ragdoll. |
+| Interface | Navigation, HUD, menu and settings. | Native captures in different formats, mouse and keyboard. Match key hints only in Settings. |
+| Audio | Recording, licences, mixing and variation. | Listening in the match. Do not integrate the rejected mixes in Assets/Shared/Audio/Studies. |
+| Engineering and network | Unreal architecture, server authority, replication, persistence, performance and tools. | Test connections, reconnection, old profiles and compatibility of the delivery when applicable. |
 
-### Revisão e entrega
+### Review and delivery
 
-Usar os estados **Pedido → Em produção → Em revisão → Validado → Entregue**. Uma falha reproduzível volta ao responsável com passos, resultado esperado e observado. Uma aprovação artística depende do jogador. Um teste técnico só confirma o que mediu. Identificar sempre os estudos que ainda não entram na partida.
+Use the states **Requested → In production → In review → Validated → Delivered**. A reproducible failure goes back to its owner with steps, expected result and observed result. An artistic approval depends on the player. A technical test only confirms what it measured. Always identify the studies that do not yet enter the match.
 
-Um dono por ficheiro de cada vez. Uma raiz, uma fila de compilação e um pacote Windows. Os agentes não publicam versões próprias. Produção valida o mesmo executável que promove, regista o hash e os testes na conversa de entrega e preserva as sessões abertas. Para revisão visual, usar o jogo nativo ou capturas do Unreal. O navegador pode apresentar as capturas sem recriar a cena.
+One owner per file at a time. One root, one build queue and one Windows package. Agents do not publish versions of their own. Production validates the same executable it promotes, records the hash and the tests in the delivery conversation and preserves the open sessions. For visual review, use the native game or Unreal captures. The browser can present the captures without recreating the scene.

@@ -59,7 +59,7 @@ void UShadyportPremiumStore::BeginStore(int32 InitialPage)
     PC->bShowMouseCursor = true;
     SetIsFocusable(true);
     ShadyportDrumMenu::Warm();
-    Bay = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/T_Baia.T_Baia"));
+    Bay = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/T_Bay.T_Bay"));
     for (int32 I = 0; I < ShadyportSC::CosmeticCount; ++I)
     {
         const TCHAR* Name = Shipyard::IdForName(ShadyportSC::Products()[I].Weapon);

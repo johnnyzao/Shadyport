@@ -1,4 +1,4 @@
-"""Blender 4.5 / Equipamento da Baía. Dimensões dos desenhos em centímetros."""
+"""Blender 4.5 / Bay equipment. Drawing dimensions in centimetres."""
 from pathlib import Path
 import math, json, os
 from math import sin,cos,pi,radians as rad
@@ -105,7 +105,7 @@ def star(x,y,z,s):
         panel('gold',x,y,z,[(-s*.23,0),(0,s),(s*.23,0)],.44,.09,(0,i*90,0))
     cyl('ink',x,y-.26,z,s*.26,.4,'y')
     cyl('gold',x,y-.5,z,s*.14,.28,'y')
-# Revisão 03. Debrum, presilhas e ferragens, em centímetros.
+# Revision 03. Binding, clasps and hardware, in centimetres.
 def seam(c,p,q,step=1.05,r=.105):
     a=V(p);b=V(q);n=max(1,round((b-a).length/step))
     for i in range(n):
@@ -123,9 +123,9 @@ def spine(y,wide,top):
             seam('steel',(x-1.42,y+13.22+.12*t,top-9-1.82*t),(x+1.42,y+13.22-.12*t,top-9+1.82*t),.83,.083)
         seam('slate',(x+1.45*s,y+12.5,-1.7),(x+1.45*s,y+12.08,-3.15),.75,.12)
 def details(k):
-    if k=='mareta':
+    if k=='ripple':
         spine(8.5,9,16)
-        # Bainha da pala e foles do bolso de lona
+        # Flap hem and canvas pocket bellows
         seam('sand',(-7,-12.39,8.05),(7,-12.39,8.05),1.18,.107)
         for s in (-1,1):
             x=s*9
@@ -135,7 +135,7 @@ def details(k):
             seam('sand',(1.83*s,-14.5,-4.88),(9.4*s,-14.5,-4.88),1.11,.115)
             hem('wine',[(s*9.39,-13.9,-6.45),(s*9.39,-13.9,-11.93),(s*9,-13.91,-12.82),(s*8.15,-13.93,-13.16),(s*1,-13.93,-13.16)],.195)
             seam('cognac',(s*8.6,-14.03,-6.87),(s*8.6,-14.03,-12.05),1,.128)
-            # Ponta enrolada da manta, em duas camadas
+            # Rolled end of the blanket, in two layers
             for xx in (14.63,15.46):
                 loop('lagoon',s*xx,-2,19,5.77,5.77,.135,'yz')
             box('leather',17.5*s,-1,-5.7,.76,3.5,6.4,.36)
@@ -167,7 +167,7 @@ def details(k):
         for s in [-1,1]:
             seam('canvas',(s*8.35,7.27,-10.35),(s*8.35,7.27,-5.71),.9,.095)
         hem('leather',[(-10,-7.41,-12.08),(-4,-7.41,-12.08),(5,-7.41,-12.08),(10,-7.41,-12.08)],.18)
-    elif k=='vazante':
+    elif k=='ebb':
         spine(8,7.4,16)
         # Costuras soldadas acompanham a curvatura do saco
         for s in (-1,1):
@@ -189,9 +189,9 @@ def details(k):
         for i in [-1,1]:box('steel',i*.66,-11.92,12,.29,.19,1.46,.09)
         box('ink',0,-10.33,8.14,3.3,1.18,3.62,.52)
         seam('slate',(-1.5,-10.95,7.45),(1.5,-10.95,7.45),.74,.116)
-    elif k=='giro':
+    elif k=='spin':
         spine(9,9,15)
-        # Bolso de documentos, debrum e guia de entrega
+        # Document pocket, binding and delivery guide
         for s in [-1,1]:
             seam('blue',(s*11.83,-13.54,-4.06),(s*11.83,-13.54,-10.56),1,.111)
             box('navy',s*12,-12.45,10.42,4.83,1.12,4.8,.54)
@@ -208,7 +208,7 @@ def details(k):
         for i,w in enumerate([5.96,4.46,6.83]):
             box('sea',-2.27+w/2,-13.29,12.13-1.04*i,w,.164,.46,.075)
         box('coral',4.76,-13.32,12.02,1.22,.19,1.18,.09)
-    elif k=='oficina':
+    elif k=='workshop':
         spine(8,9,15)
         # Moldura de cobre e discretos entalhes no mostrador
         for s in (-1,1):
@@ -234,7 +234,7 @@ def details(k):
 
 
 def build(k):
-    if k=='mareta':
+    if k=='ripple':
         straps(16,-15,8.5)
         box('wine',0,0,-1,31,19,39,5)
         box('rust',0,-.8,.4,31.5,19,37,5)
@@ -267,7 +267,7 @@ def build(k):
             loop('gold',s*16.1,0,2,2.4,2.3,.52,'yz')
         panel('leather',0,0,0,[(-17,3),(-17,14),(-13,19),(10,22),(16.8,16),(17,3),(15.6,3),(15.2,15),(9.5,20),(-12,17),(-15.4,13),(-15.5,3)],4,.48)
         box('brass',16.26,0,9,2.4,5,2,.48)
-    elif k=='vazante':
+    elif k=='ebb':
         straps(16,-14,8,7.4)
         cyl('coral',0,0,0,14.4,39,be=3,n=48,ry=10)
         cyl('rub',0,0,-16,14.8,8,be=2,ry=10.4)
@@ -280,7 +280,7 @@ def build(k):
         box('ink',0,-11.47,12,3,.8,2.4)
         box('cream',0,-10.07,-2,9,.6,8,.28)
         for i in range(3):box('rust',0,-10.45,-4+i*2,5.4,.33,.79,.15,-12)
-    elif k=='giro':
+    elif k=='spin':
         straps(15,-13,9)
         box('navy',0,0,0,36,21,35,3.5)
         box('cobalt',0,-1,0,35.8,21,30,2.8)
@@ -295,7 +295,7 @@ def build(k):
         zipline(0,-13.5,-2,24)
         for x in [-3.5,2.5]:box('cream',x,-13.65,-8,3.4,.54,6.8,.25,28)
         handle(0,3,18,11,4)
-    elif k=='oficina':
+    elif k=='workshop':
         straps(15,-14,8)
         box('leather',0,0,0,33,18,36,3.2)
         for i in range(5):box('cognac' if i%2==0 else 'brass',6*(i-2),-9,0,5.97,1.2,32,.56)
@@ -309,8 +309,8 @@ def build(k):
         cyl('navy',0,-10.6,0,6.35,.8,'y')
         star(0,-11.1,0,5.6)
         handle(0,0,18,12,5,'ink',1.25)
-    elif k in ['lota','barra','turno','cabrestante','azulejo']:
-        idx=['lota','barra','turno','cabrestante','azulejo'].index(k)
+    elif k in ['fishmarket','harbor','shift','capstan','tile']:
+        idx=['fishmarket','harbor','shift','capstan','tile'].index(k)
         main=['olive','coral','slate','petrol','navy'][idx]
         trim=['forest','wine','ink','navy','cobalt'][idx]
         patch=['sage','rust','olive','lagoon','blue'][idx]
@@ -322,7 +322,7 @@ def build(k):
         box(trim,0,11,-18.5,38,4,5,1.55)
         for s in [-1,1]:
             x=12.4*s
-            # Alças acolchoadas e cava livre
+            # Padded straps and free armhole
             box(trim,x,0,20,8.75,23,4.7,2.2,s*10)
             box(patch,x,0,21,7.85,15,4.1,1.94,s*10)
             box(trim,x,-9,16,8.2,6,9,2,s*5)
@@ -386,7 +386,7 @@ def build(k):
         elif idx==4:
             for z in [-6,-11,-16]:clasp(0,-13.4,z,4.5,2.5,'gold','navy')
             for j in range(7):tile((j-3)*4.9,13.1,5,3,'cream','cobalt')
-    elif k=='facho':
+    elif k=='torch':
         cyl('rub',0,0,0,3.2,15,be=.55)
         cyl('slate',0,0,-6.8,3.48,2.4,be=.42)
         cyl('ink',0,0,7,4.35,5,be=.72)
@@ -401,7 +401,7 @@ def build(k):
         box('black',0,-3.11,3,2.7,.95,3,.44)
         box('coral',0,-3.65,3,1.97,.45,1.94,.2)
         loop('rub',0,0,-8,.98,1.22,.31)
-    elif k=='volta':
+    elif k=='turn':
         for i in range(6):
             loop('sand' if i%2 else 'canvas',0,(i%3-1)*2.1,0,7.4+2.25*(i//3),15+2.25*(i//3),1.12)
         for i in range(3):
@@ -412,7 +412,7 @@ def build(k):
         tile(0,-8.85,0,4.4,'cream','forest')
         tube('canvas',[(8,0,-3),(8,0,-8),(7.5,-1,-12),(9,-3,-15),(12,-4,-16),(14,-4,-15),(14,-4,-11),(13,-4,-8)],1.05)
         cyl('rust',13.28,-4,-8.1,1.19,3.5,rot=(0,-16,0))
-    elif k=='fonia':
+    elif k=='phone':
         box('ink',0,0,0,10,5.9,17,1.35)
         box('petrol',0,-.4,-.14,9.76,6,14.4,1.25)
         box('slate',0,-3.2,3.5,8.3,1.4,5,.65)
@@ -426,7 +426,7 @@ def build(k):
         cyl('rub',2.52,0,9.12,1.62,2.73,be=.38)
         cyl('coral',2.52,0,10.48,1.39,.4)
         box('rub',0,3,1,4,1.7,10,.79)
-    elif k=='macaco':
+    elif k=='jack':
         box('forest',0,0,-1,35,15,19,3)
         box('olive',0,0,5,35.6,15.8,8,2.2)
         box('ink',0,0,1.46,36,16,1.6,.75)
@@ -443,7 +443,7 @@ def build(k):
             a=pi*i/4
             box('sand',2.47*sin(a),-8.09,-3.07+2.47*cos(a),.92,.47,1.5,.22,i*45)
         loop('sand',0,-8.32,-3.07,1.83,1.83,.77)
-    elif k=='navegante':
+    elif k=='navigator':
         cyl('brass',0,0,0,6.2,2.9,'y',.57,64)
         cyl('navy',0,-1,0,6.34,1.35,'y',.45,64)
         cyl('cream',0,-1.68,0,5.6,.53,'y',.25,64)
@@ -457,7 +457,7 @@ def build(k):
         cyl('gold',0,0,6.31,1.31,1.6,be=.31)
         loop('brass',0,0,8.5,1.85,1.88,.48)
         tile(0,1.59,0,5,'navy','gold')
-    elif k=='cantaro':
+    elif k=='jug':
         box('olive',0,0,0,14,9,18,4.2)
         box('forest',0,0,-6.8,14.2,9.3,5,2.38)
         cyl('sage',0,0,9,3.8,2.24,be=.66)
@@ -469,8 +469,8 @@ def build(k):
         box('cognac',0,-4.75,0,7,.6,3,.29)
         for s in [-1,1]:cyl('gold',s*2.52,-5.1,0,.42,.29,'y')
         loop('brass',5.5,0,7.86,1.5,1.94,.39)
-    elif k=='penso':
-        # Algodão enrolado sobre si próprio e ponta solta com bainha
+    elif k=='bandage':
+        # Cotton rolled over itself and loose end with hem
         cyl('cream',0,0,0,4.52,8.6,be=.31,n=64)
         for side in (-1,1):
             cyl('sand',0,0,side*4.29,4.27,.09,be=.04,n=64)
@@ -495,7 +495,7 @@ def build(k):
         for j in range(9):
             b=weave(0,.17)[-1]
             tube('sand',[(b[0]-.21,b[1]+.17,b[2]-3.6+j*.87),(b[0]-.21,b[1]+.17,b[2]-3.17+j*.87)],.062,n=6)
-        # Cinta de papel estreita em torno do rolo
+        # Narrow paper band around the roll
         cyl('rust',0,0,0,4.86,3.8,be=.14,n=64)
         for h in [-1.57,1.57]:cyl('coral',0,0,h,4.89,.16,be=.058,n=64)
         cross(0,-4.955,0,2.45)
@@ -503,7 +503,7 @@ def build(k):
             box('steel',x,-4.99,.2,.39,.39,1.66,.14,rot=(0,0,10))
             for z in [-.42,.83]:cyl('silver',x,-5.22,z,.18,.16,'y',n=14)
         box('silver',2.76,-5.07,.2,1.28,.21,.65,.1)
-    elif k=='lata':
+    elif k=='can':
         box('brass',0,0,0,15,4.7,9,2.3)
         box('gold',0,-1.85,0,15.2,1.5,9.2,.74)
         box('petrol',0,-2.45,0,14.42,.84,8.48,.41)
@@ -514,7 +514,7 @@ def build(k):
         loop('silver',5.12,-3.33,0,1.02,1.85,.32)
         cyl('silver',5.12,-3.31,1.7,.58,.76,'y')
         box('coral',0,0,0,14.95,4.99,3,1.36)
-    elif k=='socorro':
+    elif k=='aid':
         box('wine',0,0,0,22,10,16,3.3)
         box('red',0,-1.4,0,22,9,15.92,3.25)
         box('ink',0,-2,0,22.26,1.53,15.96,.72)
@@ -530,7 +530,7 @@ def build(k):
             for i in range(-4,5):box('sand',s*8.55,-5.89,i*1.04,.17,.14,.56,.06)
             loop('brass',s*4.75,-2.14,9.21,.66,.43,.13)
         for i in range(3):box('cream',i*.66-1,-6.47,-4.33,.32,.28,.62,.11,22)
-    elif k=='bule':
+    elif k=='teapot':
         cyl('sea',0,0,0,5.27,24,be=1.26,n=64)
         cyl('rub',0,0,-10.97,5.51,2.53,be=.65)
         cyl('gold',0,0,9.12,5.4,1.78,be=.39)
@@ -543,7 +543,7 @@ def build(k):
                 box(c,d*sin(t),-d*cos(t),-3.15,w,.34,w,.16,rot=(0,45,i*36))
         tube('cognac',[(4,0,7),(7,0,7),(8.4,0,6),(8.7,0,4),(8.7,0,-5),(8.2,0,-6.8),(7.2,0,-7.43),(4,0,-7.43)],.97)
         for z in [7,-7.43]:box('brass',5.3,0,z,2.26,3.5,2.95,.84)
-        # Grão de café estampado no esmalte, ranhura curva em latão
+        # Coffee bean stamped in the enamel, curved groove in brass
         cyl('gold',0,-5.28,4.35,1.58,.44,ry=2.23,rot=(90,-24,0))
         tube('navy',[(-.78,-5.53,6.12),(-.74,-5.53,5.55),(-.52,-5.53,4.85),(.44,-5.53,4),(.77,-5.53,3.38),(.81,-5.53,2.61)],.134)
         for i in range(32):

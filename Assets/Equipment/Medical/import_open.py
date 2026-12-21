@@ -1,6 +1,6 @@
-"""Importa as peças de export_open.py para /Game/Shadyport/Equipment/MedicKit (Unreal 5.9, commandlet pythonscript).
+"""Imports the parts from export_open.py into /Game/Shadyport/Equipment/MedicKit (Unreal 5.9, pythonscript commandlet).
 
-Corre por Tools/Testar.py como import_hd.py (ver HANDOFF.md). Lê output/kit-aberto. Só cria SM_OpenKit_* e M_Kit_*.
+Runs through Tools/RunTest.py like import_hd.py (see HANDOFF.md). Reads output/kit-aberto. Only creates SM_OpenKit_* and M_Kit_*.
 """
 import json
 from pathlib import Path

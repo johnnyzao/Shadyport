@@ -1,41 +1,41 @@
-# Paleta de Cores Oficial · Sal & Cobalto
+# Official Colour Palette · Salt & Cobalt
 
-**Direção cromática aprovada pelo jogador em 13 de dezembro de 2026** para a interface, o HUD Bruma, o menu definitivo (**Farol · Sol da Foz**) e a leitura competitiva FPS/TPS do **Shadyport**.
+**Colour direction approved by the player on 13 December 2026** for the interface, the Haze HUD, the final menu (**Farol · Sol da Foz**) and the competitive FPS/TPS legibility of **Shadyport**.
 
-## Tokens oficiais
+## Official tokens
 
-| Papel | Nome | Hex | RGB | Uso principal |
+| Role | Name | Hex | RGB | Main use |
 | --- | --- | --- | --- | --- |
-| Superfície / Noite | **Cobalto Noite** | `#0C1726` | `12, 23, 38` | Fundos translúcidos de painéis, véus de leitura, pré-carregamento e cartões de contexto. |
-| Texto / Marfim | **Branco Sal** | `#FFFFFF` | `255, 255, 255` | Tipografia principal ([Contentor](Typography.md)), mira, vida normal, munição e itens de menu. |
-| Acento Principal | **Ciano Sinal** | `#4AD8E8` | `74, 216, 232` | No HUD da partida: placas do colete, escudo e marcas próprias. O foco, a bússola e o objetivo usam o dourado `#FFC01A` do [Tambor](HUD.md). |
-| Alerta / Crítico | **Laranja Alerta** | `#FF6B3D` | `255, 107, 61` | Vida crítica, alertas de extração, avisos hostis e segunda barra de assinatura do wordmark `Shadyport`. |
-| Aliados / Ativo | **Lima Tático** | `#B8F25A` | `184, 242, 90` | Aliados, indicador de servidor/estado ativo na Baía e deteção periférica instantânea. |
-| Névoa / Secundário | **Névoa** | `#A8BDD0` | `168, 189, 208` | Legendas, metadados do servidor, direções secundárias da bússola e utilitários em espera. |
+| Surface / Night | **Night Cobalt** | `#0C1726` | `12, 23, 38` | Translucent panel backgrounds, reading veils, preloading and context cards. |
+| Text / Ivory | **Salt White** | `#FFFFFF` | `255, 255, 255` | Main typography ([Contentor](Typography.md)), crosshair, normal health, ammunition and menu items. |
+| Main Accent | **Signal Cyan** | `#4AD8E8` | `74, 216, 232` | In the match HUD: vest plates, shield and own marks. The focus, the compass and the objective use the gold `#FFC01A` of the [Drum](HUD.md). |
+| Alert / Critical | **Alert Orange** | `#FF6B3D` | `255, 107, 61` | Critical health, extraction alerts, hostile warnings and the second signature bar of the `Shadyport` wordmark. |
+| Allies / Active | **Tactical Lime** | `#B8F25A` | `184, 242, 90` | Allies, server/active state indicator in the Bay and instant peripheral detection. |
+| Fog / Secondary | **Fog** | `#A8BDD0` | `168, 189, 208` | Captions, server metadata, secondary compass directions and utilities on standby. |
 
-## Contraste e legibilidade FPS/TPS
+## Contrast and FPS/TPS legibility
 
-- Todos os papéis de primeiro plano sobre **Cobalto Noite (`#0C1726`)** cumprem **WCAG AA / AAA**:
-  - **Branco Sal** (`#FFFFFF`): **18,0:1** (AAA)
-  - **Lima Tático** (`#B8F25A`): **13,8:1** (AAA)
-  - **Ciano Sinal** (`#4AD8E8`): **10,6:1** (AAA)
-  - **Névoa** (`#A8BDD0`): **9,6:1** (AAA)
-  - **Laranja Alerta** (`#FF6B3D`): **6,8:1** (AA+)
-- Em cenas exteriores de sol intenso (**Sol da Foz**), preservar sombra suave em **Cobalto Profundo (`#060D18`)** atrás do texto direto sobre a imagem.
+- All the foreground roles on **Night Cobalt (`#0C1726`)** meet **WCAG AA / AAA**:
+  - **Salt White** (`#FFFFFF`): **18.0:1** (AAA)
+  - **Tactical Lime** (`#B8F25A`): **13.8:1** (AAA)
+  - **Signal Cyan** (`#4AD8E8`): **10.6:1** (AAA)
+  - **Fog** (`#A8BDD0`): **9.6:1** (AAA)
+  - **Alert Orange** (`#FF6B3D`): **6.8:1** (AA+)
+- In outdoor scenes with intense sun (**Sol da Foz**), preserve a soft shadow in **Deep Cobalt (`#060D18`)** behind text placed directly over the image.
 
-## Menu definitivo e pré-carregamento aprovados
+## Approved final menu and preloading
 
-- **Menu de entrada:** a fotografia **Sol da Foz** (`Assets/Interface/Menu/T_Baia.png` → `/Game/Shadyport/Art/Menu/T_Baia`) com paralaxe e bruma, e por cima o [menu Tambor](Menu.md), com foco em dourado `#FFC01A`. Mantém o som ambiente do cais (`SFX_Harbour`).
-- **Pré-carregamento:** a [entrada Tambor](Entry.md).
+- **Entry menu:** the **Sol da Foz** photograph (`Assets/Interface/Menu/T_Bay.png` → `/Game/Shadyport/Art/Menu/T_Bay`) with parallax and haze, and over it the [Drum menu](Menu.md), with the focus in gold `#FFC01A`. It keeps the ambient sound of the wharf (`SFX_Harbour`).
+- **Preloading:** the [Drum entry](Entry.md).
 
-## Implementação canónica no Unreal Engine 5.9
+## Canonical implementation in Unreal Engine 5.9
 
-- **Base partilhada Bruma (Menu, Inventário e Provador):** [Source/Shadyport/UI/ShadyportHaze.h](../../Source/Shadyport/UI/ShadyportHaze.h) (`Ivory`, `Gold`, `Fog`, `Coral`, `Night`, `Lime`)
-- **HUD em jogo (Canvas):** [Source/Shadyport/UI/ShadyportHazeCanvas.h](../../Source/Shadyport/UI/ShadyportHazeCanvas.h) (`Paper`, `Sand`, `Haze`, `Alarm`, `Night`, `Sea`)
-- **Menu Farol e pré-carregamento:** [Source/Shadyport/UI/ShadyportGalleryUI.cpp](../../Source/Shadyport/UI/ShadyportGalleryUI.cpp)
-- **Importador das texturas do menu:** [Tools/import_menu.py](../../Tools/import_menu.py)
+- **Shared Haze base (Menu, Inventory and Fitting Room):** [Source/Shadyport/UI/ShadyportHaze.h](../../Source/Shadyport/UI/ShadyportHaze.h) (`Ivory`, `Gold`, `Fog`, `Coral`, `Night`, `Lime`)
+- **In-game HUD (Canvas):** [Source/Shadyport/UI/ShadyportHazeCanvas.h](../../Source/Shadyport/UI/ShadyportHazeCanvas.h) (`Paper`, `Sand`, `Haze`, `Alarm`, `Night`, `Sea`)
+- **Farol menu and preloading:** [Source/Shadyport/UI/ShadyportGalleryUI.cpp](../../Source/Shadyport/UI/ShadyportGalleryUI.cpp)
+- **Menu texture importer:** [Tools/import_menu.py](../../Tools/import_menu.py)
 
-## Variáveis CSS de referência (previews web)
+## Reference CSS variables (web previews)
 
 ```css
 :root {

@@ -1,35 +1,35 @@
-# Rua · ajuste de roupa modular
+# Street · modular clothing fit
 
-A etapa de ajuste corre nos dois corpos Humanoit locais. Usa o mesmo esqueleto SK_Mannequin dos corpos Rua. Os originais ficam em `Assets/Characters/Models/Street/fbx/Clothing/`, fora do Git e da distribuição. Não publicar os FBX, os ficheiros Blender, os dados das poses ou as cópias das malhas. A importação normal dos corpos continua a percorrer apenas a pasta superior.
+The fit stage runs on the local male Humanoit body. It uses the same SK_Mannequin skeleton as the Street body. The female body of the original trial was deleted on 2026-12-21, when Raven became the only woman. The originals are in `Assets/Characters/Models/Street/fbx/Clothing/`, outside Git and the distribution. Do not publish the FBX files, the Blender files, the pose data or the copies of the meshes. The normal import of the bodies still goes through the parent folder only.
 
-## Executar
+## Run
 
-Com Python 3.13 e as dependências de `requirements.txt`, a partir da raiz do projeto, corre `python Tools/Street/Clothing/fit_stage.py`. A opção `--check-only` valida a integridade dos ficheiros locais sem arrancar o motor. A execução completa usa a fila de testes e cria uma pasta nova em `output/rua-fit-*` com as capturas, as transformações, o relatório de amplitudes e `fit.csv`. O Unreal 5.9 Development importa em memória. Não grava o clip temporário nem substitui os corpos do jogo.
+With Python 3.13 and the dependencies in `requirements.txt`, from the project root, run `python Tools/Street/Clothing/fit_stage.py`. The option `--check-only` validates the integrity of the local files without starting the engine. The full run uses the test queue and creates a new folder in `output/rua-fit-*` with the captures, the transforms, the range report and `fit.csv`. Unreal 5.9 Development imports in memory. It does not save the temporary clip or replace the bodies of the game.
 
-Na máquina de trabalho, o programa deteta o ambiente local em `Intermediate/RuaFit`. Para o reconstruir, executar `python -m venv --system-site-packages Intermediate/RuaFit` e `Intermediate/RuaFit/Scripts/python.exe -m pip install -r Tools/Street/Clothing/requirements.txt`. A opção `--verify-run output/rua-axila22b` volta a medir a execução de referência sem abrir outra instância.
+On the work machine, the program detects the local environment in `Intermediate/StreetFit`. To rebuild it, run `python -m venv --system-site-packages Intermediate/StreetFit` and `Intermediate/StreetFit/Scripts/python.exe -m pip install -r Tools/Street/Clothing/requirements.txt`. The option `--verify-run output/rua-axila22b` measures the reference run again without opening another instance.
 
-A referência local passou nas 158 poses. Na mira, os 28 fotogramas ficaram sem interseções braço–tronco e sem penetração medida do casaco. O maior desvio das mãos e dedos foi de 0,54 mm e 0,135°. A maior penetração nas outras poses foi de 7,224 mm. O importador FBX reconstruiu a pose de ligação. Os controlos foram executados com materiais de teste e sem arma física.
+The local reference passed in the 158 poses of the two original bodies. When aiming, the 28 frames had no arm–torso intersections and no measured penetration of the jacket. The largest deviation of the hands and fingers was 0.54 mm and 0.135°. The largest penetration in the other poses was 7.224 mm. The FBX importer rebuilt the bind pose. The checks were run with test materials and without a physical weapon.
 
-## Peças e correções
+## Pieces and corrections
 
-- Os ficheiros Jacket_F.blend e Jacket_M.blend contêm a malha editável com UV, pesos e 28 formas corretivas. Os FBX SK_Jacket e SK_Mask são as peças de teste. Os controladores Fdriver e Mdriver contêm exemplos de dez ossos em espaço do componente, em centímetros.
-- A mira de espingarda roda o cotovelo direito 24° em torno da linha ombro–pulso e compensa a rotação da mão. A correção é calculada a cada amostra. Preservam-se as pistas de torção e dos dedos. Não aplicar o ângulo indiscriminadamente a outras armas ou poses.
-- Nas axilas, as arestas longas foram divididas dos dois lados com UV interpolados. Os pesos foram suavizados entre braço e tronco com até oito influências. As correções minimizam a penetração e o alongamento. O controlador combina os três exemplos mais próximos. O FBX isolado não ativa estes pesos por pose.
-- Cada NPZ contém uma malha de referência para os cálculos de pele. Ao alterar um FBX, regenerar a leitura da malha, as correções, as referências e o manifesto no mesmo lote. A validação verifica a integridade dos ficheiros. Nunca atualizar só os hashes para passar o teste.
+- The file Jacket_M.blend contains the editable mesh with UVs, weights and 28 corrective shapes. The FBX files SK_Jacket and SK_Mask are the test pieces. The controllers Fdriver and Mdriver contain examples of ten bones in component space, in centimetres. Fdriver now drives only Raven's private jacket.
+- The rifle aim rotates the right elbow 24° around the shoulder–wrist line and compensates the rotation of the hand. The correction is calculated at each sample. The twist and finger tracks are preserved. Do not apply the angle indiscriminately to other weapons or poses.
+- In the armpits, the long edges were split on both sides with interpolated UVs. The weights were smoothed between arm and torso with up to eight influences. The corrections minimise penetration and stretching. The controller combines the three closest examples. The FBX on its own does not activate these per-pose weights.
+- Each NPZ contains a reference mesh for the skin calculations. When changing an FBX, regenerate the mesh reading, the corrections, the references and the manifest in the same batch. The validation checks the integrity of the files. Never update only the hashes to pass the test.
 
-## Critérios e âmbito
+## Criteria and scope
 
-São 79 poses por corpo, incluindo 14 fotogramas consecutivos de mira a 30 Hz. Testar também repouso, corrida, corrida armada, agachamento, sprint e rotação da cabeça. Os últimos três são amostras de um clip temporário. O teste mede a penetração do casaco em vértices, centros de triângulos e meios de arestas, com limite de 12 mm. A máscara é verificada contra o casaco e a pele por interseção de triângulos. A validação usa deformação linear nos FBX relidos com as poses registadas no motor. Não mede diretamente os vértices da GPU.
+There are 79 poses, including 14 consecutive aiming frames at 30 Hz. Also test rest, run, armed run, crouch, sprint and head rotation. The last three are samples of a temporary clip. The test measures the penetration of the jacket at vertices, triangle centres and edge midpoints, with a limit of 12 mm. The mask is checked against the jacket and the skin by triangle intersection. The validation uses linear deformation on the re-read FBX files with the poses recorded in the engine. It does not measure the GPU vertices directly.
 
-Como proteção contra regressões neste conjunto, rejeitar arestas inicialmente acima de 2,5 mm que ultrapassem duas vezes o comprimento original. Na mira, rejeitar contactos dos braços com o tronco, falhas de amplitudes e desvios das mãos ou dedos superiores a 1 mm ou 1° relativamente ao clip de referência. Os limites de estiramento e de conservação da pega são específicos deste ensaio.
+As protection against regressions in this set, reject edges initially above 2.5 mm that exceed twice the original length. When aiming, reject contacts of the arms with the torso, range failures and deviations of the hands or fingers greater than 1 mm or 1° relative to the reference clip. The stretch and grip conservation limits are specific to this trial.
 
-## Vestuário
+## Wardrobe
 
-Após validar a base, `python Tools/Street/Clothing/wardrobe.py` transfere as variações de corpo e rosto em Blender, prepara quatro FBX derivados em output e importa as quatro malhas locais em /Game/Shadyport/Pessoas/Rua/Clothing. O comando substitui apenas estas peças. Usar a barreira Bulk antes de gravar o conteúdo. Os FBX aprovados e as referências do teste anterior mantêm-se intactos.
+After validating the base, `python Tools/Street/Clothing/wardrobe.py` transfers the body and face variations in Blender, prepares two derived FBX files in output and imports the two local meshes into /Game/Shadyport/People/Street/Clothing. The command replaces only these pieces. Use the Bulk barrier before saving the content. The approved FBX files and the references of the previous test stay intact.
 
-O Vestuário usa Leader Pose, as variações da personagem e as correções Fit_ no casaco. Abrir com `Tools/Shadyport.ps1 Live -Wardrobe`. Em Roupa, clicar em Casaco e Máscara para ligar ou desligar cada peça. As setas laterais percorrem as quatro combinações. Guardar visual persiste a escolha local em Rua.ini. A escolha não entra nos dados de rede nem equipa itens em partida.
+The Wardrobe uses Leader Pose, the variations of the character and the Fit_ corrections on the jacket. Open with `Tools/Shadyport.ps1 Live -Wardrobe`. In Clothing, click Jacket and Mask to turn each piece on or off. The side arrows go through the four combinations. Saving the look keeps the local choice in Street.ini. The choice does not enter the network data and does not equip items in a match.
 
-Para repetir o teste de integração, correr `python Tools/RunTest.py -n 1 -- Tests/StreetWardrobe.ps1`. O teste guarda capturas em output sem gravar o perfil. O ensaio geométrico de 158 poses refere-se às bases. A inspeção dos restantes corpos no Vestuário não substitui medições de contacto de todas as combinações.
+To repeat the integration test, run `python Tools/RunTest.py -n 1 -- Tests/StreetWardrobe.ps1`. The test keeps captures in output without saving the profile. The geometric trial of 158 poses refers to the bases. Inspecting the remaining bodies in the Wardrobe does not replace contact measurements of all the combinations.
 
-Para uso em partida faltam o orçamento e os LOD do conjunto completo, os materiais finais e a validação na TestZone com armas físicas, transições, equipamento e ombros aplicáveis.
-O importador prepara M_RuaFit para malhas esqueléticas com morph targets. Conserva os resíduos Fstrong, Fcurvy, Mheavy e Mbulky e as tabelas Fvariants e Mvariants junto dos FBX. O ensaio de ajuste do Vestuário cobriu 38 amostras por corpo nos dez corpos, com máximo de 7,685 mm.
+For use in a match, what is missing is the budget and the LODs of the complete set, the final materials and the validation in the TestZone with physical weapons, transitions, equipment and applicable shoulders.
+The importer prepares M_StreetFit for skeletal meshes with morph targets. Keep the residuals Mheavy and Mbulky and the table Mvariants next to the FBX files. The Wardrobe fit trial covered 38 samples per body on the ten bodies, with a maximum of 7.685 mm.

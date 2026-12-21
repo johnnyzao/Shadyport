@@ -1,6 +1,6 @@
 [
   {
-    "id": "mareta",
+    "id": "ripple",
     "nome": "Mareta",
     "categoria": "Mochilas",
     "raridade": "Épico",
@@ -40,7 +40,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "vazante",
+    "id": "ebb",
     "nome": "Vazante",
     "categoria": "Mochilas",
     "raridade": "Pouco comum",
@@ -60,7 +60,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "giro",
+    "id": "spin",
     "nome": "Giro",
     "categoria": "Mochilas",
     "raridade": "Raro",
@@ -80,7 +80,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "oficina",
+    "id": "workshop",
     "nome": "Calafate",
     "categoria": "Mochilas",
     "raridade": "Lendário",
@@ -100,7 +100,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "lota",
+    "id": "fishmarket",
     "nome": "Lota",
     "categoria": "Coletes",
     "raridade": "Comum",
@@ -120,7 +120,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "barra",
+    "id": "harbor",
     "nome": "Barra",
     "categoria": "Coletes",
     "raridade": "Pouco comum",
@@ -140,7 +140,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "turno",
+    "id": "shift",
     "nome": "Turno",
     "categoria": "Coletes",
     "raridade": "Raro",
@@ -160,7 +160,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "cabrestante",
+    "id": "capstan",
     "nome": "Vigia",
     "categoria": "Coletes",
     "raridade": "Épico",
@@ -180,7 +180,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "azulejo",
+    "id": "tile",
     "nome": "Ribeira",
     "categoria": "Coletes",
     "raridade": "Lendário",
@@ -200,7 +200,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "facho",
+    "id": "torch",
     "nome": "Facho",
     "categoria": "Utilitários",
     "raridade": "Comum",
@@ -220,7 +220,7 @@
     "decisão": "Fora da implementação"
   },
   {
-    "id": "volta",
+    "id": "turn",
     "nome": "Volta",
     "categoria": "Utilitários",
     "raridade": "Pouco comum",
@@ -240,7 +240,7 @@
     "decisão": "Fora da implementação"
   },
   {
-    "id": "fonia",
+    "id": "phone",
     "nome": "Escuta",
     "categoria": "Utilitários",
     "raridade": "Raro",
@@ -260,7 +260,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "macaco",
+    "id": "jack",
     "nome": "Estiva",
     "categoria": "Utilitários",
     "raridade": "Épico",
@@ -280,7 +280,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "navegante",
+    "id": "navigator",
     "nome": "Norteiro",
     "categoria": "Utilitários",
     "raridade": "Lendário",
@@ -300,7 +300,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "cantaro",
+    "id": "jug",
     "nome": "Fonte",
     "categoria": "Consumíveis",
     "raridade": "Comum",
@@ -320,7 +320,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "penso",
+    "id": "bandage",
     "nome": "Dobra",
     "categoria": "Consumíveis",
     "raridade": "Comum",
@@ -340,7 +340,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "lata",
+    "id": "can",
     "nome": "Conserva",
     "categoria": "Consumíveis",
     "raridade": "Pouco comum",
@@ -360,7 +360,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "socorro",
+    "id": "aid",
     "nome": "Posto 9",
     "categoria": "Consumíveis",
     "raridade": "Raro",
@@ -380,7 +380,7 @@
     "decisão": "Aprovada"
   },
   {
-    "id": "bule",
+    "id": "teapot",
     "nome": "Meia-noite",
     "categoria": "Consumíveis",
     "raridade": "Épico",

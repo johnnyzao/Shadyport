@@ -43,7 +43,7 @@ namespace
             {TEXT("LookBack"),TEXT("Look back in vehicle"),EKeys::X},
             {TEXT("Drop"),TEXT("Drop the bag"),EKeys::G},
             {TEXT("Pass"),TEXT("Throw the bag"),EKeys::Z},
-            {TEXT("Caldeira"),TEXT("Caldera"),EKeys::U},
+            {TEXT("Caldera"),TEXT("Caldera"),EKeys::U},
             {TEXT("Ping"),TEXT("Ping"),EKeys::MiddleMouseButton},
             {TEXT("PingSecond"),TEXT("Ping · 2nd key"),EKeys::Y},
             {TEXT("Map"),TEXT("Map"),EKeys::M},
@@ -125,6 +125,14 @@ namespace
     FString SlotId(int32 I)
     {
         return FString(Entry(EShadyportAction(I%KeyActionCount)).Id)+(I>=KeyActionCount ? TEXT("Alt") : TEXT(""));
+    }
+
+    // Bindings saved before this action had an English identifier still load.
+    bool ReadSlot(int32 I,FString& Stored)
+    {
+        if (GConfig->GetString(Section,*SlotId(I),Stored,GGameUserSettingsIni)) return true;
+        if (EShadyportAction(I%KeyActionCount)!=EShadyportAction::Caldera) return false;
+        return GConfig->GetString(Section,I>=KeyActionCount ? TEXT("CaldeiraAlt") : TEXT("Caldeira"),Stored,GGameUserSettingsIni);
     }
 
     void Save()
@@ -209,7 +217,7 @@ void ShadyportKeys::Load()
         const int32 Inventory=int32(EShadyportAction::Inventory);
         bool bSavedInventory=false,bSavedVoice=false;
         for (int32 I=0;I<2*Count;++I)
-            if (GConfig->GetString(Section,*SlotId(I),Stored,GGameUserSettingsIni))
+            if (ReadSlot(I,Stored))
             {
                 const FKey Key{FName(*Stored)};
                 const bool bUnbound=Stored==TEXT("None");

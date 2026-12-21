@@ -1,15 +1,15 @@
-"""PX9S · importa a malha HD original, o material PBR e os sons aprovados para o Unreal 5.9 (commandlet Python).
+"""PX9S · imports the original HD mesh, the PBR material and the approved sounds into Unreal 5.9 (Python commandlet).
 
-Na raiz do Shadyport, depois de correr o finish_PX9S_hd.py no Blender:
-    UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=<este ficheiro> -NullRHI -unattended
+From the Shadyport root, after running finish_PX9S_hd.py in Blender:
+    UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=<this file> -NullRHI -unattended
         -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics '-ini:Editor:[AudioImporter]:EnableUEWavComp=False'
-Acrescenta -PX9SVerify para só verificar e -PX9SMaterial para só refazer o material.
+Add -PX9SVerify to only verify and -PX9SMaterial to only redo the material.
 
-- /Game/Shadyport/Equipamento/Armas/PX9S/: SM_PX9S (arma inteira), SM_PX9S_Fixed e SM_PX9S_Piece (recarga), com
-  Nanite, M_PX9S (cor, normal e rm: G = roughness, B = metálico) e as três texturas do Tripo, tal como vêm.
-- Estaleiro_PX9S_Disparo e Estaleiro_PX9S_Vazio (proposta Direto, aprovada pelo jogador a 18-12-2026). O prefixo
-  Estaleiro_ põe-nos no canal de volume das armas. A recarga é o Direto 06 que o jogo já toca no slot 1.
-- Verifica as amostras de cada SoundWave contra o WAV de origem (±1 passo).
+- /Game/Shadyport/Equipment/Weapons/PX9S/: SM_PX9S (whole weapon), SM_PX9S_Fixed and SM_PX9S_Piece (reload), with
+  Nanite, M_PX9S (colour, normal and rm: G = roughness, B = metallic) and the three Tripo textures, as they come.
+- Shipyard_PX9S_Shot and Shipyard_PX9S_Empty (Direto proposal, approved by the player on 18-12-2026). The
+  Shipyard_ prefix puts them on the weapon volume channel. The reload is the Direto 06 that the game already plays in slot 1.
+- Verifies the samples of each SoundWave against the source WAV (±1 step).
 """
 import io, struct, tempfile, wave
 from pathlib import Path
@@ -17,15 +17,15 @@ import unreal as ue
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-SRC = HERE / 'Unreal_HD'  # malha original do Tripo, sem retopologia
-FOLDER = '/Game/Shadyport/Equipamento/Armas/PX9S'
+SRC = HERE / 'Unreal_HD'  # original Tripo mesh, no retopology
+FOLDER = '/Game/Shadyport/Equipment/Weapons/PX9S'
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-px9sverify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Estaleiro_PX9S_Disparo'): HERE / 'Audio/Approved/PX9S_Shot.wav',
-    (FOLDER, 'Estaleiro_PX9S_Vazio'): HERE / 'Audio/Approved/PX9S_ShotEmpty.wav',
+    (FOLDER, 'Shipyard_PX9S_Shot'): HERE / 'Audio/Approved/PX9S_Shot.wav',
+    (FOLDER, 'Shipyard_PX9S_Empty'): HERE / 'Audio/Approved/PX9S_ShotEmpty.wav',
 }
 
 
@@ -47,7 +47,7 @@ def save(asset):
 
 
 def texture(stem, name, srgb, compression, flip=False):
-    tex = ingest(SRC / f'T_PX9S_HD_{stem}.png', FOLDER, name)  # texturas do Tripo, tal como vêm
+    tex = ingest(SRC / f'T_PX9S_HD_{stem}.png', FOLDER, name)  # Tripo textures, as they come
     tex.set_editor_property('srgb', srgb)
     tex.set_editor_property('compression_settings', compression)
     if flip: tex.set_editor_property('flip_green_channel', True)  # glTF (OpenGL) -> Unreal (DirectX)
@@ -71,7 +71,7 @@ def material(color, normal, rm):
     m = sample(rm, ue.MaterialSamplerType.SAMPLERTYPE_MASKS, 300)
     assert EDIT.connect_material_property(c, 'RGB', ue.MaterialProperty.MP_BASE_COLOR)
     assert EDIT.connect_material_property(n, 'RGB', ue.MaterialProperty.MP_NORMAL)
-    # Valores do Tripo tal como vêm (remapeamento neutro). Os parâmetros ficam para afinar numa instância.
+    # Tripo values as they come (neutral remapping). The parameters stay available for tuning on an instance.
     def param(name, value, x, y):
         q = EDIT.create_material_expression(mat, ue.MaterialExpressionScalarParameter, x, y)
         q.set_editor_property('parameter_name', name)

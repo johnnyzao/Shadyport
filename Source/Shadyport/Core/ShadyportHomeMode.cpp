@@ -164,15 +164,15 @@ void AShadyportHomeMode::InitGameState()
         Mesh->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,Material));
         Mesh->SetCollisionProfileName(TEXT("BlockAll"));
     };
-    Slab({0,0,-162},{90000,90000,300},TEXT("/Game/Shadyport/Art/Barro/M_hill.M_hill"));
-    Slab({0,0,-10},{12000,9000,20},TEXT("/Game/Shadyport/Art/Barro/M_sand.M_sand"));
+    Slab({0,0,-162},{90000,90000,300},TEXT("/Game/Shadyport/Art/Clay/M_hill.M_hill"));
+    Slab({0,0,-10},{12000,9000,20},TEXT("/Game/Shadyport/Art/Clay/M_sand.M_sand"));
     // Flush surveying marks along the edge of the empty lot.
     for (int Side : {-1,1})
     {
         for (int I=-5;I<=5;++I)
-            Slab({I*1000.,Side*4450.,.5},{90,14,1},TEXT("/Game/Shadyport/Art/Barro/M_ivory.M_ivory"));
+            Slab({I*1000.,Side*4450.,.5},{90,14,1},TEXT("/Game/Shadyport/Art/Clay/M_ivory.M_ivory"));
         for (int I=-4;I<=4;++I)
-            Slab({Side*5950.,I*1000.,.5},{14,90,1},TEXT("/Game/Shadyport/Art/Barro/M_ivory.M_ivory"));
+            Slab({Side*5950.,I*1000.,.5},{14,90,1},TEXT("/Game/Shadyport/Art/Clay/M_ivory.M_ivory"));
     }
 }
 

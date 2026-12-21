@@ -1,23 +1,23 @@
 ---
 name: shadyport-animation
-description: Preparar, criar, corrigir, integrar e validar animações do Shadyport. Usar em poses, locomoção, mocap, gestos, equipamento, pegas, contactos, IK, transições, estudos e testes de movimento de personagens e objetos animados.
+description: Prepare, create, fix, integrate and validate Shadyport animations. Use for poses, locomotion, mocap, gestures, equipment, grips, contacts, IK, transitions, studies and movement tests of characters and animated objects.
 ---
 
-# Animação do Shadyport
+# Shadyport animation
 
-Parte da ação pedida. Só procura, imita ou adapta outra animação como modelo se o jogador a indicar, e apenas no aspeto pedido. Sem indicação, avança sem pedir uma referência. Ao corrigir uma ação, observa a própria ação e preserva tudo o que estiver fora do pedido.
+Start from the requested action. Only look for, imitate or adapt another animation as a model if the player indicates it, and only in the aspect requested. Without an indication, go ahead without asking for a reference. When fixing an action, observe the action itself and preserve everything outside the request.
 
-Lê o [AGENTS.md](../../../AGENTS.md) e as regras aplicáveis, incluindo [Animação](../../../Docs/Rules/Animation.md) e [Assets](../../../Docs/Rules/Assets.md). Mantém o processo técnico de mocap, a composição de camadas, a transição da arma e os controlos de regressão exigidos. Nenhum destes determina a coreografia do novo gesto. Respeita os limites de estudo, preview, direção artística e integração.
+Read [AGENTS.md](../../../AGENTS.md) and the applicable rules, including [Animation](../../../Docs/Rules/Animation.md) and [Assets](../../../Docs/Rules/Assets.md). Keep the technical mocap process, the layer composition, the weapon transition and the required regression controls. None of these determines the choreography of the new gesture. Respect the limits of study, preview, art direction and integration.
 
-## Preparar
+## Prepare
 
-Antes de animar, executa a partir da raiz `python -B .agents/skills/shadyport-animation/scripts/preflight.py`. Acrescenta `--unreal` para preparar testes no motor e `--require caminho` por recurso necessário identificado. O script verifica ficheiros, sem abrir o jogo. Resolve faltas relevantes antes da etapa dependente.
+Before animating, run from the root `python -B .agents/skills/shadyport-animation/scripts/preflight.py`. Add `--unreal` to prepare tests in the engine and `--require caminho` for each necessary resource identified. The script checks files, without opening the game. Resolve relevant gaps before the dependent stage.
 
-Preenche a [ficha de preparação](references/preparation.md) no plano de trabalho. Para uma correção localizada basta identificar o defeito, a fase, a camada responsável e o teste que o deteta. Numa auditoria, aplica os mesmos critérios ao que existe sem modificar a ação.
+Fill in the [preparation sheet](references/preparation.md) in the work plan. For a localised fix it is enough to identify the defect, the phase, the layer responsible and the test that detects it. In an audit, apply the same criteria to what exists without modifying the action.
 
-## Construir e corrigir
+## Build and fix
 
-1. Marca os eventos de jogo e os instantes de contacto. Experimenta primeiro a pose mais restrita com as proporções reais. Se for impossível, muda o apoio, o alcance ou a trajetória antes de polir.
-2. Para mãos, chão, objetos e pares de personagens aplica [Contactos e IK](references/contacts-ik.md). Para movimento simultâneo, retargeting ou rotações inesperadas usa [Camadas](references/locomotion-layers.md). Se a ação ocupar as mãos com arma equipada, segue [Transições de arma](references/weapon-transitions.md).
-3. Liga as fases. Observa o movimento à velocidade de jogo e depois percorre os fotogramas, incluindo as misturas. Localiza a primeira divergência, corrige a origem e repete a sequência completa e os casos afetados.
-4. Segue a [validação](references/validation.md). Distingue preparação, estudo, integração na raiz, verificação no Unreal e aprovação do jogador. Entrega o resultado observado, a evidência e as lacunas.
+1. Mark the game events and the contact instants. First try the most constrained pose with the real proportions. If it is impossible, change the support, the reach or the trajectory before polishing.
+2. For hands, floor, objects and pairs of characters apply [Contacts and IK](references/contacts-ik.md). For simultaneous movement, retargeting or unexpected rotations use [Layers](references/locomotion-layers.md). If the action occupies the hands with a weapon equipped, follow [Weapon transitions](references/weapon-transitions.md).
+3. Connect the phases. Watch the movement at game speed and then go through the frames, including the blends. Locate the first divergence, fix the source and repeat the complete sequence and the affected cases.
+4. Follow the [validation](references/validation.md). Distinguish preparation, study, integration in the root, verification in Unreal and the player's approval. Deliver the observed result, the evidence and the gaps.

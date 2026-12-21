@@ -1,4 +1,4 @@
-# Passagem 1: geometria em escala real. Metros, X largura, frente -Y, origem no centro do chão.
+# Pass 1: real-scale geometry. Metres, X width, front -Y, origin at the floor centre.
 import bpy,bmesh,math,os,json
 from mathutils import Vector as V, Matrix as M
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +24,7 @@ def box(name,lo,hi,mat=metal,bevel=.0025,seg=2,pid=0.,weights=None):
   l=bm.edges.layers.float.new('bevel_weight_edge')
   for e in bm.edges:e[l]=weights(e)
  return finish(name,bm,mat,bevel,seg,pid)
-# Tampo: três tábuas, juntas a 185 e 395 mm de 560 no conceito retificado.
+# Tabletop: three boards, joints at 185 and 395 mm of 560 in the rectified concept.
 cut=[D/2,D/2-.185*D/.56,D/2-.395*D/.56,-D/2]
 for i in range(3):
  y1,y0=cut[i]-(.0006 if i else 0),cut[i+1]+(.0006 if i<2 else 0)
@@ -39,7 +39,7 @@ for sx in(-1,1):
   box('Perna_'+n,(x-L/2,y-L/2,.026),(x+L/2,y+L/2,top-.0005),bevel=.003)
   box('Base_'+n,(x-L/2-.003,y-L/2-.003,.021),(x+L/2+.003,y+L/2+.003,.0265),bevel=.001,seg=1,pid=.25)
   bm=bmesh.new();bmesh.ops.create_cone(bm,cap_ends=True,segments=24,radius1=.0265,radius2=.0265,depth=.022,matrix=M.Translation((x,y,.011)));finish('Pe_'+n,bm,metal,.0025,2,1.)
-  # Reforços em chapa de 4 mm, frente/verso (15 cm) e lados (11 cm).
+  # 4 mm sheet reinforcements, front/back (15 cm) and sides (11 cm).
   for face in('y','x'):
    w=.15 if face=='y' else .112;h=.142;e=.0035
    poly=[(-e,0),(w,0),(w,-.046),(L+.006,-h),(-e,-h)]
@@ -68,7 +68,7 @@ for m in(wood,metal):
  bpy.context.view_layer.objects.active=g[0];bpy.ops.object.join();o=bpy.context.object;o.name=o.data.name='Mesa_'+m.name
  while o.data.uv_layers:o.data.uv_layers.remove(o.data.uv_layers[0])
  o.data.uv_layers.new(name='UV')
-# UV da madeira: projeção plana por eixo, 1,62 m = 1. Faixas conhecidas em textura.py.
+# Wood UV: planar projection per axis, 1.62 m = 1. Known bands in textures.py.
 o=bpy.data.objects['Mesa_Madeira'];S=1.62;uv=o.data.uv_layers[0].data
 for p in o.data.polygons:
  n=p.normal;c=p.center;i=0 if c.y>cut[1] else 1 if c.y>cut[2] else 2

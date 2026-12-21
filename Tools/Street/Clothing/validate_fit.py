@@ -88,7 +88,7 @@ def check(sex, writer):
         raise ValueError("Missing aim frames")
     if len(poses) != 79 or set(poses) != set(blends) or len(raw) != 14:
         raise ValueError(f"Incomplete capture for {sex}")
-    body, mask = fbx(sex, "Rua"), fbx(sex, "Mask")
+    body, mask = fbx(sex, "Street"), fbx(sex, "Mask")
     obj = np.load(sex + "Reduced.npz")
     p, f, n, j, w = [obj[k] for k in ("p", "f", "n", "j", "w")]
     x, y = np.unique(
@@ -167,7 +167,7 @@ if __name__ == "__main__":
                 "hand_deg",
             ]
         )
-        for sex in "FM":
+        for sex in "M":
             failures.extend(check(sex, writer))
     if failures:
         raise SystemExit(f"Rua clothing failed {failures}")

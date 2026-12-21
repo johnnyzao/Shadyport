@@ -1,7 +1,7 @@
-"""Converte uma tomada do ElevenLabs (mp3) em WAV PCM 16 bits, mono, 48 kHz.
-Passa-altos de 45 Hz (as tomadas trazem muita energia infrassónica), corta o silêncio inicial,
-limita a duração a --max segundos com fade de 20 ms e normaliza o pico a -1 dBFS.
-Uso: python -I converter.py <entrada.mp3> <saida.wav> [--max 0.3]"""
+"""Converts an ElevenLabs take (mp3) to 16-bit PCM WAV, mono, 48 kHz.
+High-pass at 45 Hz (the takes carry a lot of infrasonic energy), trims the initial silence,
+limits the duration to --max seconds with a 20 ms fade and normalises the peak to -1 dBFS.
+Usage: python -I converter.py <input.mp3> <output.wav> [--max 0.3]"""
 import sys, wave
 import av, numpy as np
 from scipy.signal import butter, sosfilt

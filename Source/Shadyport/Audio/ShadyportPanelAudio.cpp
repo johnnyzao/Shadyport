@@ -49,7 +49,7 @@ void UShadyportPanelAudio::Prepare()
         {
             // Only the knock on the rubber. The air leaves with the burst, in AShadyportCar::PlayBurst.
             const FString Path=FString::Printf(TEXT("%s%s%d.%s%d"),
-                Group==Rubber ? TEXT("/Game/Shadyport/Audio/Rim/") : Set.Original ? TEXT("/Game/Shadyport/Audio/PaineisV4/") : TEXT("/Game/Shadyport/Audio/Materiais11/"),
+                Group==Rubber ? TEXT("/Game/Shadyport/Audio/Rim/") : Set.Original ? TEXT("/Game/Shadyport/Audio/PanelsV4/") : TEXT("/Game/Shadyport/Audio/Materials11/"),
                 Set.Stem,I+1,Set.Stem,I+1);
             auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
             ShadyportSfx::Route(Wave);

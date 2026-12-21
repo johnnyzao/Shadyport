@@ -1,32 +1,32 @@
-# Shadyport · Recursos para construir a cidade
+# Shadyport · Resources for building the city
 
-Parte da [skill da cidade](.agents/skills/shadyport-city/SKILL.md). Escolhe uma linha e abre apenas as referências úteis, além das leituras obrigatórias. Caminhos relativos à raiz. Confirma o estado local antes de reutilizar. A presença em Content prova que existe um ficheiro, não que esteja carregado, aprovado ou em uso.
+Part of the [city skill](.agents/skills/shadyport-city/SKILL.md). Choose a row and open only the useful references, besides the required reading. Paths relative to the root. Confirm the local state before reusing. Presence in Content proves that a file exists, not that it is loaded, approved or in use.
 
-## Onde procurar primeiro
+## Where to look first
 
-Para materiais e iluminação segue o [método da Cave](Docs/Rules/Assets.md#método-da-cave). No ensaio nativo, `brushed_concrete` e `rusty_metal_04` vieram da Poly Haven. Consulta [a preparação dos materiais](Tools/import_knoll_polyhaven.py) sem executar a importação. A grelha local em `output/cave-native/qa-p5r4kodu/grid.jpg`, quando disponível, mostra por ordem o original, Maré alta, Fundição, Sala branca, Turno violeta e Doca molhada. O estudo ficou numa cópia isolada.
+For materials and lighting follow the [Basement method](Docs/Rules/Assets.md#método-da-cave). In the native trial, `brushed_concrete` and `rusty_metal_04` came from Poly Haven. Consult [the preparation of the materials](Tools/import_knoll_polyhaven.py) without running the import. The local grid in `output/cave-native/qa-p5r4kodu/grid.jpg`, when available, shows in order the original, High tide, Foundry, White room, Violet shift and Wet dock. The study stayed in an isolated copy.
 
-| Tarefa | Origem e ponto de entrada | O que confirmar |
+| Task | Source and entry point | What to confirm |
 |---|---|---|
-| Materiais disponíveis | [Biblioteca partilhada](Assets/Shared/Materials/README.md) · [Catálogo](Assets/Shared/Materials/catalog.json) | Consultar antes de criar ou importar texturas. Confirmar escala, canais e parâmetros da cena. |
-| Texturas PBR e desgaste | [VibeTextureDesigner aprovado](Docs/Rules/Assets.md#texturas-pbr-com-vibetexturedesigner) | [Blender + VTD](.agents/skills/blender-vtd-pbr/SKILL.md) por defeito para cenário corrente. Doca 07 é o estudo de referência. Distingue materiais repetíveis de desgaste calculado sobre a malha. |
-| Ensaio na plantação privada | [A Cave](Docs/Plantation.md) · [ShadyportBunker.cpp](Source/Shadyport/Gameplay/Farm/ShadyportBunker.cpp) | BuildEntrance e BuildRoom montam o espaço. Refresh trata das variantes. O destino é a base no Menu. |
-| Mobiliário e instalações | [Encaixes F3](Assets/Environments/Farm/README.md#f3) · [catálogo](Assets/Environments/Farm/catalog.json) · [originais](Assets/Environments/Farm/Meshes) | Dimensões em cm, triângulos e materiais. Comparar com [pacotes Unreal](Content/Shadyport/Ambientes/Farm). Separar SM_Vent de SM_Rotor e SM_Table de SM_Irrigation. |
-| Vasos e circulação | [Modelo provisório](Assets/Environments/Farm/Coca/README.md) · [estações](Source/Shadyport/Gameplay/Farm/ShadyportFarmStations.cpp) · [regras](Source/Shadyport/Gameplay/Farm/ShadyportFarmRules.h) | As seis fases de Refresh excluem Wild. Conferir os acessos com quatro e doze vasos. [FarmRules](Tests/FarmRules.cpp) cobre lógica, sem validar geometria. |
-| Betão e ferro | [Origem do estudo](Assets/Environments/Foz/Models/Studies/KnollPolyHaven/README.md) · [materiais](Content/Shadyport/Ambientes/Estudos/CabecoPolyHaven) | A Cave referencia M_Cabeco_Betao_PH e M_Cabeco_Ferro_PH. O cabeço é um estudo. As referências antigas a Barro não aprovam uma direção. |
-| Vãos e fachadas | [Window](Assets/Environments/Interiors/Window/README.md) · [Door](Assets/Environments/Interiors/Door/README.md) · [Gate](Assets/Environments/Interiors/Gate/README.md) | Window é um bloco técnico de 135 × 5 × 110 cm. Confirmar sentido da frente e abertura livre antes de definir a grelha. |
-| Comércio e cais | [ShopShelf](Assets/Environments/Interiors/ShopShelf/README.md) · [ShippingContainer](Assets/Environments/Interiors/ShippingContainer/README.md) · [WoodCrate](Assets/Environments/Interiors/WoodCrate/README.md) | Candidatos locais. Comparar medidas e estado com [Interiores](Assets/Environments/Interiors) antes de importar. |
-| Edifícios jogáveis | `Docs/Heists.md` · `Source/Shadyport/Gameplay/Heists/HouseLayout.h` · `Source/Shadyport/Gameplay/Heists/HouseBlocks.inl` | Preservar entradas, volumes de interação, linhas de visão e percursos. |
-| Repetição e distância | [BlockScene](Source/Shadyport/Visuals/ShadyportBlockScene.cpp) · [Scenery](Source/Shadyport/Visuals/ShadyportScenery.cpp) | Procurar ISM e HISM. Os mapas Porto/Gaia e Marina carregam inteiros, sem grelha de streaming. |
+| Available materials | [Shared library](Assets/Shared/Materials/README.md) · [Catalogue](Assets/Shared/Materials/catalog.json) | Consult before creating or importing textures. Confirm scale, channels and scene parameters. |
+| PBR textures and wear | [Approved VibeTextureDesigner](Docs/Rules/Assets.md#texturas-pbr-com-vibetexturedesigner) | [Blender + VTD](.agents/skills/blender-vtd-pbr/SKILL.md) by default for ordinary scenery. Dock 07 is the reference study. Distinguish tileable materials from wear calculated on the mesh. |
+| Trial in the private plantation | [The Basement](Docs/Plantation.md) · [ShadyportBunker.cpp](Source/Shadyport/Gameplay/Farm/ShadyportBunker.cpp) | BuildEntrance and BuildRoom assemble the space. Refresh handles the variants. The destination is the base in the Menu. |
+| Furniture and installations | [F3 fittings](Assets/Environments/Farm/README.md#f3) · [catalogue](Assets/Environments/Farm/catalog.json) · [originals](Assets/Environments/Farm/Meshes) | Dimensions in cm, triangles and materials. Compare with [Unreal packages](Content/Shadyport/Environments/Farm). Separate SM_Vent from SM_Rotor and SM_Table from SM_Irrigation. |
+| Pots and circulation | [Provisional model](Assets/Environments/Farm/Coca/README.md) · [stations](Source/Shadyport/Gameplay/Farm/ShadyportFarmStations.cpp) · [rules](Source/Shadyport/Gameplay/Farm/ShadyportFarmRules.h) | The six phases of Refresh exclude Wild. Check the accesses with four and twelve pots. [FarmRules](Tests/FarmRules.cpp) covers logic, without validating geometry. |
+| Concrete and iron | [Source of the study](Assets/Environments/Foz/Models/Studies/KnollPolyHaven/README.md) · [materials](Content/Shadyport/Environments/Studies/KnollPolyHaven) | The Basement references M_Knoll_Concrete_PH and M_Knoll_Iron_PH. The knoll is a study. The old references to Clay do not approve a direction. |
+| Openings and facades | [Window](Assets/Environments/Interiors/Window/README.md) · [Door](Assets/Environments/Interiors/Door/README.md) · [Gate](Assets/Environments/Interiors/Gate/README.md) | Window is a technical block of 135 × 5 × 110 cm. Confirm the direction of the front and the clear opening before defining the grid. |
+| Shops and wharf | [ShopShelf](Assets/Environments/Interiors/ShopShelf/README.md) · [ShippingContainer](Assets/Environments/Interiors/ShippingContainer/README.md) · [WoodCrate](Assets/Environments/Interiors/WoodCrate/README.md) | Local candidates. Compare measurements and state with [Interiors](Assets/Environments/Interiors) before importing. |
+| Playable buildings | `Docs/Heists.md` · `Source/Shadyport/Gameplay/Heists/HouseLayout.h` · `Source/Shadyport/Gameplay/Heists/HouseBlocks.inl` | Preserve entrances, interaction volumes, lines of sight and routes. |
+| Repetition and distance | [BlockScene](Source/Shadyport/Visuals/ShadyportBlockScene.cpp) · [Scenery](Source/Shadyport/Visuals/ShadyportScenery.cpp) | Look for ISM and HISM. The Porto/Gaia and Marina maps load whole, without a streaming grid. |
 
-## Bibliotecas externas para lacunas concretas
+## External libraries for concrete gaps
 
-Fontes consultadas a partir do [artigo de Offsyntax](https://x.com/offsyntax/status/2134386081701228681). Candidatos sem importação nesta pesquisa.
+Sources consulted from the [Offsyntax article](https://x.com/offsyntax/status/2134386081701228681). Candidates with no import in this research.
 
-| Necessidade | Recurso e licença consultada | Primeiro teste |
+| Need | Resource and licence consulted | First test |
 |---|---|---|
-| Superfícies de interior | [Poly Haven](https://polyhaven.com/textures) · [CC0 para assets](https://polyhaven.com/license) | Comparar uma amostra com o betão da Cave à mesma escala. Excluir imagens editoriais do site. |
-| Asfalto, pavimento, alvenaria | [ambientCG](https://ambientcg.com/) · [CC0](https://docs.ambientcg.com/license/) | Verificar dimensão real da repetição, orientação da normal e memória das texturas. |
-| Módulos de referência | Kenney [City Kit Commercial](https://kenney.nl/assets/city-kit-commercial) e [City Kit Roads](https://kenney.nl/assets/city-kit-roads), ambos CC0 | Medir encaixes, passeio, raio de curva e largura útil face aos veículos do jogo. |
+| Interior surfaces | [Poly Haven](https://polyhaven.com/textures) · [CC0 for assets](https://polyhaven.com/license) | Compare a sample with the Basement concrete at the same scale. Exclude editorial images from the site. |
+| Asphalt, paving, masonry | [ambientCG](https://ambientcg.com/) · [CC0](https://docs.ambientcg.com/license/) | Check the real size of the repetition, the orientation of the normal and the texture memory. |
+| Reference modules | Kenney [City Kit Commercial](https://kenney.nl/assets/city-kit-commercial) and [City Kit Roads](https://kenney.nl/assets/city-kit-roads), both CC0 | Measure fittings, pavement, curve radius and useful width against the vehicles of the game. |
 
-Ao incorporar um recurso, regista no README da família o autor, URL do item, licença e data, original, alterações, destino Unreal e evidência de teste. Atualiza a linha correspondente quando o caminho ou estado mudar. Propõe uma alternativa se o índice estiver desatualizado ou faltar cobertura.
+When incorporating a resource, record in the family README the author, item URL, licence and date, original, changes, Unreal destination and test evidence. Update the corresponding row when the path or state changes. Propose an alternative if the index is out of date or coverage is missing.

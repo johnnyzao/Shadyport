@@ -1,9 +1,9 @@
-"""Masters WAV da KA47 e as propostas de audição da preview.
+"""KA47 WAV masters and the preview's listening proposals.
 
-python process_audio_KA47.py [pasta de propostas da preview]
-Entradas: Originals/*.mp3 (ElevenLabs, eleven_text_to_sound_v3). Saídas: KA47_Shot.wav e KA47_Empty.wav
-(PCM 16 bits, mono, 48 kHz) e, se indicada, a pasta com as cinco propostas (Direto, Cinema, Doca, Fundição, Curto).
-Só se apara, corta a cauda com fade e acerta o pico; a igualação de volume é feita na preview, não nos ficheiros.
+python process_audio_KA47.py [preview proposals folder]
+Inputs: Originals/*.mp3 (ElevenLabs, eleven_text_to_sound_v3). Outputs: KA47_Shot.wav and KA47_Empty.wav
+(PCM 16 bit, mono, 48 kHz) and, if given, the folder with the five proposals (Direto, Cinema, Doca, Fundição, Curto).
+Only trimmed, tail cut with fade and peak adjusted; volume matching is done in the preview, not in the files.
 """
 import sys, wave
 from pathlib import Path
@@ -34,8 +34,8 @@ def write(path, x):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((np.clip(x, -1, 1) * 32767).round().astype('<i2').tobytes())
 
-# Tomadas do disparo (o mesmo prompt): A ataque seco de 2 ms com repique aos 60 ms; B decai sem segundo golpe;
-# C tem um segundo golpe aos 60-80 ms (soa a tiro duplo).
+# Shot takes (same prompt): A dry 2 ms attack with a rebound at 60 ms; B decays without a second hit;
+# C has a second hit at 60-80 ms (sounds like a double shot).
 TAKES = {'a': 'SBZ7K4xJ1XczaCn9LkUZ', 'b': '6CoR6fMbug5b48LiepGe', 'c': 'v1aoXnqInT242tJlfRZw'}
 shots = {k: trim(decode(HERE / f'Originals/KA47_Shot_ElevenLabs_{g}.mp3'), 0.38, 0.22, -3.9) for k, g in TAKES.items()}
 dry = trim(decode(HERE / 'Originals/KA47_Empty_ElevenLabs_Z7TEsoCjf27kpl6d5olO.mp3'), 0.16, 0.08, -6.0)
@@ -49,7 +49,7 @@ def tail(x, length, fade):
 rng = np.random.default_rng(18)
 
 def direto(x): return x
-def cinema(x):   # mais grave e uma reflexão curta de sala
+def cinema(x):   # deeper and a short room reflection
     y = pad(x, 0.25); low = sosfilt(sos('lowpass', 160), y)
     ir = rng.normal(size=int(0.22 * SR)) * np.exp(-np.linspace(0, 9, int(0.22 * SR)))
     room = sosfilt(sos('lowpass', 3500), np.convolve(y, ir)[:len(y)]) * 0.035
@@ -58,13 +58,13 @@ def doca(x):     # eco de chapa do cais a 95 ms, abafado
     y = pad(x, 0.2); d = int(0.095 * SR)
     echo = np.zeros_like(y); echo[d:] = sosfilt(sos('lowpass', 2800), y)[:-d] * 0.26
     return fit(tail(y + echo, 0.55, 0.36))
-def fundicao(x): # corpo médio saturado e cauda mais curta
+def fundicao(x): # saturated mid body and shorter tail
     mid = sosfilt(sos('bandpass', [380, 950]), x)
     return fit(tail(np.tanh((x + mid * 0.8) * 2.2) / np.tanh(2.2), 0.32, 0.2))
-def curto(x):    # rajada limpa: sem grave abaixo de 90 Hz e cauda de 180 ms para a cadência automática
+def curto(x):    # clean burst: no bass below 90 Hz and 180 ms tail for the automatic cadence
     return fit(tail(sosfilt(sos('highpass', 90), x), 0.18, 0.1))
 
-# Aprovado pelo jogador a 18/12/2026: disparo Fundição sobre a tomada A, vazio Fundição; a recarga fica o Direto 06.
+# Approved by the player on 18/12/2026: Fundição shot on take A, Fundição empty; the reload stays the Direto 06.
 shot_master = fundicao(shots['a'])
 dry_master = fit(fundicao(dry), -6.0)
 write(HERE / 'KA47_Shot.wav', shot_master)
@@ -72,7 +72,7 @@ write(HERE / 'KA47_Empty.wav', dry_master)
 print('KA47_Shot.wav', len(shot_master), 'amostras', round(len(shot_master) / SR, 3), 's')
 print('KA47_Empty.wav', len(dry_master), 'amostras', round(len(dry_master) / SR, 3), 's')
 
-if len(sys.argv) > 1:  # propostas de audição para a preview
+if len(sys.argv) > 1:  # listening proposals for the preview
     out = Path(sys.argv[1]).resolve()
     for name, f in [('direto', direto), ('cinema', cinema), ('doca', doca), ('fundicao', fundicao), ('curto', curto)]:
         for k, x in shots.items(): write(out / f'disparo-{name}-{k}.wav', f(x))

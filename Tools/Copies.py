@@ -5,15 +5,11 @@
     python Tools/Copies.py release 2                  give it back
     python Tools/Copies.py status
 
-The Portuguese verbs (reservar, atualizar, libertar, estado) still work until the rename ends.
-
 Content is a link to the root's Content: anything saved there changes the root.
 """
 import argparse, json, os, shutil, sys, time
 from pathlib import Path
 
-# Portuguese verbs from before the English rename. output/copias and RESERVA.json stay: running sessions share them.
-VERBS = {'reservar': 'reserve', 'atualizar': 'update', 'libertar': 'release', 'estado': 'status'}
 PARTS = 'Source', 'Config', 'Tests', 'Shadyport.uproject'
 IDLE_HOURS = 12
 
@@ -32,7 +28,7 @@ def sync(root, copy):
     """Copy by content and stamp changes with the current time, so UnrealBuildTool always
     sees them (an older date would leave a stale object). Replaced files are kept aside."""
     source, target = files(root), files(copy)
-    kept = copy.parent / 'arquivo' / f'{copy.name}-{time.strftime("%Y%m%d-%H%M%S")}'
+    kept = copy.parent / 'archive' / f'{copy.name}-{time.strftime("%Y%m%d-%H%M%S")}'
     changed = 0
     for name in sorted(set(source) | set(target)):
         new = source[name].read_bytes() if name in source else None
@@ -55,32 +51,31 @@ def sync(root, copy):
 
 
 def idle(copy):
-    marks = [copy / 'RESERVA.json', *(copy / 'Intermediate/Compilar').glob('*'), *files(copy).values()]
+    marks = [copy / 'RESERVED.json', *(copy / 'Intermediate/BuildQueue').glob('*'), *files(copy).values()]
     return (time.time() - max((p.stat().st_mtime for p in marks if p.exists()), default=0)) / 3600
 
 
 def note(copy):
     try:
-        return json.loads((copy / 'RESERVA.json').read_text(encoding='utf-8'))
+        return json.loads((copy / 'RESERVED.json').read_text(encoding='utf-8'))
     except FileNotFoundError:
         return None
     except ValueError:
-        return {'para': '?', 'desde': '?'}
+        return {'for': '?', 'since': '?'}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parent.parent, help=argparse.SUPPRESS)
-    parser.add_argument('action', choices=('reserve', 'update', 'release', 'status', *VERBS))
+    parser.add_argument('action', choices=('reserve', 'update', 'release', 'status'))
     parser.add_argument('value', nargs='?')
     args = parser.parse_args()
-    args.action = VERBS.get(args.action, args.action)
-    base = args.root / 'output' / 'copias'
+    base = args.root / 'output' / 'copies'
     copies = [base / str(i) for i in (1, 2, 3)]
     if args.action == 'status':
         for copy in copies:
             held = note(copy)
-            print(copy.name, f"{held['para']} (since {held['desde']}, idle {idle(copy):.1f} h)" if held else 'free')
+            print(copy.name, f"{held['for']} (since {held['since']}, idle {idle(copy):.1f} h)" if held else 'free')
         return 0
     if args.action == 'reserve':
         if not args.value:
@@ -88,13 +83,13 @@ def main():
         # Copies that were already compiled come first.
         for copy in sorted(copies, key=lambda c: not (c / 'Intermediate').exists()):
             copy.mkdir(parents=True, exist_ok=True)
-            mark = copy / 'RESERVA.json'
+            mark = copy / 'RESERVED.json'
             if mark.exists() and idle(copy) >= IDLE_HOURS:
-                print(f"Copy {copy.name} was idle for {IDLE_HOURS} h. Taking it over from: {note(copy)['para']}")
+                print(f"Copy {copy.name} was idle for {IDLE_HOURS} h. Taking it over from: {note(copy)['for']}")
                 mark.unlink(missing_ok=True)
             try:
                 with open(mark, 'x', encoding='utf-8') as out:
-                    json.dump({'para': args.value, 'desde': time.strftime('%Y-%m-%d %H:%M')}, out, ensure_ascii=False)
+                    json.dump({'for': args.value, 'since': time.strftime('%Y-%m-%d %H:%M')}, out, ensure_ascii=False)
             except FileExistsError:
                 continue
             try:
@@ -106,7 +101,7 @@ def main():
             return 0
         print('All three copies are in use:')
         for copy in copies:
-            print(' ', copy.name, (note(copy) or {}).get('para'))
+            print(' ', copy.name, (note(copy) or {}).get('for'))
         return 3
     copy = base / (args.value or '')
     if copy not in copies or not note(copy):
@@ -114,7 +109,7 @@ def main():
     if args.action == 'update':
         sync(args.root, copy)
     else:
-        (copy / 'RESERVA.json').unlink()
+        (copy / 'RESERVED.json').unlink()
         print(f'Copy {copy.name} is free.')
     return 0
 

@@ -1,4 +1,4 @@
-"""Run with python Tools/Testar.py -n 1 -- Tests/armorplate.py output/ArmorPlate01/field"""
+"""Run with python Tools/RunTest.py -n 1 -- Tests/armorplate.py output/ArmorPlate01/field"""
 import os
 from pathlib import Path
 from shadyport_editor import launch_game
@@ -9,7 +9,7 @@ import time
 from field_inventory import ROOT, TESTZONE, Probe, engine_editor
 
 out = Path(sys.argv[1]).resolve()
-assert os.getenv('SHADYPORT_TESTAR') and out.is_relative_to((ROOT/'output').resolve())
+assert os.getenv('SHADYPORT_IN_QUEUE') and out.is_relative_to((ROOT/'output').resolve())
 out.mkdir(parents=True)
 command = [str(engine_editor()), str(ROOT/'Shadyport.uproject'), TESTZONE, '-game', '-RenderOffscreen',
            '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384', '-NoSound', '-nosplash', '-nop4',

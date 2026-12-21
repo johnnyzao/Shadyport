@@ -86,7 +86,7 @@ def main():
         if args.jump or args.side != "both":
             parser.error("--handoff requires both shoulders and no jump")
         args.fixed_step = True
-    if not os.environ.get("SHADYPORT_TESTAR"):
+    if not os.environ.get("SHADYPORT_IN_QUEUE"):
         return subprocess.call([sys.executable, "-B", ROOT / "Tools/RunTest.py", "-n", "1", "--",
                                 __file__, *sys.argv[1:]])
     folder = args.output

@@ -33,12 +33,12 @@ def main():
     piece = bpy.data.objects[args.piece]
     candidates = [x for x in bpy.context.scene.objects if x.type == "MESH" and x != piece]
     if not args.body and len(candidates) != 1:
-        parser.error("Indica --body com o nome da malha do corpo.")
+        parser.error("Specify --body with the body mesh name.")
     body = bpy.data.objects[args.body] if args.body else candidates[0]
     a, ak, fa = geometry(body)
     b, bk, fb = geometry(piece)
     if body.find_armature() is None or body.find_armature() != piece.find_armature():
-        raise ValueError("As malhas devem partilhar a armadura na pose de ligação.")
+        raise ValueError("The meshes must share the armature in the attach pose.")
     groups = [["base"] + [k for k in ak if k.startswith(prefix)] for prefix in ("Corpo_", "Cara_")]
     if min(map(len, groups)) < 2:
         raise ValueError("Faltam variantes Rua no corpo.")
@@ -56,7 +56,7 @@ def main():
                 z = p[fa, 2]
                 subset = fa[(z.min(1) <= q[:, 2].max()) & (z.max(1) >= q[:, 2].min())]
                 if not len(subset):
-                    raise ValueError("A peça não coincide em altura com o corpo.")
+                    raise ValueError("The part does not match the body in height.")
                 ids, compact = np.unique(subset, return_inverse=True)
                 skin = BVHTree.FromPolygons(p[ids].tolist(), compact.reshape(-1, 3).tolist(), all_triangles=True)
                 cloth = BVHTree.FromPolygons(q.tolist(), fb.tolist(), all_triangles=True)
@@ -66,7 +66,7 @@ def main():
                 failed += bool(hits)
     print("RUA_STATIC", piece.name, count, "intersections", failed)
     if failed:
-        raise ValueError("Inspeciona os contactos assinalados no CSV.")
+        raise ValueError("Inspect the contacts flagged in the CSV.")
 
 
 if __name__ == "__main__":

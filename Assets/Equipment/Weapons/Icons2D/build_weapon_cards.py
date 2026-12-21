@@ -1,17 +1,17 @@
-"""Cartões de saque das armas do Shadyport a partir dos conceitos 2D (Nano Banana).
+"""Loot cards for the Shadyport weapons from the 2D concepts (Nano Banana).
 
-Reprodutível: python Assets/Equipment/Weapons/Icons2D/build_weapon_cards.py [--preview PASTA]
+Reproducible: python Assets/Equipment/Weapons/Icons2D/build_weapon_cards.py [--preview FOLDER]
 
-1. Recorta cada conceito (fundo liso ~#18181B) para PNG transparente em recortes/.
-   O fundo é modelado por uma superfície quadrática ajustada às margens; o alfa nas
-   arestas sai da distância a esse fundo e a cor é desmisturada, para não ficar orla escura.
-2. Compõe os cartões por raridade na variação aprovada, Sombra (cards/shadow/); as outras
-   quatro do estudo (Saque, Vivo, Moldura, Raios) só se geram com --variantes todas:
-   quadrado (256/128/64 px) e tira 2:1 (512x256/256x128/128x64 px).
-   A contagem é desenhada já no tamanho final para ficar nítida.
+1. Cuts out each concept (plain background ~#18181B) to transparent PNG in recortes/.
+   The background is modelled by a quadratic surface fitted to the margins; the alpha on the
+   edges comes from the distance to that background and the colour is unmixed, to avoid a dark fringe.
+2. Composes the cards by rarity in the approved variation, Shadow (cards/shadow/); the other
+   four from the study (Saque, Vivo, Moldura, Raios) are only generated with --variantes todas:
+   square (256/128/64 px) and 2:1 strip (512x256/256x128/128x64 px).
+   The count is drawn at the final size so it stays sharp.
 
-Raridades por classe de arma e contagens em weapons.json. Gera um cartão por arma e raridade.
-Requer Pillow, numpy, scipy e opencv-python.
+Rarities by weapon class and counts in weapons.json. Generates one card per weapon and rarity.
+Requires Pillow, numpy, scipy and opencv-python.
 """
 import argparse, glob, json, math, os, shutil
 import numpy as np
@@ -23,16 +23,16 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.normpath(os.path.join(AQUI, '..', '..', '..', '..'))
 CONCEITOS = os.path.join(RAIZ, 'output', 'concepts')
 FONTE = os.path.join(AQUI, 'barlow-condensed-bold.ttf')
-# Texturas do jogo: tira 2:1 sem contagem (o inventário desenha a munição real por cima).
-# Nome T_Weapon_<arma em inglês>_<raridade 0-5>; o jogo carrega-as por Shipyard::Designs[].Name.
+# Game textures: 2:1 strip without count (the inventory draws the real ammunition on top).
+# Name T_Weapon_<weapon in English>_<rarity 0-5>; the game loads them by Shipyard::Designs[].Name.
 JOGO = os.path.join(RAIZ, 'Assets', 'Interface', 'Inventory', 'Weapons')
 JOGO_TAM = (512, 256)
 
 # ---------------------------------------------------------------- raridades
-# topo escuro, meio, base acesa, aresta viva, brilho
+# dark top, middle, lit base, vivid edge, glow
 RARIDADES = [
-# Ordem do pior para o melhor (pedido do jogador, 18/12/2026):
-# Comum < Incomum < Rara < Épica < Covert < Lendária. A raridade muda o dano, não o desenho.
+# Order from worst to best (player's request, 18/12/2026):
+# Common < Uncommon < Rare < Epic < Covert < Legendary. Rarity changes the damage, not the drawing.
     dict(id='comum',    nome='Comum',    en='Common',    top='#101418', mid='#323d48', low='#7a8b9c', edge='#c3d2df', glow='#a4b8ca'),
     dict(id='incomum',  nome='Incomum',  en='Uncommon',  top='#06130a', mid='#0e3b1b', low='#1f8f3d', edge='#5fe27f', glow='#3fd264'),
     dict(id='rara',     nome='Rara',     en='Rare',      top='#050c1e', mid='#0c2a5e', low='#1c60d6', edge='#62a6ff', glow='#3f86ff'),
@@ -41,9 +41,9 @@ RARIDADES = [
     dict(id='lendaria', nome='Lendária', en='Legendary', top='#1e1203', mid='#5c3a06', low='#d39214', edge='#ffe07a', glow='#ffc22e'),
 ]
 
-# ---------------------------------------------------------------- variações
-# Todas partilham o mesmo estilo (gradiente pela raridade, objeto nítido, contagem
-# no canto inferior direito). Mudam a intensidade, o bisel, a sombra, a moldura e o halo.
+# ---------------------------------------------------------------- variations
+# They all share the same style (gradient by rarity, sharp object, count
+# at the bottom right corner). Intensity, bevel, shadow, frame and halo change.
 VARIANTES = [
     dict(id='saque',   nome='Saque',   resumo='Base: gradiente vertical da referência, sombra suave por baixo, filete aceso na base. Halo lendário em bloom radial.',
          grad=1.0, radial=False, brilho=.45, bisel=0, sombra='suave', moldura='filete', contorno=0, halo='bloom'),
@@ -57,7 +57,7 @@ VARIANTES = [
          grad=1.1, radial=True, brilho=.55, bisel=0, sombra='suave', moldura='filete', contorno=.8, halo='raios'),
 ]
 
-# Variação aprovada pelo jogador a 18/12/2026. As outras ficam como referência (--variantes).
+# Variation approved by the player on 18/12/2026. The others stay as reference (--variantes).
 FINAL = ['sombra']
 PASTAS = {'sombra': 'shadow'}  # folder of a variant when it is not its id
 
@@ -74,7 +74,7 @@ def hexrgb(h):
 
 # ================================================================== recorte
 def modelo_fundo(img, banda=36):
-    """Superfície quadrática por canal ajustada às margens da imagem."""
+    """Quadratic surface per channel fitted to the image margins."""
     H, W, _ = img.shape
     m = np.zeros((H, W), bool)
     m[:banda] = m[-banda:] = True
@@ -97,7 +97,7 @@ def recortar(caminho, margem=12):
     dist = np.abs(d).max(-1)
     parecido = dist <= 7.0
 
-    # componentes de fundo: os que tocam a margem e os buracos uniformes (guarda-mato, coronha)
+    # background components: those that touch the margin and the uniform holes (trigger guard, stock)
     n, lab, stats, _ = cv2.connectedComponentsWithStats(parecido.astype(np.uint8), connectivity=4)
     eh_fundo = np.zeros(n, bool)
     medio = ndimage.mean(dist, lab, np.arange(n))
@@ -115,18 +115,18 @@ def recortar(caminho, margem=12):
     grande[1:] = st2[1:, cv2.CC_STAT_AREA] >= 60
     fg = grande[lab2]
 
-    # alfa: 1 no interior; na orla, proporcional à distância ao fundo (contorno ~18 abaixo do fundo)
+    # alpha: 1 inside; on the edge, proportional to the distance to the background (outline ~18 below the background)
     interior = ndimage.binary_erosion(fg, iterations=2)
     orla = ndimage.binary_dilation(fg, iterations=1) & ~interior
     alfa = np.zeros((H, W), np.float32)
     alfa[interior] = 1
     alfa[orla] = np.clip((dist[orla] - 2.5) / 15.5, 0, 1)
-    # desmistura: C = F + d/alfa  (remove a mistura com o fundo nas arestas)
+    # unmixing: C = F + d/alpha  (removes the blend with the background at the edges)
     cor = img.copy()
     a = np.maximum(alfa, 1e-3)[..., None]
     un = fundo + d / a
     cor[orla] = np.clip(un[orla], 0, 255)
-    # nas orlas muito transparentes a cor não é fiável: puxa para o tom do contorno
+    # on very transparent edges the colour is unreliable: pulls towards the outline tone
     fraco = orla & (alfa < .35)
     cor[fraco] = cor[fraco] * .4 + np.array([8, 8, 12], np.float32) * .6
 
@@ -142,7 +142,7 @@ def gradiente_vertical(W, H, r, v):
     t = np.linspace(0, 1, H, dtype=np.float32)[:, None]
     top, mid, low, edge = (hexrgb(r[k]) for k in ('top', 'mid', 'low', 'edge'))
     k = v['grad']
-    # paragens como na referência: escuro em cima, acende para a aresta inferior
+    # stops as in the reference: dark at the top, lights up towards the bottom edge
     stops = [(0, top), (.40, mid * .85 + top * .15), (.74, mid * .5 + low * .5), (.92, low), (1.0, low * .55 + edge * .45)]
     out = np.zeros((H, 1, 3), np.float32)
     for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
@@ -190,7 +190,7 @@ def fundo_cartao(W, H, r, v):
 
 
 def halo(W, H, r, v, cx, cy, raio):
-    """Camada RGBA aditiva do halo lendário."""
+    """Additive RGBA layer of the legendary halo."""
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     rr = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / raio
     ouro = hexrgb('#ffd45c')
@@ -227,7 +227,7 @@ def cintilas(base, W, H, seed=7):
 
 def preparar_arma(rec, inclinar):
     a = rec
-    # nitidez e brilho do objeto: um pouco mais de contraste e luz, para ler em pequeno
+    # sharpness and brightness of the object: a little more contrast and light, to read when small
     rgb = a.convert('RGB')
     rgb = ImageEnhance.Contrast(rgb).enhance(1.12)
     rgb = ImageEnhance.Brightness(rgb).enhance(1.10)
@@ -240,7 +240,7 @@ def preparar_arma(rec, inclinar):
 
 def colocar(arma, W, H, quadrado, reflexo=False):
     if quadrado and reflexo:
-        # sobe um pouco a arma para o reflexo caber antes da aresta do cartão
+        # raises the weapon a little so the reflection fits before the card edge
         box = (W * .06, H * .04, W * .88, H * .64)
     elif quadrado:
         box = (W * .05, H * .06, W * .90, H * .70)
@@ -273,7 +273,7 @@ def compor(W, H, arma0, r, v, quadrado, lendario):
             cintilas(card, W, H)
     S = min(W, H)
     if v['sombra'] == 'projetada':
-        # reflexo no chão e sombra longa
+        # reflection on the floor and long shadow
         refl = arma.transpose(Image.FLIP_TOP_BOTTOM)
         ra = refl.split()[3]
         grad = Image.linear_gradient('L').resize(refl.size).point(lambda p: int(max(0, 255 - p * 3.4) * .30))
@@ -325,7 +325,7 @@ def moldura(card, r, v, lendario):
             card.alpha_composite(glow)
             card.alpha_composite(glow)
         card.alpha_composite(lay)
-        # recorta os cantos
+        # cuts the corners
         m = Image.new('L', (W, H), 0)
         ImageDraw.Draw(m).polygon(pts, fill=255)
         card.putalpha(m)
@@ -431,9 +431,9 @@ def _tarefa(args):
 def main():
     from multiprocessing import Pool
     ap = argparse.ArgumentParser()
-    ap.add_argument('--preview', help='pasta da preview onde copiar recortes e cartões')
-    ap.add_argument('--so', help='ids de armas separados por vírgulas')
-    ap.add_argument('--variantes', help="ids de variações separados por vírgulas, ou 'todas' (por defeito, a aprovada: sombra)")
+    ap.add_argument('--preview', help='preview folder where to copy cut-outs and cards')
+    ap.add_argument('--so', help='comma-separated weapon ids')
+    ap.add_argument('--variantes', help="comma-separated variation ids, or 'todas' (by default, the approved one: sombra)")
     args = ap.parse_args()
     cfg = json.load(open(os.path.join(AQUI, 'weapons.json'), encoding='utf-8'))
     classes = cfg['classes']

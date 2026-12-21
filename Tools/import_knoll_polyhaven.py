@@ -3,7 +3,7 @@
 Run as a commandlet with rendering (see Assets/Environments/Foz/Models/Studies/KnollPolyHaven/README.md):
   UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=Tools/import_knoll_polyhaven.py
       -AllowCommandletRendering -unattended -nosplash -nop4 -NoSound -NoLiveCoding
-Set SHADYPORT_CABECO_CAPTURE to a PNG path to also render the comparison.
+Set SHADYPORT_KNOLL_CAPTURE to a PNG path to also render the comparison.
 """
 import os
 from pathlib import Path
@@ -13,7 +13,7 @@ import unreal as u
 project = Path(__file__).resolve().parent.parent
 study = project / "Assets/Environments/Foz/Models/Studies/KnollPolyHaven"
 textures = study / "Textures"
-destination = "/Game/Shadyport/Ambientes/Estudos/CabecoPolyHaven"
+destination = "/Game/Shadyport/Environments/Studies/KnollPolyHaven"
 assets = u.EditorAssetLibrary
 tools = u.AssetToolsHelpers.get_asset_tools()
 mel = u.MaterialEditingLibrary
@@ -35,7 +35,7 @@ def run_import(path, folder, options=None):
 
 
 def texture(stem, kind):
-    tex = run_import(textures / f"{stem}_{kind}_1k.jpg", destination + "/Texturas")
+    tex = run_import(textures / f"{stem}_{kind}_1k.jpg", destination + "/Textures")
     if kind == "nor_gl":
         tex.set_editor_property("compression_settings", u.TextureCompressionSettings.TC_NORMALMAP)
         tex.set_editor_property("flip_green_channel", True)  # OpenGL -> DirectX
@@ -91,10 +91,10 @@ def srgb(hex_colour):
 
 
 materials = {
-    "PolyHaven": (pbr_material("M_Cabeco_Ferro_PH", "rusty_metal_04", 1.0),
-                  pbr_material("M_Cabeco_Betao_PH", "brushed_concrete", 1.0)),
-    "BarroMate": (clay_instance("MI_Cabeco_Ferro_Barro", srgb("#1E2B3C")),
-                  clay_instance("MI_Cabeco_Betao_Barro", srgb("#A8BDD0"))),
+    "PolyHaven": (pbr_material("M_Knoll_Iron_PH", "rusty_metal_04", 1.0),
+                  pbr_material("M_Knoll_Concrete_PH", "brushed_concrete", 1.0)),
+    "ClayMatte": (clay_instance("MI_Knoll_Iron_Clay", srgb("#1E2B3C")),
+                  clay_instance("MI_Knoll_Concrete_Clay", srgb("#A8BDD0"))),
 }
 
 fbx = u.FbxImportUI()
@@ -107,7 +107,7 @@ fbx.static_mesh_import_data.set_editor_property("generate_lightmap_u_vs", True)
 meshes = {}
 for key, (iron, stone) in materials.items():
     task = u.AssetImportTask()
-    task.filename = str(study / f"SM_Cabeco_{key}.fbx")
+    task.filename = str(study / f"SM_Knoll_{key}.fbx")
     task.destination_path = destination
     task.automated = True
     task.replace_existing = True
@@ -124,12 +124,12 @@ for key, (iron, stone) in materials.items():
     for mesh in found:
         box = mesh.get_bounding_box()
         size = box.max - box.min
-        u.log(f"SHADYPORT_CABECO {mesh.get_name()} size_cm=({size.x:.1f},{size.y:.1f},{size.z:.1f})")
+        u.log(f"SHADYPORT_KNOLL {mesh.get_name()} size_cm=({size.x:.1f},{size.y:.1f},{size.z:.1f})")
 
-capture = os.environ.get("SHADYPORT_CABECO_CAPTURE")
+capture = os.environ.get("SHADYPORT_KNOLL_CAPTURE")
 if capture:
     les = u.get_editor_subsystem(u.LevelEditorSubsystem)
-    level = destination + "/L_Cabeco_Captura"
+    level = destination + "/L_Knoll_Capture"
     if assets.does_asset_exist(level):
         assets.delete_asset(level)
     assert les.new_level(level), level
@@ -141,16 +141,16 @@ if capture:
         actor.static_mesh_component.set_static_mesh(mesh)
         return actor
 
-    for key, x in (("PolyHaven", 60.0), ("BarroMate", -60.0)):  # +X shows on the left from -Y
+    for key, x in (("PolyHaven", 60.0), ("ClayMatte", -60.0)):  # +X shows on the left from -Y
         for mesh in meshes[key]:
             place(mesh, u.Vector(x, 0, 16))
     floor = place(assets.load_asset("/Engine/BasicShapes/Plane.Plane"), u.Vector(0, 0, 0))
     floor.set_actor_scale3d(u.Vector(6, 6, 1))
-    floor.static_mesh_component.set_material(0, clay_instance("MI_Cabeco_Cais", srgb("#6E7F90")))
+    floor.static_mesh_component.set_material(0, clay_instance("MI_Knoll_Dock", srgb("#6E7F90")))
     sun = actors.spawn_actor_from_class(u.DirectionalLight, u.Vector(0, 0, 400), u.Rotator(pitch=-35, yaw=40, roll=0))
     sun.light_component.set_intensity(6.0)
     sky = actors.spawn_actor_from_class(u.SkyLight, u.Vector(0, 0, 300))
-    cube = run_import(textures / "small_harbour_morning_1k.hdr", destination + "/Texturas")
+    cube = run_import(textures / "small_harbour_morning_1k.hdr", destination + "/Textures")
     sky.light_component.set_editor_property("source_type", u.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP)
     sky.light_component.set_editor_property("cubemap", cube)
     sky.light_component.set_intensity(1.0)
@@ -168,5 +168,5 @@ if capture:
     out = Path(capture)
     u.RenderingLibrary.export_render_target(world, rt, str(out.parent), out.name)
     les.save_current_level()
-    u.log(f"SHADYPORT_CABECO capture={out}")
-u.log("SHADYPORT_CABECO OK")
+    u.log(f"SHADYPORT_KNOLL capture={out}")
+u.log("SHADYPORT_KNOLL OK")

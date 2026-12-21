@@ -1,17 +1,17 @@
-# Ficha de preparação
+# Preparation sheet
 
-Regista só o aplicável. Obtém durações e eventos da lógica da ação. Se faltar uma decisão que altere o resultado, explicita-a antes de a fixar.
+Record only what applies. Take durations and events from the logic of the action. If a decision that changes the result is missing, make it explicit before fixing it.
 
-- **Ação e conclusão** — o que o jogador faz, o que o observador deve perceber e em que instante o jogo aplica o efeito.
-- **Condições** — pose inicial e final, apoios, direção, velocidade, mãos livres ou ocupadas, equipamento visível e estados compatíveis.
-- **Geometria** — corpo visível, rig condutor, escala, eixos, pivôs, espessura das superfícies e curso das peças móveis. Confirma que a captura mostra os modelos previstos.
-- **Tempo** — fonte do relógio, duração, eventos replicados, janelas de interrupção e retoma. Distingue o momento do efeito da recuperação visual.
-- **Invariantes** — que ossos, comportamento físico, estados, sons sincronizados e controlos devem permanecer intactos.
+- **Action and completion** — what the player does, what the observer should understand and at what instant the game applies the effect.
+- **Conditions** — initial and final pose, supports, direction, speed, hands free or occupied, visible equipment and compatible states.
+- **Geometry** — visible body, driving rig, scale, axes, pivots, thickness of the surfaces and travel of the moving parts. Confirm that the capture shows the expected models.
+- **Time** — source of the clock, duration, replicated events, interruption and resume windows. Distinguish the moment of the effect from the visual recovery.
+- **Invariants** — which bones, physical behaviour, states, synchronised sounds and controls must stay intact.
 
-Descreve cada fase com uma linha. Inclui entradas e saídas antecipadas quando existirem.
+Describe each phase with one line. Include early entries and exits when they exist.
 
-| Intervalo | Movimento e apoio | Alvo e responsável | Evento ou mudança de posse | Como detetar falha |
+| Interval | Movement and support | Target and owner | Event or change of possession | How to detect failure |
 |---|---|---|---|---|
-| Início e fim no relógio da ação | O que se move e o que fica fixo | Superfície, espaço de coordenadas e membro condutor | Estado antes e depois | Medida ou observação reproduzível |
+| Start and end on the clock of the action | What moves and what stays fixed | Surface, coordinate space and driving limb | State before and after | Reproducible measurement or observation |
 
-Para ações cíclicas, verifica também a passagem do último fotograma ao primeiro. Para uma ação inédita sem versão anterior, mede a execução contra os eventos e contactos definidos e testa regressões nos estados adjacentes.
+For cyclic actions, also check the passage from the last frame to the first. For a new action with no previous version, measure the execution against the defined events and contacts and test regressions in the adjacent states.

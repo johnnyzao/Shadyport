@@ -44,7 +44,7 @@ void AShadyportFieldCache::OnRep_Kind()
 {
     if (Kind==Person)
     {
-        if (UStaticMesh* DropMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel_Drop.SM_Duffel_Drop")))
+        if (UStaticMesh* DropMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/SM_Duffel_Drop.SM_Duffel_Drop")))
         {
             Mesh->EmptyOverrideMaterials();
             Mesh->SetStaticMesh(DropMesh);
@@ -52,7 +52,7 @@ void AShadyportFieldCache::OnRep_Kind()
             // BeginPlay and RepNotify can both run on the receiving client.
             if (GetNetMode()!=NM_DedicatedServer && !FindComponentByClass<UInstancedStaticMeshComponent>())
             {
-                if (auto* Stack=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Dinheiro/SM_CashStack.SM_CashStack")))
+                if (auto* Stack=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Cash/SM_CashStack.SM_CashStack")))
                 {
                     auto* Notes=NewObject<UInstancedStaticMeshComponent>(this);
                     Notes->SetupAttachment(Mesh);

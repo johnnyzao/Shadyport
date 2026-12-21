@@ -1,36 +1,36 @@
-# Munições 2D · Handoff para integração (19/12/2026)
+# 2D ammo · Handoff for integration (19/12/2026)
 
-Conjunto de 5 ícones 2D de munições (Pistola, SMG, Rifle, Sniper e Shotgun) **aprovados pelo jogador** a 19/12/2026, prontos para importação no Unreal e ligação ao inventário de campo (`ShadyportFieldInventoryUI.cpp` / `import_field_icons.py`).
+Set of 5 2D ammo icons (Pistol, SMG, Rifle, Sniper and Shotgun) **approved by the player** on 19/12/2026, ready to import into Unreal and connect to the field inventory (`ShadyportFieldInventoryUI.cpp` / `import_field_icons.py`).
 
-**Estado (19/12/2026):** Integrado no jogo. São os tipos 80 a 84 de `ShadyportFieldGrid` (`AmmoBase`), com as texturas `T_Ammo_<Nome>` (recorte, inventário) e `T_Ammo_<Nome>_Card` (cartão Sombra, Menu `K`), importadas por `Tools/import_ammo_pictures.py`. O teste é `Tests/field_inventory.py --ammo`. A recarga gasta estas munições e a loja da TestZone vende-as. Ainda não aparecem no saque da Baía. Os limites por pilha são os do jogador (pistola 60, SMG 144, rifle 120, sniper 15, shotgun 24) e substituem os `stack_exemplo` de `ammo.json`. Ver [carregadores e pilhas](../../../../Docs/Shipyard-FPS.md).
+**State (19/12/2026):** Integrated in the game. They are types 80 to 84 of `ShadyportFieldGrid` (`AmmoBase`), with the textures `T_Ammo_<Nome>` (cutout, inventory) and `T_Ammo_<Nome>_Card` (Shadow card, `K` menu), imported by `Tools/import_ammo_pictures.py`. The test is `Tests/field_inventory.py --ammo`. Reloading uses up this ammo and the TestZone shop sells it. It does not appear in the Bay loot yet. The limits per stack are the player's (pistol 60, SMG 144, rifle 120, sniper 15, shotgun 24) and replace the `stack_exemplo` values in `ammo.json`. See [magazines and stacks](../../../../Docs/Shipyard-FPS.md).
 
-## Decisões aprovadas pelo jogador
+## Decisions approved by the player
 
-1. **Composição única por stack:** cada tipo usa um único ícone de 2 cartuchos (1 de pé à direita + 1 deitado à esquerda mostrando a culatra e o fulminante). A quantidade do stack é desenhada em código por cima do cartão.
-2. **Estilo visual:** mesma linguagem ilustrada/pintada das armas (`Assets/Equipment/Weapons/Icons2D/`), contorno escuro nítido, materiais realistas e distinção imediata entre os 5 calibres mesmo a 64 px:
-   - **Pistola (`pistol`):** latão dourado clássico, corpo reto e robusto, ogiva redonda de cobre FMJ (`Ember`, `Anchor`).
-   - **SMG (`smg`):** formato idêntico ao da Pistola (corpo reto, sem gargalo), mas em **aço niquelado prateado escovado**, fulminante de cobre, colar fino de cobre e ogiva preta gunmetal brilhante (`Riptide`, `Northwind`).
-   - **Rifle (`rifle`):** latão com têmpera no ombro, gargalo intermédio, ogiva de cobre e ponta verde-azeitona M855 (`Dune`, `Breaker`).
-   - **Sniper (`sniper`):** magnum longo em bronze-escuro com têmpera arco-íris, ogiva longa e ponta AP negra (`Crag`).
-   - **Shotgun (`shotgun`):** cartucho 12 GA vermelho estriado com culatra alta de latão e fulminante de cobre (`Brine`, `Basalt`).
-3. **Cartão de inventário:** cartão square **neutro** na variação aprovada **`Sombra`** (sem raridades e sem contagem gravada no PNG). Também existem cutouts PNG transparentes caso o HUD ou o inventário os desenhem sobre fundo próprio.
+1. **Single composition per stack:** each type uses a single icon of 2 cartridges (1 standing on the right + 1 lying on the left showing the case head and the primer). The stack quantity is drawn in code on top of the card.
+2. **Visual style:** the same illustrated/painted language as the weapons (`Assets/Equipment/Weapons/Icons2D/`), sharp dark outline, realistic materials and immediate distinction between the 5 calibres even at 64 px:
+   - **Pistol (`pistol`):** classic golden brass, straight and sturdy body, round copper FMJ bullet (`Ember`, `Anchor`).
+   - **SMG (`smg`):** same format as the Pistol (straight body, no neck), but in **brushed silver nickel-plated steel**, copper primer, thin copper collar and glossy gunmetal black bullet (`Riptide`, `Northwind`).
+   - **Rifle (`rifle`):** brass with heat tint on the shoulder, intermediate neck, copper bullet and olive green M855 tip (`Dune`, `Breaker`).
+   - **Sniper (`sniper`):** long magnum in dark bronze with rainbow heat tint, long bullet and black AP tip (`Crag`).
+   - **Shotgun (`shotgun`):** ribbed red 12 GA shell with high brass head and copper primer (`Brine`, `Basalt`).
+3. **Inventory card:** **neutral** square card in the approved variation **`Sombra`** (no rarities and no count baked into the PNG). There are also transparent PNG cutouts in case the HUD or the inventory draws them on its own background.
 
-## Ficheiros entregues
+## Delivered files
 
-| Pasta / Ficheiro | Conteúdo |
+| Folder / File | Content |
 | --- | --- |
-| `Assets/Equipment/Ammo/Icons2D/cards/shadow/{pistol,smg,rifle,sniper,shotgun}_q{256,128,64}.png` | Cartões quadrados neutros estilo `Sombra` (sem número gravado) a 256, 128 e 64 px |
-| `Assets/Equipment/Ammo/Icons2D/cutouts/{pistol,smg,rifle,sniper,shotgun}.png` | Recortes PNG transparentes em resolução original (desmisturados, sem orla escura) |
-| `Assets/Equipment/Ammo/Icons2D/cutouts/square/{pistol,smg,rifle,sniper,shotgun}_q{256,128,64}.png` | Recortes PNG transparentes quadrados normalizados a 256, 128 e 64 px |
-| `Assets/Equipment/Ammo/Icons2D/ammo.json` | Catálogo dos 5 calibres e associação às armas |
-| `Assets/Equipment/Ammo/Icons2D/build_cards.py` | Script reprodutível de recorte e geração dos cartões `Sombra` |
-| `output/concepts/icon_ammo_{pistol,smg,rifle,sniper,shotgun}.jpg` | Conceitos originais 1024×1024 em fundo `#18181B` |
-| `output/ammo-2d/index.html` | Preview web aprovada |
+| `Assets/Equipment/Ammo/Icons2D/cards/shadow/{pistol,smg,rifle,sniper,shotgun}_q{256,128,64}.png` | Neutral square cards in the `Sombra` style (no baked number) at 256, 128 and 64 px |
+| `Assets/Equipment/Ammo/Icons2D/cutouts/{pistol,smg,rifle,sniper,shotgun}.png` | Transparent PNG cutouts at original resolution (unmixed from the background, no dark fringe) |
+| `Assets/Equipment/Ammo/Icons2D/cutouts/square/{pistol,smg,rifle,sniper,shotgun}_q{256,128,64}.png` | Square transparent PNG cutouts normalised at 256, 128 and 64 px |
+| `Assets/Equipment/Ammo/Icons2D/ammo.json` | Catalogue of the 5 calibres and their link to the weapons |
+| `Assets/Equipment/Ammo/Icons2D/build_cards.py` | Reproducible script for cutting out and generating the `Sombra` cards |
+| `output/concepts/icon_ammo_{pistol,smg,rifle,sniper,shotgun}.jpg` | Original 1024×1024 concepts on a `#18181B` background |
+| `output/ammo-2d/index.html` | Approved web preview |
 
-## Notas rápidas para a integração no Unreal
+## Quick notes for the integration in Unreal
 
-- Sugestão de destino de texturas importadas (alinhado com as armas em `/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_<Name>_<Rarity>`):
-  - `/Game/Shadyport/Equipment/Ammo/Icons2D/T_Ammo_Pistol` (de `cards/shadow/pistol_q256.png` ou `cutouts/square/pistol_q256.png`, consoante o slot desenhe ou não fundo próprio)
+- Suggested destination for the imported textures (aligned with the weapons in `/Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/T_Weapon_<Name>_<Rarity>`):
+  - `/Game/Shadyport/Equipment/Ammo/Icons2D/T_Ammo_Pistol` (from `cards/shadow/pistol_q256.png` or `cutouts/square/pistol_q256.png`, depending on whether the slot draws its own background)
   - `T_Ammo_SMG`, `T_Ammo_Rifle`, `T_Ammo_Sniper`, `T_Ammo_Shotgun`
-- Textos visíveis em código devem ficar em inglês (`Pistol Ammo`, `SMG Ammo`, `Rifle Ammo`, `Sniper Ammo`, `Shotgun Shells`) com tradução PT-PT em `Source/Shadyport/Core/ShadyportPortuguese.inl` + validação com `python Tests/languages.py`.
-- Regra de itens do `AGENTS.md`: se forem registados como itens novos de inventário/drop, garantir visibilidade no Menu de Administrador (`K`, `ShadyportAdminMenu.cpp`).
+- Visible texts in code must be in English (`Pistol Ammo`, `SMG Ammo`, `Rifle Ammo`, `Sniper Ammo`, `Shotgun Shells`) with a PT-PT translation in `Source/Shadyport/Core/ShadyportPortuguese.inl` + validation with `python Tests/languages.py`.
+- Item rule in `AGENTS.md`: if they are registered as new inventory/drop items, make sure they are visible in the Admin menu (`K`, `ShadyportAdminMenu.cpp`).

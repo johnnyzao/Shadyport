@@ -1,7 +1,7 @@
-# Caldeira · Ícones 2D
+# Caldera · 2D icons
 
-Os quatro conceitos fornecidos estão em `concepts/` e conservam as imagens originais. Névoa usa `smoke.png`, Sismo usa `he.png`, Lume usa `flashbang.png` e Alga usa `gas.png`.
+The four supplied concepts are in `concepts/` and keep the original images. Mist uses `smoke.png`, Tremor uses `he.png`, Glare uses `flashbang.png` and Kelp uses `gas.png`.
 
-`python Assets/Grenades/Caldera/Icons2D/build_cards.py` reutiliza o recorte com desmistura de orlas e o cartão neutro Sombra da família de munições. O inventário e a barra rápida usam os recortes transparentes e o Menu K usa os cartões. Os PNG incluem versões de 256, 128 e 64 px. As quantidades continuam a ser desenhadas pelo jogo.
+`python Assets/Grenades/Caldera/Icons2D/build_cards.py` reuses the cutout with fringe unmixing and the neutral Shadow card of the ammo family. The inventory and the quick bar use the transparent cutouts and the K menu uses the cards. The PNGs include versions of 256, 128 and 64 px. The quantities are still drawn by the game.
 
-`Tools/import_grenade_pictures.py` importa as versões de 256 px como texturas de interface em `/Game/Shadyport/Caldeira/Icones2D`. Usa UnrealEditor-Cmd via `Tools/RunTest.py`.
+`Tools/import_grenade_pictures.py` imports the 256 px versions as interface textures into `/Game/Shadyport/Caldera/Icons2D`. Use UnrealEditor-Cmd through `Tools/RunTest.py`.

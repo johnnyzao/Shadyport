@@ -29,17 +29,17 @@ void UShadyportLighthouse::NotifyActiveSoundCreated(FActiveSound& Sound)
     const auto* Cue=Sound.GetSound();
     if (!Cue || !Sound.AudioDevice || Sound.bIsPreviewSound) return;
     const FString Path=Cue->GetPathName();
-    const bool Weapon=Path.StartsWith(TEXT("/Game/Shadyport/Equipamento/Armas/"));
+    const bool Weapon=Path.StartsWith(TEXT("/Game/Shadyport/Equipment/Weapons/"));
     if (!Weapon && !Path.StartsWith(TEXT("/Game/Shadyport/Audio/"))) return;
     const FString Name=Cue->GetName();
     FVoice Voice;
     float Hold=0.f;
     if (Weapon)
     {
-        if (Sound.bAllowSpatialization || !Name.StartsWith(TEXT("Estaleiro_")) || !Name.EndsWith(TEXT("_Disparo"))) return;
+        if (Sound.bAllowSpatialization || !Name.StartsWith(TEXT("Shipyard_")) || !Name.EndsWith(TEXT("_Shot"))) return;
         Voice.LocalShot=true;
     }
-    else if (Name==TEXT("Series13_Cofre"))
+    else if (Name==TEXT("Series13_Safe"))
     {
         if (Sound.bAllowSpatialization || !AudibleKey(Sound)) return;
         Voice.KillCueUntil=Sound.AudioDevice->GetAudioClock()+.180;
@@ -48,18 +48,18 @@ void UShadyportLighthouse::NotifyActiveSoundCreated(FActiveSound& Sound)
     else if (Name==TEXT("EngineLoop") || Name.StartsWith(TEXT("GT_"))) Voice={-3.f,12.f,0.,true};
     else if (Name.StartsWith(TEXT("SFX_Case")) || Name==TEXT("Horn") || Name==TEXT("Siren"))
         Voice={-1.f,5.04f,0.,true};
-    else if (Name.StartsWith(TEXT("Lambda0_shot")) || Name.StartsWith(TEXT("Polpa_reload")))
+    else if (Name.StartsWith(TEXT("Lambda0_shot")) || Name.StartsWith(TEXT("Pulp_reload")))
         Voice={-1.f,7.92f};
     else if (Name.StartsWith(TEXT("Step")) || Name.StartsWith(TEXT("Hard")) ||
         Name.StartsWith(TEXT("M12_Walk_")) || Name.StartsWith(TEXT("M12_Run_")) ||
         Name.StartsWith(TEXT("M12_Crouch_")))
         Voice.TrimDb=1.f;
     else if (Path.Contains(TEXT("/Laura1/")) || Name==TEXT("Series13_First")) Hold=1.050f;
-    else if (Name==TEXT("Equip") || Name.StartsWith(TEXT("M12_Equip_")) || Name==TEXT("Hurt") || Path.Contains(TEXT("/Recorte09/")) || Path.Contains(TEXT("/PlacaKit/")) || Name.StartsWith(TEXT("Colete_"))) Hold=.380f;
-    else if (Name.StartsWith(TEXT("PlacaV1_")) || Name==TEXT("Direto11_body_01") || Name==TEXT("Cinema10_head_01") ||
+    else if (Name==TEXT("Equip") || Name.StartsWith(TEXT("M12_Equip_")) || Name==TEXT("Hurt") || Path.Contains(TEXT("/Consumables/")) || Name.StartsWith(TEXT("Vest_"))) Hold=.380f;
+    else if (Name.StartsWith(TEXT("PlateV1_")) || Name==TEXT("Direct11_body_01") || Name==TEXT("Cinema10_head_01") ||
         Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Purchase") || Name==TEXT("Ping") || Name==TEXT("Chime"))
         Hold=.105f;
-    else if (Path.Contains(TEXT("/Materiais11/")) || Path.Contains(TEXT("/PaineisV4/")))
+    else if (Path.Contains(TEXT("/Materials11/")) || Path.Contains(TEXT("/PanelsV4/")))
     {
         Voice.TrimDb=1.f;
         Hold=.105f;
@@ -72,7 +72,7 @@ void UShadyportLighthouse::NotifyActiveSoundCreated(FActiveSound& Sound)
     {
         if (Sound.bAllowSpatialization || !AudibleKey(Sound)) return;
         const float Remaining=Cue->GetDuration()-FMath::Max(0.f,Sound.RequestedStartTime);
-        if (Name.StartsWith(TEXT("PlacaV1_"))) Voice.HitUntil=Sound.AudioDevice->GetAudioClock()+.075;
+        if (Name.StartsWith(TEXT("PlateV1_"))) Voice.HitUntil=Sound.AudioDevice->GetAudioClock()+.075;
         Voice.HoldUntil=Sound.AudioDevice->GetAudioClock()+FMath::Clamp(Remaining,0.f,Hold);
     }
 #if !UE_BUILD_SHIPPING

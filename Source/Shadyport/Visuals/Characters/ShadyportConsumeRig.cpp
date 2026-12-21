@@ -142,6 +142,9 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
     const bool bKit=Gesture==ShadyportConsume::EGesture::Kit && !bRagdoll && OnFootNow();
     const bool bRibs=(bKit || bSupplyShown) && ShadyportMedkit::Props(*this,bKit,
         bKit ? ShadyportConsume::HandProgress(Consuming,ConsumeStart,ConsumeEnd,Clock()) : 0.);
+    const bool bTablets=Gesture==ShadyportConsume::EGesture::Eat && !bRagdoll && OnFootNow();
+    const bool bToss=(bTablets || bSupplyShown) && ShadyportMedkit::PillProps(*this,bTablets,
+        bTablets ? ShadyportConsume::HandProgress(Consuming,ConsumeStart,ConsumeEnd,Clock()) : 0.);
     if (!bUsing && !bSupplyShown)
     {
         // Parent visibility changes propagate to children when switching poses.
@@ -182,7 +185,7 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
         (!bInject || ShadyportConsume::SyringeHeld(Phase)) && (!bSnort || bBag);
     // Follow the own-body hiding in tight corners, which only walks the components that existed at the time.
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
-    BodySupply->SetVisibility(bUsing && bProp && !bRagdoll && !bRibs);
+    BodySupply->SetVisibility(bUsing && bProp && !bRagdoll && !bRibs && !bToss);
     if (Gesture==ShadyportConsume::EGesture::Repair && bUsing && bProp &&
         BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_RepairKit"))
     {

@@ -103,7 +103,7 @@ try {
             }
         }
         if ($ink -lt 65 -or $paper -lt 65) { throw "Unreadable district or clock ($ink dark, $paper light)" }
-        Write-Output "Bruma pixels $ink dark / $paper light"
+        Write-Output "Haze pixels $ink dark / $paper light"
     } finally { $frame.Dispose() }
     if ($City) { Send-HUD 'place safe' }
     Save-HUD 'Entrada'
@@ -126,7 +126,7 @@ try {
     Wait-HUD "SHADYPORT_HUD map=1 .*count=1 own=1 xy=$west ammo=24"
     Send-HUD 'map off'
     Wait-HUD "SHADYPORT_HUD map=0 .*count=1 own=1 xy=$west ammo=24"
-    Save-HUD 'Marcador'
+    Save-HUD 'Marker'
     Send-HUD 'tab on'
     Wait-HUD 'SHADYPORT_HUD map=0 tab=1 settings=0'
     Save-HUD 'Classificacoes'
@@ -167,7 +167,7 @@ try {
     Save-HUD 'Selecao'
     $dll=Select-String -LiteralPath $log -Pattern 'InternalLoadLibrary.*UnrealEditor-Shadyport.*dll' | Select-Object -First 1
     if ($dll) { Write-Output $dll.Line }
-    if (Select-String -LiteralPath $log -Pattern 'Failed to load .*Barro/HUD|Failed to load font|Fatal error|Assertion failed') {
+    if (Select-String -LiteralPath $log -Pattern 'Failed to load .*Clay/HUD|Failed to load font|Fatal error|Assertion failed') {
         throw 'Missing HUD resources or runtime error'
     }
     Write-Output "HUD PASS ${Width}x$Height"

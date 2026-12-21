@@ -23,7 +23,7 @@ if not ue.EditorAssetLibrary.does_asset_exist(path):
     assert levels.save_current_level()
 
 source=Path(__file__).resolve().parents[1]/"Assets/Interface/TestZone"
-destination="/Game/Shadyport/Art/Barro/HUD/TestZone"
+destination="/Game/Shadyport/Art/Clay/HUD/TestZone"
 icons=sorted(source.glob("T_*.png"))
 tasks = []
 for icon in icons:

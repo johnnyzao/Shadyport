@@ -1,13 +1,13 @@
-"""Writes Content/Shadyport/Motion/LocomocaoGASP.bin, the alternative ground loops for the Locomoção A/B.
+"""Writes Assets/Characters/Motion/LocomotionGASP.bin, the alternative ground loops for the Locomoção A/B.
 
 The game reads it with Shadyport.Locomotion 1 (or -LocomotionGASP) in FShadyportMotionPlayer, on top of
-Gesto 11 and next to the approved Salto GASP. Each loop is one full stride of the Game Animation Sample
-mocap, retargeted onto SK_Ladrao on the exact Gesto 11 tracks with the same retarget and anatomy checks
+Gesture 11 and next to the approved Salto GASP. Each loop is one full stride of the Game Animation Sample
+mocap, retargeted onto the study rig on the exact Gesture 11 tracks with the same retarget and anatomy checks
 as BakeJumpGASP.py. Every gait starts on the left foot's plant, so the normalized stride the game
 carries from one gait to the next lands on the same foot. Each clip also stores the speed of its
 source, in cm/s, so the game can match the cadence to the capsule instead of sliding the feet.
 
-  python Tools/Atelier/BakeLocomotionGASP.py --gasp gasp.json --thief ladrao.json --report report.json
+  python Tools/Atelier/BakeLocomotionGASP.py --gasp gasp.json --thief Tools/Atelier/StudyRig.json --report report.json
 
 gasp.json comes from LocomotionGASPExport.py run on the GASP project, ladrao.json from Gesture11Ref.py.
 """
@@ -22,8 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from BakeJumpGASP import (Retarget, Take, read_gesture, qslerp, lerp, LIMITS, SKIN, lowest, qangle, qmul, qinv)  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-TARGET = ROOT / "Content/Shadyport/Motion/LocomocaoGASP.bin"
-# Gesto 11 slot -> GASP take. Single strafe and diagonal slots take the run versions: the default pace is 560.
+TARGET = ROOT / "Assets/Characters/Motion/LocomotionGASP.bin"
+# Gesture 11 slot -> GASP take. Single strafe and diagonal slots take the run versions: the default pace is 560.
 SLOTS = {0: "M_Neutral_Stand_Idle_Loop", 1: "M_Neutral_Walk_Loop_F", 2: "M_Neutral_Run_Loop_F",
          3: "M_Neutral_Sprint_Loop_F", 4: "M_Neutral_Walk_Loop_B", 5: "M_Neutral_Run_Loop_LL",
          6: "M_Neutral_Run_Loop_RR", 7: "M_Neutral_Crouch_Idle_Loop", 8: "M_Neutral_Crouch_Loop_F",
@@ -129,7 +129,7 @@ def floor_fix(clips, rig, names, reach=8, clearance=0.0):
             r[3] += max(a, m)
             if clearance and slot == 8:
                 # The boot rolls onto the toe at each terminal stance. Calibrated against
-                # SK_Rua_M in the 55-frame neutral forward stride (left support first).
+                # SK_Street_M in the 55-frame neutral forward stride (left support first).
                 phase = r[0] / duration
                 def support(center, radius):
                     distance = abs((phase - center + .5) % 1. - .5)

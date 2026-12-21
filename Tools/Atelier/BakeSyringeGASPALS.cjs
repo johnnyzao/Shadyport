@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
 const source = path.join(root,'Assets/Equipment/Syringe/GASPALS');
 const shared = path.join(root,'.runtime/previews/gesto-11');
-const clips = path.join(root,'Content/Shadyport/Motion/Caido');
+const clips = path.join(root,'Assets/Characters/Motion/Downed');
 const {chromium} = require(require.resolve('playwright', {paths:[
   __dirname, path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node')
 ]}));
@@ -19,7 +19,8 @@ async function run(){
   const page=await browser.newPage();
   const files=new Map();
   for(const name of ['three.module.min.js','three.core.min.js','loaders/GLTFLoader.js','utils/BufferGeometryUtils.js','Ladrao.glb'])files.set('/'+name,path.join(shared,name));
-  for(const name of ['pose.js','thief.json','hinge.json','base.bin','Street_M.glb'])files.set('/'+name,path.join(source,name));
+  for(const name of ['pose.js','hinge.json','base.bin','Street_M.glb'])files.set('/'+name,path.join(source,name));
+  files.set('/thief.json',path.join(__dirname,'StudyRig.json'));
   files.set('/syringe.bin',path.join(clips,'syringe.bin'));
   await page.route('**/*',route=>{
    const u=new URL(route.request().url());
@@ -34,7 +35,7 @@ async function run(){
   console.log('Rua_M / right elbow, degrees',metrics);
   assert(metrics.flexion<=145 && metrics.hingeError<.01 && metrics.forearmStep<12,'Elbow regression');
   const base=fs.readFileSync(path.join(source,'base.bin'));
-  const still=fs.readFileSync(path.join(clips,'caido.bin'));
+  const still=fs.readFileSync(path.join(clips,'downed.bin'));
   const stride=4*(4+88*4+6);
   assert.equal(names.length,88);assert.equal(rows.length,241);assert.equal(grip.length,241);
   let header=24;

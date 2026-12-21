@@ -1,14 +1,14 @@
-# Urus · SUV piloto
+# Urus · pilot SUV
 
-Conceito aprovado em [Concept/Urus.png](Concept/Urus.png). [Dimensões reais](Measurements.md).
+Approved concept in [Concept/Urus.png](Concept/Urus.png). [Real dimensions](Measurements.md).
 
-[Tripo Studio · geração única](https://studio.tripo3d.ai/pt/workspace/generate/95f214ef-0f1f-4e6c-8886-1cb32243efaf). O Studio atribuiu o identificador 95f214ef-0f1f-4e6c-8886-1cb32243efaf. Sem chave de idempotência visível. Recuperar pelo endereço acima, sem voltar a gerar.
+[Tripo Studio · single generation](https://studio.tripo3d.ai/pt/workspace/generate/95f214ef-0f1f-4e6c-8886-1cb32243efaf). Studio assigned the identifier 95f214ef-0f1f-4e6c-8886-1cb32243efaf. No visible idempotency key. Recover it through the address above, without generating again.
 
-Entrada multivista sem prompt textual adicional. Frente, esquerda, direita e traseira correspondem a front.png, left.png, right.png e back.png em Conceito. [Prompts 2D](Concept/Prompts.md).
+Multiview input with no additional text prompt. Front, left, right and back correspond to front.png, left.png, right.png and back.png in Conceito. [2D prompts](Concept/Prompts.md).
 
-Modelo HD H3.1 Preciso, malha Ultra, limite de 2 milhões de triângulos, textura 2K, remoção de iluminação e PBR. Sem geração em partes, Smart Mesh ou retopologia. Preço apresentado e debitado de 45 créditos em 100. Licença específica por confirmar.
+HD model H3.1 Precise, Ultra mesh, limit of 2 million triangles, 2K texture, lighting removal and PBR. No generation in parts, Smart Mesh or retopology. Price shown and charged of 45 credits out of 100. Specific licence to be confirmed.
 
-## SHA-256 das entradas
+## SHA-256 of the inputs
 - back.png  C71E00DE9B8217FAA2B153727DB66E8697186D166048744024955D3CC6C7FF91
 - front.png  BCDF8E1FA01E37082E6809BBB5B97B96FB078C29BD488C1F40F4630E971C88C7
 - left.png  6256EFA99997D329311316191762779479B7BFFBC2573404CE64E12569FF8F72
@@ -19,51 +19,51 @@ Modelo HD H3.1 Preciso, malha Ultra, limite de 2 milhões de triângulos, textur
 
 Urus-original.glb · 74 947 452 bytes · SHA-256 64E432590B5D4F76C496F86E16245A51B8D0A06A8A7688D6D5AAB61D5CB20B45
 
-Exportação GLB 2K à escala de origem, sem redução. O Studio indica 1 954 834 faces e 1 043 010 vértices.
+2K GLB export at source scale, without reduction. Studio states 1 954 834 faces and 1 043 010 vertices.
 
-## Inspeção da malha recebida
+## Inspection of the received mesh
 
-GLB 2.0 com uma malha e um material. 1 954 834 triângulos, 1 043 003 vértices no atributo POSITION, menos 7 do que o contador do Studio. Mapas de cor, normal e metalicidade/rugosidade com 2048 × 2048 cada. Blender com frente em -Y e vertical +Z.
+GLB 2.0 with one mesh and one material. 1 954 834 triangles, 1 043 003 vertices in the POSITION attribute, 7 fewer than the Studio counter. Colour, normal and metallic/roughness maps of 2048 × 2048 each. Blender with the front at -Y and vertical +Z.
 
-Ao normalizar virtualmente o comprimento para 5112 mm, a caixa mede 2170 mm incluindo os espelhos e 1627 mm de altura. Para estimar os eixos, separar os lados e as metades longitudinais e calcular o ponto médio dos extremos longitudinais dos pneus abaixo de 35, 55, 80, 110 e 140 mm do solo. Nas dez medições, distância entre eixos de 3002 a 3005 mm, alvo 3003 mm. A largura de carroçaria sem espelhos requer medição própria.
+When the length is virtually normalised to 5112 mm, the box measures 2170 mm including the mirrors and 1627 mm high. To estimate the axles, separate the sides and the longitudinal halves and calculate the midpoint of the longitudinal ends of the tyres below 35, 55, 80, 110 and 140 mm from the ground. In the ten measurements, wheelbase from 3002 to 3005 mm, target 3003 mm. The width of the bodywork without mirrors requires a measurement of its own.
 
-As vistas de inspeção em output/urus-fase2 usam Blender Workbench em cinzento e com textura de cor. A secção de validação documenta o ensaio posterior no Unreal.
+The inspection views in output/urus-fase2 use Blender Workbench in grey and with the colour texture. The validation section documents the later trial in Unreal.
 
-## Peças e movimentos
+## Parts and movements
 
-As medidas do ficheiro UrusConfig.py estão em centímetros acima do chão, com +X para a frente e −Y para o condutor. As colunas indicam as verificações a executar. O estado dos ensaios é registado à parte.
+The measurements in the file UrusConfig.py are in centimetres above the ground, with +X forward and −Y towards the driver. The columns state the checks to be run. The state of the trials is recorded separately.
 
-| Peça | Mãe e movimento | Pivô em cm | Material | Verificação |
+| Part | Parent and movement | Pivot in cm | Material | Check |
 |---|---|---|---|---|
-| Carroçaria | chassis, fixa | 0,0,0 | pintura lisa | luz rasante, juntas e colisão |
-| Capô | carroçaria, inclinação +48° | 110,0,112 | chapa e forro | para-brisas e extremidades dos amortecedores |
-| Mala | carroçaria, inclinação −55° | −155,0,152 | chapa, vidro e forro | rebordo, bagageira, óticas e spoiler |
-| Porta dianteira esquerda | carroçaria, rotação lateral +60° | 88,−90,84 | chapa, vidro, forro | pilar A e condutor |
-| Porta dianteira direita | carroçaria, rotação lateral −60° | 88,90,84 | chapa, vidro, forro | pilar A e passageiro |
-| Porta traseira esquerda | carroçaria, rotação lateral +60° | −23,−93,86 | chapa, vidro, forro | pilar B e cava |
-| Porta traseira direita | carroçaria, rotação lateral −60° | −23,93,86 | chapa, vidro, forro | pilar B e passageiro |
-| Rodas dianteiras | cubos, tração e direção | 146,1 / ±84,75 / 40 | borracha e jante | dois extremos da direção e rotação |
-| Rodas traseiras | cubos, tração | −154,2 / ±85,5 / 40 | borracha e jante | rotação e travagem |
-| Cavas | carroçaria, fixas | chassis | revestimento escuro | verso com direção virada |
-| Para-brisas e vidros laterais fixos | carroçaria | chassis | vidro | quebra individual e transparência |
-| Espelhos | portas dianteiras | dobradiças dianteiras | caixa e espelho | abertura e folga dos pilares |
-| Grelhas e óticas | painel correspondente | local do painel | grelha, lentes e metal | fronteiras e orientação |
-| Volante | coluna, rotação ±42° | 29,−37,106 | aro escuro | mãos, eixo e folga do tablier |
-| Bancos dianteiros | piso | assento a 45,4 | estofos | contacto da bacia e pernas |
-| Banco traseiro | piso | assento a 46,4 | estofos | folga com encostos dianteiros |
-| Tablier e consola | carroçaria | chassis | plástico e metal | apoios, pés e joelhos |
-| Compartimentos | carroçaria | chassis | forro e metal | tampa aberta, verso e fundo |
-| Amortecedores | base no cofre, ponta no capô | 140 / ±45 / 78 e 116,5 | metal | extensão ao abrir |
+| Bodywork | chassis, fixed | 0,0,0 | plain paint | grazing light, joints and collision |
+| Bonnet | bodywork, tilt +48° | 110,0,112 | sheet metal and lining | windscreen and ends of the struts |
+| Boot | bodywork, tilt −55° | −155,0,152 | sheet metal, glass and lining | rim, luggage space, lights and spoiler |
+| Front left door | bodywork, side rotation +60° | 88,−90,84 | sheet metal, glass, lining | A pillar and driver |
+| Front right door | bodywork, side rotation −60° | 88,90,84 | sheet metal, glass, lining | A pillar and passenger |
+| Rear left door | bodywork, side rotation +60° | −23,−93,86 | sheet metal, glass, lining | B pillar and wheel arch |
+| Rear right door | bodywork, side rotation −60° | −23,93,86 | sheet metal, glass, lining | B pillar and passenger |
+| Front wheels | hubs, drive and steering | 146.1 / ±84.75 / 40 | rubber and rim | both ends of the steering and rotation |
+| Rear wheels | hubs, drive | −154.2 / ±85.5 / 40 | rubber and rim | rotation and braking |
+| Wheel arches | bodywork, fixed | chassis | dark lining | back side with the steering turned |
+| Windscreen and fixed side windows | bodywork | chassis | glass | individual breakage and transparency |
+| Mirrors | front doors | front hinges | housing and mirror | opening and clearance from the pillars |
+| Grilles and lights | corresponding panel | place on the panel | grille, lenses and metal | boundaries and orientation |
+| Steering wheel | column, rotation ±42° | 29,−37,106 | dark rim | hands, axis and clearance from the dashboard |
+| Front seats | floor | seat at 45.4 | upholstery | contact of the pelvis and legs |
+| Rear seat | floor | seat at 46.4 | upholstery | clearance from the front backrests |
+| Dashboard and console | bodywork | chassis | plastic and metal | supports, feet and knees |
+| Compartments | bodywork | chassis | lining and metal | open lid, back side and bottom |
+| Struts | base in the engine bay, tip on the bonnet | 140 / ±45 / 78 and 116.5 | metal | extension on opening |
 
-## Integração
+## Integration
 
-O índice 8 acrescenta o Urus à garagem e ao catálogo dinâmico de K. A curva do SportSUV corresponde à do Apex. Mantém os três lugares da classe. O passageiro de trás pode entrar pelo lado de aproximação. A carroçaria, quatro rodas, capô, quatro portas e mala ocupam onze índices de dano. O Urus usa quatro bits para a peça e quinze para a sequência de impactos. Os outros carros conservam os três e dezasseis bits originais. A tampa da mala está no conjunto principal para o vidro traseiro receber impactos.
+Index 8 adds the Urus to the garage and to the dynamic K catalogue. The SportSUV curve matches that of the Apex. It keeps the three seats of the class. The rear passenger can enter from the side they approach. The bodywork, four wheels, bonnet, four doors and boot take up eleven damage indices. The Urus uses four bits for the part and fifteen for the impact sequence. The other cars keep the original three and sixteen bits. The boot lid is in the main set so that the rear window receives impacts.
 
-O carregador associa os níveis LOD1 e LOD2 às peças intactas por nome e pivô. Os danos usam malhas próprias por veículo. A sentinela UV é (-1,-1) em todos os cantos das secções sólidas. Os ajustes RecessApexDeck e FitApexCabin continuam exclusivos do Apex.
+The loader matches the LOD1 and LOD2 levels to the intact parts by name and pivot. The damage uses its own meshes per vehicle. The UV sentinel is (-1,-1) in every corner of the solid sections. The RecessApexDeck and FitApexCabin adjustments remain exclusive to the Apex.
 
-## Reprodução na raiz do Shadyport
+## Reproduction at the Shadyport root
 
-Usar Blender no PATH e Python com NumPy, trimesh, SciPy e Pillow. Guardar os FVC existentes antes de regenerar. O primeiro passo solda a malha e reduz por etapas. O segundo transfere as normais do original e monta cada nível. O terceiro lê os dados do jogo e exporta o editável e o GLB.
+Use Blender in the PATH and Python with NumPy, trimesh, SciPy and Pillow. Save the existing FVC files before regenerating. The first step welds the mesh and reduces it in stages. The second transfers the normals from the original and assembles each level. The third reads the game data and exports the editable file and the GLB.
 
 ~~~powershell
 blender -b --factory-startup -P Tools/Atelier/UrusReduce.py
@@ -78,29 +78,29 @@ python Tools/RunTest.py -n 1 -- Tests/Lambo.ps1
 ./Tools/Shadyport.ps1 Live -TestZone -Urus
 ~~~
 
-Repetir o teste Lambo com cada opção em separado, -CloseUp, -Tyres, -Panels, -Cabin, -Inspect e -Reference. As capturas do piloto ficam em output/urus-unreal-*. Os intermédios da redução ficam em output/urus-fase2.
+Repeat the Lambo test with each option separately, -CloseUp, -Tyres, -Panels, -Cabin, -Inspect and -Reference. The pilot captures are in output/urus-unreal-*. The intermediates of the reduction are in output/urus-fase2.
 
-| Nível no jogo | Triângulos montados |
+| Level in the game | Assembled triangles |
 | --- | ---: |
 | LOD0 | 65 286 |
 | LOD1 | 41 763 |
 | LOD2 | 27 756 |
 
-O GLB final tem 63 676 triângulos. A exportação omite 1 610 faces coincidentes do verso das cavas e paredes. Para medir o orçamento no motor contam os dois FVC de cada nível. Os níveis reduzidos são para peças intactas. O verificador geométrico amostra a folga dos pneus com a suspensão em repouso. Não mede o contacto dos ocupantes durante o movimento.
+The final GLB has 63 676 triangles. The export omits 1 610 coincident faces on the back side of the wheel arches and walls. To measure the budget in the engine, the two FVC files of each level count. The reduced levels are for intact parts. The geometric checker samples the tyre clearance with the suspension at rest. It does not measure the contact of the occupants during movement.
 
-## Próximo veículo
+## Next vehicle
 
-Reutilizar os cortes, a transferência de normais e o escritor FVC2 de FleetPanels.py. Criar uma configuração equivalente a UrusConfig.py com medidas, eixos e dobradiças próprias. Redesenhar os limites dos materiais e as secções do habitáculo sobre a nova malha. Repetir a inspeção dos dois lados antes de aceitar os cortes. Os scripts do Lambo permanecem independentes. Estimar 45 créditos para uma geração com estas opções se o preço se mantiver. Confirmar no Studio antes de gastar. A redução e as correções locais não consomem créditos.
+Reuse the cuts, the transfer of normals and the FVC2 writer of FleetPanels.py. Create a configuration equivalent to UrusConfig.py with its own measurements, axles and hinges. Redraw the material boundaries and the cabin sections over the new mesh. Repeat the inspection of both sides before accepting the cuts. The Lambo scripts remain independent. Estimate 45 credits for a generation with these options if the price holds. Confirm in Studio before spending. The reduction and the local corrections do not use credits.
 
-## Validação no Unreal 5.9 Development
+## Validation in Unreal 5.9 Development
 
-A execução output/urus-unreal-20261220-011837-658579 passou nos oito modos. Foram revistas as 55 capturas, incluindo as 16 comparações com câmara e luz comuns na TestZone. O arquivo output/urus-integracao/Comparativo-TestZone.zip contém essas 16 imagens. Registos em output/urus-integracao/revision.log.
+The run output/urus-unreal-20261220-011837-658579 passed in the eight modes. The 55 captures were reviewed, including the 16 comparisons with shared camera and light in the TestZone. The archive output/urus-integracao/Comparativo-TestZone.zip contains those 16 images. Logs in output/urus-integracao/revision.log.
 
-- Compare e Details cobrem frente, lado, três quartos, óticas, juntas, vidros e cavas. Após a primeira passagem foram revistos a grelha, os LEDs, o pilar central, as juntas do capô e o recorte dos farolins.
-- Panels e Tyres mostram os quatro painéis laterais, a mala, o capô, o habitáculo e as rodas nos dois extremos da direção. As vistas de inspeção impõem os ângulos. O ensaio Drive testa separadamente a porta do condutor, capô e mala em movimento, rotação das quatro rodas, direção, deslocação, entrada, mudança de lugar, saída, deformação e oito vidros independentes.
-- Admin abriu K na base, procurou Urus e gerou o veículo. O menu mostra o símbolo genérico de veículo. Bay registou quatro vistas na Baía.
-- Network confirmou na TestZone a entrada de dois jogadores, a mudança do passageiro para trás e a saída de ambos com um anfitrião jogável e um cliente remoto na mesma máquina.
-- Os processos de teste usam NoSound. O código seleciona o perfil de motor do Apex. As capturas permitem rever a postura, mas não quantificam o contacto de cada dedo nem a distância da pele em todos os fotogramas. O brilho em cada condição meteorológica e a ausência absoluta de interseções não foram certificados.
-- Os SHA-256 de vertice, verticeBay, lambo e lamboBay coincidiram com os valores anteriores ao piloto. Os testes urus_uv e lambo_uv passaram. A geração do Urus reproduziu os seis ficheiros FVC2 byte a byte.
-- O índice 8 aplica-se à raiz testada. Na integração futura com as motas 8 e 9, manter o Urus no fim da tabela, atualizar LastGarageCar e repetir a validação antes de publicar.
-- Lambo passou nos sete modos pedidos, incluindo Panels e Normal após repetição. Nas primeiras tentativas desses dois modos faltou o módulo do jogo durante a compilação partilhada. Os registos de sucesso são lambo-RetryPanels.log e lambo-RetryNormal.log em output/urus-integracao. LAMBO_CHECK PASS com 295,9 cm, quatro rodas, direção, porta, capô e mala. O teste de idiomas da entrega verificou 1 364 textos sem erros.
+- Compare and Details cover front, side, three quarters, lights, joints, windows and wheel arches. After the first pass the grille, the LEDs, the centre pillar, the bonnet joints and the cutout of the tail lights were revised.
+- Panels and Tyres show the four side panels, the boot, the bonnet, the cabin and the wheels at both ends of the steering. The inspection views impose the angles. The Drive trial separately tests the driver's door, bonnet and boot in motion, rotation of the four wheels, steering, displacement, entry, seat change, exit, deformation and eight independent windows.
+- Admin opened K at the base, searched for Urus and spawned the vehicle. The menu shows the generic vehicle symbol. Bay recorded four views in the Bay.
+- Network confirmed in the TestZone the entry of two players, the passenger's move to the back and the exit of both with a playable host and a remote client on the same machine.
+- The test processes use NoSound. The code selects the Apex engine profile. The captures allow the posture to be reviewed, but do not quantify the contact of each finger or the distance from the skin in every frame. The shine in each weather condition and the absolute absence of intersections were not certified.
+- The SHA-256 of vertice, apexBay, lambo and lamboBay matched the values from before the pilot. The tests urus_uv and lambo_uv passed. The generation of the Urus reproduced the six FVC2 files byte for byte.
+- Index 8 applies to the tested root. In the future integration with motorbikes 8 and 9, keep the Urus at the end of the table, update LastGarageCar and repeat the validation before publishing.
+- Lambo passed in the seven requested modes, including Panels and Normal after repetition. In the first attempts at those two modes the game module was missing during the shared build. The success logs are lambo-RetryPanels.log and lambo-RetryNormal.log in output/urus-integracao. LAMBO_CHECK PASS with 295.9 cm, four wheels, steering, door, bonnet and boot. The language test of the delivery checked 1 364 texts with no errors.

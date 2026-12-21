@@ -18,32 +18,18 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const {spawnSync} = require('node:child_process');
 const {createHash} = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
 const source = path.resolve(process.argv[2] || path.join(root, 'output/gesto-11'));
-const target = path.join(root, 'Content/Shadyport/Motion/Gesto11.bin');
-const editor = process.env.SHADYPORT_UE_EDITOR ||
-  'E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe';
+const target = path.join(root, 'Assets/Characters/Motion/Gesture11.bin');
 const playwright = require(require.resolve('playwright', {paths:[
   __dirname, path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node')
 ]}));
 const read = file => fs.readFileSync(path.join(source, file), 'utf8');
 
-function getReference(dir) {
-  const file = path.join(dir,'reference.json');
-  const result = spawnSync(editor, [path.join(root,'Shadyport.uproject'), '-run=pythonscript',
-    '-script='+path.join(__dirname,'Gesture11Ref.py'), '-NullRHI', '-NoSound', '-unattended',
-    '-nop4', '-NoLiveCoding', '-multiprocess', '-NoSaveConfig', '-abslog='+path.join(dir,'ref.log')],
-    {cwd:dir, windowsHide:true, stdio:'ignore', env:{...process.env,SHADYPORT_GESTURE11_REF:file}});
-  if (result.error) throw result.error;
-  if (result.status !== 0 || !fs.existsSync(file)) {
-    const log = path.join(dir,'ref.log');
-    throw Error('UE reference read failed: '+(fs.existsSync(log)
-      ? fs.readFileSync(log,'utf8').split('\n').filter(x=>x.includes('Error:')).slice(-10).join('\n')
-      : result.status));
-  }
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
+// The proportions the approved studies were made with. RetargetDriver.py moves the clips to the driver of the game.
+function getReference() {
+  return JSON.parse(fs.readFileSync(path.join(__dirname,'StudyRig.json'), 'utf8'));
 }
 
 // Executed in the gallery module's scope. Only the frame clock and GPU draw
@@ -168,7 +154,7 @@ async function main(){
   const dir=fs.mkdtempSync(path.join(output,'gesto11-export-'));
   let browser;
   try{
-    const ref=getReference(dir);
+    const ref=getReference();
     const code=read('galeria.js').replaceAll('requestAnimationFrame(draw)','void 0')
       .replace('renderer.render(scene,camera)','void 0')+'\nwindow.gestoBake = '+samplePreview.toString()+';\n';
     browser=await playwright.chromium.launch({channel:'chrome',headless:true});
@@ -186,7 +172,7 @@ async function main(){
     await page.waitForFunction(()=>typeof window.gestoBake==='function');
     const {report,payload}=await page.evaluate(ref=>window.gestoBake(ref),ref);
     const bytes=Buffer.from(payload,'base64');
-    const staged=path.join(dir,'Gesto11.bin');
+    const staged=path.join(dir,'Gesture11.bin');
     fs.writeFileSync(staged,bytes);
     fs.mkdirSync(path.dirname(target),{recursive:true});
     if(!fs.existsSync(target)||!fs.readFileSync(target).equals(bytes))fs.renameSync(staged,target);

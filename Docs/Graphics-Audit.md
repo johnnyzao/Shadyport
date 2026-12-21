@@ -1,18 +1,18 @@
-# Auditoria gráfica inicial do Shadyport
+# Initial Shadyport graphics audit
 
-Levantamento estático da árvore local da main em 20 de dezembro de 2026, com alterações locais e 27 commits atrás da referência origin/main então disponível. Sem sincronização, alteração do motor ou consulta de faturação. Recontar antes de planear um lote.
+Static survey of the local main tree on 20 December 2026, with local changes and 27 commits behind the origin/main reference available at the time. No synchronisation, engine change or billing query. Recount before planning a batch.
 
-## O que já existe
+## What already exists
 
-- Em Assets há 76 ficheiros Blender e 236 GLB. Equipamento contém 114 GLB, Ambientes 69, Veiculos 20, Armas 19, Granadas 11 e Wardrobe 3. Nos GLB acima de 1 KiB, agrupar por tamanho e comparar SHA-256 revelou 21 grupos de conteúdo idêntico. Por exemplo, azulejo e barra repetem-se em Equipamento/Revisao-01 a 03, na pasta modelos. Preservar o histórico. Estes números não identificam gerações pagas.
-- Em Content/Shadyport há 1 508 ficheiros uasset. Pelos prefixos, 184 SM_, 158 MI_, 113 M_ e 322 T_. São pistas de pesquisa. O uso efetivo requer confirmar referências e o nível. Pesquisar também Content/Vehicles, Characters e Fuga.
-- [WoodCrate](../Assets/Environments/Interiors/WoodCrate/README.md) já tem bloco de cinco caixas e 60 triângulos. Para um caixote semelhante, verificar medidas e testar materiais antes de gerar. Faltam aprovação e integração. Em Content/Shadyport/Ambientes/Estudos/CabecoPolyHaven há instâncias para cais, betão e ferro a avaliar antes de criar novas superfícies.
-- [BlockScene](../Source/Shadyport/Visuals/ShadyportBlockScene.cpp) agrupa decoração em ISM e [Scenery](../Source/Shadyport/Visuals/ShadyportScenery.cpp) usa HISM. Reutilizar estes padrões para módulos repetidos. [Caldeira](../Source/Shadyport/Gameplay/Equipment/ShadyportCaldera.cpp) exemplifica materiais dinâmicos.
+- In Assets there are 76 Blender files and 236 GLB. Equipamento contains 114 GLB, Ambientes 69, Veiculos 20, Armas 19, Granadas 11 and Wardrobe 3. In the GLB above 1 KiB, grouping by size and comparing SHA-256 revealed 21 groups of identical content. For example, azulejo and barra are repeated in Equipamento/Revisao-01 to 03, in the modelos folder. Preserve the history. These numbers do not identify paid generations.
+- In Content/Shadyport there are 1 508 uasset files. By prefix, 184 SM_, 158 MI_, 113 M_ and 322 T_. These are search leads. Actual use requires confirming references and the level. Also search Content/Vehicles, Characters and Fuga.
+- [WoodCrate](../Assets/Environments/Interiors/WoodCrate/README.md) already has a block of five boxes and 60 triangles. For a similar crate, check measurements and test materials before generating. Approval and integration are missing. In Content/Shadyport/Environments/Studies/KnollPolyHaven there are instances for wharf, concrete and iron to evaluate before creating new surfaces.
+- [BlockScene](../Source/Shadyport/Visuals/ShadyportBlockScene.cpp) groups decoration in ISM and [Scenery](../Source/Shadyport/Visuals/ShadyportScenery.cpp) uses HISM. Reuse these patterns for repeated modules. [Caldera](../Source/Shadyport/Gameplay/Equipment/ShadyportCaldera.cpp) is an example of dynamic materials.
 
-## Configuração e prioridades
+## Configuration and priorities
 
-[DefaultEngine.ini](../Config/DefaultEngine.ini) define bloom ligado, exposição automática desligada, GI dinâmica 0 e reflexos 2 (SSR). [ShadyportVideo.cpp](../Source/Shadyport/Core/ShadyportVideo.cpp) oferece Off, FXAA, TAA e TSR, com TSR por defeito. Valores de configuração não demonstram o estado de cada mapa ou perfil. A rota Nanite para equipamento estático consta do AGENTS.md. Não foi inspecionado cada uasset nem verificado o uso de POM, GI pré-calculada ou reflexos planares em execução.
+[DefaultEngine.ini](../Config/DefaultEngine.ini) sets bloom on, automatic exposure off, dynamic GI 0 and reflections 2 (SSR). [ShadyportVideo.cpp](../Source/Shadyport/Core/ShadyportVideo.cpp) offers Off, FXAA, TAA and TSR, with TSR by default. Configuration values do not prove the state of each map or profile. The Nanite route for static equipment is in AGENTS.md. Each uasset was not inspected, nor was the use of POM, precomputed GI or planar reflections at runtime checked.
 
-Priorizar variantes do equipamento por material, interiores por módulos e decoração repetida por instâncias. Para medir poupança futura, registar operações e créditos reais por família, separando repetições, adaptações e novas malhas. Não há base para estimar créditos históricos ou ganhos de FPS nesta auditoria.
+Prioritise equipment variants by material, interiors by modules and repeated decoration by instances. To measure future savings, record real operations and credits per family, separating repeats, adaptations and new meshes. There is no basis for estimating historical credits or FPS gains in this audit.
 
-[Procedimento obrigatório](../.agents/skills/shadyport-graphics/SKILL.md) · [Técnicas e medições](../.agents/skills/shadyport-graphics/references/techniques.md)
+[Mandatory procedure](../.agents/skills/shadyport-graphics/SKILL.md) · [Techniques and measurements](../.agents/skills/shadyport-graphics/references/techniques.md)

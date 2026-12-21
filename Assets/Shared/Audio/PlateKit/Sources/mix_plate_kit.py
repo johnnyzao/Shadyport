@@ -1,4 +1,4 @@
-"""Monta as cinco propostas de som da Placa (Palma, 2,0 s) e do Kit (Ombro, 5,0 e 5,5 s). Cada camada assenta no instante do gesto."""
+"""Assembles the five sound proposals for the Plate (Palma, 2.0 s) and the Kit (Ombro, 5.0 and 5.5 s). Each layer sits on the gesture's instant."""
 import sys,os,json,numpy as np,soundfile as sf
 from scipy.signal import resample_poly,butter,sosfiltfilt,fftconvolve
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -27,7 +27,7 @@ def acabar(y,rms):
   for _ in range(6):
     y*=10**((rms-10*np.log10((y*y).mean()))/20); t=.66; k=abs(y)>t*.7; y[k]=np.sign(y[k])*(t*.7+t*.3*np.tanh((abs(y[k])-t*.7)/(t*.3)))
   y[:144]*=np.linspace(0,1,144); y[-1200:]*=np.linspace(1,0,1200); y[:2]=y[-2:]=0; return y
-# Níveis em dB (RMS máx. de 40 ms). None retira a camada.
+# Levels in dB (max RMS over 40 ms). None removes the layer.
 PLACA={
  'direto':  dict(guarda=-24,agarra=-21,sobe=-30,enfia=-22,mao=-34,corpo=-13,placa=-23,grave=None,velcro=-30,saca=-23,sala=None,sinal=None),
  'cinema':  dict(guarda=-23,agarra=-20,sobe=-27,enfia=-21,mao=-31,corpo=-14,placa=-20,grave=-11,velcro=-30,saca=-21,sala=-12,sinal=None),
@@ -56,7 +56,7 @@ def placa(v,k):
   if v['sala'] is not None: y=sala(y,v['sala'])
   return acabar(y,-27)
 def instante(c,dur):
-  # Relógio do Ombro no jogo (HandProgress): guarda a arma 0,28 s, trata, arruma devagar e saca nos últimos 0,2 s.
+  # Ombro clock in the game (HandProgress): stows the weapon for 0.28 s, treats, tidies slowly and draws in the last 0.2 s.
   u=.885*c/4.54 if c<4.54 else .885+.115*(c-4.54)/.36
   return .28+u*(dur-.48)
 def kit(v,k,dur):

@@ -15,7 +15,7 @@ def fields():
     fields_text = re.sub(r"//[^\n]*", "", body[1])
     names = [name.strip() for name in fields_text.split(",")]
     if names[-1] != "Count" or len(set(names)) != len(names):
-        raise ValueError("EField incompatível")
+        raise ValueError("Incompatible EField")
     return names[:-1]
 
 
@@ -33,33 +33,33 @@ def compare(data, names):
         raise ValueError("Esperava target, before, after e undo")
     target = data["target"]
     if target not in names or target == "Sex":
-        raise ValueError("Campo alvo inválido")
+        raise ValueError("Invalid target field")
     for step in ("before", "after", "undo"):
         values = data[step]
         if not isinstance(values, dict) or set(values) != set(names):
-            raise ValueError(f"{step}: campos incompletos ou desconhecidos")
+            raise ValueError(f"{step}: incomplete or unknown fields")
         for key, value in values.items():
             if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", value):
-                raise ValueError(f"{step}.{key}: usa um identificador local")
+                raise ValueError(f"{step}.{key}: use a local identifier")
     changed = [key for key in names if data["before"][key] != data["after"][key]]
     if changed != [target]:
-        raise ValueError(f"Esperava apenas {target}, mudou {changed}")
+        raise ValueError(f"Expected only {target}, but {changed} changed")
     if data["undo"] != data["before"]:
-        raise ValueError("Desfazer não repôs o estado inicial")
+        raise ValueError("Undo did not restore the initial state")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("run", help="Nome da execução dentro de output/")
-    parser.add_argument("--init", metavar="FIELD", help="Criar ficha vazia sem substituir")
+    parser.add_argument("run", help="Name of the run inside output/")
+    parser.add_argument("--init", metavar="FIELD", help="Create an empty sheet without overwriting")
     args = parser.parse_args()
     try:
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", args.run):
-            raise ValueError("Nome da execução inválido")
+            raise ValueError("Invalid run name")
         folder = ROOT / "output" / args.run
         path = folder / "appearance.json"
         if path.resolve() != path:
-            raise ValueError("Usa uma pasta local sem redirecionamentos")
+            raise ValueError("Use a local folder without redirects")
         names = fields()
         if args.init is not None:
             if args.init not in names or args.init == "Sex":
@@ -73,7 +73,7 @@ def main():
             print(path)
         else:
             compare(json.loads(path.read_text("utf-8-sig"), object_pairs_hook=unique), names)
-            print("Só mudou o campo pedido e desfazer repôs os valores registados.")
+            print("Only the requested field changed and undo restored the recorded values.")
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

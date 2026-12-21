@@ -1,4 +1,4 @@
-"""Shadyport · Vozes da Maré 12 para séries. Renderiza as tomas integrais a 48 kHz mono."""
+"""Shadyport · Vozes da Maré 12 for series. Renders the full takes at 48 kHz mono."""
 from pathlib import Path
 import numpy as np
 from scipy import signal
@@ -18,7 +18,7 @@ def read(n):
 def filt(x,cut,mode,sr=48000,order=2):
     return signal.sosfilt(signal.butter(order,cut,mode,fs=sr,output='sos'),x)
 def curves(x,stretch,knots,mix,tempo):
-    # Corrigir apenas a parte sonora. A altura local mantém as inflexões de cada toma.
+    # Correct only the sound part. The local pitch keeps the inflections of each take.
     s=pm.Sound(x,24000)
     m=call(s,'To Manipulation',.005,104,475)
     p=call(m,'Extract pitch tier')
@@ -26,7 +26,7 @@ def curves(x,stretch,knots,mix,tempo):
     old=np.array([call(p,'Get value at index',j+1) for j in range(len(time0))])
     call(p,'Remove points between',0,s.duration)
     target=PchipInterpolator(*np.asarray(knots).T)(time0/s.duration)
-    # Adouçar as mudanças locais de afinação, sem cruzar silêncios nem consoantes.
+    # Soften the local pitch changes, without crossing silences or consonants.
     values=np.log(old)*(1-mix)+np.log(target)*mix
     for part in np.split(np.arange(len(time0)),np.nonzero(np.diff(time0)>.012)[0]+1):
         if len(part)==0:continue
@@ -46,12 +46,12 @@ def eq(x,freq,Q,db):
     c=-2*np.cos(w)
     return signal.lfilter([1+r*a,c,1-r*a],[1+r/a,c,1-r/a],x)
 def studio(x,level,env):
-    # Uma só voz com compressão suave para manter o ataque das consoantes.
+    # A single voice with soft compression to keep the attack of the consonants.
     x=signal.resample_poly(x,2,1)
     x=filt(x,82,'highpass')
     for b in [(234,.86,1.8),(660,1.08,-1.05),(1950,.84,2.85),(3880,1.06,.9),(7100,2.6,-1.65)]:
         x=eq(x,*b)
-    # A presença cresce nas vogais e o ataque destaca as consoantes iniciais.
+    # Presence grows on the vowels and the attack highlights the initial consonants.
     drive=max(0,(level-2)/4)
     if drive:
         x=eq(x,2850,.84,drive*1.35)
@@ -63,14 +63,14 @@ def studio(x,level,env):
     amp=np.sqrt(1e-10+signal.fftconvolve(x*x,signal.windows.hann(1520)/759.5,mode='same'))
     x*=np.minimum(1.65,(.145/np.maximum(.01,amp))**.45)
     x*=10**(np.interp(t/t[-1],*np.asarray(env).T)/20)
-    # Reforçar o centro da voz sem acentuar os assobios no fim da frase.
+    # Reinforce the centre of the voice without accentuating sibilants at the end of the phrase.
     body=filt(x,[165,3800],'bandpass')
     x+=.017*np.tanh(body*4.5)
     x=.79*np.tanh(x*(1.22+.1*drive)/.79)
     x[:192]*=np.sin(np.linspace(0,np.pi/2,192))**2
     x[-672:]*=np.cos(np.linspace(0,np.pi/2,672))**2
-    # Uma difusão escura e discreta, sem cópias da voz nem atrasos tonais.
-    # Manter a duração exata de cada anúncio, incluindo a margem de saída.
+    # A dark, discreet diffusion, with no copies of the voice or tonal delays.
+    # Keep the exact duration of each announcement, including the exit margin.
     q=np.arange(19008)/48000
     rng=np.random.default_rng(907+level)
     ir=rng.standard_normal(len(q))*np.exp(-q/.048)
@@ -86,8 +86,8 @@ def studio(x,level,env):
 
 
 
-# Cada linha especifica início e final, duração relativa, intensidade da afinação,
-# pontos de altura em Hz, tempo local e dinâmica em decibéis.
+# Each row specifies start and end, relative duration, pitch intensity,
+# pitch points in Hz, local time and dynamics in decibels.
 
 takes={
 '1':(0.025, 0.85, 1.01, 0.78, [(0, 181), (0.11, 189), (0.21, 199), (0.31, 168), (0.385, 174), (0.46, 201), (0.54, 266), (0.615, 227), (0.74, 158), (0.83, 142), (1, 135)], [(0, 0.92), (0.21, 0.98), (0.38, 0.855), (0.49, 1.09), (0.56, 1.245), (0.68, 0.92), (0.81, 0.985), (1, 0.99)], [(0, 0.4), (0.16, 0.3), (0.33, -1.15), (0.47, 0.35), (0.55, 1.68), (0.62, 1.1), (0.72, -0.45), (0.82, 1.35), (1, 0.5)]),
@@ -98,15 +98,15 @@ takes={
 '5':(.152,1.307,1.055,.46,[(0,255),(.11,318),(.18,301),(.27,227),(.35,245),(.44,338),(.51,412),(.58,383),(.70,269),(.77,202),(.88,151),(1,138)],[(0,.98),(.114,1.33),(.21,1.03),(.30,.73),(.39,.8),(.47,1.63),(.536,1.71),(.6,.99),(.7,.74),(.78,.89),(1,.95)],[(0,1.4),(.14,.8),(.29,-2.6),(.43,2.1),(.50,4.55),(.59,3.84),(.69,-1.8),(.80,2.1),(1,.65)]),
 '6':(.077,1.138,1.235,.74,[(0,221),(.088,352),(.17,382),(.295,304),(.376,321),(.486,383),(.55,417),(.622,410),(.708,301),(.777,226),(.85,166),(1,137)],[(0,.98),(.12,1.21),(.25,.9),(.33,.86),(.43,1.08),(.505,1.50),(.568,1.59),(.67,1.22),(.73,.88),(.86,.95),(1,.89)],[(0,1),(.10,.43),(.23,-1.7),(.33,.26),(.445,.87),(.58,3.4),(.683,2.21),(.82,1.32),(1,.95)])
 }
-# Usar --check para comparar os bytes antes de gravar uma nova edição.
-parser=argparse.ArgumentParser(description='Editar as vozes de Séries 13 a partir das tomadas Qwen.')
-parser.add_argument('faixas',nargs='*',default=list(takes),help='1, first, 2, 3, 4, 5 ou 6. Por omissão recalcula todas as tomadas da série.')
-parser.add_argument('--check',action='store_true',help='Verificar os WAV em disco sem os alterar.')
+# Use --check to compare the bytes before writing a new edit.
+parser=argparse.ArgumentParser(description='Edit the Séries 13 voices from the Qwen takes.')
+parser.add_argument('faixas',nargs='*',default=list(takes),help='1, first, 2, 3, 4, 5 or 6. By default recomputes every take in the series.')
+parser.add_argument('--check',action='store_true',help='Check the WAV files on disk without changing them.')
 args=parser.parse_args()
 for n in args.faixas:
     if n not in takes: parser.error('Faixa desconhecida: '+n)
     a,b,stretch,mix,pitch,tempo,dynamics=takes[n]
-    # Fixar o ruído das consoantes surdas na ressíntese de Praat.
+    # Fix the noise of the voiceless consonants in the Praat resynthesis.
     pm.praat.run('random_initializeWithSeedUnsafelyButPredictably (184003)')
     samples=read(n)[round(a*24000):round(b*24000)]
     performance=curves(samples,stretch,pitch,mix,tempo)
@@ -116,7 +116,7 @@ for n in args.faixas:
     wavfile.write(rendered,48000,out)
     if args.check:
         if rendered.getvalue()!=dest.read_bytes():
-            raise RuntimeError(f'A edição não corresponde ao ficheiro {dest}')
+            raise RuntimeError(f'The edit does not match the file {dest}')
     else:
         dest.write_bytes(rendered.getvalue())
     print(dest.name,round(len(out)/48000,3),round(np.max(abs(out))/32768,3))

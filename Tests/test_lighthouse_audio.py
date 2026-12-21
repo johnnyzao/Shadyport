@@ -17,14 +17,14 @@ PROBE = None
 class LighthouseAudio(unittest.TestCase):
     def test_selected_banks(self):
         names = {p.stem for p in BANK.glob('*.uasset')}
-        self.assertTrue({'Direto11_body_01', 'Cinema10_head_01', 'Series13_First'} <= names)
+        self.assertTrue({'Direct11_body_01', 'Cinema10_head_01', 'Series13_First'} <= names)
         self.assertTrue({f'Lambda0_shot{i}_{j}' for i in range(7) for j in range(2)} <= names)
-        self.assertTrue({f'Polpa_reload{i}' for i in range(7)} |
-                        {'Polpa_reload2_empty', 'Polpa_reload6_empty'} <= names)
-        for folder, count in [('Laura1', 6), ('Recorte09', 45), ('Materiais11', 19)]:
+        self.assertTrue({f'Pulp_reload{i}' for i in range(7)} |
+                        {'Pulp_reload2_empty', 'Pulp_reload6_empty'} <= names)
+        for folder, count in [('Laura1', 6), ('Materials11', 19)]:
             self.assertEqual(len(list((BANK / folder).glob('*.uasset'))), count)
         for stem in ('Glass', 'Tyre'):
-            self.assertEqual(len(list((BANK / 'PaineisV4').glob(stem + '*.uasset'))), 4)
+            self.assertEqual(len(list((BANK / 'PanelsV4').glob(stem + '*.uasset'))), 4)
 
     def test_master(self):
         source = (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8')
@@ -43,7 +43,7 @@ class LighthouseAudio(unittest.TestCase):
         self.assertIn('profile=Farol', text)
         self.assertIn('SHADYPORT_AUDIO_PROBE done', text)
         cues = set(re.findall(r'SHADYPORT_LIGHTHOUSE cue=(\S+)', text))
-        expected = {'EngineLoop', 'Direto11_body_01', 'SFX_MenuConfirm', 'Lambda0_shot0_0',
+        expected = {'EngineLoop', 'Direct11_body_01', 'SFX_MenuConfirm', 'Lambda0_shot0_0',
                     'Cinema10_head_01', 'Series13_1', 'GT_Crash', 'SFX_CaseBounce', 'Hard1', 'Equip'}
         self.assertFalse(expected - cues, expected - cues)
         edges = [(float(db), float(t)) for db, t in

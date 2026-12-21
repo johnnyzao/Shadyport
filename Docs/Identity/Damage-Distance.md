@@ -1,52 +1,52 @@
-# Shadyport · Dano por distância e tempo de abate
+# Shadyport · Damage by distance and time to kill
 
-Decisão de 19 de dezembro de 2026. Os valores do Shadyport abaixo regem os [perfis por zona](../DamageByZone.md).
+Decision of 19 December 2026. The Shadyport values below govern the [profiles by zone](../DamageByZone.md).
 
-## Como interpretar o equilíbrio
+## How to read the balance
 
-O primeiro impacto ocorre aos 0 ms. Para dano inteiro D, os tiros necessários são o arredondamento por excesso de (100 + colete) / D. O TTK nominal é o número de intervalos entre esses tiros multiplicado pela cadência em ms. Com D igual a zero não há abate. A armadura absorve ponto por ponto. A simulação soma os contactos por alvo, limita o total de cada disparo e arredonda uma única vez. A perda efetiva nunca excede a vida e o colete que restam.
+The first impact happens at 0 ms. For an integer damage D, the shots needed are (100 + vest) / D rounded up. The nominal TTK is the number of intervals between those shots multiplied by the fire interval in ms. With D equal to zero there is no kill. Armour absorbs point for point. The simulation adds up the contacts per target, limits the total of each shot and rounds only once. The effective loss never exceeds the health and vest that remain.
 
-A referência de cerca de 450 ms no tronco corresponde a quatro tiros de rifle. Os limiares importantes para 100 de vida são 25, 20 e 17 de dano para quatro, cinco e seis tiros. A curva é contínua antes do arredondamento. O TTK muda por degraus quando se cruza um limiar. Com colete cheio há mais limiares.
+The reference of about 450 ms on the torso corresponds to four rifle shots. The important thresholds for 100 health are 25, 20 and 17 damage for four, five and six shots. The curve is continuous before rounding. The TTK changes in steps when a threshold is crossed. With a full vest there are more thresholds.
 
-## Curvas aprovadas
+## Approved curves
 
-Cada par indica cabeça/parte de cima em pontos. A parte de cima junta tronco e braços, e as tabelas abaixo chamam-lhe tronco. Entre colunas interpola-se linearmente a partir do fim do patamar inicial. As pernas seguem a mesma proporção. Depois do último ponto conserva-se o dano final, dentro do alcance do traço.
+Each pair gives head/upper body in points. The upper body joins torso and arms, and the tables below call it torso. Between columns the value is interpolated linearly from the end of the initial plateau. The legs follow the same proportion. After the last point the final damage is kept, within the range of the trace.
 
-| Modelo | Patamar inicial | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
+| Model | Initial plateau | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
 |---|---|---|---|---|---|---|---|
-| MK4-A | 35/30 até 40 m | 35/30 | 35/30 | 32/26 | 29/23 | 26/21 | 23/18 |
-| KA-47 | 35/28 até 45 m | 35/28 | 35/28 | 32/26 | 30/24 | 28/22 | 25/19 |
-| MX7 | 24/17 até 15 m | 21/14 | 16/10 | 12/7 | 9/5 | 8/5 | 8/5 |
-| VX-9 | 21/15 até 12 m | 18/12 | 13/8 | 10/6 | 8/4 | 7/4 | 7/4 |
+| MK4-A | 35/30 up to 40 m | 35/30 | 35/30 | 32/26 | 29/23 | 26/21 | 23/18 |
+| KA-47 | 35/28 up to 45 m | 35/28 | 35/28 | 32/26 | 30/24 | 28/22 | 25/19 |
+| MX7 | 24/17 up to 15 m | 21/14 | 16/10 | 12/7 | 9/5 | 8/5 | 8/5 |
+| VX-9 | 21/15 up to 12 m | 18/12 | 13/8 | 10/6 | 8/4 | 7/4 | 7/4 |
 
-A MK4-A favorece o combate próximo. A KA-47 tem menor dispersão e aos 150 m precisa de quatro acertos na cabeça contra cinco da MK4-A. A MX7 poupa munição e tem vantagem no tronco a 35 m. A VX-9 recupera mais depressa de um erro e mata com cinco tiros na cabeça em 240 ms de perto. Aos 35 m ambas já perdem no tronco contra as rifles.
+The MK4-A favours close combat. The KA-47 has less spread and at 150 m needs four head hits against five for the MK4-A. The MX7 saves ammunition and has the advantage on the torso at 35 m. The VX-9 recovers faster from a miss and kills with five head shots in 240 ms up close. At 35 m both already lose on the torso against the rifles.
 
-## Caçadeiras
+## Shotguns
 
-Um bago central e seis num anel rotativo. A R-880 usa 0,030 rad e a GR-12 0,023 rad. Os raios aproximados aos 10 m são 30 e 23 cm. A abertura menor da GR-12 favorece a concentração à distância. O servidor limita o traço das duas a 20 m para jogadores e bots. O dano por bago desce linearmente até zero aos 20 m, incluindo nos membros. O arredondamento pode anular um impacto pouco antes do limite.
+One central pellet and six in a rotating ring. The R-880 uses 0.030 rad and the GR-12 0.023 rad. The approximate radii at 10 m are 30 and 23 cm. The tighter spread of the GR-12 favours concentration at a distance. The server limits the trace of both to 20 m for players and bots. Damage per pellet drops linearly to zero at 20 m, including on the limbs. Rounding can cancel an impact shortly before the limit.
 
-| Modelo | Cabeça/tronco por bago | Dano pleno | Teto por alvo | 7 bagos a 5 m | 7 bagos a 12 m |
+| Model | Head/torso per pellet | Full damage | Cap per target | 7 pellets at 5 m | 7 pellets at 12 m |
 |---|---|---|---|---|---|
-| R-880 | 17/16 | até 8 m | 110 | 110/110 | 79/75 |
-| GR-12 | 16/15 | até 10 m | 105 | 105/105 | 90/84 |
+| R-880 | 17/16 | up to 8 m | 110 | 110/110 | 79/75 |
+| GR-12 | 10/8 | up to 10 m | 65 | 65/56 | 56/45 |
 
-Seis bagos no tronco dão 96 ou 90. Sete podem eliminar sem colete. A distância de dano pleno não garante sete contactos. A pose, o movimento, a posição da mira e a silhueta alteram o resultado. O colete cheio impede a eliminação num só disparo.
+Six pellets on the torso deal 96 with the R-880 and 48 with the GR-12. Seven from the R-880 can eliminate without a vest. The GR-12 needs two shots with all seven pellets, or three if any miss. The full damage distance does not guarantee seven contacts. The pose, the movement, the position of the aim and the silhouette change the result. A full vest prevents elimination in a single shot.
 
-## Secundária e precisão
+## Secondary and precision
 
-A PX9-S semiautomática dispara a cada 50 ms. Até aos 18 m causa 16 de dano na cabeça, 12 no tronco e 9 nas pernas. O dano diminui linearmente até aos 45 m, onde se mantém em 13,5/10/7,5 antes do arredondamento (14/10/8 por tiro). A AWX mantém 150/95 em todo o alcance. Uma bala na cabeça elimina sem colete. A recarga obrigatória entre tiros impede usar o intervalo de 820 ms como tempo real de um segundo impacto.
+The semi-automatic PX9-S fires every 50 ms. Up to 18 m it deals 16 damage to the head, 12 to the torso and 9 to the legs. Damage decreases linearly up to 45 m, where it stays at 13.5/10/7.5 before rounding (14/10/8 per shot). The AWX keeps 150/95 over its whole range. One bullet to the head eliminates without a vest. The mandatory reload between shots lasts 2.8 s and rules out using the 820 ms interval as the real time of a second impact.
 
-## Verificação
+## Verification
 
-O código reside em ShadyportRules.h, ShadyportFpsRules.h e ResolveAttempt. Tests/DamageBalance.cpp e Shadyport.TestDamageZones na TestZone partilham a matriz ShadyportFalloffTest.h. Esta verifica cabeça e tronco às oito distâncias, abates com 0 e 100 de colete e monotonia nas três zonas até 200 m. O ensaio na TestZone inclui disparos do servidor. O cálculo ideal exclui falhas, recarga, latência e quantização por fotograma. O alcance normal é 200 m para jogadores e 45 m para bots.
+The code lives in ShadyportRules.h, ShadyportFpsRules.h and ResolveAttempt. Tests/DamageBalance.cpp and Shadyport.TestDamageZones in the TestZone share the ShadyportFalloffTest.h matrix. It checks head and torso at the eight distances, kills with 0 and 100 of vest and monotonicity in the three zones up to 200 m. The trial in the TestZone includes server shots. The ideal calculation excludes misses, reload, latency and per-frame quantisation. The normal range is 200 m for players and 45 m for bots.
 
-## Tiros e TTK de referência no tronco
+## Reference shots and TTK on the torso
 
-R-880 e GR-12 exigem uma nova pressão por disparo, tal como PX9-S e AWX. A GR-12 fica a 930 ms e a PX9-S a 50 ms. Os quatro modelos automáticos repetem enquanto se mantém o botão premido. Cada célula indica tiros / ms. O asterisco assinala que o carregador inicial não chega e o tempo nominal subestima o tempo real. Um travessão significa que o disparo já não causa dano.
+R-880 and GR-12 require a new press per shot, as do the PX9-S and AWX. The GR-12 stays at 250 ms, the Desert Hawk at 225 ms and the PX9-S at 50 ms. The four automatic models repeat while the button is held down. Each cell gives shots / ms. The asterisk marks cases where the initial magazine is not enough and the nominal time underestimates the real time. A dash means that the shot no longer deals damage.
 
-### 100 de vida
+### 100 health
 
-| Arma | Intervalo | 5 m | 12 m | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
+| Weapon | Interval | 5 m | 12 m | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | MK4-A | 146 ms | 4 / 438 | 4 / 438 | 4 / 438 | 4 / 438 | 4 / 438 | 5 / 584 | 5 / 584 | 6 / 730 |
 | PX9-S | 50 ms | 9 / 400 | 9 / 400 | 9 / 400 | 10 / 450 | 10 / 450 | 10 / 450 | 10 / 450 | 10 / 450 |
@@ -54,12 +54,13 @@ R-880 e GR-12 exigem uma nova pressão por disparo, tal como PX9-S e AWX. A GR-1
 | AWX | 820 ms | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ |
 | KA-47 | 150 ms | 4 / 450 | 4 / 450 | 4 / 450 | 4 / 450 | 4 / 450 | 5 / 600 | 5 / 600 | 6 / 750 |
 | MX7 | 70 ms | 6 / 350 | 6 / 350 | 8 / 490 | 10 / 630 | 15 / 980 | 20 / 1330 | 20 / 1330 | 20 / 1330 |
-| GR-12 | 930 ms | 1 / 0 | 2 / 930 | — | — | — | — | — | — |
+| GR-12 | 250 ms | 2 / 250 | 3 / 500 | — | — | — | — | — | — |
+| Desert Hawk | 225 ms | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 |
 | VX-9 | 60 ms | 7 / 360 | 7 / 360 | 9 / 480 | 13 / 720 | 17 / 960 | 25 / 1440∗ | 25 / 1440∗ | 25 / 1440∗ |
 
-### 100 de vida e 100 de colete
+### 100 health and 100 vest
 
-| Arma | Intervalo | 5 m | 12 m | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
+| Weapon | Interval | 5 m | 12 m | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | MK4-A | 146 ms | 7 / 876 | 7 / 876 | 7 / 876 | 7 / 876 | 8 / 1022 | 9 / 1168 | 10 / 1314 | 12 / 1606 |
 | PX9-S | 50 ms | 17 / 800∗ | 17 / 800∗ | 17 / 800∗ | 19 / 900∗ | 20 / 950∗ | 20 / 950∗ | 20 / 950∗ | 20 / 950∗ |
@@ -67,11 +68,12 @@ R-880 e GR-12 exigem uma nova pressão por disparo, tal como PX9-S e AWX. A GR-1
 | AWX | 820 ms | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ |
 | KA-47 | 150 ms | 8 / 1050 | 8 / 1050 | 8 / 1050 | 8 / 1050 | 8 / 1050 | 9 / 1200 | 10 / 1350 | 11 / 1500 |
 | MX7 | 70 ms | 12 / 770 | 12 / 770 | 15 / 980 | 20 / 1330 | 29 / 1960∗ | 40 / 2730∗ | 40 / 2730∗ | 40 / 2730∗ |
-| GR-12 | 930 ms | 2 / 930 | 3 / 1860 | — | — | — | — | — | — |
+| GR-12 | 250 ms | 4 / 750 | 5 / 1000 | — | — | — | — | — | — |
+| Desert Hawk | 225 ms | 5 / 900 | 5 / 900 | 5 / 900 | 5 / 900 | 5 / 900 | 5 / 900 | 6 / 1125 | 6 / 1125 |
 | VX-9 | 60 ms | 14 / 780 | 14 / 780 | 17 / 960 | 25 / 1440∗ | 34 / 1980∗ | 50 / 2940∗ | 50 / 2940∗ | 50 / 2940∗ |
 
-## Validação de 20 de dezembro de 2026
+## Validation of 20 December 2026
 
-- Development, Unreal 5.9, TestZone em modo autónomo com NullRHI. A matriz de queda de dano passou e os 184 controlos de dano acertaram nos resultados esperados. Incluem seis disparos de servidor a 5, 12 e 21 m, com confirmação de consumo de munição. Os raios dos sete bagos foram verificados nas 16 rotações de cada arma.
-- O ensaio global de zonas falhou na verificação de ombro. A mira via a cabeça do alvo distante, a linha a partir dos olhos cruzava outra personagem e o alvo distante ficou com 100 de vida em vez de 73. A verificação de vidros registou falhas de travessia nos modelos 6 (12/13), 7 (7/11) e 8 (13/14). Os critérios foram mantidos.
-- O teste C++ independente passou 224 combinações de zona e proteção, os contactos agrupados e as curvas. Os tempos das tabelas são nominais. O ensaio não mede o tempo real de recarga, a latência de uma partida nem a taxa de acerto contra uma personagem em movimento.
+- Development, Unreal 5.9, TestZone in standalone mode with NullRHI. The damage falloff matrix passed and the 184 damage checks matched the expected results. They include six server shots at 5, 12 and 21 m, with confirmation of ammunition use. The radii of the seven pellets were checked in the 16 rotations of each weapon.
+- The global zone trial failed on the shoulder check. The aim saw the head of the distant target, the line from the eyes crossed another character and the distant target was left with 100 health instead of 73. The glass check recorded pass-through failures on models 6 (12/13), 7 (7/11) and 8 (13/14). The criteria were kept.
+- The independent C++ test passed 224 combinations of zone and protection, the grouped contacts and the curves. The times in the tables are nominal. The trial does not measure the real reload time, the latency of a match or the hit rate against a moving character.

@@ -2,7 +2,7 @@
 from pathlib import Path
 import unreal as u
 src=Path(__file__).resolve().parents[1]/'Assets/Interface/Haze'
-dest='/Game/Shadyport/Art/Bruma'
+dest='/Game/Shadyport/Art/Haze'
 tools=u.AssetToolsHelpers.get_asset_tools()
 lib=u.EditorAssetLibrary
 ed=u.MaterialEditingLibrary
@@ -20,7 +20,7 @@ for name in ('Estudio',):
     tex.set_editor_property('srgb',True)
     assert lib.save_loaded_asset(tex,False)
     u.log('BRUMA_PORTRAIT '+tex.get_path_name())
-    mat=lib.load_asset(dest+'/M_Estudio') if lib.does_asset_exist(dest+'/M_Estudio') else tools.create_asset('M_Estudio',dest,u.Material,u.MaterialFactoryNew())
+    mat=lib.load_asset(dest+'/M_Studio') if lib.does_asset_exist(dest+'/M_Studio') else tools.create_asset('M_Studio',dest,u.Material,u.MaterialFactoryNew())
     ed.delete_all_material_expressions(mat)
     mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
     screen=ed.create_material_expression(mat,u.MaterialExpressionScreenPosition,-770,-80)

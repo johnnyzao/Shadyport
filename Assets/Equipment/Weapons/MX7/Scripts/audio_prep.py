@@ -7,7 +7,7 @@ src={
  'recarga_direto06.wav': root/'output/MX7-1218/ref/07-MX7.wav',
  'disparo_anterior_a.wav': M/'Lambda0_shot5_0.wav','disparo_anterior_b.wav': M/'Lambda0_shot5_1.wav',
  'imp_parede.wav':M/'Lambda0_wall_0.wav','imp_metal.wav':M/'Lambda0_metal_0.wav','imp_vidro.wav':M/'Lambda0_glass_0.wav',
- 'imp_madeira.wav':M/'Lambda0_wood_0.wav','imp_corpo.wav':M/'Polpa_body_0.wav','imp_cabeca.wav':M/'Polpa_head_0.wav',
+ 'imp_madeira.wav':M/'Lambda0_wood_0.wav','imp_corpo.wav':M/'Pulp_body_0.wav','imp_cabeca.wav':M/'Pulp_head_0.wav',
 }
 # optional generated takes
 gen=root/'Assets/Equipment/Weapons/MX7/Audio'

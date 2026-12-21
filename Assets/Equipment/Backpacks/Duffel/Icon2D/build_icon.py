@@ -1,6 +1,6 @@
-"""Recorta o desenho da mala com o gerador aprovado das armas: concept.png -> T_Duffel_Icon2D.png (inventário)
-e T_Duffel_<raridade>.png, a carta de cada nível para a loja e o Menu de Administrador (0 Common, 1 Uncommon, 2 Rare,
-3 Epic, 5 Legendary), na variação Sombra e centrada como a pouch. 256 px."""
+"""Cuts out the bag drawing with the approved weapon generator: concept.png -> T_Duffel_Icon2D.png (inventory)
+and T_Duffel_<rarity>.png, the card for each tier for the shop and the Administrator Menu (0 Common, 1 Uncommon, 2 Rare,
+3 Epic, 5 Legendary), in the Shadow variation and centred like the pouch. 256 px."""
 import sys
 from pathlib import Path
 
@@ -22,7 +22,7 @@ armas.colocar = centrar
 obj = armas.preparar_arma(armas.recortar(str(AQUI / 'concept.png')), 0)
 v = next(v for v in armas.VARIANTES if v['id'] == 'sombra')
 for i, r in enumerate(armas.RARIDADES):
-    if r['id'] == 'covert':   # nenhum nível usa Covert
+    if r['id'] == 'covert':   # no tier uses Covert
         continue
     carta = armas.moldura(armas.compor(*armas.MESTRE_Q, obj, r, v, True, False), r, v, False)
     armas.reduzir(carta, (256, 256)).convert('RGB').save(AQUI / f'T_Duffel_{i}.png', optimize=True)

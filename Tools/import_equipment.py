@@ -1,10 +1,10 @@
 """Import the approved equipment of the Tide House.
 
-SHADYPORT_EQUIPAMENTO=Carvao imports only the approved plate and its icon.
-SHADYPORT_EQUIPAMENTO=Syringe imports only the legendary syringe and its icon.
-SHADYPORT_EQUIPAMENTO=Cocaine imports only the approved bag (Do bolso) and its icon.
-SHADYPORT_EQUIPAMENTO=RepairKit imports only the screwdriver of the car repair kit (its icon stays as it is).
-SHADYPORT_EQUIPAMENTO=Faltam imports only the pieces without a model and leaves the others untouched.
+SHADYPORT_EQUIPMENT=Charcoal imports only the approved plate and its icon.
+SHADYPORT_EQUIPMENT=Syringe imports only the legendary syringe and its icon.
+SHADYPORT_EQUIPMENT=Cocaine imports only the approved bag (Do bolso) and its icon.
+SHADYPORT_EQUIPMENT=RepairKit imports only the screwdriver of the car repair kit (its icon stays as it is).
+SHADYPORT_EQUIPMENT=Missing imports only the pieces without a model and leaves the others untouched.
 """
 
 import json
@@ -16,25 +16,25 @@ import unreal as u
 
 project = Path(__file__).resolve().parent.parent
 official_kit = project / "Assets/Equipment" / "Revision-03" / "kit.zip"
-kit = Path(os.environ.get("SHADYPORT_EQUIPAMENTO_KIT", str(official_kit)))
+kit = Path(os.environ.get("SHADYPORT_EQUIPMENT_KIT", str(official_kit)))
 # Existing Unreal assets refer to these project-local FBX paths for reimport.
-staging = project / ".artifacts" / "equipamento-import"
+staging = project / ".artifacts" / "equipment-import"
 staging.mkdir(parents=True, exist_ok=True)
-destination = "/Game/Shadyport/Equipamento"
+destination = "/Game/Shadyport/Equipment"
 packs = {
-    "lota": "Lota",
-    "barra": "Barra",
-    "turno": "Turno",
-    "cabrestante": "Cabrestante",
-    "azulejo": "Azulejo",
-    "fonia": "Fonia",
-    "navegante": "Navegante",
-    "macaco": "Macaco",
-    "cantaro": "Cantaro",
-    "penso": "Penso",
-    "lata": "Lata",
-    "socorro": "Socorro",
-    "bule": "Bule",
+    "lota": "Fishmarket",
+    "barra": "Harbor",
+    "turno": "Shift",
+    "cabrestante": "Capstan",
+    "azulejo": "Tile",
+    "fonia": "Phone",
+    "navegante": "Navigator",
+    "macaco": "Jack",
+    "cantaro": "Jug",
+    "penso": "Bandage",
+    "lata": "Can",
+    "socorro": "Rescue",
+    "bule": "Teapot",
 }
 assets = u.EditorAssetLibrary
 asset_tools = u.AssetToolsHelpers.get_asset_tools()
@@ -45,20 +45,19 @@ u.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.F
 clay = assets.load_asset("/Game/Shadyport/Art/Palette/M_Clay")
 assert clay, "M_Clay"
 
-choice = os.environ.get("SHADYPORT_EQUIPAMENTO")
-plate = choice == "Carvao"
+choice = os.environ.get("SHADYPORT_EQUIPMENT")
+plate = choice == "Charcoal"
 syringe = choice == "Syringe"
 # Single pieces with their own folder in Assets/Equipment and their field inventory icon.
-icons = {"Carvao": "T_Field_19", "Syringe": "T_Field_20", "Cocaine": "T_Field_18", "RepairKit": None}
+icons = {"Charcoal": "T_Field_19", "Syringe": "T_Field_20", "Cocaine": "T_Field_18", "RepairKit": None}
 single = choice in icons
-missing = choice == "Faltam"
+missing = choice == "Missing"
 if missing:
     packs = {k: v for k, v in packs.items() if not assets.does_asset_exist(f"{destination}/SM_{v}")}
 if single:
-    family = "Equipamento" if plate else "Equipment"
-    staging = project / "Assets/Equipment" / {"Carvao": "Charcoal"}.get(choice, choice)
+    staging = project / "Assets/Equipment" / choice
     colors = json.loads((staging / "paleta.json").read_text())
-    destination = f"/Game/Shadyport/{family}/{choice}"
+    destination = f"/Game/Shadyport/Equipment/{choice}"
 else:
     with zipfile.ZipFile(kit) as source:
         colors = json.loads(source.read("malhas/paleta.json"))
@@ -149,7 +148,7 @@ def import_pack(name):
     bounds = mesh.get_bounding_box()
     counts = [mesh.get_num_triangles(i) for i in range(3)]
     assert 0 < counts[2] < counts[1] < counts[0], (asset_name, counts)
-    u.log(f"SHADYPORT_EQUIPAMENTO {asset_name} bounds={bounds.min}..{bounds.max} materials={len(slots)} triangles={counts}")
+    u.log(f"SHADYPORT_EQUIPMENT {asset_name} bounds={bounds.min}..{bounds.max} materials={len(slots)} triangles={counts}")
 
 
 if single:
@@ -159,4 +158,4 @@ if single:
 else:
     for pack in packs.values():
         import_pack(pack)
-u.log("SHADYPORT_EQUIPAMENTO_IMPORT_DONE")
+u.log("SHADYPORT_EQUIPMENT_IMPORT_DONE")

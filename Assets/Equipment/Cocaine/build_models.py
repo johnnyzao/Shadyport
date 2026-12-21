@@ -1,13 +1,13 @@
-"""Blender 4.5 / Cocaína (Cocaine) · saquinho zip de 4 × 5 cm, proposta aprovada «Do bolso» (17/12/2026).
+"""Blender 4.5 / Cocaine · 4 × 5 cm zip bag, approved proposal «Do bolso» ("From the pocket") (17/12/2026).
 
 blender -b -P build_models.py
-  exporta SM_Cocaine.fbx, SM_Cocaine.glb, paleta.json e o ícone do inventário.
-Variáveis opcionais: COCAINE_ICON (destino do PNG; por defeito ../../Interface/Inventory/T_Field_18.png), COCAINE_FBX=0 (só o ícone).
-As cinco propostas do estudo estão em output/coca-item-1217/preview/modelar.py.
+  exports SM_Cocaine.fbx, SM_Cocaine.glb, paleta.json and the inventory icon.
+Optional variables: COCAINE_ICON (PNG destination; by default ../../Interface/Inventory/T_Field_18.png), COCAINE_FBX=0 (icon only).
+The five proposals of the study are in output/coca-item-1217/preview/modelar.py.
 
-Dimensões em centímetros, convertidas para metros na exportação. O saco fica de pé como no estudo
-de animação (aderecos.js): largura em X, altura em Z (o fecho em cima), espessura em Y, origem no
-centro da caixa de 4 × 5 cm. No glTF (Y para cima) o fecho fica em +Y, como o grupo g.bag.
+Dimensions in centimetres, converted to metres on export. The bag stands upright as in the animation study
+(aderecos.js): width on X, height on Z (clasp on top), thickness on Y, origin at the
+centre of the 4 × 5 cm box. In glTF (Y up) the clasp is at +Y, like the g.bag group.
 """
 from pathlib import Path
 from math import sin, cos, pi, radians as rad, hypot
@@ -32,7 +32,7 @@ def linear(k):
 
 mats = {}
 for k in colors:
-    m = bpy.data.materials.new(k)  # o importador usa o nome do slot como chave da paleta
+    m = bpy.data.materials.new(k)  # the importer uses the slot name as the palette key
     m.use_nodes = True
     m.diffuse_color = (*linear(k), 1)
     bs = m.node_tree.nodes.get('Principled BSDF')
@@ -48,19 +48,19 @@ def sm(a, b, x):
 
 
 def edge(x, z):
-    """0 na soldadura do saco, 1 a 5 mm para dentro."""
+    """0 at the bag's seal, 1 at 5 mm inwards."""
     d = min(W / 2 - abs(x), H / 2 - abs(z))
     return sm(.08, .55, d)
 
 
 def powder_flat(x, z):
-    # Pó assente no fundo, a subir até ~55% da altura com a superfície ligeiramente ondulada.
+    # Powder resting at the bottom, rising to ~55% of the height with a slightly wavy surface.
     top = -H / 2 + 2.75 + .18 * sin(x * 1.7 + .6) + .08 * sin(x * 4.1)
     return sm(-.05, .7, top - z) * (.92 + .08 * cos(x * 1.1))
 
 
 def powder_corner(x, z):
-    # Pó juntado no bico inferior esquerdo, como quem bate o saco antes de abrir.
+    # Powder gathered in the lower left corner, as if tapping the bag before opening it.
     d = hypot((x + W / 2 - .55) * 1.0, (z + H / 2 - .55) * .85)
     return sm(-.2, 1.0, 2.55 - d)
 
@@ -91,7 +91,7 @@ def flat_top(x):
 
 
 def powder_layer(p, side):
-    """O pó visto através do filme: uma camada colada à face, com o contorno exato do monte."""
+    """The powder seen through the film: a layer stuck to the face, with the exact outline of the pile."""
     NU, NV = 18, 8
     verts, faces = [], []
     for j in range(NV + 1):
@@ -118,7 +118,7 @@ def powder_layer(p, side):
 def bag(p):
     NX, NZ = 20, 24
     xs = [-W / 2 + W * i / NX for i in range(NX + 1)]
-    # A faixa do fecho segue linhas da grelha, para as arestas da cor ficarem direitas.
+    # The clasp strip follows grid lines, so the colour edges stay straight.
     zs = [-H / 2 + H * j / NZ for j in range(NZ + 1)]
     zs = sorted([z for z in zs if min(abs(z - ZIP0), abs(z - ZIP1)) > .07] + [ZIP0, ZIP1])
     NZ = len(zs) - 1
@@ -144,7 +144,7 @@ def bag(p):
 
 
 def pocket(verts, k):
-    """Saco que andou no bolso: arqueado na largura e vincado na horizontal a meia altura."""
+    """Bag that has been in a pocket: arched across the width and creased horizontally at half height."""
     z0, ang = .55, rad(16 * k)
     for v in verts:
         v[1] += .22 * k * (1 - (v[0] / (W / 2)) ** 2) - .11 * k
@@ -159,7 +159,7 @@ def surface(p, x, z):
 
 
 def patch(name, p, cx, cz, w, h, ang, color, lift, segs=(8, 5), shape='rect'):
-    """Autocolante na face da frente, a seguir a curvatura do saco."""
+    """Sticker on the front face, following the bag's curvature."""
     ca, sa = cos(rad(ang)), sin(rad(ang))
     nu, nv = segs
     verts, faces = [], []
@@ -176,7 +176,7 @@ def patch(name, p, cx, cz, w, h, ang, color, lift, segs=(8, 5), shape='rect'):
         for i in range(nu):
             a = j * (nu + 1) + i
             faces.append([a, a + nu + 1, a + nu + 2, a + 1])
-    # Espessura de papel: a face de trás fica ligeiramente abaixo.
+    # Paper thickness: the back face sits slightly below.
     base = len(verts)
     verts += [[x, y - lift * .6, z] for x, y, z in verts]
     faces += [[base + i for i in f[::-1]] for f in faces]
@@ -221,7 +221,7 @@ for k, p in enumerate(PROPOSTAS):
         parts.append(patch('Caneta2', p, .62, -.33, .34, .16, 24, 'ink', .06, (2, 1)))
     for o in parts[1:]:
         col.objects.link(o)
-    # Junta tudo numa malha por proposta, para importar um só Static Mesh no Unreal.
+    # Joins everything into one mesh per proposal, to import a single Static Mesh into Unreal.
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts:
         o.select_set(True)
@@ -244,7 +244,7 @@ for k, p in enumerate(PROPOSTAS):
 
 body = objs['dobra']
 body.name = 'SM_Cocaine'
-# A malha fica como no estudo de animação (de pé, fecho em cima): a pega na mão bate certo com o g.bag.
+# The mesh stays as in the animation study (upright, clasp on top): the hand grip matches g.bag.
 used = sorted({body.data.materials[f.material_index].name for f in body.data.polygons})
 if os.getenv('COCAINE_FBX', '1') != '0':
     (root / 'paleta.json').write_text(json.dumps({k: linear(k) for k in used}))
@@ -256,7 +256,7 @@ if os.getenv('COCAINE_FBX', '1') != '0':
                               export_yup=True, export_apply=True)
     print('COCAINE_OK', tuple(round(d * 100, 2) for d in body.dimensions), used)
 
-# Fotografias para o inventário, no enquadramento das armas e da Syringe: deitado, a três quartos,
+# Photographs for the inventory, in the framing of the weapons and the Syringe: lying down, three-quarter,
 # fundo transparente, barro mate.
 scene.render.engine = 'BLENDER_EEVEE_NEXT'
 scene.eevee.taa_render_samples = 32
@@ -280,7 +280,7 @@ for pid, ob in objs.items():
     for o in objs.values():
         o.hide_render = o is not ob
     ob.location = (0, 0, 0)
-    # De pé e a três quartos, com o fecho em cima: a célula é quadrada e o saco lê-se melhor assim.
+    # Upright and three-quarter, with the clasp on top: the cell is square and the bag reads better this way.
     ob.rotation_euler = Euler((rad(-8), rad(-9), rad(-30)), 'XYZ')
     scene.render.filepath = os.getenv('COCAINE_ICON', str(root.parents[1] / 'Interface/Inventory/T_Field_18.png'))
     bpy.ops.render.render(write_still=True)

@@ -1,12 +1,12 @@
-# Ladrão · revisão 02 em avaliação
+# Thief · revision 02 under assessment
 
-[Seis vistas](thief-02.png) · [Cabeças](faces.png) · [PNG em ZIP](Thief-02.zip)
+[Six views](thief-02.png) · [Heads](faces.png) · [PNGs in a ZIP](Thief-02.zip)
 
-A base é [a folha aprovada para correção](../adjust-7-0.43.png). O FLUX.1-schnell Q3_K_S local em CUDA gerou regiões da folha com máscaras. A composição conserva o rosto frontal original, verificado por comparação de píxeis na caixa (88,10)–(199,154). O guia usa o mesmo perfil invertido para o lado oposto e ajusta o cobre e as bainhas. As costas usam as pernas da primeira passagem, sem bordado. O acabamento usa apenas as áreas das mangas da última passagem.
+The base is [the sheet approved for correction](../adjust-7-0.43.png). The local FLUX.1-schnell Q3_K_S on CUDA generated regions of the sheet with masks. The composition keeps the original front face, verified by pixel comparison in the box (88,10)–(199,154). The guide uses the same profile mirrored for the opposite side and adjusts the copper and the hems. The back view uses the legs from the first pass, without embroidery. The finish uses only the sleeve areas from the last pass.
 
-## Repetir em PowerShell 7 a partir desta pasta
+## Repeat in PowerShell 7 from this folder
 
-Usar a [instalação local](../../LOCAL.md). Numa cópia sem os renders de saída, executar os scripts de montagem em processos separados para carregar as classes uma vez. Os argumentos de generate.ps1 indicam semente, força, passos e nome do guia. O script contém o prompt, Euler, CFG 1 e as máscaras para 1728 × 704.
+Use the [local installation](../../LOCAL.md). In a copy without the output renders, run the montage scripts in separate processes so that the classes load once. The arguments of generate.ps1 give the seed, strength, steps and guide name. The script contains the prompt, Euler, CFG 1 and the masks for 1728 × 704.
 
 ```powershell
 pwsh -File base.ps1
@@ -19,6 +19,6 @@ pwsh -File shoulders.ps1
 ./finish.ps1
 ```
 
-As restantes hipóteses foram descartadas por letras nas mangas (base 7, uniforme 58), alça perdida (volume 23), texto junto aos pés (volume 41), detalhes incoerentes na bolsa (base 23) ou manchas nas mangas (tecido 11). O nome indica a força. Passos respetivos 10, 10, 9, 10, 9 e 7. Volume usa volume.ps1 e tecido usa fabric.ps1.
+The remaining hypotheses were discarded because of letters on the sleeves (base 7, uniform 58), a lost strap (volume 23), text next to the feet (volume 41), incoherent details on the bag (base 23) or stains on the sleeves (fabric 11). The name gives the strength. Respective steps 10, 10, 9, 10, 9 and 7. Volume uses volume.ps1 and fabric uses fabric.ps1.
 
-O saco fica oculto de frente e em três quartos frontal. A rotação dos troncos melhorou, mas os pés e a bacia rodam menos. A gola, as costuras, o nó e os ténis ainda variam ligeiramente. Os rostos laterais são aproximações. A aguardar avaliação do jogador antes do 3D.
+The bag is hidden from the front and in the front three-quarter. The rotation of the torsos improved, but the feet and the pelvis turn less. The collar, the seams, the knot and the sneakers still vary slightly. The side faces are approximations. Awaiting the player's assessment before 3D.

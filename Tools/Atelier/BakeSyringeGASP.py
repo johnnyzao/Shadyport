@@ -8,7 +8,7 @@ from pathlib import Path
 from BakeJumpGASP import Retarget, arc, qangle, qinv, qmul, qnorm, qrot, qslerp
 
 ROOT = Path(__file__).resolve().parents[2]
-CLIPS = ROOT / "Content/Shadyport/Motion/Caido"
+CLIPS = ROOT / "Assets/Characters/Motion/Downed"
 CONTACTS = ("hand_l", "hand_r", "calf_l", "calf_r", "ball_l", "ball_r")
 BODY = ("pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05",
         "neck_01", "neck_02", "head", "clavicle_l", "clavicle_r",
@@ -213,7 +213,7 @@ def soften_arm_tracks(pose, names, original, index):
 
 def bake(gasp, ref, take, ground_start, ground_end):
     names, original, header, fmt = read(CLIPS / "syringe.bin")
-    still_names, still, _, _ = read(CLIPS / "caido.bin")
+    still_names, still, _, _ = read(CLIPS / "downed.bin")
     if names != still_names or len(original) != 241:
         raise ValueError("Caido and Syringe must use the same tracks and Syringe must contain 241 frames")
     tracks = gasp["tracks"][1:]

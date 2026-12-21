@@ -1,19 +1,19 @@
 # Shadyport
 
-## Leitura obrigatória por tarefa
+## Required reading per task
 
-Estas páginas fazem parte das instruções do projeto para todos os agentes. Em consultas sem execução, se o pedido ficar integralmente resolvido pelas regras aqui presentes e pelos dados fornecidos, responde diretamente. Esta dispensa não se aplica a decisões em aberto, aprovações, alterações, entregas ou validações. Nos restantes casos, antes de agir lê integralmente as páginas aplicáveis, incluindo áreas afetadas indiretamente. Agrupa as leituras independentes numa chamada e reutiliza as páginas já lidas se continuarem atuais. Acumula as regras de todas as áreas envolvidas. Se faltar uma página, recupera-a antes do trabalho que depende dela. Os caminhos em código referem-se à raiz do projeto.
+These pages are part of the project instructions for every agent. For queries that execute nothing, answer directly if the request is fully settled by the rules on this page and the data provided. This exemption does not apply to open decisions, approvals, changes, deliveries or validations. In all other cases, read the applicable pages in full before acting, including those for areas affected indirectly. Group independent reads into one call and reuse pages already read if they are still current. Combine the rules of all the areas involved. If a page is missing, recover it before the work that depends on it. Paths in code are relative to the project root.
 
-- [Estúdio](Docs/Rules/Studio.md) antes de iniciar produção, distribuir responsabilidades, rever ou entregar trabalho. Confirma decisões na conversa e na documentação da área.
-- Quando houver uma decisão em aberto, aplica automaticamente a [consulta de referências externas](Docs/Rules/Studio.md#referências-externas) da área antes de propor ou implementar uma solução.
+- [Studio](Docs/Rules/Studio.md) before starting production, assigning responsibilities, reviewing or delivering work. Confirm decisions in the conversation and in the documentation of the area.
+- When a decision is open, automatically apply the [external reference lookup](Docs/Rules/Studio.md#referências-externas) for the area before proposing or implementing a solution.
 - For UI work, all agents automatically apply [shadyport-ui](.agents/skills/shadyport-ui/SKILL.md). Consult both Game UI Database and OpenGame GUI for every unresolved interface decision after checking approved local references.
-- [Desenvolvimento e entrega](Docs/Rules/Development.md) antes de alterar código ou conteúdo, abrir o jogo, compilar, testar, atualizar live ou empacotar. Usa Development, a fila de compilação e Tools/RunTest.py para testes Unreal. Preserva as janelas abertas.
-- [Interface, itens e idiomas](Docs/Rules/Interface.md) para menus, HUD, mapa, ícones, qualquer item, veículo ou objeto jogável, texto visível ou pastas de código. Mantém o catálogo K. Texto visível em inglês, tradução PT-PT em Source/Shadyport/Core/ShadyportPortuguese.inl no mesmo trabalho, preservando identificadores e correspondência literal das chaves. Corre python Tests/languages.py no fim.
-- [Jogo](Docs/Rules/Game.md) para modos, destinos, testes de jogo, personagens, armas, veículos, controlos, definições, HUD, mira ou câmara. Só terceira pessoa. FOV fixo 94° e 85° a apontar sobre o ombro com o botão direito. Disparar sozinho preserva a vista. Mira Segurar e ombro direito por defeito, N troca de ombro, sem troca automática. Preserva a bolinha e códigos FUGA. Valida mudanças no Unreal.
-- Todos os agentes e subagentes leem e aplicam automaticamente [shadyport-animation](.agents/skills/shadyport-animation/SKILL.md) e [Animação](Docs/Rules/Animation.md) ao preparar, criar, corrigir, integrar ou avaliar animações, incluindo poses, movimento de personagem, interações, equipamento na mão, contactos, IK, mocap, estudos e previews. Abre a skill diretamente se não aparecer no catálogo. Só usa outra animação como modelo do gesto quando o jogador a indicar. Mantém as regras técnicas de mocap, a validação anatómica fotograma a fotograma e a [transição obrigatória da arma](Docs/Rules/Animation.md#transição-obrigatória-entre-a-arma-e-a-animação).
-- [Som](Docs/Rules/Sound.md) antes de criar, rever ou integrar áudio de armas, incluindo recargas e estudos.
+- [Development and delivery](Docs/Rules/Development.md) before changing code or content, opening the game, compiling, testing, updating live or packaging. Use Development, the build queue and Tools/RunTest.py for Unreal tests. Preserve the open windows.
+- [Interface, items and languages](Docs/Rules/Interface.md) for menus, HUD, map, icons, any playable item, vehicle or object, visible text or code folders. Maintain the K catalogue. Visible text in English, with the PT-PT translation in Source/Shadyport/Core/ShadyportPortuguese.inl in the same piece of work, preserving identifiers and the literal match of the keys. Run python Tests/languages.py at the end.
+- [Game](Docs/Rules/Game.md) for modes, destinations, game tests, characters, weapons, vehicles, controls, settings, HUD, crosshair or camera. Third person only. Fixed FOV of 94°, and 85° when aiming over the shoulder with the right button. Firing alone preserves the view. Hold aim and right shoulder by default, N switches shoulder, with no automatic switching. Preserve the dot and the FUGA codes. Validate changes in Unreal.
+- All agents and subagents automatically read and apply [shadyport-animation](.agents/skills/shadyport-animation/SKILL.md) and [Animation](Docs/Rules/Animation.md) when preparing, creating, fixing, integrating or evaluating animations, including poses, character movement, interactions, equipment in the hand, contacts, IK, mocap, studies and previews. Open the skill directly if it does not appear in the catalogue. Only use another animation as a model for the gesture when the player indicates it. Keep the technical mocap rules, the frame-by-frame anatomical validation and the [mandatory weapon transition](Docs/Rules/Animation.md#transição-obrigatória-entre-a-arma-e-a-animação).
+- All agents and subagents read and apply [shadyport-sound](.agents/skills/shadyport-sound/SKILL.md) before creating, reviewing or integrating any sound. Sounds are clean by default: only the main actions, with silence between them, unless the player asks otherwise. For weapon audio, including reloads and studies, also read [Sound](Docs/Rules/Sound.md).
 
-Não existe base aprovada para previews: o antigo Estaleiro 07 foi retirado e apagado em 2026-12-21. Antes de criar ou atualizar uma preview, pára e avisa o utilizador de que não há molde. Quando houver base, trabalha numa cópia por entrega.
+There is no approved base for previews: the old Shipyard 07 was withdrawn and deleted on 2026-12-21. Before creating or updating a preview, stop and tell the user that there is no template. When there is a base, work on one copy per delivery.
 
 ## Language of code and docs
 
@@ -22,79 +22,82 @@ Não existe base aprovada para previews: o antigo Estaleiro 07 foi retirado e ap
 - Exceptions: the pt-PT translation in `Source/Shadyport/Core/ShadyportPortuguese.inl`, proper names, `FUGA` identifiers and saved or shared keys that would break profiles, commands or network play. Rename an existing identifier everywhere at once, never in a single file.
 - Conversation with the player stays in pt-PT.
 
-## Pipeline de assets 2D e 3D
+<a id="pipeline-de-assets-2d-e-3d"></a>
+## Pipeline for 2D and 3D assets
 
-Lê [Assets](Docs/Rules/Assets.md) antes de trabalhar em assets 2D ou 3D, Blender, GLB, Tripo, armas, veículos, som, animação, mocap, vídeo, trailers ou cinemáticas. Para decidir se deves usar Tripo, aplica primeiro a regra de gráficos e créditos abaixo.
+Read [Assets](Docs/Rules/Assets.md) before working on 2D or 3D assets, Blender, GLB, Tripo, weapons, vehicles, sound, animation, mocap, video, trailers or cinematics. To decide whether to use Tripo, first apply the graphics and credits rule below.
 
-## Biblioteca de materiais
+## Material library
 
-Antes de criar, gerar ou importar uma textura PBR, todos os agentes e subagentes consultam a [biblioteca partilhada](Assets/Shared/Materials/README.md) e as instâncias existentes em Content. Pesquisa pela superfície e pela função, mesmo quando o objeto é novo. Reutiliza a base adequada à escala real. Para diferenças de cor, brilho ou desgaste, experimenta primeiro parâmetros, máscaras ou decals. Só cria uma textura se faltar cobertura e regista a limitação concreta. Arquiva os novos conjuntos reutilizáveis aprovados na biblioteca e atualiza o catálogo com origem, licença, escala, canais e receita. Preserva as versões existentes.
+Before creating, generating or importing a PBR texture, all agents and subagents consult the [shared library](Assets/Shared/Materials/README.md) and the existing instances in Content. Search by surface and by function, even when the object is new. Reuse the base that suits the real scale. For differences in colour, gloss or wear, try parameters, masks or decals first. Only create a texture if coverage is missing, and record the concrete limitation. Archive new approved reusable sets in the library and update the catalogue with source, licence, scale, channels and recipe. Preserve existing versions.
 
-## Gráficos e créditos Tripo
+<a id="gráficos-e-créditos-tripo"></a>
+## Graphics and Tripo credits
 
-Para construção modular da cidade, pesquisa de recursos urbanos ou ensaios de cenário na Cave da base, começa pelo [índice de recursos](RESOURCE_INDEX.md) e aplica [shadyport-city](.agents/skills/shadyport-city/SKILL.md) em conjunto com shadyport-graphics.
+For modular construction of the city, research into urban resources or scenery trials in the base Basement, start with the [resource index](RESOURCE_INDEX.md) and apply [shadyport-city](.agents/skills/shadyport-city/SKILL.md) together with shadyport-graphics.
 
-Nos acabamentos de cenários, segue o [método da Cave](Docs/Rules/Assets.md#método-da-cave). Testa primeiro materiais PBR e iluminação sobre a geometria existente. Valida no Unreal antes de aplicar a solução a outras zonas. Trata a remodelação como trabalho separado.
+For scenery finishes, follow the [Basement method](Docs/Rules/Assets.md#método-da-cave). First test PBR materials and lighting on the existing geometry. Validate in Unreal before applying the solution to other areas. Treat remodelling as separate work.
 
-Antes de cada operação Tripo paga ou de custo incerto, apresenta o asset, operação, quantidade e custo ou incerteza e espera pela autorização explícita do utilizador para essa operação. Um pedido de asset, uma aprovação artística ou uma chamada anterior não autorizam gastos. Cada repetição exige nova autorização. Nunca confirmes pelo utilizador, alteres o bloqueio ou uses o Studio, API, Blender ou outra via para o contornar. Se o controlo impedir a execução, deixa a submissão ao utilizador.
+Before each Tripo operation that is paid or of uncertain cost, present the asset, operation, quantity and cost or uncertainty, and wait for the user's explicit authorisation for that operation. An asset request, an artistic approval or an earlier call does not authorise spending. Each repetition requires new authorisation. Never confirm on the user's behalf, change the block, or use Studio, the API, Blender or another route to get around it. If the control prevents execution, leave the submission to the user.
 
-Todos os agentes e subagentes têm de ler e aplicar [shadyport-graphics](.agents/skills/shadyport-graphics/SKILL.md) antes de criar ou adaptar assets 3D, cenários, materiais, iluminação ou efeitos gráficos e antes de cada operação paga no Tripo. Abre o ficheiro diretamente se a ferramenta não descobrir skills. Consulta a [auditoria](Docs/Graphics-Audit.md) e confirma o estado local.
+All agents and subagents must read and apply [shadyport-graphics](.agents/skills/shadyport-graphics/SKILL.md) before creating or adapting 3D assets, scenery, materials, lighting or graphical effects, and before each paid operation in Tripo. Open the file directly if the tool does not discover skills. Consult the [audit](Docs/Graphics-Audit.md) and confirm the local state.
 
-### Escolha do processo 3D antes do Tripo
+### Choosing the 3D process before Tripo
 
-Para skins, estampados e variantes de acabamento de peças já aprovadas, usa [shadyport-skins](.agents/skills/shadyport-skins/SKILL.md) de forma autónoma. Altera apenas a superfície e preserva o molde, os UV e o rig.
+For skins, patterns and finish variants of already approved parts, use [shadyport-skins](.agents/skills/shadyport-skins/SKILL.md) autonomously. Change only the surface and preserve the mould, the UVs and the rig.
 
-Para criar, redesenhar ou ajustar roupa modular e acessórios vestíveis nos Humanoits, usa [shadyport-wardrobe](.agents/skills/shadyport-wardrobe/SKILL.md) de forma autónoma.
+To create, redesign or adjust modular clothing and wearable accessories on the Humanoits, use [shadyport-wardrobe](.agents/skills/shadyport-wardrobe/SKILL.md) autonomously.
 
-Para criar, redesenhar ou acabar elementos correntes do cenário do mapa, todos os agentes e subagentes usam por defeito [blender-vtd-pbr](.agents/skills/blender-vtd-pbr/SKILL.md) sem Nano Banana. Inclui mobiliário urbano, contentores, iluminação pública, módulos de fachada, pavimentos e decoração de interiores. Reutiliza ou modela no Blender e aplica materiais PBR com VibeTextureDesigner. Não peças um PNG para começar. Ajusta o detalhe à distância da câmara, à função e ao número de instâncias. Mantém as regras da cidade, da Cave, de aprovação e de validação no Unreal.
+To create, redesign or finish ordinary elements of the map scenery, all agents and subagents use [blender-vtd-pbr](.agents/skills/blender-vtd-pbr/SKILL.md) by default, without Nano Banana. This includes street furniture, containers, street lighting, facade modules, paving and interior decoration. Reuse or model in Blender and apply PBR materials with VibeTextureDesigner. Do not ask for a PNG to start. Adjust the detail to the camera distance, the function and the number of instances. Keep the rules for the city, the Basement, approval and validation in Unreal.
 
-Classifica pela função. Uma caixa decorativa segue o processo do mapa. Um kit recolhível, uma arma ou um veículo jogável mantém o processo da sua família mesmo quando aparece no mapa. Para uma peça de cenário com conceito Nano Banana pedido ou aprovado para essa versão, segue o processo de conceito abaixo.
+Classify by function. A decorative crate follows the map process. A collectable kit, a weapon or a playable vehicle keeps its family's process even when it appears on the map. For a scenery piece with a Nano Banana concept requested or approved for that version, follow the concept process below.
 
-Para qualquer outro asset 3D novo ou redesenhado, todos os agentes e subagentes, incluindo Claude Code, têm de abrir e executar [nano-banana-blender-pbr](.agents/skills/nano-banana-blender-pbr/SKILL.md) mesmo que o pedido só diga «faz o kit de reparação». Pesquisa primeiro o que existe, adapta uma cópia e aproveita materiais, módulos e bibliotecas licenciadas. Usa o conceito Nano Banana aprovado e produz uma versão real no Blender com UV, texturas PBR e detalhes próprios do objeto. Sem imagem, prepara a referência e o prompt para o jogador. Mantém as autorizações de direção artística e de preview. Uma alteração pontual ou a integração de um modelo já aprovado dispensa repetir a geração.
+For any other new or redesigned 3D asset, all agents and subagents, including Claude Code, must open and execute [nano-banana-blender-pbr](.agents/skills/nano-banana-blender-pbr/SKILL.md) even if the request only says «faz o kit de reparação». First search what exists, adapt a copy and make use of licensed materials, modules and libraries. Use the approved Nano Banana concept and produce a real version in Blender with UVs, PBR textures and details specific to the object. Without an image, prepare the reference and the prompt for the player. Keep the authorisations for art direction and previews. A one-off change or the integration of an already approved model does not require repeating the generation.
 
-No processo Nano Banana, aplica as três passagens da skill 2.1, com mapa de imperfeições do PNG, comparação de regressões à escala normal, referências permanentes, controlo por componente e correção autónoma antes da entrega. Exige o nível de acabamento do kit médico, frasco e seringa. Compara os detalhes da referência, de perto e à distância de jogo, corrige falhas e regista evidência antes de declarar pronto.
+In the Nano Banana process, apply the three passes of skill 2.1, with an imperfection map of the PNG, regression comparison at normal scale, permanent references, control per component and autonomous correction before delivery. Require the finish level of the medic kit, bottle and syringe. Compare the details of the reference, up close and at game distance, fix faults and record evidence before declaring it ready.
 
-Em todos os processos, só considera nova geração 3D no Tripo depois de demonstrar uma limitação concreta que persiste após a tentativa e correção no Blender. Complexidade presumida ou um pedido de usar Tripo não dispensam esta avaliação. Verifica pedidos em curso e mantém a autorização por operação acima.
+In every process, only consider new 3D generation in Tripo after demonstrating a concrete limitation that persists after the attempt and correction in Blender. Presumed complexity or a request to use Tripo does not waive this assessment. Check requests in progress and keep the per-operation authorisation above.
 
-## Git e entregas
+## Git and deliveries
 
-- Trabalha sempre na `main`. Faz os commits autorizados diretamente na `main` e envia-os para `origin/main`. Não cries nem publiques branches paralelas.
-- Todos os agentes e subagentes devem trabalhar sem stashes em todo o repositório. Não uses `git stash` nem operações que criem stashes automaticamente. Usa `--no-autostash` nas operações que o suportem. Preserva as alterações locais no diretório de trabalho e, se necessário, guarda uma cópia de segurança em `output/` antes de integrar alterações.
-- Antes de enviar, atualiza as referências remotas e integra na `main` o trabalho entretanto publicado pelos colegas. Preserva as alterações locais e confirma no remoto que a `main` contém os commits entregues. Nunca forces a escrita na `main`.
+- Always work on `main`. Make authorised commits directly on `main` and push them to `origin/main`. Do not create or publish parallel branches.
+- All agents and subagents must work without stashes across the whole repository. Do not use `git stash` or operations that create stashes automatically. Use `--no-autostash` in the operations that support it. Preserve local changes in the working directory and, if necessary, keep a backup in `output/` before integrating changes.
+- Before pushing, update the remote references and integrate into `main` the work published by colleagues in the meantime. Preserve local changes and confirm on the remote that `main` contains the delivered commits. Never force a write to `main`.
 
-O ponto de contacto do Shadyport é a conversa do líder no BitBuddies. Consulta a conversa e a documentação da área para recuperar decisões, entregas e dependências. Confirma o estado atual antes de retomar trabalho e dá precedência às instruções mais recentes do utilizador.
+The contact point for Shadyport is the leader's conversation in BitBuddies. Consult the conversation and the documentation of the area to recover decisions, deliveries and dependencies. Confirm the current state before resuming work and give precedence to the user's most recent instructions.
 
-- O orquestrador recebe pedidos e responde a dúvidas, mudanças de prioridade e pedidos de estado durante a execução. Mantém a conversa disponível, delega trabalho independente em segundo plano e reúne os resultados aqui. Evita pedir ao utilizador que transporte mensagens entre agentes.
-- Para tarefas pequenas, trabalha diretamente. Para tarefas independentes, escolhe especialistas por necessidade, normalmente um e no máximo dois em simultâneo. Define o objetivo, os ficheiros de cada um, os testes e a entrega. Os agentes devolvem resultados e riscos ao orquestrador e não delegam de novo.
-- Confirma se outra execução já está a tratar do pedido. Um terminal aberto não comprova atividade e um estado interrompido pode estar desatualizado. Cruza a última mensagem, atividade recente e ficheiros. Evita retomar uma sessão em duplicado.
-- Atribui cada ficheiro partilhado a um único responsável de cada vez. Coordena compilações, empacotamentos e medições de desempenho. Preserva os jogos que o utilizador tem abertos e o arquivo das cópias antigas.
-- O orquestrador verifica o resultado conjunto, distingue o que está na raiz do que só existe numa cópia e atualiza o registo quando mudar uma decisão, entrega ou pendência relevante. Não marques uma funcionalidade como integrada apenas porque passou em testes isolados.
+- The orchestrator receives requests and answers questions, changes of priority and status requests during execution. Keep the conversation available, delegate independent work in the background and gather the results here. Avoid asking the user to carry messages between agents.
+- For small tasks, work directly. For independent tasks, choose specialists by need, normally one and at most two at the same time. Define the goal, the files of each one, the tests and the delivery. The agents return results and risks to the orchestrator and do not delegate again.
+- Confirm whether another run is already handling the request. An open terminal does not prove activity and an interrupted state may be out of date. Cross-check the last message, recent activity and files. Avoid resuming a session in duplicate.
+- Assign each shared file to a single owner at a time. Coordinate builds, packaging and performance measurements. Preserve the games the user has open and the archive of old copies.
+- The orchestrator checks the combined result, distinguishes what is in the root from what exists only in a copy, and updates the record when a relevant decision, delivery or pending item changes. Do not mark a feature as integrated just because it passed isolated tests.
 
-## Modo Bulk automático
+## Automatic Bulk mode
 
-Antes de editar o jogo, integrar, compilar ou atualizar live, lê e segue [Bulk](Docs/Rules/Bulk.md). Regista `python Tools/Bulk.py edit "tarefa"` antes de escrever e renova a cada 30 minutos, com --root na cópia. Consulta estado e pronto. Só o coordenador compila. Valida no Unreal antes de fechar. Consultas, documentação e testes isolados estão dispensados do registo.
+Before editing the game, integrating, compiling or updating live, read and follow [Bulk](Docs/Rules/Bulk.md). Register `python Tools/Bulk.py edit "task"` before writing and renew every 30 minutes, with --root in the copy. Check status and ready. Only the coordinator compiles. Validate in Unreal before closing. Queries, documentation and isolated tests are exempt from registration.
 
-## Pasta de testes
+## Test folder
 
-- Em todos os testes do Shadyport, incluindo os dos subagentes, guarda os ficheiros gerados em `output/` junto de `Shadyport.uproject`. Cria uma subpasta por execução para os scripts temporários, capturas, vídeos, logs, relatórios e previews de teste.
-- Resolve o caminho a partir da raiz do Shadyport, mesmo que a conversa comece noutra pasta. Passa esse destino às ferramentas de teste e de captura. Nunca uses as pastas datadas de `Documentos\Codex` para estes ficheiros.
-- No fim, limpa apenas os temporários da tua execução. Preserva os resultados pedidos e as previews em revisão. Os testes de regressão reutilizáveis continuam em `Tests/`.
+- In all Shadyport tests, including those of subagents, keep the generated files in `output/` next to `Shadyport.uproject`. Create one subfolder per run for temporary scripts, captures, videos, logs, reports and test previews.
+- Resolve the path from the Shadyport root, even if the conversation starts in another folder. Pass that destination to the test and capture tools. Never use the dated folders in `Documentos\Codex` for these files.
+- At the end, clean up only the temporary files of your own run. Preserve requested results and previews under review. Reusable regression tests stay in `Tests/`.
 
-## Previews e direção artística
+## Previews and art direction
 
-Antes de qualquer preview, direção artística ou som, lê [Previews e som](Docs/Rules/Previews.md). No Codex pede e aguarda autorização explícita antes de criar ou atualizar previews ou definir ou rever direção artística. Usa obrigatoriamente Astra 6.3 low para estas tarefas e Astra 6.3 para criar ou rever sons. Sem modelo disponível, comunica o bloqueio. Previews só no Chrome de desktop com movimento completo.
+Before any preview, art direction or sound, read [Previews and sound](Docs/Rules/Previews.md). In Codex, ask for and wait for explicit authorisation before creating or updating previews or defining or reviewing art direction. Astra 6.3 low is mandatory for these tasks, and Astra 6.3 for creating or reviewing sounds. If the model is not available, report the block. Previews only in desktop Chrome with full motion.
 
-## Previews com ações
+## Previews with actions
 
-Segue a regra partilhada, sem base aprovada de momento, conforme [Previews com ações](Docs/Rules/Previews.md#previews-com-ações).
+Follow the shared rule, with no approved base at the moment, as described in [Previews with actions](Docs/Rules/Previews.md#previews-com-ações).
 
-## Lançar versão alpha tester
+<a id="lançar-versão-alpha-tester"></a>
+## Launching an alpha tester version
 
-Quando o utilizador pedir «Lançar versão alpha tester», ou algo equivalente, segue os passos de [Lançar uma versão](Docs/Installer.md#lançar-uma-versão). Entrega o jogo aos testers pelo instalador, com a mensagem no Discord.
+When the user asks for «Lançar versão alpha tester», or something equivalent, follow the steps in [Launching a version](Docs/Installer.md#lançar-uma-versão). Deliver the game to the testers through the installer, with the message on Discord.
 
-- Lança a Alpha Tester sempre em **Development**. Mesmo com `-SkipPackage`, exige a confirmação do Unreal no teste do pacote e a correspondência SHA-256 do executável no ZIP.
-- Lança só por ordem explícita do utilizador, quando houver razão para os testers atualizarem e o jogo estiver estável. Um commit, um ajuste ou um pacote de teste não são motivo para lançar. Cada versão obriga todos a descarregar o jogo inteiro e a ter o mesmo número.
-- Parte da `main` sincronizada com `origin/main` e sem alterações por commitar em `Source/`, `Content/` ou `Config/`. Se houver trabalho de outra sessão, pára e diz de quem é ou que ficheiros são. Não o commites, guardes nem desfaças para poderes lançar.
-- Prepara e testa primeiro, sem publicar. Se um teste falhar, não lances: explica a falha e o que falta para ficar estável.
-- Antes de publicar, mostra a versão, as notas, os testes e os limites, com o texto do Discord, e pede um único sim. Esse sim cobre o commit da versão, a publicação no GitHub e a mensagem.
-- Nunca substituas uma versão publicada. Corrige e lança o número seguinte.
+- Always launch the Alpha Tester in **Development**. Even with `-SkipPackage`, require Unreal's confirmation in the package test and the SHA-256 match of the executable in the ZIP.
+- Launch only on the user's explicit order, when there is a reason for the testers to update and the game is stable. A commit, a tweak or a test package is not a reason to launch. Each version forces everyone to download the whole game and to have the same number.
+- Start from `main` synchronised with `origin/main` and without uncommitted changes in `Source/`, `Content/` or `Config/`. If there is work from another session, stop and say whose it is or which files they are. Do not commit, stash or undo it in order to launch.
+- Prepare and test first, without publishing. If a test fails, do not launch: explain the failure and what is missing for it to be stable.
+- Before publishing, show the version, the notes, the tests and the limits, with the Discord text, and ask for a single yes. That yes covers the version commit, the GitHub publication and the message.
+- Never replace a published version. Fix it and launch the next number.

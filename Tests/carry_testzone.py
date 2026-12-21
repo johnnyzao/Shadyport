@@ -10,7 +10,7 @@ def launch(folder,name,url,*flags):
         skin=folder/(name+'-skin')
         skin.mkdir()
         flags=(*flags,'-PoseFullSkin',f'-CarrySkin={skin}')
-    args=[str(args_cli.editor),str(args_cli.project.resolve()),url,'-unattended','-nosplash','-nop4','-NoSound','-NoLiveCoding','-NoAnalytics','-NoSteam','-NoSaveConfig','-multiprocess','-NoAssetRegistryCacheWrite','-NoCrashDialog','-NoShadyportFicha',f'-abslog={log}',f'-UserDir={folder/name}',*flags]
+    args=[str(args_cli.editor),str(args_cli.project.resolve()),url,'-unattended','-nosplash','-nop4','-NoSound','-NoLiveCoding','-NoAnalytics','-NoSteam','-NoSaveConfig','-multiprocess','-NoAssetRegistryCacheWrite','-NoCrashDialog','-NoShadyportBooking',f'-abslog={log}',f'-UserDir={folder/name}',*flags]
     return launch_game(args,cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW),log
 def read(log):
     return log.read_text(errors='replace') if log.exists() else ''

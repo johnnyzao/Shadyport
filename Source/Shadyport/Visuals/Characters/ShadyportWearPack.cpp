@@ -21,7 +21,7 @@ void ShadyportWearPack::Apply(AShadyportCharacter* Runner,uint8 Id)
         if (IsValid(Child) && Child->ComponentHasTag(TEXT("ShadyportWearPack"))) Child->DestroyComponent();
     // The five levels share the bag. Only the rarity of their card changes.
     if (!Id || Id>ShadyportTrade::Duffel5 || !Body->GetSkeletalMeshAsset()) return;
-    auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel"));
+    auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/SM_Duffel"));
     const FName Bone(UShadyportDuffelPart::Mount);
     if (!Mesh || Body->GetBoneIndex(Bone)==INDEX_NONE) return;
     auto* Part=NewObject<UShadyportDuffelPart>(Runner);
@@ -59,10 +59,9 @@ namespace
     // Duffel.json, written by Tools/Atelier/Duffel.py: distance to the back of each street body (cm).
     struct FDuffelBody { const TCHAR* Shape; float Back; };
     constexpr FDuffelBody Men[]={{TEXT("athletic"),19.858f},{TEXT("slim"),16.660f},{TEXT("lean"),18.514f},{TEXT("bulky"),21.668f},{TEXT("heavy"),22.545f}};
-    constexpr FDuffelBody Women[]={{TEXT("athletic"),15.517f},{TEXT("slim"),13.533f},{TEXT("lean"),14.584f},{TEXT("strong"),16.867f},{TEXT("curvy"),16.155f}};
-    constexpr float ManHeight=95.125f, WomanHeight=91.033f;
+    constexpr float ManHeight=95.125f, RavenHeight=91.033f;
     // At full size the arms go through the corners while running and reloading.
-    constexpr float ManSize=0.9f, WomanSize=0.795f;
+    constexpr float ManSize=0.9f, RavenSize=0.795f;
 }
 
 void UShadyportDuffelPart::Dress(USkeletalMeshComponent& InBody)
@@ -96,22 +95,22 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
     USkeletalMesh* FittedStrap=nullptr;
 #if WITH_EDITOR
     const bool bFit12=Shown && Street->ComponentHasTag(TEXT("Fit12Body"));
-    if (bFit12)
+    if (bFit12 && Shown->GetFName()==TEXT("SK_Fit12_Forms"))
+        FittedStrap=LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Fit12Strap_Forms.SK_Fit12Strap_Forms"),nullptr,LOAD_NoWarn);
+    if (bFit12 && !FittedStrap)
         FittedStrap=LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Fit12Strap.SK_Fit12Strap"),nullptr,LOAD_NoWarn);
 #else
     constexpr bool bFit12=false;
 #endif
-    const bool bWoman=bFit12 || (Shown && Shown->GetName().EndsWith(TEXT("_F")));
     // The active body shape. The base mesh, with every shape at zero, is the athletic one.
-    const TArrayView<const FDuffelBody> Bodies=bWoman ? MakeArrayView(Women) : MakeArrayView(Men);
-    const FDuffelBody* Shape=&Bodies[0];
+    const FDuffelBody* Shape=&Men[0];
     if (Shown)
         for (const UMorphTarget* Morph : Shown->GetMorphTargets())
         {
             const FString Name=Morph ? Morph->GetName() : FString();
             const int32 At=Name.Find(TEXT("Corpo_"));
             if (At==INDEX_NONE || Street->GetMorphTarget(Morph->GetFName())<.5f) continue;
-            for (const FDuffelBody& Candidate : Bodies) if (Name.Mid(At+6)==Candidate.Shape) Shape=&Candidate;
+            for (const FDuffelBody& Candidate : Men) if (Name.Mid(At+6)==Candidate.Shape) Shape=&Candidate;
         }
     // The body moves from its own joints with the driver's rest rotation (ShadyportStreet::Align). So does the bag.
     const auto& Lead=Driver.GetSkeletalMeshAsset()->GetRefSkeleton();
@@ -128,13 +127,12 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
     const float Back=FittedStrap ? 12.664f : Shape->Back;
     // Keep the high corner clear of the swinging arm. Both strap clips use this same offset.
     const float Side=FittedStrap ? -2.35f : 0.f;
-    const FTransform Worn(FQuat::Identity,FVector(Side,-Back,bWoman ? WomanHeight : ManHeight),FVector(bWoman ? WomanSize : ManSize));
+    const FTransform Worn(FQuat::Identity,FVector(Side,-Back,FittedStrap ? RavenHeight : ManHeight),FVector(FittedStrap ? RavenSize : ManSize));
     SetRelativeTransform(Worn*Rest.Inverse());
 
     auto* Band=Strap.Get();
     if (!Band) return;
-    auto* Mesh=FittedStrap ? FittedStrap : LoadObject<USkeletalMesh>(nullptr,bWoman ? TEXT("/Game/Shadyport/Equipamento/Saco/SK_Duffel_Strap_F") :
-        TEXT("/Game/Shadyport/Equipamento/Saco/SK_Duffel_Strap_M"));
+    auto* Mesh=FittedStrap ? FittedStrap : LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/SK_Duffel_Strap_M"));
     if (!Mesh) return;
     if (Band->GetSkeletalMeshAsset()!=Mesh)
     {
@@ -145,7 +143,7 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
     }
     ShadyportStreet::Follow(*Band,Driver);
     for (const UMorphTarget* Morph : Mesh->GetMorphTargets())
-        if (Morph) Band->SetMorphTarget(Morph->GetFName(),Morph->GetName().EndsWith(FString(TEXT("Corpo_"))+Shape->Shape) ? 1.f : 0.f);
+        if (Morph) Band->SetMorphTarget(Morph->GetFName(),bFit12 ? Street->GetMorphTarget(Morph->GetFName()) : Morph->GetName().EndsWith(FString(TEXT("Corpo_"))+Shape->Shape) ? 1.f : 0.f);
 }
 
 FVector UShadyportDuffelPart::Mouth() const
@@ -163,13 +161,13 @@ void UShadyportDuffelPart::Unzip(USkeletalMeshComponent& Driver,float DeltaTime,
         if (!bWasOpen) return;
         if (auto* Top=Lid.Get()) Top->DestroyComponent();
         Lid.Reset();
-        if (auto* Closed=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel"))) SetStaticMesh(Closed);
+        if (auto* Closed=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/SM_Duffel"))) SetStaticMesh(Closed);
         return;
     }
     if (!Lid.IsValid())
     {
-        auto* Bottom=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel_Open"));
-        auto* Top=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel_Lid"));
+        auto* Bottom=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/SM_Duffel_Open"));
+        auto* Top=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/SM_Duffel_Lid"));
         if (!Bottom || !Top) { Open=0.f; return; }
         auto* Part=NewObject<UStaticMeshComponent>(GetOwner());
         Part->ComponentTags.Add(TEXT("ShadyportWearPack"));

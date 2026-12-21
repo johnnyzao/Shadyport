@@ -4,7 +4,7 @@ import wave
 import unreal as ue
 
 source = Path(__file__).resolve().parents[2] / "Assets/Vehicles/Audio/Engines"
-destination = "/Game/Shadyport/Audio/Motores"
+destination = "/Game/Shadyport/Audio/Engines"
 for model in ("Apex", "Bica", "Lambo", "Regent", "Thunder", "Tidal_GT", "Wharf"):
     name = model + "_KeyStart"
     path = source / (name + ".wav")

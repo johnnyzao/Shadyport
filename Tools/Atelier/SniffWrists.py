@@ -1,11 +1,11 @@
-"""Põe os pulsos do clipe da cocaína (Cheirar.bin) dentro dos limites de anatomia.
+"""Põe os pulsos do clipe da cocaína (Sniff.bin) dentro dos limites de anatomia.
 
-    python Tools/Atelier/SniffWrists.py <entrada.bin> <saida.bin> [--ver]
+    python Tools/Atelier/SniffWrists.py <input.bin> <output.bin> [--ver]
 
-Corre depois de BakeSniff.cjs, que grava os pulsos do estudo sem limite. Para cada fotograma procura o balanço
-do cotovelo e a menor rotação da mão que tiram o excesso, com o gesto todo resolvido de uma vez para não tremer.
-A mão direita roda à volta do saquinho e a esquerda à volta do pó, por isso os contactos e os tempos não mudam.
---ver mostra os ângulos da entrada e não grava nada. Precisa só de numpy e corre na raiz do projeto.
+Runs after BakeSniff.cjs, which records the study's pulses without a limit. For each frame it looks for the elbow swing
+and the smallest hand rotation that remove the excess, with the whole gesture solved at once so it does not shake.
+The right hand rotates around the little bag and the left around the powder, so the contacts and timings do not change.
+--ver shows the input angles and writes nothing. Needs only numpy and runs from the project root.
 """
 import struct,json,math,sys
 import numpy as np
@@ -30,7 +30,7 @@ def between(a,b):
 dot=lambda a,b:(a*b).sum(-1)
 off=lambda n:np.array(ref[n]['offset']); wq=lambda n:np.array(ref[n]['world']); wp=lambda n:np.array(ref[n]['position'])
 one=np.ones((nf,1))
-C0q,C0p=wq('spine_05'),wp('spine_05')   # tudo no referencial do peito, posto na pose de referencia
+C0q,C0p=wq('spine_05'),wp('spine_05')   # everything in the chest frame, placed in the reference pose
 def fk(chain):
     Q,Pp=C0q*one,C0p*one
     for n in chain: Pp=Pp+rot(Q,off(n)); Q=mul(Q,q(n))
@@ -47,7 +47,7 @@ class Arm:
         loc=mul(inv(qe),qh); rel=mul(mul(m2q(s.Y),loc),m2q(s.X.T)); h=rot(rel,s.h0); g=np.degrees
         at=lambda n:g(np.arctan2(dot(h,n),dot(h,s.ax))-math.atan2(s.h0@n,s.h0@s.ax)); asn=lambda n:g(np.arcsin(np.clip(dot(h,n),-1,1))-math.asin(s.h0@n))
         sw=g(2*np.arctan2(dot(rel[...,:3],s.ax),rel[...,3])); sw=(sw+180)%360-180
-        return at(s.nm),asn(s.ac),at(s.sd),asn(s.th),sw      # flexao, desvio, e os dois da ferramenta, pronacao
+        return at(s.nm),asn(s.ac),at(s.sd),asn(s.th),sw      # flexion, deviation, and the two of the tool, pronation
     def shift(s,X,piv):
         """X: balanco do cotovelo e rotacao da mao (rad) a volta de piv."""
         R=rv(X[:,1:4]); qh=mul(R,s.qh); ph=piv+rot(R,s.ph-piv)
@@ -86,9 +86,9 @@ def optimize(A,piv,w,side,n=40):
     for k in range(n):
         J=np.zeros((len(r),nf*4)); e=1e-4
         for v in range(4):
-            for phase in range(3):      # fotogramas a 3 de distancia nao partilham residuos
+            for phase in range(3):      # frames 3 apart do not share residuals
                 y=x.copy(); ix=np.arange(phase,nf,3)*4+v; y[ix]+=e; dr=(resid(A,y,piv,w,side)-r)/e
-                B=5; # residuos por fotograma simples e depois os de 2 e 4 componentes
+                B=5; # residuals per single frame and then those of 2 and 4 components
                 fr=np.concatenate([np.tile(np.arange(nf),7),np.repeat(np.arange(nf),2),np.arange(nf),np.repeat(np.arange(1,nf-1),4)])
                 near=fr-((fr-phase+1)%3-1); ok=(near>=0)&(near<nf); J[np.arange(len(r))[ok],near[ok]*4+v]=dr[ok]
         H=J.T@J; gr=J.T@r
@@ -110,7 +110,7 @@ if __name__=='__main__':
         for nm,XX in(('antes',Z),('depois',X)):
             f,dv,tf,td,sw=A.punho(*A.shift(XX,piv)[1:3]); print(l,nm,'flex %.0f..%.0f desv %.0f..%.0f | ferr flex %.0f..%.0f desv %.0f..%.0f pron %.0f..%.0f'%tuple(g(v[ap]) for v in(f,dv,tf,td,sw) for g in(np.min,np.max)))
         g=np.degrees(X); print('  cotovelo max %.0f, inclina %.0f, guinada %.0f, velocidade max %.1f graus/fot, sitio da mao muda %.1f cm, alcance perdido %.2f'%(np.abs(g[:,0]).max(),np.linalg.norm(g[:,1:3],axis=1).max(),np.abs(g[:,3]).max(),np.abs(np.diff(g,axis=0)).max(),np.linalg.norm(H-A.ph,axis=1)[ap].max(),np.linalg.norm(H-(piv+rot(rv(X[:,1:4]),A.ph-piv)),axis=1).max()))
-        # grava rotacoes locais; a torcao do antebraco acompanha a nova pronacao
+        # writes local rotations; the forearm twist follows the new pronation
         s0=A.punho(A.qe,A.qh)[4]; ds=(A.punho(qe,qh)[4]-s0+180)%360-180; DSW=np.radians(ds)
         new={A.n[1]:mul(inv(A.qc),qu),A.n[2]:mul(inv(qu),qe),A.n[3]:mul(inv(qe),qh)}
         axis_dir=un(off(A.n[3]))

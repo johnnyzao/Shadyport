@@ -3,7 +3,7 @@
 From Assets/Equipment/Pouch/Icons2D (made by build_cards.py), at 256x256:
   recortes/quadrado -> T_Pouch           transparent cutout, for the inventory tiles, which paint their own box
   cartoes/sombra    -> T_Pouch_<Rarity>  card in the rarity colour (3 Epic, 4 Covert, 5 Legendary), for the administrator menu
-Both land in /Game/Shadyport/Art/Barro/HUD/Inventario/Pouch.
+Both land in /Game/Shadyport/Art/Clay/HUD/Inventory/Pouch.
 """
 
 from pathlib import Path
@@ -11,7 +11,7 @@ from pathlib import Path
 import unreal as ue
 
 source = Path(__file__).resolve().parents[1] / 'Assets/Equipment/Pouch/Icons2D'
-destination = '/Game/Shadyport/Art/Barro/HUD/Inventario/Pouch'
+destination = '/Game/Shadyport/Art/Clay/HUD/Inventory/Pouch'
 icons = [(source / 'cutouts/square/pouch_q256.png', 'T_Pouch')]
 icons += [(source / f'cards/shadow/pouch_{key}_q256.png', f'T_Pouch_{rarity}')
           for rarity, key in ((3, 'epic'), (4, 'covert'), (5, 'legendary'))]

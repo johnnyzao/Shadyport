@@ -1,17 +1,17 @@
-"""PX9S · acabamento e exportação da malha HD original do Tripo (sem retopologia), para entrar no Unreal com Nanite.
+"""PX9S · finish and export of the original HD Tripo mesh (no retopology), to enter Unreal with Nanite.
 
-Uso (Blender 4.5, a partir da raiz do Shadyport):
-    blender -b --factory-startup -P Assets/Equipment/Weapons/PX9S/finish_PX9S_hd.py -- <original descodificado.glb>
+Usage (Blender 4.5, from the Shadyport root):
+    blender -b --factory-startup -P Assets/Equipment/Weapons/PX9S/finish_PX9S_hd.py -- <decoded original.glb>
 
-O PX9S_Tripo_Original.glb usa EXT_meshopt_compression, que o Blender não lê: descodifica antes com
-`npx -y @gltf-transform/cli@4 copy PX9S_Tripo_Original.glb <saída>.glb`.
+PX9S_Tripo_Original.glb uses EXT_meshopt_compression, which Blender cannot read: decode it first with
+`npx -y @gltf-transform/cli@4 copy PX9S_Tripo_Original.glb <output>.glb`.
 
-Só muda a escala, a orientação, o pivot (a palma no punho) e separa o talão do carregador. A malha, as UV e as
-texturas ficam como vêm do Tripo. Escreve:
-- HD/PX9S.blend: SM_PX9S_Body e SM_PX9S_Mag, cano em -X, Z para cima, em metros;
-- Unreal_HD/: SM_PX9S.fbx (arma inteira), SM_PX9S_Fixed.fbx (corpo), SM_PX9S_Piece.fbx (talão), cano em +X,
-  e T_PX9S_HD_BaseColor, T_PX9S_HD_Normal (OpenGL) e T_PX9S_HD_RM (G = roughness, B = metálico).
-As medidas são as do finish_PX9S.py (versão leve), por isso o pivot e as pegas são os mesmos.
+It only changes the scale, orientation, pivot (palm on the grip) and splits off the magazine base plate. The mesh, UVs and
+textures stay as they come from Tripo. It writes:
+- HD/PX9S.blend: SM_PX9S_Body e SM_PX9S_Mag, barrel on -X, Z up, in metres;
+- Unreal_HD/: SM_PX9S.fbx (whole weapon), SM_PX9S_Fixed.fbx (body), SM_PX9S_Piece.fbx (base plate), barrel on +X,
+  and T_PX9S_HD_BaseColor, T_PX9S_HD_Normal (OpenGL) and T_PX9S_HD_RM (G = roughness, B = metallic).
+The measurements are those of finish_PX9S.py (light version), so the pivot and the grips are the same.
 """
 import bpy, bmesh, math, os, sys
 import numpy as np
@@ -22,10 +22,10 @@ SRC = os.path.abspath(sys.argv[sys.argv.index('--') + 1])
 BLEND, OUT = os.path.join(HERE, 'HD'), os.path.join(HERE, 'Unreal_HD')
 for d in (BLEND, OUT): os.makedirs(d, exist_ok=True)
 
-BODY_LEN, BODY_FRAC = .219, .59        # corpo sem silenciador (m) e a sua fração do comprimento total
-GRIP_UE = Vector((-15.9, 0., -.2))     # palma, cm no Unreal a partir do centro da caixa (ensaio de pegas)
-SLIDE_Z = 4.5                          # a corrediça dá o eixo em Y
-MAG_Z, MAG_X = -7., -11.               # talão: abaixo de -7 cm e atrás de -11 cm
+BODY_LEN, BODY_FRAC = .219, .59        # body without suppressor (m) and its fraction of the total length
+GRIP_UE = Vector((-15.9, 0., -.2))     # palm, cm in Unreal from the box centre (grip trial)
+SLIDE_Z = 4.5                          # the slide gives the axis on Y
+MAG_Z, MAG_X = -7., -11.               # base plate: below -7 cm and behind -11 cm
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -51,7 +51,7 @@ sl = p[p[:, 2] - cz > SLIDE_Z / 100, 1]
 cy = float(sl.min() + sl.max()) / 2
 body.data.transform(Matrix.Translation((-cx, -cy, -cz)))
 
-# Corta só o talão. Os vértices duplicados nas costuras de UV são soldados (as UV são por canto).
+# Cuts only the base plate. Duplicate vertices at UV seams are welded (the UVs are per corner).
 bm = bmesh.new(); bm.from_mesh(body.data)
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
 near = [f for f in bm.faces if any(-v.co.x * 100 < MAG_X + 1 and v.co.z * 100 < MAG_Z + 1.5 for v in f.verts)]
@@ -70,7 +70,7 @@ def part(source, keep_mag):
     plane = [e for e in b.edges if e.is_boundary and all(abs(v.co.z - MAG_Z / 100) < 1e-6 for v in e.verts)]
     caps = bmesh.ops.triangle_fill(b, use_beauty=True, edges=plane)['geom']
     n = sum(isinstance(g, bmesh.types.BMFace) for g in caps)
-    # A tampa aponta para fora da peça: para cima no talão, para baixo no punho.
+    # The cap points out of the part: up on the base plate, down on the grip.
     for f in (g for g in caps if isinstance(g, bmesh.types.BMFace)):
         f.normal_update()
         if (f.normal.z > 0) != keep_mag: f.normal_flip()

@@ -22,13 +22,13 @@ namespace
         FSnortClip()
         {
             if (!(bValid=Load()))
-                UE_LOG(LogTemp,Error,TEXT("ShadyportSnortClip: invalid or missing Shadyport/Motion/Cheirar.bin"));
+                UE_LOG(LogTemp,Error,TEXT("ShadyportSnortClip: invalid or missing Shadyport/Motion/Sniff.bin"));
         }
 
         bool Load()
         {
             TArray<uint8> Bytes;
-            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Cheirar.bin")))) return false;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Sniff.bin")))) return false;
             FMemoryReader Reader(Bytes);
             uint32 Magic=0,Version=0,Bones=0,Count=0;
             float N[3]={};
@@ -196,7 +196,7 @@ bool ShadyportSnortClip::Apply(const USkeletalMesh& Mesh,TArrayView<FTransform> 
         SnortReach(Pose,Ref,Map.LeftArm,Hand.GetLocation()+Error*Contact);
     }
     // Once both hands are down, a quick shake of the head to take the hit, before the weapon is drawn again.
-    // Authored in Clay Graph on SK_Ladrao (Assets/Equipment/Cocaine/Anim_Shake_ClayGraph.usda) and sampled at
+    // Authored in Clay Graph on the earlier driver (Assets/Equipment/Cocaine/Anim_Shake_ClayGraph.usda) and sampled at
     // 30 Hz: neck turn, head turn on top of the neck, and the head's small tilt back, in degrees. Peak 17°, well
     // inside the neck's ±75°.
     static constexpr float Shake[][3]={{0,0,0},{-1.7f,-6.2f,2},{-3.4f,-12.4f,3.9f},{-1,-3.6f,4.3f},{1.5f,5.1f,4.6f},

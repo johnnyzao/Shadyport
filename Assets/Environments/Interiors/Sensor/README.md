@@ -1,12 +1,12 @@
-# Sensor · bloco técnico
+# Sensor · technical block
 
-Medidas L × P × A em cm · 8 × 6 × 15. Origem central no chão, frente −X no Blender e +X no Unreal. Materiais neutros. Sem aprovação final ou integração.
+Measurements W × D × H in cm · 8 × 6 × 15. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
 
-Blender 4.5.15 LTS · GLB reimportado, 2 caixas, 24 triângulos, erro máximo 0.000000 cm. SHA-256 453da56fd8ce5bdd6008bcac1f67f4823967c965506496c08ce21126673e5346.
+Blender 4.5.15 LTS · GLB reimported, 2 boxes, 24 triangles, maximum error 0.000000 cm. SHA-256 453da56fd8ce5bdd6008bcac1f67f4823967c965506496c08ce21126673e5346.
 
-Cada caixa é também um volume de colisão proposto. Movimentos em boxes.json, no referencial UE. Testes no jogo, folgas de abertura, colisões dinâmicas e leitura à distância pendentes.
+Each box is also a proposed collision volume. Movements in boxes.json, in the UE reference frame. In-game tests, opening clearances, dynamic collisions and readability at a distance pending.
 
-|Caixa|Grupo|Material|
+|Box|Group|Material|
 |---|---|---|
 |Body_00|fixed|body|
 |Panel_01|fixed|trim|

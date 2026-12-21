@@ -1,17 +1,17 @@
-"""Importa a chegada à cidade com o commandlet Python do Unreal.
+"""Imports the city arrival with the Unreal Python commandlet.
 
-UnrealEditor-Cmd.exe <Shadyport.uproject> -run=pythonscript -script=<este ficheiro> -AllowCommandletRendering -unattended"""
+UnrealEditor-Cmd.exe <Shadyport.uproject> -run=pythonscript -script=<this file> -AllowCommandletRendering -unattended"""
 from pathlib import Path
 
 import unreal as ue
 
 ORIGIN = Path(__file__).resolve().parents[2] / "Assets/Interface/Arrival"
-TARGET = "/Game/Shadyport/Art/Chegada"
+TARGET = "/Game/Shadyport/Art/Arrival"
 ASSETS = ue.EditorAssetLibrary
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 MAT = ue.MaterialEditingLibrary
 P = ue.MaterialProperty
-# cor sRGB, rugosidade, metal, emissão
+# sRGB colour, roughness, metal, emission
 COLORS = {
     "branco": ("E9EDF0", .42, 0, 0), "cinza_claro": ("B4BEC6", .45, 0, 0), "cinza": ("5B6975", .5, .1, 0),
     "cobalto": ("17386B", .42, 0, 0), "ciano": ("4AD8E8", .5, 0, .25), "metal": ("A9B2BA", .28, .85, 0),
@@ -27,6 +27,21 @@ COLORS = {
     "capa": ("12305E", .55, 0, 0), "papel": ("EFE9DA", .85, 0, 0), "ouro": ("D9AE4E", .32, .8, 0),
     "tinta_carimbo": ("8C1F2E", .6, 0, 0), "fundo_foto": ("B9D5E2", .9, 0, 0), "softbox": ("FFFFFF", .5, 0, 7),
     "passeio": ("C4B9A8", .85, 0, 0), "tronco": ("7B6249", .9, 0, 0), "folhagem": ("41703F", .65, 0, .04),
+}
+
+# Material slot stored in the pieces -> name of the instance
+NAMES = {
+    "alcatifa": "carpet", "asfalto": "asphalt", "betao": "concrete", "borracha": "rubber",
+    "branco": "white", "capa": "cover", "ceu_janela": "window_sky", "chao": "floor",
+    "ciano": "cyan", "cidade_a": "city_a", "cidade_b": "city_b", "cidade_c": "city_c",
+    "cinza": "grey", "cinza_claro": "grey_light", "cobalto": "cobalt", "colina": "hill",
+    "farol": "lighthouse", "folhagem": "foliage", "fundo_foto": "photo_back", "janela": "window",
+    "junta": "joint", "luz_ciano": "light_cyan", "luz_fria": "light_cool", "luz_quente": "light_warm",
+    "madeira": "wood", "madeira_escura": "wood_dark", "mar": "sea", "metal": "metal",
+    "ouro": "gold", "papel": "paper", "parede": "wall", "parede_escura": "wall_dark",
+    "passeio": "sidewalk", "preto": "black", "relva": "grass", "softbox": "softbox",
+    "teto": "ceiling", "tinta": "ink", "tinta_carimbo": "stamp_ink", "tronco": "trunk",
+    "vidro_escuro": "glass_dark", "vidro_terminal": "glass_terminal",
 }
 
 
@@ -90,20 +105,20 @@ def shared(m, color, exit):
     MAT.connect_material_property(times(m, color, exit, scale(m, "Emissao", 0, 500), 500), "", P.MP_EMISSIVE_COLOR)
 
 
-ue.log("CHEGADA inicio")
-plain = material("M_Chegada", sides=True)
+ue.log("ARRIVAL inicio")
+plain = material("M_Arrival", sides=True)
 shared(plain, no(plain, ue.MaterialExpressionVectorParameter, 0, parameter_name="Cor"), "")
 close(plain)
-page = material("M_ChegadaPagina", sides=True)
+page = material("M_ArrivalPage", sides=True)
 shared(page, no(page, ue.MaterialExpressionTextureSampleParameter2D, 0, parameter_name="Textura",
                  texture=ASSETS.load_asset("/Engine/EngineResources/WhiteSquareTexture")), "RGB")
 close(page)
-glass = material("M_ChegadaVidro", ue.BlendMode.BLEND_TRANSLUCENT, True)
+glass = material("M_ArrivalGlass", ue.BlendMode.BLEND_TRANSLUCENT, True)
 MAT.connect_material_property(no(glass, ue.MaterialExpressionConstant3Vector, 0, constant=ue.LinearColor(.25, .55, .68, 1)), "", P.MP_BASE_COLOR)
 scale(glass, "Opacidade", .12, 200, P.MP_OPACITY)
 scale(glass, "Rugosidade", .05, 300, P.MP_ROUGHNESS)
 close(glass)
-smoke = material("M_ChegadaFumo", ue.BlendMode.BLEND_TRANSLUCENT, True, False)
+smoke = material("M_ArrivalSmoke", ue.BlendMode.BLEND_TRANSLUCENT, True, False)
 color = no(smoke, ue.MaterialExpressionVectorParameter, 0, parameter_name="Cor", default_value=ue.LinearColor(.8, .8, .82, 1))
 MAT.connect_material_property(color, "", P.MP_EMISSIVE_COLOR)
 source_code = no(smoke, ue.MaterialExpressionCustom, 200, output_type=ue.CustomMaterialOutputType.CMOT_FLOAT1,
@@ -117,9 +132,10 @@ close(smoke)
 
 instances = {"vidro": glass, "pagina": page, "cartao": page}
 for n, (c, r, m, e) in COLORS.items():
-    path = f"{TARGET}/MI_{n}"
+    name = f"MI_{NAMES.get(n, n)}"
+    path = f"{TARGET}/{name}"
     i = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else TOOLS.create_asset(
-        f"MI_{n}", TARGET, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+        name, TARGET, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
     MAT.set_material_instance_parent(i, plain)
     MAT.set_material_instance_vector_parameter_value(i, "Cor", linear(c))
     for k, v in {"Rugosidade": r, "Metal": m, "Emissao": e}.items():
@@ -128,13 +144,13 @@ for n, (c, r, m, e) in COLORS.items():
     store(i)
     instances[n] = i
 
-for name, side in (("RT_Passaporte", (2048, 1408)), ("RT_Bilhete", (1370, 864)), ("RT_Retrato", (512, 640))):
+for name, side in (("RT_Passport", (2048, 1408)), ("RT_Ticket", (1370, 864)), ("RT_Portrait", (512, 640))):
     c = f"{TARGET}/{name}"
     t = ASSETS.load_asset(c) if ASSETS.does_asset_exist(c) else TOOLS.create_asset(name, TARGET, ue.TextureRenderTarget2D, ue.TextureRenderTargetFactoryNew())
     t.set_editor_property("size_x", side[0])
     t.set_editor_property("size_y", side[1])
-    t.set_editor_property("render_target_format", ue.TextureRenderTargetFormat.RTF_RGBA8_SRGB if name != "RT_Retrato" else ue.TextureRenderTargetFormat.RTF_RGBA8_SRGB)
-    t.set_editor_property("auto_generate_mips", name != "RT_Retrato")
+    t.set_editor_property("render_target_format", ue.TextureRenderTargetFormat.RTF_RGBA8_SRGB if name != "RT_Portrait" else ue.TextureRenderTargetFormat.RTF_RGBA8_SRGB)
+    t.set_editor_property("auto_generate_mips", name != "RT_Portrait")
     store(t)
 
 op = ue.FbxImportUI()
@@ -158,5 +174,5 @@ for f in sorted(ORIGIN.glob("SM_*.fbx")):
         mesh.set_material(i, instances[str(s.get_editor_property("material_slot_name"))])
     store(mesh)
     b = mesh.get_bounding_box()
-    ue.log(f"CHEGADA {f.stem} min={b.min.x:.1f},{b.min.y:.1f},{b.min.z:.1f} max={b.max.x:.1f},{b.max.y:.1f},{b.max.z:.1f}")
-ue.log("CHEGADA OK")
+    ue.log(f"ARRIVAL {f.stem} min={b.min.x:.1f},{b.min.y:.1f},{b.min.z:.1f} max={b.max.x:.1f},{b.max.y:.1f},{b.max.z:.1f}")
+ue.log("ARRIVAL OK")

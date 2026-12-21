@@ -1,12 +1,12 @@
-# Balcão · bloco técnico
+# Counter · technical block
 
-Medidas L × P × A em cm · 180 × 68 × 105. Origem central no chão, frente −X no Blender e +X no Unreal. Materiais neutros. Sem aprovação final ou integração.
+Measurements W × D × H in cm · 180 × 68 × 105. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
 
-Blender 4.5.15 LTS · GLB reimportado, 2 caixas, 24 triângulos, erro máximo 0.000002 cm. SHA-256 62b4e8abd72267bc97abba0cf44991e22cac840d477ba82c72e1e4bf6812d330.
+Blender 4.5.15 LTS · GLB reimported, 2 boxes, 24 triangles, maximum error 0.000002 cm. SHA-256 62b4e8abd72267bc97abba0cf44991e22cac840d477ba82c72e1e4bf6812d330.
 
-Cada caixa é também um volume de colisão proposto. Movimentos em boxes.json, no referencial UE. Testes no jogo, folgas de abertura, colisões dinâmicas e leitura à distância pendentes.
+Each box is also a proposed collision volume. Movements in boxes.json, in the UE reference frame. In-game tests, opening clearances, dynamic collisions and readability at a distance pending.
 
-|Caixa|Grupo|Material|
+|Box|Group|Material|
 |---|---|---|
 |Body_00|fixed|body|
 |Panel_01|fixed|trim|

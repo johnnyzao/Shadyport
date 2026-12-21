@@ -24,7 +24,7 @@ def stopped(pid):
 
 def update(root, key, action, task='', owner='', now=None):
     now = time.time() if now is None else now
-    folder = root / 'Intermediate' / 'Compilar'
+    folder = root / 'Intermediate' / 'BuildQueue'
     folder.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(folder / 'bulk.sqlite', timeout=10)
     try:
@@ -37,62 +37,62 @@ def update(root, key, action, task='', owner='', now=None):
             active = None
         rows = {k: (t, s, ts) for k, t, s, ts in db.execute('SELECT * FROM sessions')}
         current = rows.get(key, ('', '', 0))[1]
-        editing = [k for k, (_, s, ts) in rows.items() if s == 'editar' and now-ts < TTL]
-        pending = [k for k, (_, s, _) in rows.items() if s == 'pronto']
+        editing = [k for k, (_, s, ts) in rows.items() if s == 'edit' and now-ts < TTL]
+        pending = [k for k, (_, s, _) in rows.items() if s == 'ready']
         def save(state):
             db.execute('INSERT OR REPLACE INTO sessions VALUES (?,?,?,?)',
                        (key, task or rows.get(key, ('',))[0], state, now))
 
-        if action == 'estado':
-            print('BULK' if len(editing + pending) > 1 else 'NORMAL', 'em compilacao' if active else '')
+        if action == 'status':
+            print('BULK' if len(editing + pending) > 1 else 'NORMAL', 'building' if active else '')
             for k, (t, s, ts) in rows.items():
                 print(k, s, int((now-ts)/60), 'min', t,
-                      '(expirada, verificar ficheiros)' if s == 'editar' and k not in editing else '')
+                      '(expired, check its files)' if s == 'edit' and k not in editing else '')
             return 0
         if not key:
-            raise ValueError('Indica --sessao com um identificador estavel.')
-        if action in ('inicio', 'live', 'verificar'):
-            # inicio runs under Build.ps1's per-copy mutex. A previous native
+            raise ValueError('Pass --session with a stable identifier.')
+        if action in ('start', 'live', 'check'):
+            # start runs under Build.ps1's per-copy mutex. A previous native
             # owner cannot still hold it. Live Coding has its own explicit end.
-            if active and (action != 'inicio' or active[0].startswith('live:')):
-                raise ValueError('Compilacao em curso.')
+            if active and (action != 'start' or active[0].startswith('live:')):
+                raise ValueError('Build in progress.')
             if editing and (editing != [key] or pending):
-                raise ValueError('Lote pendente. Ainda a editar: ' + ', '.join(editing))
-            if action == 'verificar':
+                raise ValueError('Batch pending. Still editing: ' + ', '.join(editing))
+            if action == 'check':
                 return 0
-            if current == 'editar' and key in editing:
-                save('pronto')
+            if current == 'edit' and key in editing:
+                save('ready')
             db.execute('DELETE FROM build')
             db.execute('INSERT INTO build VALUES (?)', (owner,))
-        elif action in ('sucesso', 'falha'):
+        elif action in ('success', 'failure'):
             if not active or active[0] != owner:
-                raise ValueError('O responsavel da compilacao mudou.')
+                raise ValueError('The owner of the build changed.')
             db.execute('DELETE FROM build')
-            db.execute("UPDATE sessions SET state=?, stamp=? WHERE state IN ('pronto','corrigir')",
-                       ('testar' if action == 'sucesso' else 'corrigir', now))
-        elif action == 'pronto':
-            if current != 'editar':
-                raise ValueError('Regista a edicao antes de fechar o trabalho.')
-            save('pronto')
+            db.execute("UPDATE sessions SET state=?, stamp=? WHERE state IN ('ready','fix')",
+                       ('test' if action == 'success' else 'fix', now))
+        elif action == 'ready':
+            if current != 'edit':
+                raise ValueError('Register the edit before closing the work.')
+            save('ready')
             if active or set(editing) - {key}:
-                print('PENDENTE - consultar estado antes de testar.')
+                print('PENDING - check the status before testing.')
             else:
-                print('COORDENADOR - executar uma compilacao ou Live Coding agora.')
-        elif action == 'sair':
-            if current == 'pronto':
-                raise ValueError('Trabalho pendente. Confirma a integracao antes de sair.')
+                print('COORDINATOR - run one build or Live Coding now.')
+        elif action == 'leave':
+            if current == 'ready':
+                raise ValueError('Work pending. Confirm the integration before leaving.')
             db.execute('DELETE FROM sessions WHERE id=?', (key,))
             if pending and not (set(editing) - {key}) and not active:
-                print('COORDENADOR - compilar o trabalho pendente.')
+                print('COORDINATOR - build the pending work.')
         else:
-            if active and action == 'editar':
-                raise ValueError('Compilacao em curso. Aguarda antes de editar a raiz.')
-            if action == 'validado' and current != 'testar':
-                raise ValueError('Falta uma compilacao bem sucedida.')
-            if action == 'preview' and current in ('editar', 'pronto'):
-                raise ValueError('Fecha primeiro a edicao da raiz.')
+            if active and action == 'edit':
+                raise ValueError('Build in progress. Wait before editing the root.')
+            if action == 'validated' and current != 'test':
+                raise ValueError('A successful build is missing.')
+            if action == 'preview' and current in ('edit', 'ready'):
+                raise ValueError('Close the edit of the root first.')
             save(action)
-            if action == 'editar':
+            if action == 'edit':
                 print('BULK' if (set(editing + pending) - {key}) else 'NORMAL')
         db.commit()
         return 0
@@ -102,17 +102,14 @@ def update(root, key, action, task='', owner='', now=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    # English verbs since the rename. The stored states keep their Portuguese values: running sessions share the database.
-    verbs = {'status': 'estado', 'edit': 'editar', 'ready': 'pronto', 'start': 'inicio', 'check': 'verificar',
-             'success': 'sucesso', 'failure': 'falha', 'validated': 'validado', 'leave': 'sair'}
-    parser.add_argument('action', choices=[*verbs, 'preview', 'live', *verbs.values()])
+    parser.add_argument('action', choices=['status', 'edit', 'ready', 'start', 'check', 'success', 'failure',
+                                           'validated', 'leave', 'preview', 'live'])
     parser.add_argument('task', nargs='?', default='')
-    parser.add_argument('--sessao', default=os.getenv('CODEX_THREAD_ID') or os.getenv('SHADYPORT_SESSION'))
+    parser.add_argument('--session', default=os.getenv('CODEX_THREAD_ID') or os.getenv('SHADYPORT_SESSION'))
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--pid', type=int)
     args = parser.parse_args()
-    args.action = verbs.get(args.action, args.action)
-    key = args.sessao or (f'ps:{args.pid}' if args.pid else '')
+    key = args.session or (f'ps:{args.pid}' if args.pid else '')
     try:
         raise SystemExit(update(args.root, key, args.action, args.task,
                                 f'ps:{args.pid}' if args.pid else f'live:{key}'))

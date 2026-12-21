@@ -41,7 +41,7 @@ def finish(folder,name):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
 
-for i,name in enumerate(("Faisca","Vertice","Cabra-Montez","Estiva","Linha-de-Agua","Alisio","Quebra-Mar")):
+for i,name in enumerate(("Spark","Apex","Goat-Montez","Estiva","Waterline","Tradewind","Breakwater")):
     data=(src / f"Fleet{i}.bin").read_bytes()
     pos=0
     vertices=[]
@@ -85,7 +85,7 @@ for i,name in enumerate(("Faisca","Vertice","Cabra-Montez","Estiva","Linha-de-Ag
     bpy.context.collection.objects.link(ob)
     finish("Garagem",name)
 
-for i,name in enumerate(("Mare-Alta","Farol","Oficina"),1):
+for i,name in enumerate(("High-Tide","Lighthouse","Workshop"),1):
     for line in (src / f"Look{i}.txt").read_text().splitlines():
         shape,color,*params=line.split()
         x,y,z,w,a,b,c,sx,sy,sz=map(float,params)

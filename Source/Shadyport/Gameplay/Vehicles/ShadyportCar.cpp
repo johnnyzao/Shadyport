@@ -145,9 +145,9 @@ void AShadyportCar::BeginPlay()
             ShadyportSfx::Route(Wave);
             Layer->SetSound(Wave);
         };
-        Bind(Motor,TEXT("/Game/Shadyport/Audio/Rebite/Engine.Engine"));
-        Bind(RoadAudio,TEXT("/Game/Shadyport/Audio/Rebite/Road.Road"));
-        Bind(SlipAudio,TEXT("/Game/Shadyport/Audio/Rebite/Slip.Slip"));
+        Bind(Motor,TEXT("/Game/Shadyport/Audio/Rivet/Engine.Engine"));
+        Bind(RoadAudio,TEXT("/Game/Shadyport/Audio/Rivet/Road.Road"));
+        Bind(SlipAudio,TEXT("/Game/Shadyport/Audio/Rivet/Slip.Slip"));
     }
     if (GetNetMode()!=NM_DedicatedServer) CrashSound=ShadyportSfx::Load(TEXT("GT_Crash"));
     if (GetNetMode()!=NM_DedicatedServer) WreckSound=ShadyportSfx::Load(TEXT("GT_Wreck"));
@@ -1212,18 +1212,18 @@ void AShadyportCar::Tick(float Dt)
         USoundWave* Drive=nullptr;
         const FString Model=FString(FleetVariant==UrusVariant ? FleetName(4) : FleetName()).Replace(TEXT(" "),TEXT("_"));
         // Keep the generic engine available in builds without the bike bank.
-        if (!IsMotorcycle() || FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Audio/Motores/")+Model+TEXT("_Start")))
+        if (!IsMotorcycle() || FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Audio/Engines/")+Model+TEXT("_Start")))
         {
             auto LoadCue=[&Model](const TCHAR* Cue)
             {
                 const FString Name=Model+TEXT("_")+Cue;
-                auto* Wave=LoadObject<USoundWave>(nullptr,*(TEXT("/Game/Shadyport/Audio/Motores/")+Name+TEXT(".")+Name));
+                auto* Wave=LoadObject<USoundWave>(nullptr,*(TEXT("/Game/Shadyport/Audio/Engines/")+Name+TEXT(".")+Name));
                 ShadyportSfx::Route(Wave);
                 return Wave;
             };
             Idle=LoadCue(TEXT("Idle"));
             const bool bLegacyBike=IsMotorcycle() &&
-                !FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Audio/Motores/")+Model+TEXT("_KeyStart"));
+                !FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Audio/Engines/")+Model+TEXT("_KeyStart"));
             Start=LoadCue(bLegacyBike ? TEXT("Start") : TEXT("KeyStart"));
             Drive=LoadCue(TEXT("Torque"));
             BassAudio->SetSound(LoadCue(TEXT("Bass")));
@@ -1233,7 +1233,7 @@ void AShadyportCar::Tick(float Dt)
         }
         if (!Idle || !Start || !Drive)
         {
-            Idle=LoadObject<USoundWave>(nullptr,TEXT("/Game/Shadyport/Audio/Rebite/Engine.Engine"));
+            Idle=LoadObject<USoundWave>(nullptr,TEXT("/Game/Shadyport/Audio/Rivet/Engine.Engine"));
             ShadyportSfx::Route(Idle);
             Start=Drive=nullptr;
         }

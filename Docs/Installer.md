@@ -1,12 +1,13 @@
-# Instalador e versões para os testers
+# Installer and versions for the testers
 
-`Shadyport-Setup.exe` é um ficheiro pequeno que cabe numa mensagem de Discord. Descarrega o jogo, cria os atalhos e fica como arranque do jogo. Cada vez que alguém abre o atalho Shadyport, procura uma versão nova, instala-a e abre o jogo. Só é preciso enviar o instalador uma vez a cada pessoa.
+`Shadyport-Setup.exe` is a small file that fits in a Discord message. It downloads the game, creates the shortcuts and stays as the way to start the game. Every time someone opens the Shadyport shortcut, it looks for a new version, installs it and opens the game. The installer only has to be sent once to each person.
 
-## Lançar uma versão
+<a id="lançar-uma-versão"></a>
+## Releasing a version
 
-Estes passos respondem ao pedido «Lançar versão alpha tester». As condições para lançar estão no [AGENTS.md](../AGENTS.md#lançar-versão-alpha-tester).
+These steps answer the request «Lançar versão alpha tester». The conditions for releasing are in [AGENTS.md](../AGENTS.md#lançar-versão-alpha-tester).
 
-### 1. Confirmar que pode sair
+### 1. Confirm that it can go out
 
 ```powershell
 git fetch origin
@@ -14,13 +15,13 @@ git status -sb
 gh release list --repo johnnyzao/Shadyport-Alpha
 ```
 
-A `main` tem de coincidir com `origin/main`, sem alterações por commitar em `Source/`, `Content/` ou `Config/`. O pacote usa o que está na pasta, por isso qualquer trabalho a meio iria parar aos testers.
+`main` has to match `origin/main`, with no uncommitted changes in `Source/`, `Content/` or `Config/`. The package uses what is in the folder, so any half-finished work would end up with the testers.
 
-Vê o que mudou desde o commit da versão anterior, com `git log`, e os erros por resolver no fórum `feedback` do Discord. Se nada do que mudou interessar aos testers, diz isso e não lances.
+See what changed since the commit of the previous version, with `git log`, and the unresolved bugs in the `feedback` forum on Discord. If nothing that changed matters to the testers, say so and do not release.
 
-Escolhe o número a partir da última versão publicada. Sobe o último algarismo para correções e ajustes (0.4.1 → 0.4.2) e o do meio para novidades grandes (0.4.2 → 0.5.0). O jogo só deixa entrar na mesma sala quem tem o mesmo número.
+Choose the number from the last published version. Raise the last digit for fixes and adjustments (0.4.1 → 0.4.2) and the middle one for big new features (0.4.2 → 0.5.0). The game only lets people with the same number into the same room.
 
-### 2. Preparar e testar
+### 2. Prepare and test
 
 ```powershell
 .\Tools\Installer\Release.ps1 -Version 0.4.2 -Notes 'O que mudou e o que testar.'
@@ -29,31 +30,31 @@ python -B Tests/TestZone.py --executable Builds/Shadyport/Windows/Shadyport/Bina
 python -B Tests/installer.py
 ```
 
-O primeiro comando muda a versão em `Config/DefaultGame.ini`, empacota, testa uma sala Alpha-Tester com dois processos do jogo empacotado e prepara tudo em `Builds/Release/<versão>`. Nada sai deste PC. Os outros validam o mesmo pacote e o instalador. Junta os testes das áreas que mudaram.
+The first command changes the version in `Config/DefaultGame.ini`, packages, tests an Alpha-Tester room with two processes of the packaged game and prepares everything in `Builds/Release/<versão>`. Nothing leaves this PC. The others validate the same package and the installer. Add the tests for the areas that changed.
 
-A bateria pára na primeira falha e esconde o que vem a seguir. Se um ensaio falhar, repete-o. Se falhar outra vez, não lances. Se passar, conta a falha intermitente ao utilizador no passo 3.
+The suite stops at the first failure and hides what comes next. If a trial fails, repeat it. If it fails again, do not release. If it passes, tell the user about the intermittent failure in step 3.
 
-As notas são para jogadores: duas ou três frases em português sobre o que mudou e o que experimentar, sem nomes de ficheiros nem termos técnicos.
+The notes are for players: two or three sentences in Portuguese about what changed and what to try, without file names or technical terms.
 
-A pasta da versão fica com o `Shadyport-Setup.exe`, o zip do jogo, o `latest.json` que o instalador consulta e o `discord.txt`.
+The version folder ends up with `Shadyport-Setup.exe`, the game zip, the `latest.json` that the installer checks and the `discord.txt`.
 
-### 3. Pedir o sim
+### 3. Ask for the yes
 
-Mostra ao utilizador a versão, as notas, os testes com o resultado de cada um, o que ficou por testar e o texto do Discord. Espera pelo sim.
+Show the user the version, the notes, the tests with the result of each one, what was left untested and the Discord text. Wait for the yes.
 
-### 4. Publicar
+### 4. Publish
 
-Faz o commit só de `Config/DefaultGame.ini`, com a mensagem `Versão alpha 0.4.2`, e envia-o para `origin/main`. Esse commit marca o código que os testers têm. Depois publica o pacote já testado, com a mesma versão e as mesmas notas.
+Commit only `Config/DefaultGame.ini`, with the message `Versão alpha 0.4.2`, and push it to `origin/main`. That commit marks the code the testers have. Then publish the package already tested, with the same version and the same notes.
 
 ```powershell
 .\Tools\Installer\Release.ps1 -Version 0.4.2 -Notes 'O que mudou e o que testar.' -SkipPackage -Publish
 ```
 
-Se a `main` ou o pacote tiverem mudado desde os testes, volta ao passo 1.
+If `main` or the package changed since the tests, go back to step 1.
 
-### 5. Confirmar como um tester
+### 5. Confirm as a tester
 
-Descarrega o instalador pela [ligação pública](https://github.com/johnnyzao/Shadyport-Alpha/releases/latest/download/Shadyport-Setup.exe) para uma subpasta de `output/` e instala o jogo nessa pasta, sem tocar nos atalhos nem na cópia do utilizador.
+Download the installer from the [public link](https://github.com/johnnyzao/Shadyport-Alpha/releases/latest/download/Shadyport-Setup.exe) to a subfolder of `output/` and install the game in that folder, without touching the user's shortcuts or copy.
 
 ```powershell
 $teste="$PWD\output\versao-publicada"
@@ -63,40 +64,40 @@ Invoke-WebRequest https://github.com/johnnyzao/Shadyport-Alpha/releases/latest/d
 Get-Content "$teste\jogo\version.txt"
 ```
 
-O código tem de ser 0 e a versão a nova. Abre `jogo\Shadyport Launcher.exe --no-register`, confirma que o menu aparece e fecha só esse processo. No fim apaga a pasta de teste.
+The code has to be 0 and the version the new one. Open `jogo\Shadyport Launcher.exe --no-register`, confirm that the menu appears and close only that process. At the end delete the test folder.
 
-### 6. Avisar no Discord
+### 6. Announce on Discord
 
-Publica o `discord.txt` em [alpha-tester](https://discord.com/channels/1582787911298846973/1582795637068537987), no servidor Shadyport, com a menção `@🧪 Tester` no topo. Os testers estão todos nessa sala. Usa `anúncios`, que chama toda a gente, apenas se o utilizador o pedir. A mensagem fixada não muda, porque a ligação aponta sempre para a versão mais recente.
+Post the `discord.txt` in [alpha-tester](https://discord.com/channels/1582787911298846973/1582795637068537987), on the Shadyport server, with the mention `@🧪 Tester` at the top. The testers are all in that room. Use `anúncios`, which calls everyone, only if the user asks for it. The pinned message does not change, because the link always points to the latest version.
 
-Faz isto pelo browser, com a sessão do utilizador. Se não estiver iniciada, pede-lhe que entre ou dá-lhe o texto para colar. Nunca uses o token da conta.
+Do this through the browser, with the user's session. If it is not signed in, ask them to sign in or give them the text to paste. Never use the account token.
 
-### Se a versão sair estragada
+### If the version comes out broken
 
-Avisa o utilizador e prepara o número seguinte. Se os testers não conseguirem jogar, propõe voltar à anterior enquanto não há correção:
+Tell the user and prepare the next number. If the testers cannot play, propose going back to the previous one while there is no fix:
 
 ```powershell
 gh release edit v0.4.1 --repo johnnyzao/Shadyport-Alpha --latest
 ```
 
-O instalador segue a versão marcada como mais recente, mesmo que tenha um número mais baixo.
+The installer follows the version marked as latest, even if it has a lower number.
 
-## Onde ficam as versões
+## Where the versions live
 
-Num repositório público separado, por omissão `johnnyzao/Shadyport-Alpha`. Tem de ser público porque o instalador descarrega sem iniciar sessão. O endereço fica gravado no instalador. Se mudares de repositório, todos precisam de um instalador novo.
+In a separate public repository, `johnnyzao/Shadyport-Alpha` by default. It has to be public because the installer downloads without signing in. The address is written into the installer. If you change repository, everyone needs a new installer.
 
-## O que o instalador faz
+## What the installer does
 
-- Deixa escolher a pasta. Por omissão usa `%LOCALAPPDATA%\Programs\Shadyport` e não pede permissões de administrador. Se a pasta escolhida já tiver outros ficheiros, cria lá dentro uma pasta `Shadyport`.
-- Continua uma transferência interrompida e confirma o SHA-256 antes de instalar.
-- Mantém a versão anterior até a nova estar pronta. As definições e o progresso passam para a nova versão.
-- Sem Internet, deixa abrir a versão instalada.
-- Remove-se em **Definições do Windows → Aplicações**. Apaga o jogo, as definições e o progresso, depois de perguntar.
+- Lets you choose the folder. By default it uses `%LOCALAPPDATA%\Programs\Shadyport` and does not ask for administrator permissions. If the chosen folder already has other files, it creates a `Shadyport` folder inside it.
+- Resumes an interrupted download and confirms the SHA-256 before installing.
+- Keeps the previous version until the new one is ready. Settings and progress carry over to the new version.
+- Without Internet, it lets you open the installed version.
+- It is removed in **Windows Settings → Apps**. It deletes the game, the settings and the progress, after asking.
 
-Cada atualização descarrega o jogo completo. Se dois jogadores tiverem versões diferentes, o jogo recusa a entrada e diz para atualizar os dois. A versão aparece no painel de sala da **TESTZONE** ao carregar em **F4**.
+Each update downloads the complete game. If two players have different versions, the game refuses entry and says to update both. The version appears in the **TESTZONE** room panel when you press **F4**.
 
-O instalador não tem assinatura digital, por isso o Windows pode mostrar o aviso do SmartScreen.
+The installer has no digital signature, so Windows may show the SmartScreen warning.
 
-## Testar
+## Testing
 
-`python -B Tests/installer.py` instala, atualiza e remove um jogo falso com um servidor local. Não toca nos atalhos, no registo nem numa instalação existente. `Tests/AlphaNet.ps1 -Mismatch` confirma o aviso de versões diferentes.
+`python -B Tests/installer.py` installs, updates and removes a fake game with a local server. It does not touch the shortcuts, the registry or an existing installation. `Tests/AlphaNet.ps1 -Mismatch` confirms the warning about different versions.

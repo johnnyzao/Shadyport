@@ -1,18 +1,18 @@
-# Painkillers · controlo do rótulo
+# Painkillers · label control
 
-Referência do jogador painkillers.png (1344 × 756). Controlo em controls.png e ampliação em reference.png. Frasco de 87,1 × 58 mm usado à altura do peito, uma unidade por personagem. Preservar malha original, UV, pivô, etiqueta curva de 0,16 mm e verso inferido da versão azul. Reutilizar os mapas VTD de med-pbr, com a mesma geometria verificada por SHA-256. Sem Tripo.
+Player's reference painkillers.png (1344 × 756). Control in controls.png and enlargement in reference.png. Bottle of 87.1 × 58 mm used at chest height, one unit per character. Preserve the original mesh, UVs, pivot, 0.16 mm curved label and back inferred from the blue version. Reuse the VTD maps from med-pbr, with the same geometry verified by SHA-256. No Tripo.
 
-| Zona no PNG | Sinais a preservar | Tratamento |
+| Area in the PNG | Signs to preserve | Treatment |
 |---|---|---|
-| Tampa 490–850, 90–265 | Estrias, lascas claras em x610, cinzentas em x740 e x790, riscos na borda inferior e sulco esquerdo | Manter relevo e máscaras locais da tampa |
-| Âmbar 518–825 | Ombro intacto, riscos oblíquos em x550, 610 e 642 na base, abrasão em x770 | Preservar desgaste e reforçar apenas marcas reconhecíveis |
-| Papel 518–794, 296–598 | Vinco no topo direito e pé esquerdo, canto levantado em baixo à direita | Preservar UV e curvatura. Máscaras locais para abrasão |
-| Faixa e cabeça | Faixa de 37 px. Cabeça à direita, 607–735, 405–557, raio negativo. Sem cápsula | Máscara do PNG em projeção cilíndrica. Tinta carmim, rugosidade inferior ao papel |
+| Cap 490–850, 90–265 | Ribs, light chips at x610, grey ones at x740 and x790, scratches on the lower edge and left groove | Keep the relief and the local masks of the cap |
+| Amber 518–825 | Intact shoulder, oblique scratches at x550, 610 and 642 at the base, abrasion at x770 | Preserve wear and reinforce only recognisable marks |
+| Paper 518–794, 296–598 | Crease at the top right and bottom left, raised corner at the bottom right | Preserve UVs and curvature. Local masks for abrasion |
+| Band and head | Band of 37 px. Head on the right, 607–735, 405–557, negative bolt. No capsule | Mask from the PNG in cylindrical projection. Crimson ink, roughness lower than the paper |
 
-## Validação de 20 de dezembro de 2026
+## Validation of 20 December 2026
 
-A versão vermelha usa a silhueta fornecida em painkillers.png. A máscara print.png preserva o raio aberto e a orientação do perfil. Base conservada em ../Pills. O original e o resultado foram comparados de frente, de lado e de costas. A macro confirma a separação da tinta e do papel. Mantiveram-se as ranhuras da tampa, o canto levantado, as marcas de uso e o volume do frasco. Os riscos na base e os vincos têm máscaras locais em paint.py. As vistas de controlo e a malha neutra estão em output/item-en/pbr.
+The red version uses the silhouette supplied in painkillers.png. The mask print.png preserves the open bolt and the orientation of the profile. Base kept in ../Pills. The original and the result were compared from the front, the side and the back. The macro confirms the separation of ink and paper. The cap grooves, the raised corner, the wear marks and the volume of the bottle were kept. The scratches at the base and the creases have local masks in paint.py. The control views and the neutral mesh are in output/item-en/pbr.
 
-O Blender 4.5.15 reabriu o ficheiro com mapas empacotados. O GLB autónomo passou em verify.py, validate-materials.py e compare-geometry.py. O relatório khronos.json regista 88 236 triângulos, sem erros nem avisos. A geometria e os atributos coincidem com os do frasco anterior. O Unreal reutiliza SM_Pills e M_Pills_HD. Tools/import_painkillers.py importa apenas os três mapas de 2048 px e verifica as dependências. A inversão da normal verde acontece apenas na importação.
+Blender 4.5.15 reopened the file with packed maps. The standalone GLB passed verify.py, validate-materials.py and compare-geometry.py. The report khronos.json records 88 236 triangles, with no errors or warnings. The geometry and the attributes match those of the previous bottle. Unreal reuses SM_Pills and M_Pills_HD. Tools/import_painkillers.py imports only the three 2048 px maps and checks the dependencies. The green of the normal is inverted only on import.
 
-Para reproduzir numa cópia, executa python paint.py e blender -b --factory-startup --python-exit-code 1 -P finish.py na pasta desta receita. Os mapas originais de posição, curvatura, material e oclusão e as máscaras VTD de desgaste foram reutilizados à escala original. Mantém o PNG aprovado e a pasta Pills intactos.
+To reproduce in a copy, run python paint.py and blender -b --factory-startup --python-exit-code 1 -P finish.py in the folder of this recipe. The original position, curvature, material and occlusion maps and the VTD wear masks were reused at the original scale. Keep the approved PNG and the Pills folder intact.

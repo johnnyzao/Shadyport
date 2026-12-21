@@ -1,12 +1,12 @@
 """Duffel · acabamento do saco do Tripo e correia ajustada aos dez corpos de rua (Blender 4.5).
 
-blender -b --factory-startup --python-exit-code 1 -P Tools/Atelier/Duffel.py -- <pasta com SK_Rua_M.fbx e SK_Rua_F.fbx>
+blender -b --factory-startup --python-exit-code 1 -P Tools/Atelier/Duffel.py -- <folder with SK_Street_M.fbx>
 
-Escreve em Assets/Equipment/Backpacks/Duffel: Duffel.blend, SM_Duffel.fbx (saco), SM_Duffel_Display.fbx
-(saco com a correia montada, para a loja), SK_Duffel_Strap_M/F.fbx (correia com pesos e uma forma por corpo),
-Duffel.glb e Duffel.json (posição do saco em cada corpo e eixo dos dois mosquetões).
+Writes to Assets/Equipment/Backpacks/Duffel: Duffel.blend, SM_Duffel.fbx (bag), SM_Duffel_Display.fbx
+(bag with the strap mounted, for the shop), SK_Duffel_Strap_M/F.fbx (strap with weights and one shape per body),
+Duffel.glb and Duffel.json (bag position on each body and axis of the two carabiners).
 
-Referencial: o do corpo em repouso, em metros, costas para +Y. O saco fica nas costas, com a ponta alta no
+Frame: the body at rest, in metres, back toward +Y. The bag sits on the back, with the high end on the
 ombro esquerdo e a baixa no lado direito, como o conceito.
 """
 import bpy, bmesh, json, sys
@@ -18,16 +18,16 @@ from mathutils.bvhtree import BVHTree
 
 HERE = Path(__file__).resolve().parents[2] / 'Assets/Equipment/Backpacks/Duffel'
 BODIES = Path(sys.argv[sys.argv.index('--') + 1]).resolve()
-SCALE = .62                # 1 unidade do Tripo = 62 cm: 48 cm de saco na horizontal
-GAP = .006                 # folga entre o saco e as costas
+SCALE = .62                # 1 Tripo unit = 62 cm: 48 cm of bag horizontally
+GAP = .006                 # gap between the bag and the back
 WIDTH, THICK = .042, .0034 # fita
 PAD_WIDTH, PAD_THICK, PAD_LENGTH = .062, .011, .23
 STEPS, PAD_STEPS = 64, 18
 KEEP = ['root', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'clavicle_l', 'clavicle_r', 'neck_01']
 KEEP += ['neck_02'] + [f'{n}_{s}' for s in 'lr' for n in ('upperarm', 'upperarm_twist_01', 'upperarm_twist_02')]
 WEIGHTED = KEEP[1:]
-SIZE = {'M': .9, 'F': .795}   # 48 e 42 cm: com 53 cm os braços entravam nos cantos a correr e a recarregar
-MOUNT = 'spine_04'            # o osso que acompanha a zona das costas onde o saco assenta
+SIZE = {'M': .9}   # 48 cm. At 53 cm the arms went into the corners while running and reloading
+MOUNT = 'spine_04'            # the bone that follows the back area where the bag sits
 V = Vector
 
 
@@ -71,7 +71,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(HERE / 'Original.glb'))
 source = next(o for o in bpy.data.objects if o.type == 'MESH')
 source.data.transform(source.matrix_world)
-# Meia volta: o lado liso encosta às costas. A ponta alta vai para o ombro esquerdo (+X).
+# Half turn: the smooth side rests against the back. The high end goes to the left shoulder (+X).
 source.data.transform(Matrix.Scale(SCALE, 4) @ Matrix.Rotation(pi, 4, 'Z'))
 source.parent = None
 source.matrix_world = Matrix.Identity(4)
@@ -97,7 +97,7 @@ for face in bm.faces:
 islands.sort(key=len, reverse=True)
 assert len(islands) >= 38 and len(islands[0]) == 9560, 'A malha de origem mudou: rever as ilhas.'
 
-# Ilhas do original: peça, triângulos no fim, material.
+# Islands of the original: part, triangles at the end, material.
 PARTS = {'Body': ([0, 27, 28, 34, 35], 5400, FABRIC), 'Pocket_Zip': ([30], 100, FABRIC),
          'Handle_Front.L': ([18], 190, FABRIC), 'Handle_Front.R': ([16], 190, FABRIC),
          'Handle_Back.L': ([20], 190, FABRIC), 'Handle_Back.R': ([23], 190, FABRIC), 'End_Loop': ([6], 260, FABRIC),
@@ -105,7 +105,7 @@ PARTS = {'Body': ([0, 27, 28, 34, 35], 5400, FABRIC), 'Pocket_Zip': ([30], 100, 
          'Pull_Cord_Top.L': ([7], 130, FABRIC), 'Pull_Cord_Top.R': ([10], 130, FABRIC), 'Pull_Cord_Back.L': ([3], 130, FABRIC),
          'Slider_End.L': ([25, 33, 37], 150, METAL), 'Slider_End.R': ([26, 32, 36], 150, METAL),
          'Slider_Pocket': ([17], 110, METAL), 'Slider_Top': ([15, 19], 240, METAL), 'Slider_Back.R': ([24, 31], 120, METAL)}
-HARDWARE = {'High': (13, 4, 11), 'Low': (14, 2, 12)}   # argola, mosquetão e passador de cada ponta
+HARDWARE = {'High': (13, 4, 11), 'Low': (14, 2, 12)}   # ring, carabiner and slider of each end
 SLIDER = 21
 
 
@@ -123,7 +123,7 @@ def extract(ids, body=False):
         for a, b in zip(f.loops, g.loops): b[uv].uv = a[uv_in].uv
     filled = 0
     if any(len(e.link_faces) == 1 for e in part.edges):
-        # Triângulos em falta. No corpo, só os vãos pequenos: o forro tapa o resto. As peças soltas fecham por completo.
+        # Missing triangles. On the body, only the small gaps: the lining covers the rest. Loose parts close completely.
         edges = [e for e in part.edges if len(e.link_faces) == 1]
         before = set(part.faces)
         bmesh.ops.holes_fill(part, edges=edges, sides=8 if body else 0)
@@ -163,19 +163,19 @@ for name, (ids, goal, mat) in PARTS.items():
     o = link(name, mesh, mat)
     before = tris(o)
     if before > goal: apply(o, 'DECIMATE', ratio=goal / before, use_collapse_triangulate=True)
-    # A direção da superfície continua a ser a do original, para o mapa de relevo assentar.
+    # The surface direction stays that of the original, so the relief map sits properly.
     apply(o, 'DATA_TRANSFER', object=source, use_loop_data=True, data_types_loops={'CUSTOM_NORMAL'},
           loop_mapping='POLYINTERP_NEAREST', use_max_distance=True, max_distance=.006)
     o.data.validate(clean_customdata=False)
-    print('PART', name, before, tris(o), 'vãos', filled)
+    print('PART', name, before, tris(o), 'gaps', filled)
     bag.append(o)
 bag_points = np.concatenate([arr([v.co for v in o.data.vertices]) for o in bag])
 
 
 def lining(shell, parts, step=.003, seal=.009, depth=.004, goal=.3):
-    """Forro 4 mm por dentro do tecido, atrás das fendas. O corpo do Tripo são retalhos soltos, e via-se através do saco.
+    """4 mm lining inside the fabric, behind the slits. The Tripo body is loose patches, and you could see through the bag.
 
-    O que o exterior não alcança com as fendas vedadas é o interior. Recua-se daí a mesma distância, mais a profundidade."""
+    What the exterior does not reach with the sealed slits is the interior. From there it steps back the same distance, plus the depth."""
     tree = BVHTree.FromPolygons([v.co[:] for v in shell.data.vertices], [p.vertices[:] for p in shell.data.polygons])
     p = arr([v.co for v in shell.data.vertices]); low = p.min(0) - .03
     size = np.ceil((p.max(0) + .03 - low) / step).astype(int)
@@ -195,7 +195,7 @@ def lining(shell, parts, step=.003, seal=.009, depth=.004, goal=.3):
     ball = (grid ** 2).sum(0) <= reach ** 2
     near = np.fft.irfftn(np.fft.rfftn(out.astype(float)) * np.fft.rfftn(ball.astype(float)), s=size) > .5
     solid = ~near
-    assert solid.sum() * step ** 3 > .008, 'O forro não fechou: há um vão maior do que a vedação.'
+    assert solid.sum() * step ** 3 > .008, 'The lining did not close: there is a gap larger than the seal.'
     made = bmesh.new(); verts = {}
     for k in range(3):
         for sign in (-1, 1):
@@ -214,14 +214,14 @@ def lining(shell, parts, step=.003, seal=.009, depth=.004, goal=.3):
     apply(o, 'SMOOTH', factor=.5, iterations=6)
 
     def tuck():
-        # Nos vincos e à volta dos bolsos, a vedação passa por cima do tecido: volta para trás dele.
+        # At the creases and around the pockets, the seal passes over the fabric: it goes back behind it.
         for v in o.data.vertices:
             hit, n, _, _ = tree.find_nearest(v.co, seal * 2)
             if hit and (v.co - hit).dot(n) > -depth: v.co = hit - n * depth
     for _ in range(3):
         tuck(); apply(o, 'SMOOTH', factor=.3, iterations=1)
     tuck()
-    # Só fica o que se vê de fora por uma fenda, com 1 cm à volta.
+    # Only what is visible from outside through a slit stays, with 1 cm around.
     base, points, faces = 0, [], []
     for q in parts:
         points += [v.co[:] for v in q.data.vertices]
@@ -229,7 +229,7 @@ def lining(shell, parts, step=.003, seal=.009, depth=.004, goal=.3):
     cloth = BVHTree.FromPolygons(points, faces)
 
     def covered(at, way, reach):
-        """Há tecido virado para quem olha, entre este ponto e quem olha?"""
+        """Is there fabric facing the viewer between this point and the viewer?"""
         at = at.copy()
         while True:
             hit, n, _, d = cloth.ray_cast(at + way * 1e-5, way, reach)
@@ -241,7 +241,7 @@ def lining(shell, parts, step=.003, seal=.009, depth=.004, goal=.3):
     made = bmesh.new(); made.from_mesh(o.data); made.normal_update()
 
     def ahead(f):
-        """O forro está à frente do tecido: ao recuar, encontra logo a face de fora."""
+        """The lining is in front of the fabric: stepping back, it soon meets the outer face."""
         hit, n, _, _ = cloth.ray_cast(f.calc_center_median(), -f.normal, .025)
         return hit is not None and n.dot(f.normal) > 0
     good = {f for f in made.faces if not ahead(f)}
@@ -250,7 +250,7 @@ def lining(shell, parts, step=.003, seal=.009, depth=.004, goal=.3):
     bmesh.ops.delete(made, geom=[f for f in made.faces if f not in keep], context='FACES')
     made.to_mesh(o.data); made.free()
     apply(o, 'DECIMATE', ratio=goal, use_collapse_triangulate=True)
-    # Cada triângulo usa o bocado de tecido que tem à frente.
+    # Each triangle uses the piece of fabric in front of it.
     uv, map = o.data.uv_layers.new(name='UVMap'), shell.data.uv_layers.active.data
     for f in o.data.polygons:
         f.use_smooth = True
@@ -265,7 +265,7 @@ def lining(shell, parts, step=.003, seal=.009, depth=.004, goal=.3):
 
 
 def back(o, reach=.02):
-    """Dá costas às fitas das pegas que o original deixou abertas por trás."""
+    """Closes the backs of the handle straps that the original left open behind."""
     own = BVHTree.FromPolygons([v.co[:] for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons])
     bm = bmesh.new(); bm.from_mesh(o.data); uv = bm.loops.layers.uv.active; made = 0
     for f in list(bm.faces):
@@ -285,7 +285,7 @@ bag.append(lining(bag[0], bag))
 def points(ids): return arr([v.co for v in {v for i in ids for f in islands[i] for v in f.verts}])
 
 
-# Cada ponta: base da argola, direção até ao passador, e eixo largo do passador.
+# Each end: ring base, direction to the slider, and wide axis of the slider.
 ends = {}
 for key, (ring, clip, buckle) in HARDWARE.items():
     r, b = points([ring]), points([buckle])
@@ -305,7 +305,7 @@ class Body:
     def __init__(self, sex):
         self.sex = sex
         before = set(bpy.data.objects)
-        bpy.ops.import_scene.fbx(filepath=str(BODIES / f'SK_Rua_{sex}.fbx'), use_image_search=False, use_anim=False)
+        bpy.ops.import_scene.fbx(filepath=str(BODIES / f'SK_Street_{sex}.fbx'), use_image_search=False, use_anim=False)
         new = [o for o in bpy.data.objects if o not in before]
         o = max((o for o in new if o.type == 'MESH'), key=lambda o: len(o.data.vertices))
         world = arr(o.matrix_world)
@@ -326,7 +326,7 @@ class Body:
                 if n in WEIGHTED: self.weights[v.index, WEIGHTED.index(n)] += g.weight
                 if n.startswith(('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')): limb[v.index] += g.weight
         self.tri = tri[limb[tri].max(1) < .55]
-        # O corpo completo, para Tests/duffel.py medir a correia contra a pele.
+        # The complete body, so Tests/duffel.py can measure the strap against the skin.
         wi, ww = np.zeros((len(limb), 4), int), np.zeros((len(limb), 4))
         for v in o.data.vertices:
             for i, g in enumerate(sorted(v.groups, key=lambda g: -g.weight)[:4]): wi[v.index, i], ww[v.index, i] = g.group, g.weight
@@ -342,7 +342,7 @@ class Body:
 
 
 def outside(tree, p, off):
-    """Empurra um ponto para fora da pele até à folga pedida."""
+    """Pushes a point out of the skin to the requested gap."""
     hit, n, _, d = tree.find_nearest(V(p), .2)
     if hit is None: return p, 1.
     gap = d if (V(p) - hit).dot(n) >= 0 else -d
@@ -364,7 +364,7 @@ def smooth(a, n, passes=1):
 
 
 def place(body, shape):
-    """Assenta o saco nas costas: a primeira parte do lado liso a tocar decide a distância."""
+    """Seats the bag on the back: the first part of the smooth side to touch decides the distance."""
     tree, k = body.tree(shape), SIZE[body.sex]
     lift = body.joints['spine_05'][2] - 1.376
     z = .935 + lift + (1 - k) * .26
@@ -373,35 +373,23 @@ def place(body, shape):
     for p in front:
         hit, *_ = tree.ray_cast(V((p[0], .6, p[2] + z)), V((0, -1, 0)), .8)
         if hit: need = max(need, hit.y - p[1])
-    # As costas da mulher são mais curvas: a mala encosta mais 7 mm, para não ficar afastada ao dobrar o tronco.
-    return np.array([0, need + GAP - (.007 if body.sex == 'F' else 0), z]), tree
-
-
-def diagonal(p, top):
-    """Na frente, a fita da mulher segue a reta que a do homem faz (z = 0,98 x + clavícula - 5,3 cm). Sem isto a corda
-    escorrega para o meio do peito e enrola por baixo da mama. Esticada no plano, passa por cima dela e faz ponte no meio."""
-    n = unit(np.array([-.98, 0, 1])); k = np.clip((-.005 - p[:, 1]) / .05, 0, 1); k = k * k * (3 - 2 * k)
-    off = (p - [0, 0, top - .053]) @ n
-    return p - (k * off)[:, None] * n
+    return np.array([0, need + GAP, z]), tree
 
 
 def route(body, tree, offset):
-    """Corda esticada entre os dois mosquetões, por cima do ombro esquerdo e por baixo do braço direito."""
+    """Rope stretched between the two carabiners, over the left shoulder and under the right arm."""
     a, b = (ends[e]['base'] * SIZE[body.sex] + offset for e in ('High', 'Low'))
     top = body.joints['clavicle_l'][2]
     way = np.array([a, (.135, .09, top + .04), (.12, 0, top + .09), (.085, -.12, top - .03), (-.02, -.19, top - .16),
                     (-.14, -.13, b[2] + .03), (-.215, 0, b[2]), (-.2, .12, b[2]), b])
     p, _ = resample(way, 110)
-    off = THICK / 2 + (.011 if body.sex == 'F' else .003)
+    off = THICK / 2 + .003
     for step in range(900):
         p[1:-1] += .5 * ((p[:-2] + p[2:]) / 2 - p[1:-1])
         if step % 3 == 0 or step > 870:
-            for _ in range(3 if body.sex == 'F' else 1):
-                for i in range(1, len(p) - 1): p[i], _ = outside(tree, p[i], off)
-                if body.sex == 'F': p[1:-1] = diagonal(p, top)[1:-1]
+            for i in range(1, len(p) - 1): p[i], _ = outside(tree, p[i], off)
             crest = p[:, 2] > p[:, 2].max() - .05
-            if body.sex == 'F': crest &= p[:, 1] > -.015    # daí para a frente manda a reta
-            # Atrito do ombro: a fita fica entre o pescoço e o deltoide.
+            # Shoulder friction: the strap stays between the neck and the deltoid.
             p[crest, 0] = np.clip(p[crest, 0], .092, .128)
         if step % 60 == 59: p, _ = resample(p, 110)
     return p
@@ -414,7 +402,7 @@ def strap(body, shape):
     s = np.linspace(0, length, 400)
     at = lambda f, t: np.stack([np.interp(t, s, f[:, k]) for k in range(f.shape[1])], 1)
     tangent = smooth(np.gradient(line, axis=0), 8); tangent /= np.linalg.norm(tangent, axis=1)[:, None]
-    # Normal da fita: a da pele onde encosta. No vão até ao saco segue a última, sem torcer.
+    # Strap normal: that of the skin where it touches. In the gap to the bag it follows the last, without twisting.
     normal = np.zeros_like(line)
     for i, p in enumerate(line):
         hit, n, _, d = tree.find_nearest(V(p), .3)
@@ -426,7 +414,7 @@ def strap(body, shape):
     side = np.cross(tangent, normal)
     crest = s[int(line[:, 2].argmax())]
     pad0, pad1 = crest - PAD_LENGTH * .42, crest + PAD_LENGTH * .58
-    # Folga extra: nenhum ponto da largura da fita, nem do chumaço, fica dentro do corpo.
+    # Extra gap: no point of the strap width, or of the padding, ends up inside the body.
     lift = np.zeros(400)
     for _ in range(5):
         extra = np.zeros(400)
@@ -443,7 +431,7 @@ def strap(body, shape):
         wide = np.array([extra[max(0, i - 10):i + 11].max() for i in range(400)])
         lift = lift + np.convolve(np.pad(wide, 6, 'edge'), np.ones(13) / 13, 'valid')
     line = line + normal * lift[:, None]
-    # Peças metálicas das duas pontas, na direção da fita.
+    # Metal parts of the two ends, along the strap.
     size = SIZE[body.sex]
     start, stop = ends['High']['length'] * size, length - ends['Low']['length'] * size
     hardware = []
@@ -455,7 +443,7 @@ def strap(body, shape):
     t = np.linspace(start, stop, STEPS)
     return dict(offset=offset, tree=tree, t=t, at=at, line=line, normal=normal, side=side, tangent=tangent, length=length,
                 pad=(pad0, pad1), hardware=hardware, size=size, slider=pad1 + .045,
-                rise=.003 if body.sex == 'F' else 0)    # o chumaço entrava no ombro do corpo Strong a correr
+                rise=0)
 
 
 ROUND = [(-1, 0), (-.94, .9), (0, 1), (.94, .9), (1, 0), (.94, -.9), (0, -1), (-.94, -.9)]
@@ -471,7 +459,7 @@ for key, ids in {**{k: e['ids'] for k, e in ends.items()}, 'Slider': (SLIDER,)}.
 
 
 def solve(c):
-    """Vértices na mesma ordem para todos os corpos. Devolve também faces, UV, material e posição na fita."""
+    """Vertices in the same order for all bodies. Also returns faces, UVs, material and position on the strap."""
     verts, faces, uvs, mats, along = [], [], [], [], []
     def tube(t, half, thick, lift, mat, scale):
         base = len(verts); n = len(ROUND)
@@ -513,28 +501,20 @@ def solve(c):
 
 
 def weights(body, c, v, along):
-    """Pesos da pele por baixo de cada ponto, incluindo a parte do ombro. As duas pontas acompanham MOUNT, como o saco."""
+    """Skin weights under each point, including the shoulder part. The two ends follow MOUNT, like the bag."""
     skin, used = body.shapes['athletic'], np.unique(body.tri)
     W = np.zeros((len(v), len(WEIGHTED)))
     for i, p in enumerate(v):
         d = np.linalg.norm(skin[used] - p, axis=1); near = np.argpartition(d, 24)[:24]
         w = (body.weights[used[near]] / (d[near][:, None] + .005)).sum(0)
         W[i] = w / max(w.sum(), 1e-6)
-    if body.sex == 'F':
-        # Na frente a fita está esticada entre o ombro e o flanco: os pesos passam de um ao outro sem degraus.
-        # Seguindo a pele ponto a ponto, dobrava a meio do peito assim que o ombro mexia.
-        web = np.nonzero(along >= 0)[0]
-        near = np.exp(-.5 * ((along[web][:, None] - along[web][None]) / .035) ** 2); near /= near.sum(1)[:, None]
-        soft = near @ W[web]
-        k = np.clip((-.01 - v[web, 1]) / .05, 0, 1); k = (k * k * (3 - 2 * k))[:, None]
-        W[web] = W[web] * (1 - k) + soft * k
     chest = np.zeros(len(WEIGHTED)); chest[WEIGHTED.index(MOUNT)] = 1
     far = np.minimum(along, c['length'] - along)
     k = np.clip((far - .05) / .13, 0, 1); k = (k * k * (3 - 2 * k))[:, None]
     W = W * k + chest * (1 - k)
     W[along < 0] = chest
     slider = slice(len(v) - len(hardware_mesh['Slider'][0]), None)
-    W[slider] = W[slider].mean(0)    # o passador é rígido
+    W[slider] = W[slider].mean(0)    # the slider is rigid
     for w in W: w[np.argsort(w)[:-8]] = 0
     return W / W.sum(1)[:, None]
 
@@ -557,7 +537,7 @@ def build(name, v, faces, uvs, mats):
 
 report = {'scale': SCALE, 'size': SIZE, 'offsets': {}, 'high': {}, 'low': {}}
 straps, rigs = {}, {}
-for sex in 'MF':
+for sex in 'M':
     body = Body(sex)
     fits = {shape: strap(body, shape) for shape in body.shapes}
     v0, faces, uvs, mats, along = solve(fits['athletic'])
@@ -592,7 +572,7 @@ for sex in 'MF':
     np.savez(BODIES / f'strap_{sex}.npz', weights=W, bones=WEIGHTED, joints=arr([body.joints[n] for n in WEIGHTED]), tri=arr([p.vertices[:] for p in o.data.polygons]).astype(int),
              **{s: solve(c)[0] for s, c in fits.items()})
 
-# Correia em arco por cima do saco, para a loja e para o saco pousado.
+# Arched strap over the bag, for the shop and for the resting bag.
 def arch():
     a, b = ends['High']['base'], ends['Low']['base']
     u = np.linspace(0, pi, 400)[:, None]
@@ -613,7 +593,7 @@ def arch():
 
 display = build('Strap_Display', *solve(arch())[:4])
 
-# ---------------------------------------------------------------- exportação
+# ---------------------------------------------------------------- export
 bpy.data.objects.remove(source)
 root = bpy.data.objects.new('Duffel', None); bpy.context.scene.collection.objects.link(root)
 for o in bag: o.parent = root
@@ -652,11 +632,11 @@ def joined(name, objects):
 worn = joined('SM_Duffel', bag)
 shown = joined('SM_Duffel_Display', bag + [display])
 export('SM_Duffel.fbx', [worn]); export('SM_Duffel_Display.fbx', [shown])
-# As correias saem em centímetros: em metros, o FBX traz escala 100 na raiz e a correia encolhe até desaparecer no jogo.
+# The straps come out in centimetres: in metres, the FBX carries a scale of 100 on the root and the strap shrinks until it disappears in the game.
 bpy.context.scene.unit_settings.scale_length = .01
-for sex in 'MF':
+for sex in 'M':
     straps[sex].data.transform(Matrix.Scale(100, 4), shape_keys=True); rigs[sex].data.transform(Matrix.Scale(100, 4))
     rigs[sex].name = 'root'
     export(f'SK_Duffel_Strap_{sex}.fbx', [rigs[sex], straps[sex]], object_types={'ARMATURE', 'MESH'})
     rigs[sex].name = 'root_' + sex
-print('DUFFEL_OK saco', tris(worn), 'correia', tris(straps['M']), 'conjunto', tris(shown), 'peças', len(bag) + 1)
+print('DUFFEL_OK bag', tris(worn), 'strap', tris(straps['M']), 'set', tris(shown), 'parts', len(bag) + 1)

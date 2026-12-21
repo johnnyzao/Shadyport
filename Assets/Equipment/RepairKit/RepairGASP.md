@@ -1,72 +1,72 @@
-# RepairKit · reparação aprovada
+# RepairKit · approved repair
 
-A variante combina o movimento da anca de `M_Neutral_Stand_Idle_Loop` e
-`M_Neutral_Crouch_Idle_Loop` do Game Animation Sample (Epic Games, licença de
-conteúdo do Fab) com os cinco apertos de `Anim_RepairCar_ClayGraph.usda`.
-O GASP não fornece uma tomada de mecânico. O banco `LocomocaoGASP.bin` é o
-do estudo de locomoção. Ativar o gesto mantém a marcha e o porte da arma.
+The variant combines the hip movement of `M_Neutral_Stand_Idle_Loop` and
+`M_Neutral_Crouch_Idle_Loop` from the Game Animation Sample (Epic Games, Fab
+content licence) with the five tightenings of `Anim_RepairCar_ClayGraph.usda`.
+GASP does not provide a mechanic take. The `LocomotionGASP.bin` bank is the
+one from the locomotion study. Enabling the gesture keeps the walk and the weapon carry.
 
-O gesto acompanha a fase replicada do estojo. Durante seis segundos a
-personagem acompanha a abertura do capô, apoia a esquerda, muda a chave de
-ponto entre 3,1 e 3,6 s e testa a peça antes de se erguer. A penalização da
-Mareta estende o gesto para 6,5 s. As mãos usam alvos relativos aos ombros.
-O jogador tem de se colocar de frente para o motor. Não há encaixe específico
-para cada veículo.
+The gesture follows the replicated phase of the case. For six seconds the
+character follows the opening of the bonnet, rests the left hand, moves the screwdriver to
+another point between 3.1 and 3.6 s and tests the part before standing up. The
+Mareta penalty extends the gesture to 6.5 s. The hands use targets relative to the shoulders.
+The player has to stand facing the engine. There is no specific fit
+for each vehicle.
 
-## Comparação e teste
+## Comparison and test
 
-Em desenvolvimento, `Tools/Atelier/Repair.ps1 GASP` seleciona o estudo e
-`Tools/Atelier/Repair.ps1 Original` seleciona o gesto antigo. Usar `-Port` para
-escolher uma única sessão Live. A opção de arranque `-RepairGASP` força a base GASP.
+In development, `Tools/Atelier/Repair.ps1 GASP` selects the study and
+`Tools/Atelier/Repair.ps1 Original` selects the old gesture. Use `-Port` to
+choose a single Live session. The startup option `-RepairGASP` forces the GASP base.
 
-Na TestZone, usar `-ShadyportPoseMotionTest -PoseRepair -PoseRepairCar -RepairGASP -UseFixedTimeStep -FPS=60`
-com `-PoseSkin=<pasta>` e `-PoseShots=<pasta>` em output. O teste força o gesto
-e o capô do Maré GT, sem consumir inventário. Verificar os 360 fotogramas com
-`Tests/amplitudes.py` e `Tests/skin.py`. A correção da postura em repouso acompanha a mistura do gesto. O solver dos braços permanece ativo até as mãos se afastarem das coxas e volta a atuar na saída. A correção do pescoço também se aplica em repouso com a variante ligada. A versão por camadas com o pulso corrigido foi aprovada e é a predefinição.
+In the TestZone, use `-ShadyportPoseMotionTest -PoseRepair -PoseRepairCar -RepairGASP -UseFixedTimeStep -FPS=60`
+with `-PoseSkin=<pasta>` and `-PoseShots=<pasta>` in output. The test forces the gesture
+and the bonnet of the Tidal GT, without using up inventory. Check the 360 frames with
+`Tests/amplitudes.py` and `Tests/skin.py`. The correction of the resting posture follows the blend of the gesture. The arm solver stays active until the hands move away from the thighs and acts again on the way out. The neck correction also applies at rest with the variant on. The layered version with the corrected wrist was approved and is the default.
 
 
-## Pega e som da chave de fendas
+## Grip and sound of the screwdriver
 
-Nas duas variantes, o eixo do cabo segue os nós dos dedos e fica do lado
-interno dos dedos fechados. A ferramenta só aparece depois de a mão fechar.
-Correr também `python Tests/screwdriver.py <pasta>` sobre a exportação do
-Unreal. O teste verifica a posição do cabo em relação à palma, o fecho do
-dedo médio e a orientação da haste. Uma distância mínima nula entre mão e
-ferramenta, por si só, também ocorre quando o cabo atravessa a palma.
+In both variants, the axis of the handle follows the knuckles and sits on the
+inner side of the closed fingers. The tool only appears after the hand closes.
+Also run `python Tests/screwdriver.py <pasta>` on the export from
+Unreal. The test checks the position of the handle in relation to the palm, the closing of the
+middle finger and the orientation of the shaft. A minimum distance of zero between hand and
+tool, on its own, also occurs when the handle goes through the palm.
 
-Os cinco apertos começam aos 0,96, 1,45, 3,00, 3,92 e 4,88 s. A Mareta
-mantém as fases relativas na versão de 6,5 s. O banco `Screwdriver` tem três
-tomadas por duração, sintetizadas localmente por `Tools/Audio/render_screwdriver.py`.
-Os originais estão em `Assets/Shared/Audio/Screwdriver/` e os pacotes
-em `Content/Shadyport/Audio/Screwdriver/`. O som do capô é independente.
+The five tightenings start at 0.96, 1.45, 3.00, 3.92 and 4.88 s. The Mareta
+keeps the relative phases in the 6.5 s version. The `Screwdriver` bank has three
+takes per duration, synthesised locally by `Tools/Audio/render_screwdriver.py`.
+The originals are in `Assets/Shared/Audio/Screwdriver/` and the packages
+in `Content/Shadyport/Audio/Screwdriver/`. The bonnet sound is independent.
 
-## Reparação por camadas · aprovada
+## Layered repair · approved
 
-Adaptação nativa do princípio de sobreposição do [GASPALS](https://github.com/PolygonHive/GASPALS)
-ao solver do Shadyport em UE 5.9. Não importa o projeto da PolygonHive.
-A sessão de locomoção mantém o porte e a infraestrutura comum. Aqui a mistura
-é exclusiva da RepairKit em pé, por cima da base GASP. As curvas do olhar, tronco,
-apoio esquerdo e mão da ferramenta são independentes. O apoio é definido no
-espaço da personagem antes do IK e a transferência da chave começa depois
-do terceiro aperto. A altura usa o eixo do capô com correção limitada a
-âˆ’2/+7 cm. O jogador ainda precisa de estar de frente para o motor.
-O ajuste é aproximado e não garante o encaixe em todos os modelos.
+Native adaptation of the overlay principle of [GASPALS](https://github.com/PolygonHive/GASPALS)
+to the Shadyport solver in UE 5.9. It does not import the PolygonHive project.
+The locomotion session keeps the carry and the shared infrastructure. Here the blend
+is exclusive to the standing RepairKit, on top of the GASP base. The curves for the gaze, torso,
+left support and tool hand are independent. The support is defined in
+character space before the IK and the transfer of the screwdriver starts after
+the third tightening. The height uses the bonnet axis with a correction limited to
+âˆ’2/+7 cm. The player still needs to face the engine.
+The adjustment is approximate and does not guarantee the fit on every model.
 
-Na sessão Live usar `Tools/Atelier/Repair.ps1 GASPALS -Port 18594` e
-`Tools/Atelier/Repair.ps1 GASP -Port 18594` para comparar. Para o teste
-automatizado usar as camadas predefinidas e, na referência, `-ExecCmds="Shadyport.RepairLayers 0"`. Comparar duas
-exportações com `python Tests/repair_layers.py <gasp> <camadas>`.
-No Maré GT, TestZone a 60 Hz, a separação máxima do pulso esquerdo no apoio
-passou de 9,10 a 0,00 cm em espaço da malha. No direito passou de 21,63 a
-5,74 cm e de 15,85 a 4,86 cm nos dois intervalos medidos. A medição do
-pulso não mede contacto da ponta da chave com o motor.
+In the Live session use `Tools/Atelier/Repair.ps1 GASPALS -Port 18594` and
+`Tools/Atelier/Repair.ps1 GASP -Port 18594` to compare. For the automated
+test use the default layers and, in the reference, `-ExecCmds="Shadyport.RepairLayers 0"`. Compare two
+exports with `python Tests/repair_layers.py <gasp> <camadas>`.
+On the Tidal GT, TestZone at 60 Hz, the maximum separation of the left wrist at the support
+went from 9.10 to 0.00 cm in mesh space. On the right it went from 21.63 to
+5.74 cm and from 15.85 to 4.86 cm in the two measured intervals. The wrist
+measurement does not measure contact between the tip of the screwdriver and the engine.
 
-### Pulso direito
+### Right wrist
 
-O gesto reparte a rotação axial pelos dois ossos de torção do antebraço
-direito e limita a dobra residual a 16° com a pega completa. Para inspecionar
-o lado da ferramenta, acrescentar `-PoseRepairWrist -StreetPick -StreetSex=1 -StreetBody=1`
-ao teste com capturas. Correr `python Tests/repair_wrist.py <pasta>` além dos
-testes de pele, amplitudes e chave. No corpo 1 do modelo feminino, a maior
-diferença de rotação entre o último osso de torção e a mão durante o trabalho
-passou de 45,16° para 19,43°. Esta medição inclui a flexão e a torção.
+The gesture shares the axial rotation between the two twist bones of the right
+forearm and limits the residual bend to 16° with the full grip. To inspect
+the tool side, add `-PoseRepairWrist -StreetPick -StreetSex=1 -StreetBody=1`
+to the test with captures. Run `python Tests/repair_wrist.py <pasta>` in addition to the
+skin, amplitude and screwdriver tests. On body 1 of the female model, the largest
+rotation difference between the last twist bone and the hand during the work
+went from 45.16° to 19.43°. This measurement includes flexion and twist.

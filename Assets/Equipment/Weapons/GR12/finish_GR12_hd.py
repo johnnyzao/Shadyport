@@ -1,17 +1,17 @@
-"""GR12 · acabamento e exportação da malha HD original do Tripo (sem retopologia), para entrar no Unreal com Nanite.
+"""GR12 · finish and export of the original HD Tripo mesh (no retopology), to enter Unreal with Nanite.
 
-Uso (Blender 4.5, a partir da raiz do Shadyport):
-    blender -b --factory-startup -P Assets/Equipment/Weapons/GR12/finish_GR12_hd.py -- <original descodificado.glb> [python com scipy]
+Usage (Blender 4.5, from the Shadyport root):
+    blender -b --factory-startup -P Assets/Equipment/Weapons/GR12/finish_GR12_hd.py -- <decoded original.glb> [python with scipy]
 
-O GR12_Tripo_Original.glb usa EXT_meshopt_compression, que o Blender não lê: descodifica antes com
-`npx -y @gltf-transform/cli@4 copy GR12_Tripo_Original.glb <saída>.glb`.
+GR12_Tripo_Original.glb uses EXT_meshopt_compression, which Blender cannot read: decode it first with
+`npx -y @gltf-transform/cli@4 copy GR12_Tripo_Original.glb <output>.glb`.
 
-Muda a escala, a orientação e o pivot (na palma, dentro do punho), recolhe a coronha sobre o tubo e separa o tambor e a
-manivela pelos vincos da malha (split_GR12_hd.py). O resto da malha, as UV e as texturas ficam como vêm do Tripo.
-Escreve:
-- HD/GR12.blend: SM_GR12_Body, SM_GR12_Drum e SM_GR12_Handle, cano em +X, Z para cima, em metros;
-- Unreal_HD/: SM_GR12.fbx (arma inteira), SM_GR12_Fixed.fbx (corpo), SM_GR12_Piece.fbx (tambor),
-  SM_GR12_Handle.fbx (manivela) e T_GR12_HD_BaseColor, T_GR12_HD_Normal (OpenGL) e T_GR12_HD_RM (G = roughness, B = metálico).
+Changes the scale, orientation and pivot (on the palm, inside the grip), retracts the stock onto the tube and splits off the drum and the
+crank along the mesh creases (split_GR12_hd.py). The rest of the mesh, the UVs and the textures stay as they come from Tripo.
+Writes:
+- HD/GR12.blend: SM_GR12_Body, SM_GR12_Drum and SM_GR12_Handle, barrel on +X, Z up, in metres;
+- Unreal_HD/: SM_GR12.fbx (whole weapon), SM_GR12_Fixed.fbx (body), SM_GR12_Piece.fbx (drum),
+  SM_GR12_Handle.fbx (crank) and T_GR12_HD_BaseColor, T_GR12_HD_Normal (OpenGL) and T_GR12_HD_RM (G = roughness, B = metallic).
 """
 import bpy, bmesh, math, os, subprocess, sys, tempfile
 import numpy as np
@@ -24,11 +24,11 @@ SRC, PYTHON = os.path.abspath(ARGS[0]), (ARGS[1] if len(ARGS) > 1 else 'python')
 BLEND, OUT = os.path.join(HERE, 'HD'), os.path.join(HERE, 'Unreal_HD')
 for d in (BLEND, OUT): os.makedirs(d, exist_ok=True)
 
-SCALE = .86                            # o Tripo normaliza a 1 m; o punho fica com 6,6 x 4,6 cm, como nas irmãs
-OFFSET = Vector((.1528, 0., .0412))    # centro da caixa até ao pivot, a palma no eixo do punho (m)
-STOCK_AT, COLLAR_AT = -.0815, -.0635   # o tubo à vista entre a coronha e o anel: sai, e a coronha encosta (m)
-DRUM_AXIS = (17.3, 3.)                 # centro (X, Z em cm) à volta do qual a junta do tambor se desenrola
-STEM = .010                            # a haste da manivela entra na ranhura (m)
+SCALE = .86                            # Tripo normalises to 1 m; the grip ends up 6.6 x 4.6 cm, like its sisters
+OFFSET = Vector((.1528, 0., .0412))    # from the box centre to the pivot, palm on the grip axis (m)
+STOCK_AT, COLLAR_AT = -.0815, -.0635   # the tube in view between the stock and the ring: it goes, and the stock closes up (m)
+DRUM_AXIS = (17.3, 3.)                 # centre (X, Z in cm) around which the drum seam unrolls
+STEM = .010                            # the crank stem enters the slot (m)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -47,7 +47,7 @@ def points(me):
 
 
 bm = bmesh.new(); bm.from_mesh(body.data)
-bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)   # só as costuras de UV; as UV são por canto
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)   # only the UV seams; the UVs are per corner
 bm.verts.index_update(); bm.faces.index_update()
 assert not any(e.is_boundary for e in bm.edges)
 with tempfile.TemporaryDirectory() as temp:
@@ -61,7 +61,7 @@ uv = bm.loops.layers.uv.active
 
 
 def dark_uv(b, verts, image):
-    """UV do ponto mais escuro do contorno: a tampa fica toda no preto do polímero."""
+    """UV of the darkest point of the outline: the cap sits entirely in the polymer black."""
     layer, best = b.loops.layers.uv.active, None
     w, h = image['size']
     for p in verts:
@@ -73,9 +73,9 @@ def dark_uv(b, verts, image):
 
 
 def cap(b, rim, flat, out, image):
-    """Fecha o anel rim com uma superfície desenrolada por flat; as faces ficam viradas para onde out disser."""
+    """Closes the ring rim with a surface unrolled by flat; the faces point wherever out says."""
     tint = dark_uv(b, {p for e in rim for p in e.verts}, image)
-    for e in rim: e.smooth = False   # o vinco separa o sombreado da tampa do da peça
+    for e in rim: e.smooth = False   # the crease separates the cap shading from the part's
     ring, e = [], rim[0]
     p = e.verts[0]
     left = set(rim)
@@ -83,11 +83,11 @@ def cap(b, rim, flat, out, image):
         left.discard(e); ring.append(p); p = e.other_vert(p)
         e = next((k for k in p.link_edges if k in left), None)
     assert len(ring) == len(rim), (len(ring), len(rim))
-    # Alisa só o desenho plano: um ziguezague de um triângulo não pode cruzar o contorno. Os vértices ficam onde estão.
+    # Smooths only the flat layout: a triangle's zigzag cannot cross the outline. The vertices stay where they are.
     plan = np.array([flat(q.co * 100) for q in ring])
     for _ in range(6): plan = (np.roll(plan, 1, 0) + 2 * plan + np.roll(plan, -1, 0)) / 4
     _, _, faces, orig, *_ = delaunay_2d_cdt([Vector(q) for q in plan.tolist()], [], [list(range(len(ring)))], 1, 1e-7)
-    assert all(len(k) == 1 for k in orig), 'a junta cruza-se ao desenrolar'
+    assert all(len(k) == 1 for k in orig), 'the seam crosses itself when unrolling'
     made = []
     for t in faces:
         three = [ring[orig[i][0]] for i in t]
@@ -121,7 +121,7 @@ color = dict(size=color.size[:], px=pixels(color))
 axis = Vector((DRUM_AXIS[0] / 100, 0, DRUM_AXIS[1] / 100))
 
 
-def around(p):   # ângulo em XZ a partir de baixo, aberto para fora da junta
+def around(p):   # angle in XZ from below, open outwards from the seam
     return (math.atan2(p.x - DRUM_AXIS[0], p.z - DRUM_AXIS[1]) * 4., p.y)
 
 
@@ -141,21 +141,21 @@ def piece(index):
         if not some: continue
         sign = 1.
         if index == 2:
-            # A haste prolonga-se para dentro da ranhura, para não flutuar quando recua.
+            # The stem extends into the slot, so it does not float when it retracts.
             new = bmesh.ops.extrude_edge_only(b, edges=some)['geom']
             for p in [g for g in new if isinstance(g, bmesh.types.BMVert)]: p.co.y -= STEM
             tint = dark_uv(b, {p for e in some for p in e.verts}, color)
             for t in [g for g in new if isinstance(g, bmesh.types.BMFace)]:
                 for k in t.loops: k[b.loops.layers.uv.active].uv = tint
             some = [e for e in b.edges if e.is_boundary]
-        if index == 0 and flat is around: sign = -1.   # o poço olha para dentro, o tambor para fora
+        if index == 0 and flat is around: sign = -1.   # the well faces inwards, the drum outwards
         if index == 2: sign = -1.
         made += len(cap(b, some, flat, lambda c, s=sign, o=out: o(c) * s, color))
     return b, made
 
 
 def stock(b):
-    """Recolhe a coronha: tira o tubo à vista e encosta-a ao anel da caixa."""
+    """Retracts the stock: removes the tube in view and closes it up against the box ring."""
     flat = lambda p: (p.y, p.z)
     for at in (STOCK_AT, COLLAR_AT):
         bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], dist=1e-8, plane_co=(at, 0, 0), plane_no=(1, 0, 0))
@@ -170,7 +170,7 @@ def stock(b):
         p = todo.pop()
         if p in seen: continue
         seen.add(p); todo += [e.other_vert(p) for e in p.link_edges if e.other_vert(p) not in seen]
-    assert max(p.co.x for p in seen) <= STOCK_AT + 1e-6, 'a coronha não se soltou da caixa'
+    assert max(p.co.x for p in seen) <= STOCK_AT + 1e-6, 'the stock did not come away from the box'
     for p in seen: p.co.x += COLLAR_AT - STOCK_AT
     return made
 
@@ -193,7 +193,7 @@ for index, name in enumerate(('SM_GR12_Body', 'SM_GR12_Drum', 'SM_GR12_Handle'))
     assert open_edges == 0
 bm.free()
 full = np.vstack([points(o.data) for o in objs]) * 100
-for x in (27, 29, 35, 37, 40, 43, 46):   # secções do guarda-mão, para a mão de apoio
+for x in (27, 29, 35, 37, 40, 43, 46):   # handguard sections, for the support hand
     s = full[(np.abs(full[:, 0] - x) < .3) & (np.abs(full[:, 1]) < 4)]
     side = s[(s[:, 2] > 8.5) & (s[:, 2] < 13)]
     print('GR12_HD section', x, 'z', s[:, 2].min().round(2), s[:, 2].max().round(2), 'half width', np.abs(side[:, 1]).max().round(2))

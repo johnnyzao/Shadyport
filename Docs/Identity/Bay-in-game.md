@@ -1,42 +1,42 @@
-# A Baía em jogo · estudo 02
+# The Bay in game · study 02
 
-Registo histórico. O mapa Baia, o gerador e o ensaio Art foram retirados a 20 de dezembro de 2026. As cidades atuais estão em [Dois mapas de cidade](../OpenBay.md#dois-mapas-de-cidade). A direção visual continua a servir de referência.
+Historical record. The Baia map, the generator and the Art trial were removed on 20 December 2026. The current cities are in [Two city maps](../OpenBay.md#dois-mapas-de-cidade). The visual direction still serves as a reference.
 
-> **Retirado a 17 de dezembro de 2026.** O jogador abandonou o C2 · Barro mate como direção do jogo. Este guia fica só como registo histórico. Não o uses como referência em trabalho novo. A nova direção ainda está por aprovar e começa pelos ícones de inventário ([Ícones](Icons.md)).
+> **Retired on 17 December 2026.** The player abandoned C2 · Matte clay as the direction of the game. This guide stays only as a historical record. Do not use it as a reference in new work. The new direction is still to be approved and starts with the inventory icons ([Icons](Icons.md)).
 
-O mundo, as personagens e os veículos seguem **C2 · Barro mate**. Para o HUD, a referência aprovada é [**05 · Bruma**](HUD.md). A interface deixa a cena em primeiro plano, com tipografia discreta e sinais ligados ao que acontece no ecrã.
+The world, the characters and the vehicles follow **C2 · Matte clay**. For the HUD, the approved reference is [**05 · Haze**](HUD.md). The interface leaves the scene in the foreground, with discreet typography and signals tied to what happens on screen.
 
-[Comparação interativa](../../../.runtime/previews/fuga-identidade-02/index.html) · [Estudo de origem](Studies.md)
+[Interactive comparison](../../../.runtime/previews/fuga-identidade-02/index.html) · [Source study](Studies.md)
 
-**Aprovado em 12 de dezembro de 2026 — C2 · Barro mate.** A referência é a aparência do jogo em movimento. Estas ilustrações são conceitos. O desempenho e a legibilidade no Unreal ainda têm de ser medidos.
+**Approved on 12 December 2026 — C2 · Matte clay.** The reference is the look of the game in motion. These illustrations are concepts. Performance and legibility in Unreal still have to be measured.
 
-O [guia de câmara](Camera.md) define as duas perspetivas a pé, a transição ao apontar ou disparar e a vista exclusivamente exterior nos veículos. A troca de perspetiva ainda está por implementar.
+The [camera guide](Camera.md) defines the two perspectives on foot, the transition when aiming or firing and the exterior-only view in vehicles. The perspective switch is still to be implemented.
 
-## Três acabamentos para a mesma rua
+## Three finishes for the same street
 
-| Estudo | O que muda à distância de jogo | O que observar |
+| Study | What changes at game distance | What to observe |
 | --- | --- | --- |
-| [C1 · Facetado](../../../.runtime/previews/fuga-identidade-02/1.png) | Planos largos em cabelo, telhados e carroçaria. As casas distantes resumem-se a dois ou três volumes. | A personagem pode parecer rígida ao correr. Verificar as mãos perto da câmara. |
-| [C2 · Barro mate](../../../.runtime/previews/fuga-identidade-02/2.png) | Arestas redondas na mala, nas mãos e no automóvel. Motivos de azulejo pontuais, paredes claras e sombras suaves. | A bagageira escura tem de se distinguir do tejadilho e da rua. |
-| [C3 · Tinta e sombra](../../../.runtime/previews/fuga-identidade-02/3.png) | Dois tons de luz, linhas escuras nas silhuetas próximas e mais contraste no chão. | Observar o ruído das linhas finas em movimento e o custo de produzir os contornos. |
+| [C1 · Faceted](../../../.runtime/previews/fuga-identidade-02/1.png) | Broad planes in hair, roofs and bodywork. Distant houses are reduced to two or three volumes. | The character may look stiff when running. Check the hands close to the camera. |
+| [C2 · Matte clay](../../../.runtime/previews/fuga-identidade-02/2.png) | Rounded edges on the bag, the hands and the car. Occasional tile motifs, light walls and soft shadows. | The dark trunk has to stand out from the roof and the street. |
+| [C3 · Ink and shadow](../../../.runtime/previews/fuga-identidade-02/3.png) | Two tones of light, dark lines on nearby silhouettes and more contrast on the ground. | Watch the noise of the thin lines in motion and the cost of producing the outlines. |
 
-## Barro mate
+## Matte clay
 
-Experimentar as curvas suaves da C2 nas peças próximas e simplificar o fundo. A mão, a mala e a abertura da bagageira justificam mais detalhe do que uma varanda no outro lado da baía. Manter a escala das colisões e as proporções da rua. Usar azul e branco nas fachadas, menta e coral nas personagens e reservar o amarelo vivo para a mala.
+Try the soft curves of C2 on the nearby pieces and simplify the background. The hand, the bag and the trunk opening justify more detail than a balcony on the other side of the bay. Keep the scale of the collisions and the proportions of the street. Use blue and white on the facades, mint and coral on the characters, and reserve bright yellow for the bag.
 
-O [passe](../../../.runtime/previews/fuga-identidade-02/4.png) e a [condução](../../../.runtime/previews/fuga-identidade-02/5.png) exploram C2. Os enquadramentos mostram o lançamento e a curva do cais. No jogo, a receção depende da trajetória real, a entrega continua a ser a pé e a rampa tem a largura definida pelo mapa. As imagens não prescrevem novas regras.
+The [pass](../../../.runtime/previews/fuga-identidade-02/4.png) and the [driving](../../../.runtime/previews/fuga-identidade-02/5.png) explore C2. The framings show the throw and the wharf bend. In the game, the catch depends on the real trajectory, the delivery is still made on foot and the ramp has the width defined by the map. The images do not prescribe new rules.
 
-## Aplicação no Unreal
+## Application in Unreal
 
-Vê as [capturas em jogo](../../../.runtime/previews/fuga-barro-mate/index.html). As personagens usam os esqueletos e as animações existentes. As roupas e as caras assentam sobre os ossos. O Maré GT conserva as posições das rodas e da tampa. O mapa mantém 279 volumes sólidos e agrupa o cenário decorativo em componentes de instâncias hierárquicas, com limites de visibilidade por distância.
+See the [in-game captures](../../../.runtime/previews/fuga-barro-mate/index.html). The characters use the existing skeletons and animations. The clothes and the faces sit on the bones. The Tidal GT keeps the positions of the wheels and the lid. The map keeps 279 solid volumes and groups the decorative scenery into hierarchical instance components, with visibility limits by distance.
 
-Para editar a geometria, usa Blender em segundo plano com `Tools/clay_meshes.py` e `Tools/tide.py`. Os FBX estão em `Assets/Environments/Foz/Models/Clay` e `Assets/Vehicles/Models/Tide`. Executa `Tools/import_clay.py` e depois `Tools/import_tide.py` pelo Python do Unreal. O primeiro fornece o material M_Clay. Altera os módulos da rua em [clay.py](../../Tools/clay.py) e a geometria de colisão em [bay.py](../../Tools/bay.py). Compila o editor e regenera o mapa por `Tools/Shadyport.ps1 Map`. O argumento `-SceneryOnly` de build_baia.py permite omitir as importações de áudio durante iterações visuais.
+To edit the geometry, use Blender in the background with `Tools/clay_meshes.py` and `Tools/tide.py`. The FBX files are in `Assets/Environments/Foz/Models/Clay` and `Assets/Vehicles/Models/Tide`. Run `Tools/import_clay.py` and then `Tools/import_tide.py` through Unreal's Python. The first supplies the M_Clay material. Change the street modules in [clay.py](../../Tools/clay.py) and the collision geometry in [bay.py](../../Tools/bay.py). Compile the editor and regenerate the map with `Tools/Shadyport.ps1 Map`. The `-SceneryOnly` argument of build_baia.py lets you skip the audio imports during visual iterations.
 
-Para validar, executa `Tests/Walkthrough.ps1 -Scenario Art -Render -CaptureDirectory $pasta` com uma pasta temporária existente. A câmara de teste segue um corredor de cada equipa e visita seis locais. A opção `-Executable` seleciona o executável interno do pacote. A opção Varanda usa a câmara normal do jogador.
+To validate, run `Tests/Walkthrough.ps1 -Scenario Art -Render -CaptureDirectory $pasta` with an existing temporary folder. The test camera follows a runner from each team and visits six places. The `-Executable` option selects the internal executable of the package. The Balcony option uses the normal player camera.
 
-## Como verificar o peso no motor
+## How to check the weight in the engine
 
-1. Repetir o trajeto Câmbio → Varanda → Mercado → cais na mesma máquina e resolução. Usar a câmara atual, com campo de visão inicial de 94° a pé e a câmara de seguimento de [ShadyportCar.cpp](../../Source/Shadyport/Gameplay/Vehicles/ShadyportCar.cpp) no carro. Comparar imagens com o mesmo enquadramento.
-2. No [gerador da Baía](../../Tools/bay.py), 1 538 dos 1 817 volumes são decorativos e sem colisão. Confirmar a preservação das etiquetas de superfície, dos volumes sólidos e dos pontos de jogo. Verificar os limites de visibilidade das instâncias e a leitura das linhas claras da avenida.
-3. Medir tempo de CPU e GPU, p95 e p99 dos fotogramas e chamadas de desenho em percursos alternados a 1080p. Evitar recolher tempos com outras instâncias a usar a gráfica. A medição atual da garagem não representa o trajeto exterior.
-4. Confirmar se uma pessoa consegue distinguir as equipas, localizar a mala e prever a receção durante a corrida. Repetir em escala de cinzentos e com som desligado. Comparar o percurso com os testes de posse e de rede do mesmo projeto.
+1. Repeat the route Exchange → Balcony → Market → wharf on the same machine and resolution. Use the current camera, with an initial field of view of 94° on foot and the follow camera of [ShadyportCar.cpp](../../Source/Shadyport/Gameplay/Vehicles/ShadyportCar.cpp) in the car. Compare images with the same framing.
+2. In the [Bay generator](../../Tools/bay.py), 1 538 of the 1 817 volumes are decorative and without collision. Confirm that the surface tags, the solid volumes and the game points are preserved. Check the visibility limits of the instances and the legibility of the light lines on the avenue.
+3. Measure CPU and GPU time, p95 and p99 of the frames and draw calls on alternating routes at 1080p. Avoid collecting times while other instances are using the graphics card. The current garage measurement does not represent the outdoor route.
+4. Confirm whether a person can tell the teams apart, locate the bag and predict the catch while running. Repeat in greyscale and with the sound off. Compare the route with the possession and network tests of the same project.

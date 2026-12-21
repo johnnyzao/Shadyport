@@ -1,4 +1,4 @@
-# Passagem 2. Uso: python textures.py madeira|metal . Marcas do conceito em máscaras próprias, por posição real.
+# Pass 2. Usage: python textures.py madeira|metal . Concept marks on dedicated masks, by real position.
 import sys,cv2,numpy as np,json
 K=sys.argv[1];N=2048;rng=np.random.default_rng(1580 if K=='madeira' else 7)
 D='mapas-'+K.capitalize()+'/';rd=lambda n:cv2.imread(D+n+'.png',-1)
@@ -12,14 +12,14 @@ mix=lambda a,b,m:a+(b-a)*(m[...,None] if np.ndim(a)>2 or np.ndim(b)==1 else m)
 def unit(a):return (a-a.mean())/a.std()
 def write(col,h,rough,metal,forca):
  dy,dx=np.gradient(h);n=np.stack([-dx*forca,dy*forca,np.ones_like(h)],2);n/=np.linalg.norm(n,axis=2,keepdims=True)
- sv=lambda nm,v:cv2.imwrite(f'T_MesaDinheiro_{K.capitalize()}_{nm}.png',(np.clip(v,0,1)*255+.5).astype('u1')[:,:,::-1])
+ sv=lambda nm,v:cv2.imwrite(f'T_CashTable_{'Wood' if K=='madeira' else 'Metal'}_{nm}.png',(np.clip(v,0,1)*255+.5).astype('u1')[:,:,::-1])
  sv('BaseColor',col);sv('Normal',n*.5+.5);sv('ORM',np.stack([ao,rough,metal],2))
 if K=='madeira':
  h=.78;S=2048/1.62
  canvasW,canvasH=2048,1180
  def an(sx,sy):return unit(cv2.GaussianBlur(rng.standard_normal((canvasH,canvasW)).astype('f4'),(0,0),sigmaX=sx,sigmaY=sy))
  cut=[.29,.29-.185*.58/.56,.29-.395*.58/.56,-.29]
- sd=np.where(nd>0,-1,1);s=(.29-Y)+np.where(nd>0,-1,1)*np.clip(h-Z,0,.06)      # perímetro contínuo topo -> lado
+ sd=np.where(nd>0,-1,1);s=(.29-Y)+np.where(nd>0,-1,1)*np.clip(h-Z,0,.06)      # continuous perimeter top -> side
  under=nu<-.5;s=np.where(under,.12+(.29-Y),s)
  idx=np.where(Y>cut[1],0,np.where(Y>cut[2],1,2))
  px=((X+.8)*S).astype('f4');py=((s+.1)*S).astype('f4')
@@ -31,7 +31,7 @@ if K=='madeira':
   ph=(yy/17+an(330,60)*2.3+[0,2,4][i]);band=samp((np.abs((ph%1)-.35)).astype('f4'))
   f=dict(fib=samp(an(26,1.15)*.75+an(60,2.2)*.35),fin=samp(an(9,.62)),band=unit(band),pore=ss(1.95,2.7,samp(an(7.5,.7))+.45*an(70,8)),tone=an(60,18)*.5+an(26,11)*.5)
   for k in F:F[k]=np.where(idx==i,cv2.remap(f[k],px,py,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT),F[k])
- # Tom grande do conceito retificado (sem juntas, anel ou facas).
+ # Large tone of the rectified concept (no joints, ring or knife cuts).
  ref=cv2.imread('topo-ret.png');ref=cv2.medianBlur(ref,31);ref[240:500,1130:1365]=ref[240:500,900:1135]
  lf=cv2.GaussianBlur(ref,(0,0),15).astype('f4')[:,:,::-1]/255;lf/=lf.mean((0,1))
  mx=((X+.77)*1000).astype('f4');my=((.29-Y)*1000*.56/.58).astype('f4')
@@ -42,13 +42,13 @@ if K=='madeira':
  col*=np.where(under[...,None],.62,1+(tom-1)*(.95*topo[...,None]+.25))
  val=1+F['fib']*.10+F['fin']*.085+F['band']*.022+F['tone']*.085
  ht=F['fib']*.35+F['fin']*.45-F['pore']*2.2
- # Testas: anéis e poros em vez de fibra longa.
+ # End grain: rings and pores instead of long fibre.
  ef=an(13,1.0);eg=an(34,9);ey,ez=((Y+.4)*S).astype('f4'),((Z-.6)*S+300).astype('f4')
  e1,e2=[cv2.remap(a,ey,ez,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT) for a in(ef,eg)]
  val=val*(1-ponta)+ponta*(.84+.085*e1+.07*e2);ht=ht*(1-ponta)+ponta*e1*.5
  val=np.clip(val+.75*(val-cv2.GaussianBlur(val,(0,0),1.6)),.45,1.5)
  col*=val[...,None];col=mix(col,np.array([.12,.08,.055]),F['pore']*.6*(1-ponta))
- # Sujidade das juntas e aresta gasta.
+ # Joint dirt and worn edge.
  dj=np.minimum(abs(Y-cut[1]),abs(Y-cut[2]));junta=np.maximum(np.exp(-(dj/.0027)**2),np.exp(-(dj/.0075)**1.2)*.45)*(.9+.12*F['tone'].clip(-1,1));col=mix(col,np.array([.085,.06,.045]),np.clip(junta,0,.95)*(1-.4*under))
  borda=ss(.12,.45,nu)*(1-ss(.7,.97,nu));col=mix(col,np.array([.60,.45,.31]),borda*np.clip(.30+.22*F['tone'],0,.6))
  baixo=ss(.03,.06,h-Z)*(1-topo);col*=(1-.22*baixo)[...,None]
@@ -61,7 +61,7 @@ if K=='madeira':
  blob=lambda cx,cy,sx,sy:np.exp(-((X*1000+770-cx)/sx)**2-(((.29-Y)*1000-cy*1.036)/sy)**2)
  anel=np.maximum(anel,blob(1236,274,24,16)*.85);halo=np.exp(-((rr-104)/30)**2)*.34+blob(1268,425,55,30)*.42
  q=np.clip(np.maximum(anel,halo)+n2*.05*anel,0,1)*M;col=mix(col,np.array([.052,.047,.045]),np.clip(q*1.02,0,.97));rough+=q*.2
- # M02-M07 golpes de faca (mm do conceito) e M08-M12 nódoas.
+ # M02-M07 knife cuts (concept mm) and M08-M12 stains.
  A=6;sc=np.zeros((580*A//2,1540*A//2),'f4');f=A/2
  for k,(pts,w,c) in enumerate([([(425,135),(330,238),(238,345)],1.3,1),([(385,205),(310,272),(275,328)],.9,.7),([(330,250),(362,322),(385,375),(408,460)],1.5,.9),([(480,210),(471,290),(460,366)],1.2,.95),([(280,435),(281,488)],.9,.6),([(375,435),(363,490),(352,540)],1.1,.85)]):
   p=np.array([(x*f,y*1.036*f) for x,y in pts],'f4');t=np.linspace(0,1,60);e=np.linspace(0,1,len(p));p=np.stack([np.interp(t,e,p[:,0]),np.interp(t,e,p[:,1])],1)
@@ -90,7 +90,7 @@ else:
  bc=(abs(Y)<.0227)&(Z>.17)&(Z<.23)&~perna&tinta;d=np.where(bc,np.maximum(.0225-abs(Y),.0225-abs(Z-.2)),d)
  bl=(abs(lx)<.0202)&(abs(Y)<.19)&(Z>.17)&(Z<.23)&tinta&~bc;d=np.where(bl,np.maximum(.02-abs(lx),.025-abs(Z-.2)),d)
  tr=tinta&~perna&~chapa&(Z>.6);d=np.where(tr,np.maximum(Z-.6685,0)+.002,d)
- # distância ao contorno dos reforços
+ # distance to the outline of the reinforcements
  e=.0035;top=.719
  for face in(0,1):
   w=.112 if face else .15;u=.03-(ly if face else lx);z=Z-top;o=(lx if face else ly)>.0301

@@ -1,24 +1,24 @@
-# Menu, Definições e mapa · Tambor
+# Menu, Settings and map · Drum
 
-Pedido pelo jogador em 16 de dezembro de 2026: levar a linguagem da [entrada](Entry.md) para o menu, as Definições e o mapa. A fotografia da baía mantém-se. **Por aprovar em jogo.**
+Requested by the player on 16 December 2026: carry the language of the [entry](Entry.md) over to the menu, the Settings and the map. The photograph of the bay stays. **To be approved in game.**
 
-![Menu, disparo para as Definições, separadores, cano do mapa, destino e Definições em partida](Entry/Menu.jpg)
+![Menu, shot into the Settings, tabs, map barrel, destination and Settings in a match](Entry/Menu.jpg)
 
-- **Tambor.** É o centro do menu. Cada linha tem uma câmara e o tambor roda até ela. A escolha é uma bala dourada. Confirmar dispara-a: clarão, rasto, notas e a página nova.
-- **Páginas.** O título é acompanhado por um tambor pequeno. Nas Definições, a bala desliza até ao separador. Comutadores e barras usam a base da bala. O painel é o mesmo no menu e em partida.
-- **Mapa.** Abre pelo cano da arma e fecha-se sobre o destino ao entrar. Os destinos são moedas e o escolhido fica no centro de um tambor.
-- **Cores.** O dourado `#FFC01A` é o foco no menu, nas Definições, no mapa, nas lojas, no inventário de administrador e no [HUD da partida](HUD.md). O Ciano Sinal fica para as placas do colete. A lima marca teclas alteradas e a laranja os avisos.
-- **Letra.** Segue a [Contentor](Typography.md). As teclas úteis aparecem em baixo, cada uma na sua caixa.
+- **Drum.** It is the centre of the menu. Each row has a chamber and the drum turns to it. The selection is a golden bullet. Confirming fires it: flash, trail, banknotes and the new page.
+- **Pages.** The title is accompanied by a small drum. In Settings, the bullet slides to the tab. Switches and bars use the base of the bullet. The panel is the same in the menu and in a match.
+- **Map.** It opens through the barrel of the weapon and closes over the destination on entering. The destinations are coins and the chosen one sits in the centre of a drum.
+- **Colours.** The gold `#FFC01A` is the focus in the menu, in the Settings, on the map, in the shops, in the admin inventory and in the [match HUD](HUD.md). Signal Cyan is kept for the vest plates. Lime marks changed keys and orange marks warnings.
+- **Typeface.** It follows [Contentor](Typography.md). The useful keys appear at the bottom, each in its own box.
 
-## Som
+## Sound
 
-`ShadyportSfx::Menu` escolhe entre navegar, mudar de secção, ajustar, ligar, voltar, escolher um destino e disparar. A lista está no [LEIA-ME dos sons](../../Assets/Interface/Menu/Drum/Audio/README.md). As lojas e o Menu de Administrador usam os mesmos. Pertencem ao volume **Interface**.
+`ShadyportSfx::Menu` chooses between navigating, changing section, adjusting, toggling, going back, choosing a destination and firing. The list is in the [README of the sounds](../../Assets/Interface/Menu/Drum/Audio/README.md). The shops and the Admin menu use the same ones. They belong to the **Interface** volume.
 
-## Alterar e rever
+## Changing and reviewing
 
-O desenho partilhado está em `Source/Shadyport/UI/ShadyportDrumMenu.h/.cpp` e as posições das linhas em `ShadyportMenu.h`. As imagens do tambor, da moeda e da bala saem das peças da entrada:
+The shared drawing is in `Source/Shadyport/UI/ShadyportDrumMenu.h/.cpp` and the row positions in `ShadyportMenu.h`. The images of the drum, the coin and the bullet come from the entry pieces:
 
     blender -b -P Tools/render_drum_ui.py
     UnrealEditor-Cmd.exe <Shadyport.uproject> -run=pythonscript -script=<Tools/import_drum_ui.py> -unattended
 
-Para rever o movimento, arranca `/Game/Shadyport/Maps/Menu -game -UseFixedTimeStep -FPS=60 -ShadyportMenuProbe=<pasta>`. Percorre o menu, as Definições e o mapa, guarda vinte fotogramas por segundo e fecha no fim.
+To review the movement, start `/Game/Shadyport/Maps/Menu -game -UseFixedTimeStep -FPS=60 -ShadyportMenuProbe=<pasta>`. It goes through the menu, the Settings and the map, saves twenty frames per second and closes at the end.

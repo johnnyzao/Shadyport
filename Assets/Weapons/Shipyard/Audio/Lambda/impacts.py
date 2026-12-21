@@ -1,4 +1,4 @@
-"""FUGA · estudos de impacto. O Estalo de Lambda é a faixa fixa do ensaio."""
+"""FUGA · impact studies. Lambda's Estalo is the fixed track of the trial."""
 from functools import lru_cache
 from pathlib import Path
 import argparse
@@ -206,7 +206,7 @@ def audition(bank, out):
 
 def publish(base, out):
     if base and base.resolve() == out.resolve():
-        raise ValueError('Usa uma cópia da galeria para preservar Lambda.')
+        raise ValueError('Use a copy of the gallery to preserve Lambda.')
     approved = (audition.read_bank(base) if base else studio.render())['direto']
     write_gallery(out, approved, bank_from(approved), impact_gallery.PROPOSTAS)
 
@@ -240,7 +240,7 @@ def write_gallery(out, approved, bank, proposals, more_sources=()):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--base', type=Path, help='Pasta opcional do banco Lambda original')
+    parser.add_argument('--base', type=Path, help='Optional folder of the original Lambda bank')
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     publish(args.base, args.out)

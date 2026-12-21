@@ -56,13 +56,13 @@ namespace
         FRiseClip()
         {
             if (!(bValid=Load()))
-                UE_LOG(LogTemp,Error,TEXT("ShadyportRiseClip: invalid or missing Shadyport/Motion/Erguer.bin"));
+                UE_LOG(LogTemp,Error,TEXT("ShadyportRiseClip: invalid or missing Shadyport/Motion/Rise.bin"));
         }
 
         bool Load()
         {
             TArray<uint8> Bytes;
-            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Erguer.bin")))) return false;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/Rise.bin")))) return false;
             FMemoryReader Reader(Bytes);
             uint32 Magic=0,Version=0,Bones=0,Count=0;
             Reader << Magic << Version << Bones << Count << Hz << Duration;

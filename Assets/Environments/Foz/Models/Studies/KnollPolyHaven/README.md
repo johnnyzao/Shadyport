@@ -1,35 +1,35 @@
-# Cabeço do cais · ensaio Blender + Poly Haven
+# Wharf bollard · Blender + Poly Haven trial
 
-Estudo de 13 de dezembro de 2026. Testa o caminho entre Blender, Poly Haven e Unreal com uma peça pequena do cais. **Não entra na partida.** Comparar com o guia C2 · Barro mate e aprovar com o jogador antes de propagar.
+Study of 13 December 2026. It tests the path between Blender, Poly Haven and Unreal with a small part of the wharf. **It does not go into the match.** Compare with the C2 · Matte clay guide and get the player's approval before spreading it.
 
 | Blender (Cycles) | Unreal 5.9 |
 | --- | --- |
 | ![Blender](comparison_blender.png) | ![Unreal](comparison_unreal.png) |
 
-À esquerda está o acabamento PBR do Poly Haven, à direita o Barro mate com `M_Clay`. Tinta `#1E2B3C` no ferro e `#A8BDD0` no betão.
+On the left is the Poly Haven PBR finish, on the right the matte clay with `M_Clay`. Paint `#1E2B3C` on the iron and `#A8BDD0` on the concrete.
 
-## Ficheiros
+## Files
 
-- `Cabeco_PolyHaven.blend`: cena editável com as duas variantes, luz e câmara.
-- `SM_Cabeco_PolyHaven.fbx/.glb` e `SM_Cabeco_BarroMate.fbx/.glb`: base de 80 × 80 × 16 cm e cabeço de 47 × 57,5 cm. As UV são cilíndricas no cabeço.
-- `Textures/`: mapas a 1K convertidos para JPG (difusa, normal OpenGL e ARM) e o HDRI `small_harbour_morning_1k.hdr`.
-- No Unreal fica tudo em `/Game/Shadyport/Ambientes/Estudos/CabecoPolyHaven`: malhas, materiais, texturas e o nível de captura `L_Cabeco_Captura`.
+- `Knoll_PolyHaven.blend`: editable scene with the two variants, light and camera.
+- `SM_Knoll_PolyHaven.fbx/.glb` and `SM_Knoll_ClayMatte.fbx/.glb`: base of 80 × 80 × 16 cm and bollard of 47 × 57.5 cm. The UVs are cylindrical on the bollard.
+- `Textures/`: 1K maps converted to JPG (diffuse, OpenGL normal and ARM) and the HDRI `small_harbour_morning_1k.hdr`.
+- In Unreal everything is in `/Game/Shadyport/Environments/Studies/KnollPolyHaven`: meshes, materials, textures and the capture level `L_Cabeco_Captura`.
 
-## Repetir
+## Repeat
 
-1. Blender 5.2.5, o mesmo do MCP:
+1. Blender 5.2.5, the same as the MCP one:
    `blender -b --factory-startup -P Tools/Blender/knoll_polyhaven.py -- <Texturas> <esta pasta>`
-2. Unreal 5.9, em commandlet. Não mexe nas janelas abertas. Define `FUGA_CABECO_CAPTURE` para um PNG e corre:
+2. Unreal 5.9, as a commandlet. It does not touch the open windows. Set `FUGA_CABECO_CAPTURE` to a PNG and run:
    `UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=Tools/import_knoll_polyhaven.py -AllowCommandletRendering -unattended -nosplash -nop4 -NoSound -NoLiveCoding`
 
-## Notas de migração
+## Migration notes
 
-- Exportar o FBX com `apply_scale_options="FBX_SCALE_NONE"`: os metros do Blender chegam ao Unreal como centímetros. Com `FBX_SCALE_UNITS` a peça chegou 100 vezes mais pequena.
-- As normais do Poly Haven são OpenGL. No Unreal, `flip_green_channel` converte-as para DirectX.
-- Nos commandlets, `spawn_actor_from_object` devolve `None`. Usa-se `spawn_actor_from_class(StaticMeshActor)` e atribui-se a malha a seguir.
+- Export the FBX with `apply_scale_options="FBX_SCALE_NONE"`: Blender metres reach Unreal as centimetres. With `FBX_SCALE_UNITS` the part arrived 100 times smaller.
+- The Poly Haven normals are OpenGL. In Unreal, `flip_green_channel` converts them to DirectX.
+- In commandlets, `spawn_actor_from_object` returns `None`. Use `spawn_actor_from_class(StaticMeshActor)` and assign the mesh afterwards.
 
-## Créditos (CC0, polyhaven.com)
+## Credits (CC0, polyhaven.com)
 
 - Rusty Metal 04: Amal Kumar
-- Brushed Concrete: Dimitrios Savva (fotografia), Dario Barresi (processamento)
-- Small Harbour Morning: Greg Zaal (fotografia), Jarod Guest (processamento)
+- Brushed Concrete: Dimitrios Savva (photography), Dario Barresi (processing)
+- Small Harbour Morning: Greg Zaal (photography), Jarod Guest (processing)

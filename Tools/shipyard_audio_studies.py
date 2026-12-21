@@ -1,4 +1,4 @@
-"""Prepare A/B Estaleiro FPS WAVs from licensed, recorded source audio.
+"""Prepare A/B Shipyard FPS WAVs from licensed, recorded source audio.
 
 Run with Python that provides PyAV, NumPy and pyloudnorm:
     python -B Tools/shipyard_audio_studies.py
@@ -204,7 +204,7 @@ def gunshot_cues() -> list[dict[str, str]]:
                     raise RuntimeError(f"Selected onset does not contain the recording's main attack: {relative_path}")
                 target_lufs = -23.5
                 rendered, limited = normalized_limited(rendered, target_lufs, meter)
-                name = f"Estaleiro_{direction}_{model}_{context}_Shot{index}"
+                name = f"Shipyard_{direction}_{model}_{context}_Shot{index}"
                 decay = DECAY_DB.get((direction, model, context, index), 0.)
                 if decay:
                     seconds = np.arange(len(rendered)) / RATE
@@ -266,7 +266,7 @@ def foley_cues() -> list[dict[str, str]]:
                     gain = 10 ** ((target_lufs - clip_lufs) / 20)
                     gain = min(gain, OUTPUT_PEAK_LIMIT / max(float(np.max(np.abs(rendered))), 1e-8))
                     rendered *= gain
-                    name = f"Estaleiro_{direction}_{model}_{context}_{event}"
+                    name = f"Shipyard_{direction}_{model}_{context}_{event}"
                     peak_dbfs, rms_dbfs = write_wave(OUTPUT_ROOT / f"{name}.wav", rendered)
                     measurements.append({
                         "asset": name,
@@ -295,7 +295,7 @@ def main() -> None:
     write_manifest(measurements)
     if len(measurements) != 40:
         raise RuntimeError(f"Expected 40 WAVs, generated {len(measurements)}")
-    print(f"ESTALEIRO_STUDIES_OK count={len(measurements)} output={OUTPUT_ROOT}")
+    print(f"SHIPYARD_STUDIES_OK count={len(measurements)} output={OUTPUT_ROOT}")
 
 
 if __name__ == "__main__":

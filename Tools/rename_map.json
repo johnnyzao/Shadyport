@@ -6,7 +6,7 @@
   "excluded_files": ["Source/Shadyport/Core/ShadyportPortuguese.inl"],
   "keep": {
     "note": "Names that stay as they are. Matching is case-insensitive per name token.",
-    "names": ["Shadyport", "FUGA", "Bica", "Porto", "Gaia", "Marina", "Douro", "Foz", "TestZone", "Kevlar", "Raven", "Lambda", "Cinema", "Series13", "Laura", "Leonor", "Duarte", "Sarah", "Evelyn", "Mercer", "Montez", "Tyler", "Xavier"]
+    "names": ["Shadyport", "FUGA", "Bica", "Porto", "Gaia", "Marina", "Douro", "Foz", "TestZone", "Kevlar", "Raven", "Lambda", "Cinema", "Series13", "Laura", "Leonor", "Duarte", "Sarah", "Evelyn", "Mercer", "Montez", "Tyler", "Xavier", "Coca", "Mate"]
   },
   "decisions": {
     "note": "Proper and code names. status approved = Docs/Inventario-Ingles.md (16-20 Dec 2026) or approved by the player for the rename on 20 Dec 2026.",
@@ -113,7 +113,7 @@
     "Caldeira": "Caldera"
   },
   "cli_aliases": {
-    "note": "Tool renames for phase 1. The PT name stays as a forwarding alias until phase 6.",
+    "note": "Tool renames of phase 1. The forwarding aliases were removed in phase 6, on 21 Dec 2026.",
     "Tools/Compilar.ps1": "Tools/Build.ps1",
     "Tools/Testar.py": "Tools/RunTest.py",
     "Tools/Copia.py": "Tools/Copies.py",
@@ -121,7 +121,7 @@
     "Copia.py verbs": {"reservar": "reserve", "atualizar": "update", "libertar": "release", "estado": "status"}
   },
   "runtime_keys": {
-    "note": "Names shared at run time by sessions that may still run older scripts. Kept until phase 6, when no session is running, then renamed together.",
+    "note": "Old names that sessions shared at run time. Renamed together in phase 6, on 21 Dec 2026.",
     "names": ["mutex Local\\Shadyport-Compilar-*", "Intermediate/Compilar", "%TEMP%/Shadyport-Testar", "SHADYPORT_TESTAR", "output/copias", "output/copias/arquivo", "RESERVA.json (para, desde)", "Bulk states editar/pronto/testar/corrigir/validado", "Bulk output NORMAL/BULK/PENDENTE/COORDENADOR", "-ShadyportFicha / -NoShadyportFicha"]
   },
   "paths": {

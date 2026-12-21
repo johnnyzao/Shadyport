@@ -9,7 +9,7 @@ import numpy as np
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FLEET = ROOT / "Content/Shadyport/Frota"
+FLEET = ROOT / "Content/Shadyport/Fleet"
 WHEELS = ("Roda_DE", "Roda_DD", "Roda_TE", "Roda_TD")
 DOORS = ("Front-1", "Front1", "Rear-1", "Rear1")
 MAIN = ("Body", *WHEELS, "Hood", *DOORS, "Boot")

@@ -72,6 +72,11 @@ public:
     UPROPERTY(Replicated) int32 Charge = 24;
     UPROPERTY(Replicated) int32 SpareCharge = 10;
     UPROPERTY(Replicated) double ReloadUntil = 0;
+    // The R-880 was empty and another shell follows the one going in.
+    UPROPERTY(Replicated) bool bReloadChain = false;
+    bool ShellFollows() const { return Ammo()+1<Capacity() && Reserve()>1; }
+    // A shot may interrupt a reload that loads shell by shell. Bots always finish it.
+    bool CanBreakReload() const;
     UPROPERTY(Replicated) double EquipUntil = 0;
     int32 Capacity() const;
     int32 Ammo() const { return bCompact ? SpareCharge : Charge; }
@@ -293,9 +298,10 @@ private:
 
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PulpReloads;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PulpImpacts;
-    TWeakObjectPtr<UAudioComponent> ReloadAudio;
+    TWeakObjectPtr<UAudioComponent> ReloadAudio, PumpAudio;
     FTimerHandle ReloadAudioStart;
     double ReloadAudioUntil=0;
+    double ReloadCycleUntil=0; // The cycle on screen, to notice each new shell.
     UPROPERTY() TObjectPtr<USoundBase> Click;
     FShadyportFootAudio FootAudio;
     void UpdateConsumeAudio();
@@ -352,6 +358,7 @@ private:
     void UpdateRig(float Dt);
     void PlayReloadAudio(int32 Design,float Phase,float Seconds);
     void StopReloadAudio();
+    void PlayPumpAudio(int32 Design); // INDEX_NONE cuts it.
     void EmitPulse();
     uint16 TraceAttempt(FRotator View,float Third,float ShoulderAim,float Side,int32 Sequence,bool Visual,uint16 Seen=0);
     // Visible barrel tip of the model in the body's hands.

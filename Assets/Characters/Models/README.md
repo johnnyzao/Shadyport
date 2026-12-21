@@ -1,7 +1,7 @@
-# Personagens do Shadyport
+# Shadyport characters
 
-As únicas personagens jogáveis são as [personagens de rua](Street/README.md), com corpo, rosto, cabelo, barba, maquilhagem, marcas e tatuagens à escolha no Vestuário.
+The only playable characters are the [street characters](Street/README.md), with body, face, hair, beard, make-up, marks and tattoos to choose in the Wardrobe.
 
-A pasta [Ladrao1024](Thief1024/README.md) guarda a malha `SK_Ladrao`, que serve de esqueleto a todos os jogadores. Fica invisível nas partidas e trata das poses, dos impactos e das quedas.
+The skeleton of all players is `SK_Driver`, with Raven's measurements. It stays invisible in matches and handles the poses, the impacts and the falls. The movements go through [Motion](../Motion/README.md).
 
-Duarte, Leonor, Rybo, Maya e as versões anteriores do Ladrão saíram do projeto em dezembro de 2026. Se precisares de as consultar, estão no histórico do Git até ao commit `0195b1e`.
+Duarte, Leonor, Rybo, Maya and the earlier versions of the Thief left the project in December 2026. If you need to consult them, they are in the Git history up to commit `0195b1e`.

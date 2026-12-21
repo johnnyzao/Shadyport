@@ -1,25 +1,25 @@
-# Skills do Shadyport
+# Shadyport skills
 
-Escolhe a pasta de acordo com o trabalho. Cada uma contém as instruções, os scripts e os recursos da respetiva skill.
+Choose the folder according to the work. Each one contains the instructions, scripts and resources of its skill.
 
-| Para quê | Skill |
+| What for | Skill |
 | --- | --- |
-| Preparar, criar, corrigir e validar animações, poses, contactos e IK | [Animação](shadyport-animation/SKILL.md) |
-| Criar ou reconstruir um objeto em 3D a partir de uma imagem | [Nano Banana → Blender PBR](nano-banana-blender-pbr/SKILL.md) |
-| Modelar roupa, ajustar acessórios e testar nos Humanoits | [Vestuário](shadyport-wardrobe/SKILL.md) |
-| Alterar apenas a superfície de uma peça aprovada | [Skins](shadyport-skins/SKILL.md) |
-| Pesquisar recursos, definir materiais e avaliar custos gráficos | [Gráficos](shadyport-graphics/SKILL.md) |
-| Construir ruas, fachadas e interiores modulares | [Cidade](shadyport-city/SKILL.md) |
-| Consultar padrões de menus, inventário, HUD e mapa | [Interface](shadyport-ui/SKILL.md) |
+| Prepare, create, fix and validate animations, poses, contacts and IK | [Animation](shadyport-animation/SKILL.md) |
+| Create or rebuild a 3D object from an image | [Nano Banana → Blender PBR](nano-banana-blender-pbr/SKILL.md) |
+| Model clothing, adjust accessories and test on the Humanoits | [Wardrobe](shadyport-wardrobe/SKILL.md) |
+| Change only the surface of an approved piece | [Skins](shadyport-skins/SKILL.md) |
+| Search for resources, define materials and assess graphics costs | [Graphics](shadyport-graphics/SKILL.md) |
+| Build modular streets, facades and interiors | [City](shadyport-city/SKILL.md) |
+| Consult patterns for menus, inventory, HUD and map | [Interface](shadyport-ui/SKILL.md) |
 
-## Utilização
+## Use
 
-1. Abre o projeto na pasta que contém Shadyport.uproject. Pede ao agente para seguir o SKILL.md escolhido. Por exemplo, «Usa Skills/shadyport-wardrobe/SKILL.md para verificar o ajuste desta máscara nos dois Humanoits».
-2. Para descoberta automática no Codex, copia a pasta completa da skill para .agents/skills/ na raiz do projeto. Se já existir, compara as versões antes de substituir ficheiros. Podes instalar só a que precisas.
-3. Executa os exemplos na raiz do projeto, salvo indicação diferente. Se instalares apenas em .agents/skills/, usa esse prefixo nos comandos e acrescenta um nível ../ às ligações relativas para AGENTS.md, RESOURCE_INDEX.md e Docs/.
+1. Open the project in the folder that contains Shadyport.uproject. Ask the agent to follow the chosen SKILL.md. For example, "Use Skills/shadyport-wardrobe/SKILL.md to check the fit of this mask on the two Humanoits".
+2. For automatic discovery in Codex, copy the complete skill folder to .agents/skills/ in the project root. If it already exists, compare the versions before replacing files. You can install only the one you need.
+3. Run the examples in the project root, unless stated otherwise. If you install only in .agents/skills/, use that prefix in the commands and add one ../ level to the relative links to AGENTS.md, RESOURCE_INDEX.md and Docs/.
 
-Para construir a cidade, consulta também Gráficos. Para criação 3D, Gráficos encaminha para Vestuário ou Nano Banana conforme a peça.
+To build the city, also consult Graphics. For 3D creation, Graphics routes to Wardrobe or Nano Banana depending on the piece.
 
-As ferramentas externas e os modelos licenciados dos Humanoits são instalados à parte. Os testes de vestuário precisam dos dados locais indicados na [ficha de prova](shadyport-wardrobe/references/proof.md). Para o tratamento de superfícies consulta as [regras de materiais](../Docs/Rules/Assets.md#texturas-pbr-com-vibetexturedesigner).
+The external tools and the licensed Humanoit models are installed separately. The clothing tests need the local data listed in the [proof sheet](shadyport-wardrobe/references/proof.md). For surface treatment consult the [material rules](../Docs/Rules/Assets.md#texturas-pbr-com-vibetexturedesigner).
 
-Estas pastas são cópias independentes. Ao atualizar uma skill, revê também a versão partilhada e verifica os caminhos relativos.
+These folders are independent copies. When updating a skill, also review the shared version and check the relative paths.

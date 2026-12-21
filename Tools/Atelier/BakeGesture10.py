@@ -1,4 +1,4 @@
-"""Bake the approved Gesto 10 rotations. Run with the UE 5.9 Python commandlet
+"""Bake the approved Gesture 10 rotations. Run with the UE 5.9 Python commandlet
 in Shadyport.uproject, -run=pythonscript -script=<absolute path to this file> -NullRHI.
 Reads the four source clips without modifying them. Output order is large, small,
 then standing, 12 walking and 18 running phases, 16 gesture and 7 transition keys.
@@ -191,7 +191,7 @@ def pose(action,k,n,stage):
  return d,alpha
 names=[b for b in bones if not b.startswith(('root','pelvis','thigh','calf','foot','ball'))]
 with (out/'ShadyportGesture10Data.inl').open('w',newline='\n') as f:
- f.write('// Gesto 10, UE 5.9. Upper-body tracks in local space except spine_01 (component).\n')
+ f.write('// Gesture 10, UE 5.9. Upper-body tracks in local space except spine_01 (component).\n')
  f.write('static const FName Tracks[]={'+','.join('TEXT("'+b+'")' for b in names)+'};\n')
  f.write('static constexpr int16 Keys[2][31][23]['+str(len(names)*4)+']={\n')
  for small in (False,True):

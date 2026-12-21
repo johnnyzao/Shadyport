@@ -2,10 +2,9 @@
 /**
  * node Tools/Atelier/BakeDowned.cjs [preview_directory]
  * Records every action of the approved Caído study (Cotovelos proposal) into
- * Content/Shadyport/Motion/Caido/<clip>.bin for ShadyportDownClip: the fall, lying still, the four
+ * Assets/Characters/Motion/Downed/<clip>.bin for ShadyportDownClip: the fall, lying still, the four
  * crawls, the syringe, standing up alone, and the revive and helped stand-up for both bodies.
- * Same path as BakeLift.cjs: Chrome + playwright evaluate the study's own code, and a UE 5.9
- * commandlet (Gesture11Ref.py) reads SK_Ladrao's reference pose. Nothing in the preview is written.
+ * Same path as BakeLift.cjs: Chrome + playwright evaluate the study's own code, and StudyRig.json gives the reference pose. Nothing in the preview is written.
  *
  * Each file is ERGB v2 (see BakeLift.cjs) at 60 Hz, played at the study's own speed. The two-body
  * actions are evaluated in frame order from 0, as the study's hand grip needs (LEIA-ME.md). The helper
@@ -15,33 +14,24 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const {spawnSync} = require('node:child_process');
 const {createHash} = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
 const source = path.resolve(process.argv[2] || path.join(root, 'output/knock-anim-1217/preview'));
-const target = path.join(root, 'Content/Shadyport/Motion/Caido');
-const editor = process.env.SHADYPORT_UE_EDITOR ||
-  'E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe';
+const target = path.join(root, 'Assets/Characters/Motion/Downed');
 const playwright = require(require.resolve('playwright', {paths:[
   __dirname, path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node')
 ]}));
 const HZ = 60;
 // Clip file stem, study action, recorded bodies (P patient, R helper).
 const CLIPS = [
-  ['queda','queda','P'], ['caido','caido','P'], ['frente','frente','P'], ['tras','tras','P'],
-  ['esquerda','esquerda','P'], ['direita','direita','P'], ['seringa','seringa','P'], ['erguer','erguer','P'],
-  ['reviver','reviver','PR'], ['levantar','levantar','PR'],
+  ['fall','queda','P'], ['downed','caido','P'], ['front','frente','P'], ['back','tras','P'],
+  ['left','esquerda','P'], ['right','direita','P'], ['syringe','seringa','P'], ['rise','erguer','P'],
+  ['revive','reviver','PR'], ['lift','levantar','PR'],
 ];
 
-function getReference(dir) {
-  const file = path.join(dir,'reference.json');
-  const result = spawnSync(editor, [path.join(root,'Shadyport.uproject'), '-run=pythonscript',
-    '-script='+path.join(__dirname,'Gesture11Ref.py'), '-NullRHI', '-NoSound', '-unattended',
-    '-nop4', '-NoLiveCoding', '-multiprocess', '-NoSaveConfig', '-abslog='+path.join(dir,'ref.log')],
-    {cwd:dir, windowsHide:true, stdio:'ignore', env:{...process.env,SHADYPORT_GESTURE11_REF:file}});
-  if (result.error) throw result.error;
-  if (result.status !== 0 || !fs.existsSync(file)) throw Error('UE reference read failed: '+result.status);
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
+// The proportions the approved studies were made with. RetargetDriver.py moves the clips to the driver of the game.
+function getReference() {
+  return JSON.parse(fs.readFileSync(path.join(__dirname,'StudyRig.json'), 'utf8'));
 }
 
 // Runs in galeria.js's module scope: S (stage), PROPOSTAS, evaluate, sample, poseBoth, duration.
@@ -113,7 +103,7 @@ async function main(){
   const dir=fs.mkdtempSync(path.join(output,'caido-bake-'));
   let browser;
   try{
-    const ref=getReference(dir);
+    const ref=getReference();
     const code=fs.readFileSync(path.join(source,'galeria.js'),'utf8')
       .replaceAll('requestAnimationFrame(draw)','void 0')
       .replace("import * as T from 'three'","import * as T from 'three'\nwindow.__T=T")
@@ -136,7 +126,7 @@ async function main(){
       const {report,payload}=await page.evaluate(([r,a,k,h])=>window.caidoBake(r,a,k,h),[ref,act,roles.split(''),HZ]);
       for(const k of roles){
         const bytes=Buffer.from(payload[k],'base64');
-        const name=stem+(roles.length>1?(k==='P'?'_caido':'_ajuda'):'')+'.bin';
+        const name=stem+(roles.length>1?(k==='P'?'_downed':'_helper'):'')+'.bin';
         fs.writeFileSync(path.join(target,name),bytes);
         console.log(JSON.stringify({file:name,...report,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex').slice(0,16)}));
       }

@@ -1,34 +1,34 @@
 ---
 name: shadyport-wardrobe
-description: Criar, adaptar, equipar e testar vestuário modular do Shadyport nos dois Humanoits. Usar para roupa, bandanas, máscaras e acessórios vestíveis com alterações de forma, ajuste, pesos ou encaixe. Exclui skins só de superfície, props e ícones isolados.
+description: Create, adapt, equip and test Shadyport modular clothing on the two Humanoits. Use for clothing, bandanas, masks and wearable accessories with changes of shape, fit, weights or attachment. Excludes surface-only skins, props and isolated icons.
 ---
 
-# Vestuário modular dos Humanoits
+# Modular clothing of the Humanoits
 
-Trabalha a partir da raiz do Shadyport. Esta receita contém o percurso completo de uma peça. Usa as regras locais de autorização, licença, filas e validação. Guarda cada estudo em output/ com versões independentes. Distingue conceito, molde, prova no Vestuário e equipamento em partida. Regista até onde chegou o pedido.
+Work from the Shadyport root. This recipe contains the complete path of a piece. Use the local rules for authorisation, licence, queues and validation. Keep each study in output/ with independent versions. Distinguish concept, mould, proof in the Wardrobe and equipment in a match. Record how far the request went.
 
-## 1. Referência e escolha do molde
+## 1. Reference and choice of mould
 
-Pesquisa em Assets, Content, Source e Docs por nome, sinónimos, slot e esqueleto. Confirma o que está realmente instalado. Abre o original, verifica licença, cobertura, fechos, pontos de contacto, material e escala. Recupera um molde pelo movimento exigido. Uma máscara facial rígida pode reutilizar o rig de uma bandana sem herdar os pesos do pescoço. Guarda o original e capturas de controlo. Para alteração apenas de cor ou textura preserva geometria, rig e UV.
+Search in Assets, Content, Source and Docs by name, synonyms, slot and skeleton. Confirm what is actually installed. Open the original, check licence, coverage, fastenings, contact points, material and scale. Recover a mould by the movement required. A rigid face mask can reuse the rig of a bandana without inheriting the neck weights. Keep the original and control captures. For a change of colour or texture only, preserve geometry, rig and UVs.
 
-Antes de direção artística ou preview no Codex confirma autorização explícita para Astra 6.3 nesta tarefa. Inspeciona visualmente a referência. Distingue características visíveis e hipóteses. Se faltar uma vista que altere a construção, propõe uma solução verificável. Prepara um prompt pronto a usar, mesmo sem imagem. Usa o gerador autorizado ou entrega o prompt e pede o PNG. Não submeter a serviços externos nem gastar créditos sem autorização.
+Before art direction or preview in Codex confirm explicit authorisation for Astra 6.3 in this task. Visually inspect the reference. Distinguish visible features from hypotheses. If a view that changes the construction is missing, propose a verifiable solution. Prepare a ready-to-use prompt, even without an image. Use the authorised generator or deliver the prompt and ask for the PNG. Do not submit to external services or spend credits without authorisation.
 
-> Desenha uma única peça original [tipo e zona coberta] em [materiais, cores e desgaste localizado]. Preserva [contorno e elementos identificadores]. Mostra frente, perfil e costas ortográficos à mesma escala no mesmo manequim neutro, sem cabelo a esconder os contactos. Mostra [aberturas, costuras, fixações e folga] nas três vistas, com a mesma construção. Luz difusa, fundo liso, peça inteira, sem texto, marcas inventadas, mãos ou interface.
+> Draw a single original piece [type and covered area] in [materials, colours and localised wear]. Preserve [outline and identifying elements]. Show orthographic front, profile and back at the same scale on the same neutral mannequin, with no hair hiding the contacts. Show [openings, seams, fastenings and clearance] in the three views, with the same construction. Diffuse light, plain background, whole piece, no text, invented brands, hands or interface.
 
-Confirma o conceito antes de reconstruir. Cria uma [ficha de controlo](references/proof.md). Marca por vista os detalhes a conservar, defeitos a corrigir e zonas inferidas.
+Confirm the concept before reconstructing. Create a [control sheet](references/proof.md). Mark per view the details to keep, defects to correct and inferred areas.
 
-## 2. Molde, rig e acabamento
+## 2. Mould, rig and finish
 
-Trabalha em cópias Blender dos SK_Rua_F e SK_Rua_M. Mede em espaço comum, testa a conversão metros para centímetros e mantém a pose de ligação e os nomes do esqueleto SK_Mannequin. Constrói cada tamanho com base na superfície visível, incluindo as variantes de rosto e corpo. Não escales uniformemente o primeiro tamanho.
+Work on a Blender copy of SK_Street_M for the men and of Raven's private body for the only woman. Measure in a common space, test the metres to centimetres conversion and keep the bind pose and the names of the SK_Mannequin skeleton. Build each size from the visible surface, including the face and body variants. Do not scale the first size uniformly.
 
-- Tecido articulado — acompanha os anéis das articulações, dá folga nas axilas e virilhas, transfere pesos por superfície da mesma região, normaliza e verifica a torção. Corrige a topologia antes de criar correções de pose. Valida entrada e saída de cada correção.
-- Acessório rígido — fixa ao osso apropriado, separa as zonas flexíveis. Usa transformações coerentes por placa. Confere a estabilidade dos ornamentos e a visibilidade dos olhos, boca, cabelo e orelhas.
-- Analisa as camadas em conjunto. Evita tapar penetrações com escala global. Só oculta pele totalmente coberta e restaura-a ao desequipar.
+- Articulated fabric — follow the joint rings, give clearance at the armpits and groin, transfer weights by surface of the same region, normalise and check the twist. Correct the topology before creating pose corrections. Validate the start and end of each correction.
+- Rigid accessory — attach to the appropriate bone, separate the flexible areas. Use coherent transforms per plate. Check the stability of the ornaments and the visibility of the eyes, mouth, hair and ears.
+- Analyse the layers together. Avoid covering penetrations with global scale. Only hide fully covered skin and restore it when unequipping.
 
-Compara a silhueta neutra nas vistas aprovadas. Modela espessura, recortes e relevos que mudam sombra ou perfil. Preserva costuras e marcas locais na UV, com margens para mipmaps. Separa tecido, metal e forro. Usa base color sRGB, normal tangente e rugosidade e metal lineares. Em glTF usa normal OpenGL, G para rugosidade e B para metal. Converte a normal uma vez para DirectX no Unreal. Verifica sob luz móvel, junto à peça e à distância de jogo. Guarda BLEND com recursos empacotados e exporta FBX esquelético. Reabre o resultado e confere escala, orientação, morphs, pesos e materiais. Se houver GLB, valida-o com Khronos.
+Compare the neutral silhouette in the approved views. Model thickness, cut-outs and reliefs that change shadow or profile. Preserve seams and local marks in the UV, with margins for mipmaps. Separate fabric, metal and lining. Use sRGB base color, tangent normal and linear roughness and metal. In glTF use OpenGL normal, G for roughness and B for metal. Convert the normal once to DirectX in Unreal. Check under moving light, close to the piece and at game distance. Keep a BLEND with packed resources and export a skeletal FBX. Reopen the result and check scale, orientation, morphs, weights and materials. If there is a GLB, validate it with Khronos.
 
-## 3. Prova e integração
+## 3. Proof and integration
 
-Executa a matriz da ficha. Corrige, repete e compara com a versão anterior a 100% antes dos pormenores. Uma falha visível bloqueia a aprovação mesmo quando as medidas passam. Para preview autorizada usa Chrome desktop com rotação, zoom, comparação, alternância F/M, variantes e movimentos relevantes. Preserva a referência e o controlo.
+Run the matrix of the sheet. Correct, repeat and compare with the previous version at 100% before the details. A visible failure blocks approval even when the measurements pass. For an authorised preview use desktop Chrome with rotation, zoom, comparison, switching between the man and Raven, variants and relevant movements. Preserve the reference and the control.
 
-Na integração autorizada cria IDs distintos, mantém peças existentes e escolhas guardadas, valida desequipar, trocar corpo, desfazer e reabrir. Expõe textos em inglês e pt-PT. Usa Leader Pose quando os esqueletos são compatíveis e aplica os morphs necessários à própria peça. Verifica em Unreal Development o asset carregado e os materiais reais sem fallback. Não publiques originais locais licenciados. Para partida verifica também LOD, orçamento do corpo vestido, armas, mochilas, transições, observador de rede e custo na TestZone. Entrega resultados e lacunas por fase.
+In the authorised integration create distinct IDs, keep existing pieces and saved choices, validate unequipping, swapping body, undoing and reopening. Expose texts in English and pt-PT. Use Leader Pose when the skeletons are compatible and apply the necessary morphs to the piece itself. Check in Unreal Development the loaded asset and the real materials without fallback. Do not publish licensed local originals. For a match also check LOD, budget of the dressed body, weapons, backpacks, transitions, network observer and cost in the TestZone. Deliver results and gaps per phase.

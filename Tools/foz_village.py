@@ -1,10 +1,10 @@
-"""Ilha do Meio. Edifícios, largo do cais e água, em metros do nível Foz."""
+"""Middle Island. Buildings, quay square and water, in metres of the Foz level."""
 from math import atan2, cos, degrees, dist, hypot, radians, sin
 from random import Random
 
 
-# Travessia em duas quedas. O canal abre progressivamente ao chegar ao mar.
-# x, y, cota do plano de água, largura da lâmina.
+# Crossing in two drops. The channel opens progressively on reaching the sea.
+# x, y, water-plane elevation, width of the sheet.
 STREAM = [
     (-596,616,24.60,6), (-601,616,24.42,10), (-608,616,23.98,9),
     (-611,616,23.65,8.5), (-613.5,616,22.94,8), (-615,616,20.80,8.2),
@@ -16,7 +16,7 @@ STREAM = [
 
 
 def bed():
-    """Esporão de rocha por baixo do ribeiro até à boca da queda."""
+    """Rock spur below the stream up to the mouth of the fall."""
     rows=[]
     for x,y,z,w in STREAM[:13]:
         r=w*.5
@@ -35,7 +35,7 @@ def bed():
 
 
 def water():
-    """Faixas longitudinais com UVs em metros para o movimento sem texturas."""
+    """Longitudinal strips with UVs in metres for motion without textures."""
     rows=[]
     u=0
     for i,(x,y,z,w) in enumerate(STREAM):
@@ -95,7 +95,7 @@ def village(add,bar,axis,terrain):
         piece("Soco",0,0,min(samples)-.55,d+1.6,w+1.1,z-min(samples)+.55,"biscuit")
         piece("Casa da ilha",0,0,z,d,w,top-z,wall)
         piece("Friso",0,0,z+.02,d+.10,w+.10,.35,trim)
-        # Beiral duplo, cumeeira e chaminé baixa. O corpo sobe sob a cobertura.
+        # Double eave, ridge and low chimney. The body rises under the roof.
         for j in range(5):
             piece("Empena",0,0,top-.10+j*d*.037,d*(1-j*.19),w,d*.038+.1,wall)
         for side in (-1,1):
@@ -128,7 +128,7 @@ def village(add,bar,axis,terrain):
                       .26+(z-6.02)*(1-i/steps),"pearl")
         return x,y,z
 
-    # Aberturas entre os grupos mantêm vistas sobre a enseada e a escarpa.
+    # Openings between the groups keep views over the cove and the escarpment.
     for lot in [
         (580,19,8,9,1,"pearl","azul",-5),(594,23,9,11,2,"sky","petrol",1),
         (609,21,8,10,2,"oat","azul",-3),(657,23,9,11,1,"salmon","petrol",5),
@@ -165,8 +165,8 @@ def village(add,bar,axis,terrain):
         add("Cabina",-455,y-.5,-.65,2.4,3.6,1.44,"ivory")
         disc("Mastro",-455,y+2,-.68,.14,.14,6.5,"bark")
 
-    # A nascente fica no ponto mais alto. Dois patamares rochosos sustentam
-    # a água até à arriba, com margem suficiente para a queda ficar visível.
+    # The spring sits at the highest point. Two rocky terraces hold
+    # the water up to the cliff, with enough margin for the fall to be visible.
     for x,y,z,w,d,h in [(-597,616,21.5,15,17,5),(-604,616,18.3,16,16,8),
                          (-620,616,11.2,16,16,8),(-630,617,9.3,19,15,8),
                          (-634,617,4.2,13,16,16)]:

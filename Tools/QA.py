@@ -67,7 +67,7 @@ def affected(paths):
 
 
 def classify(code, log, check):
-    if "SHADYPORT_TEST FAIL amplitudes (sem fotogramas)" in log:
+    if "SHADYPORT_TEST FAIL amplitudes (no frames)" in log:
         return "INCOMPLETE"
     if re.search(r"(?:SHADYPORT_TEST|GALLERY_TEST) FAIL|^FAIL \d+ texts|^FAILED \(", log, re.M):
         return "FAIL"

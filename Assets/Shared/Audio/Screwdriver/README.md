@@ -1,26 +1,26 @@
-# Estiva · reparação
+# Estiva · repair
 
-O MCP ElevenLabs Sound Effects gerou três grupos com o modelo eleven_text_to_sound_v2, influência 0,5 e sem repetição em ciclo. Cada grupo devolveu quatro alternativas por predefinição. O serviço indicou 64 créditos no total. Os MP3 em Originais são os ficheiros recebidos sem conversão.
+The ElevenLabs Sound Effects MCP generated three groups with the model eleven_text_to_sound_v2, influence 0.5 and no looping. Each group returned four alternatives by default. The service stated 64 credits in total. The MP3s in Originais are the files as received, without conversion.
 
 > Close-up dry foley of a small ratcheting screwdriver tightening a metal bolt inside a car engine bay, crisp metallic click on engagement, short tight ratchet clicks under torque, subtle steel thread friction, dry garage acoustics, no background noise, no music, realistic game SFX
 
-| Original | ID de geração | Duração pedida (s) | Créditos |
+| Original | Generation ID | Requested duration (s) | Credits |
 | --- | --- | ---: | ---: |
-| 01.mp3 | dHOynZGa1xsnCoYim9id | 3,0 | 5 |
-| 02.mp3 | ZRwvAtXIOxfMgFOQvRYl | 3,0 | 5 |
-| 03.mp3 | xYtdivJHv6kFP7FOnT4F | 3,0 | 5 |
-| 04.mp3 | 1GZ2FoRHQFC66XXdYm8p | 3,2 | 5 |
-| 05.mp3 | iQ1ZIBNEONxr0W5tvTgF | 3,2 | 5 |
-| 06.mp3 | gKjrZm2V228tLTRFVlJg | 3,4 | 6 |
-| 07.mp3 | SMuDBRXz8N30BCSTCDVj | 3,4 | 6 |
-| 08.mp3 | 3zfFjMDS4U2hl3abDdsL | 3,0 | 5 |
-| 09.mp3 | i7yQTvaGmu42AOsORji9 | 3,2 | 5 |
-| 10.mp3 | Hbc3t1RWGCa7qQojh38Q | 3,2 | 5 |
-| 11.mp3 | 0iexvUEoCEuKu5IxC0UL | 3,4 | 6 |
-| 12.mp3 | 23ueWmMCy1e1UmMcJEbG | 3,4 | 6 |
+| 01.mp3 | dHOynZGa1xsnCoYim9id | 3.0 | 5 |
+| 02.mp3 | ZRwvAtXIOxfMgFOQvRYl | 3.0 | 5 |
+| 03.mp3 | xYtdivJHv6kFP7FOnT4F | 3.0 | 5 |
+| 04.mp3 | 1GZ2FoRHQFC66XXdYm8p | 3.2 | 5 |
+| 05.mp3 | iQ1ZIBNEONxr0W5tvTgF | 3.2 | 5 |
+| 06.mp3 | gKjrZm2V228tLTRFVlJg | 3.4 | 6 |
+| 07.mp3 | SMuDBRXz8N30BCSTCDVj | 3.4 | 6 |
+| 08.mp3 | 3zfFjMDS4U2hl3abDdsL | 3.0 | 5 |
+| 09.mp3 | i7yQTvaGmu42AOsORji9 | 3.2 | 5 |
+| 10.mp3 | Hbc3t1RWGCa7qQojh38Q | 3.2 | 5 |
+| 11.mp3 | 0iexvUEoCEuKu5IxC0UL | 3.4 | 6 |
+| 12.mp3 | 23ueWmMCy1e1UmMcJEbG | 3.4 | 6 |
 
-## Montagem
+## Assembly
 
-A partir da raiz, correr `python Tools/Audio/render_screwdriver.py` com NumPy, SciPy e SoundFile com suporte MP3. O script usa os ataques e as sequências de dentes de 01, 04, 05 e 11. Cada variante combina cinco excertos em ordens diferentes. O filtro passa-alto a 130 Hz reduz o ruído grave e as entradas e saídas graduais evitam cortes secos. Os intervalos entre gestos ficam livres para o ambiente da partida.
+From the root, run `python Tools/Audio/render_screwdriver.py` with NumPy, SciPy and SoundFile with MP3 support. The script uses the attacks and the tooth sequences of 01, 04, 05 and 11. Each variant combines five excerpts in different orders. The 130 Hz high-pass filter reduces low noise and the gradual ins and outs avoid abrupt cuts. The intervals between gestures are left free for the ambience of the match.
 
-As janelas aos 6 s são 0,96–1,28, 1,45–1,78, 3,00–3,33, 3,92–4,25 e 4,88–5,17 s. A Mareta prolonga cada excerto e os respetivos tempos pelo fator 13/12. Mantêm-se o alvo RMS de 0,044 antes da limitação suave e o teto de 0,86. A releitura de cada WAV verifica formato, duração, energia, início e continuidade dos cinco gestos e silêncio fora deles. A validação técnica não substitui a audição em partida.
+The windows at 6 s are 0.96–1.28, 1.45–1.78, 3.00–3.33, 3.92–4.25 and 4.88–5.17 s. The Mareta extends each excerpt and the respective times by the factor 13/12. The RMS target of 0.044 before soft limiting and the ceiling of 0.86 are kept. Rereading each WAV checks format, duration, energy, start and continuity of the five gestures and silence outside them. The technical validation does not replace listening in a match.

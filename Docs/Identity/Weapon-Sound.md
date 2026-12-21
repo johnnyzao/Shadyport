@@ -1,72 +1,72 @@
-# Shadyport · Identidade sonora das armas
+# Shadyport · Sound identity of the weapons
 
-**Direto 06 · Aprovado em 13 de dezembro de 2026.** A partida usa os nove WAV de [Direto 06](WeaponSounds/Reloads-Direct.zip) nas recargas do Estaleiro. Estes ficheiros são a referência obrigatória para o som das armas. Antes de criar, rever ou integrar áudio, ouve os originais e consulta a [seleção completa](WeaponSounds/Reloads-Selection.zip).
+**Direto 06 · Approved on 13 December 2026.** The match uses the nine WAVs of [Direto 06](WeaponSounds/Reloads-Direct.zip) in the Shipyard reloads. These files are the mandatory reference for the sound of the weapons. Before creating, reviewing or integrating audio, listen to the originals and consult the [full selection](WeaponSounds/Reloads-Selection.zip).
 
-## O que preservar
+## What to preserve
 
-1. **Proximidade e peso.** O contacto soa perto do jogador. Usa gravações de objetos com um ataque claro, corpo curto e uma cauda natural que se apaga antes do gesto seguinte. A textura húmida de Polpa dá peso pontual ao toque. Ouve a MK4-A.
-2. **Silêncio entre gestos.** Cada som tem de corresponder a um movimento visível. Mantém o espaço entre contactos. Evita atrito contínuo de luva ou tecido, roquetes a correr, raspagens e cliques sem gesto. Ouve a R-880 e a pausa longa da AWX.
-3. **O mesmo material nos dois sentidos.** A saída e o encaixe têm de parecer duas ações do mesmo objeto. Varia a ordem e a força dos toques, mantendo o corpo, a ressonância e a duração da cauda. Na KA-47, o encaixe aprovado é o da revisão 04. A revisão 06 preserva-o amostra por amostra e dá à saída a mesma cor, com um toque secundário mais leve 16 ms depois do principal.
-4. **Agudos controlados.** O clique tem de se distinguir sem sobressair como um tinido. Se um toque ficar estridente, isola a gravação responsável e corrige esse contacto. Na MK4-A e na KA-47, o fecho de caixa substituiu o clique agudo. Conserva os ataques e a dinâmica dos restantes gestos.
-5. **Ritmo e fidelidade.** Para os nove sons existentes, importa o WAV original completo, em PCM de 16 bits, mono, a 48 kHz. Conserva o número de amostras, os silêncios e a cauda. Usa tom e ganho unitários no recurso e deixa o volume de reprodução a cargo da mistura do jogo. Preserva a dinâmica de origem e a reprodução a 1×. A igualação de volume da galeria serve apenas para comparar propostas.
+1. **Proximity and weight.** The contact sounds close to the player. Use recordings of objects with a clear attack, a short body and a natural tail that dies away before the next gesture. The wet texture of Polpa gives occasional weight to the touch. Listen to the MK4-A.
+2. **Silence between gestures.** Each sound has to correspond to a visible movement. Keep the space between contacts. Avoid continuous glove or fabric friction, running ratchets, scrapes and clicks without a gesture. Listen to the R-880 and the long pause of the AWX.
+3. **The same material in both directions.** The removal and the insertion have to sound like two actions of the same object. Vary the order and the strength of the touches, keeping the body, the resonance and the length of the tail. On the KA-47, the approved insertion is the one from revision 04. Revision 06 preserves it sample by sample and gives the removal the same colour, with a lighter secondary touch 16 ms after the main one.
+4. **Controlled highs.** The click has to be distinguishable without standing out as a tinkle. If a touch comes out shrill, isolate the recording responsible and correct that contact. On the MK4-A and the KA-47, the box closing replaced the sharp click. Keep the attacks and the dynamics of the other gestures.
+5. **Rhythm and fidelity.** For the nine existing sounds, import the complete original WAV, in 16-bit PCM, mono, at 48 kHz. Keep the number of samples, the silences and the tail. Use unity pitch and gain in the resource and leave the playback volume to the game mix. Preserve the source dynamics and playback at 1×. The gallery's volume matching serves only to compare proposals.
 
-Para sons novos, ouve o gesto equivalente do banco antes de escolher as tomadas. Compara os dois sons isolados ao mesmo volume percebido e depois no ritmo da animação. Confirma o resultado no Unreal em primeira e terceira pessoa. Verifica sobretudo se os contactos estão sincronizados, se a passagem entre gestos fica limpa e se a repetição cansa o ouvido. Uma nova interpretação só substitui a referência após aprovação do jogador.
+For new sounds, listen to the equivalent gesture in the bank before choosing the takes. Compare the two sounds in isolation at the same perceived volume and then in the rhythm of the animation. Confirm the result in Unreal in first and third person. Check above all whether the contacts are synchronised, whether the transition between gestures is clean and whether repetition tires the ear. A new interpretation only replaces the reference after the player's approval.
 
-## Os nove ficheiros da partida
+## The nine files of the match
 
-As marcas indicam os fotogramas de contacto da captura da Doca 07 a 24 fotogramas por segundo, numerados desde zero. A montagem está quantizada a 48 kHz, com 2 000 amostras por fotograma. Os picos das gravações podem ficar alguns milissegundos de cada lado da marca. A duração inclui a folga final de 140 ms.
+The marks indicate the contact frames of the Dock 07 capture at 24 frames per second, numbered from zero. The assembly is quantised at 48 kHz, with 2 000 samples per frame. The peaks of the recordings may fall a few milliseconds either side of the mark. The duration includes the final slack of 140 ms.
 
-| Ficheiro no ZIP | Modelo e gesto | Marcas | Duração | Amostras |
+| File in the ZIP | Model and gesture | Marks | Duration | Samples |
 | --- | --- | --- | ---: | ---: |
-| `01-vaga.wav` | MK4-A | 6, 20 | 1,29 s | 61 920 |
-| `02-brasa.wav` | PX9-S | 5, 16 | 1,06 s | 50 880 |
-| `03-salina.wav` | R-880 · ciclo | 4, 9 | 0,69 s | 33 120 |
-| `04-salina-vazio.wav` | R-880 · entrada a vazio | 1, 4, 9 | 0,69 s | 33 120 |
-| `05-falesia.wav` | AWX | 8, 25, 29, 33 | 1,63 s | 78 240 |
-| `06-duna.wav` | KA-47 | 7, 23 | 1,47 s | 70 560 |
-| `07-norte.wav` | MX7 | 4, 14 | 0,95 s | 45 600 |
-| `08-basalto.wav` | GR-12 · ciclo | 6, 11 | 0,87 s | 41 760 |
-| `09-basalto-vazio.wav` | GR-12 · entrada a vazio | 1, 6, 11 | 0,87 s | 41 760 |
+| `01-vaga.wav` | MK4-A | 6, 20 | 1.29 s | 61 920 |
+| `02-brasa.wav` | PX9-S | 5, 16 | 1.06 s | 50 880 |
+| `03-salina.wav` | R-880 · cycle | 4, 9 | 0.69 s | 33 120 |
+| `04-salina-vazio.wav` | R-880 · empty entry | 1, 4, 9 | 0.69 s | 33 120 |
+| `05-falesia.wav` | AWX | 8, 25, 29, 33 | 1.63 s | 78 240 |
+| `06-duna.wav` | KA-47 | 7, 23 | 1.47 s | 70 560 |
+| `07-norte.wav` | MX7 | 4, 14 | 0.95 s | 45 600 |
+| `08-basalto.wav` | GR-12 · cycle | 6, 11 | 0.87 s | 41 760 |
+| `09-basalto-vazio.wav` | GR-12 · empty entry | 1, 6, 11 | 0.87 s | 41 760 |
 
-Na R-880 e no GR-12, a entrada a vazio tem um toque inicial próprio. Usa o ficheiro correspondente ao estado do jogo. A audição original partilhou a mesma captura de imagem entre as duas versões de cada modelo.
+On the R-880 and the GR-12, the empty entry has an initial touch of its own. Use the file that matches the state of the game. The original listening session shared the same image capture between the two versions of each model.
 
-### Importar e verificar no Unreal
+### Importing and checking in Unreal
 
-O [importador das recargas](../../Assets/Weapons/Shipyard/Audio/Lambda/import_pulp.py) usa o ZIP de Direto 06 e valida os nove nomes e os respetivos SHA-256. Os nomes internos `Polpa_reload*` mantêm as ligações da partida e da Doca 07 aos recursos existentes.
+The [reload importer](../../Assets/Weapons/Shipyard/Audio/Lambda/import_pulp.py) uses the Direto 06 ZIP and validates the nine names and their SHA-256 hashes. The internal names `Pulp_reload*` keep the links from the match and Dock 07 to the existing resources.
 
-Na raiz do Shadyport, com `UE_ROOT` definido para a instalação do Unreal 5.9, o comando seguinte **só verifica** os recursos instalados. Reabre cada SoundWave, compara as amostras exportadas com o PCM original, verifica o carregamento direto em memória e confirma o tom e o volume do recurso a 1. O exportador do Unreal 5.9 passa por ponto flutuante, pelo que a comparação de exportação admite um passo de quantização de 16 bits.
+In the Shadyport root, with `UE_ROOT` set to the Unreal 5.9 installation, the following command **only checks** the installed resources. It reopens each SoundWave, compares the exported samples with the original PCM, checks direct loading into memory and confirms the pitch and volume of the resource at 1. The Unreal 5.9 exporter goes through floating point, so the export comparison allows one 16-bit quantisation step.
 
 ```powershell
 $script = (Resolve-Path 'Assets/Weapons/Shipyard/Audio/Lambda/import_pulp.py').Path
 & "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$PWD/Shadyport.uproject" -run=pythonscript "-script=$script" -NullRHI -unattended -NoSound -NoLiveCoding -ShadyportVerifyWeaponAudio
 ```
 
-Para repor as nove recargas, executa o mesmo comando sem `-ShadyportVerifyWeaponAudio` e acrescenta `'-ini:Editor:[AudioImporter]:EnableUEWavComp=False'`. Este parâmetro guarda o WAV de origem no recurso sem a transformação interna do editor e permite comparar o seu conteúdo com o WAV do ZIP. Volta a verificar numa segunda execução com `-ShadyportVerifyWeaponAudio`. O resultado esperado é `SHADYPORT_DIRETO_PCM PASS 9 verify_only=True`. A conferência das amostras complementa a audição em partida.
+To restore the nine reloads, run the same command without `-ShadyportVerifyWeaponAudio` and add `'-ini:Editor:[AudioImporter]:EnableUEWavComp=False'`. This parameter stores the source WAV in the resource without the editor's internal transformation and lets you compare its content with the WAV in the ZIP. Check again in a second run with `-ShadyportVerifyWeaponAudio`. The expected result is `SHADYPORT_DIRETO_PCM PASS 9 verify_only=True`. The check of the samples complements listening in a match.
 
-## Seleção de identidade
+## Identity selection
 
-O [arquivo de comparação](WeaponSounds/Reloads-Selection.zip) guarda as outras quatro propostas e a versão anterior. Cada pasta contém os mesmos nove nomes da tabela. Para uma comparação direta, ouve o mesmo ficheiro em cada pasta. **Só Direto 06 está aprovado para as recargas em partida.**
+The [comparison archive](WeaponSounds/Reloads-Selection.zip) keeps the other four proposals and the previous version. Each folder contains the same nine names from the table. For a direct comparison, listen to the same file in each folder. **Only Direto 06 is approved for the reloads in a match.**
 
-| Mistura | O que se ouve |
+| Mix | What you hear |
 | --- | --- |
-| Direto 06 | Contacto próximo, com pouco prolongamento e pausas nítidas. É o padrão de produção. |
-| Cinema | Mais peso grave e uma breve reflexão de sala. |
-| Polpa | Compressão húmida em primeiro plano e uma cauda abafada. |
-| Trinco | Roquete e cliques mais destacados. |
-| Camurça | Tecido em primeiro plano e um fecho amortecido. |
-| Anterior | A recarga que precedeu a seleção, guardada à parte das cinco propostas. |
+| Direto 06 | Close contact, with little sustain and clear pauses. It is the production standard. |
+| Cinema | More low-end weight and a brief room reflection. |
+| Polpa | Wet compression in the foreground and a muffled tail. |
+| Trinco | Ratchet and more prominent clicks. |
+| Camurça | Fabric in the foreground and a damped closing. |
+| Anterior | The reload that preceded the selection, kept apart from the five proposals. |
 
-Os disparos e os contactos com parede, metal, madeira e vidro conservam **Estalo**. Para os impactos de cabeça e corpo, a escolha é **Polpa** de [Impactos 02](Impacts02/index.html#vaga). Essa aprovação aplica-se aos impactos. O arquivo de recargas tem também uma interpretação chamada Polpa, guardada para comparação. Consulta as [fontes de Lambda](../../Assets/Weapons/Shipyard/Audio/Lambda/README.md) e os [créditos dos impactos](Impacts02/credits.txt).
+The shots and the contacts with wall, metal, wood and glass keep **Estalo**. For head and body impacts, the choice is **Polpa** from [Impacts 02](Impacts02/index.html#vaga). That approval applies to the impacts. The reload archive also has an interpretation called Polpa, kept for comparison. Consult the [Lambda sources](../../Assets/Weapons/Shipyard/Audio/Lambda/README.md) and the [impact credits](Impacts02/credits.txt).
 
-## Conferência e reprodução
+## Checking and reproduction
 
-- [Direto 06 · SHA-256 por WAV](WeaponSounds/Direct-06.sha256) contém a soma do ficheiro completo, incluindo o cabeçalho. O ZIP aprovado tem SHA-256 `d250e931fffa20016a1a74a7ada6a8d493997119cc4955b80c17b7d19a126781`. Para conferir uma importação que reescreva o cabeçalho, compara os dados PCM e o formato com o WAV extraído.
-- [Seleção · 45 WAV](WeaponSounds/Reloads-Selection.zip) inclui `Selecao.sha256`, os créditos e os parâmetros de geração. As amostras são as da audição original, sem igualação de volume gravada.
-- [Fontes e montagem](WeaponSounds/Sources.zip) preserva as gravações, os cinco originais de foley gerados localmente, as receitas, os scripts e as dependências do projeto usadas na montagem. [Créditos e licenças](WeaponSounds/credits.txt) documentam a fase de estudo. A aprovação posterior de Direto 06 está registada nesta página.
+- [Direto 06 · SHA-256 per WAV](WeaponSounds/Direct-06.sha256) contains the checksum of the complete file, including the header. The approved ZIP has SHA-256 `d250e931fffa20016a1a74a7ada6a8d493997119cc4955b80c17b7d19a126781`. To check an import that rewrites the header, compare the PCM data and the format with the extracted WAV.
+- [Selection · 45 WAVs](WeaponSounds/Reloads-Selection.zip) includes `Selecao.sha256`, the credits and the generation parameters. The samples are those of the original listening session, with no volume matching baked in.
+- [Sources and assembly](WeaponSounds/Sources.zip) preserves the recordings, the five locally generated foley originals, the recipes, the scripts and the project dependencies used in the assembly. [Credits and licences](WeaponSounds/credits.txt) document the study phase. The later approval of Direto 06 is recorded on this page.
 
-A produção combinou fivela, roquete, tecido, objetos e fruta com tomadas locais de Stable Audio 3 Small-SFX Base na RTX 3060 Ti. As descrições, as sementes e a revisão do modelo estão em `FoleyCUDA/generation.json`. Para reproduzir a seleção, usa os WAV já arquivados em `FoleyCUDA/`. A montagem dispensa a placa gráfica e uma nova geração.
+The production combined buckle, ratchet, fabric, objects and fruit with local takes from Stable Audio 3 Small-SFX Base on the RTX 3060 Ti. The descriptions, the seeds and the model revision are in `FoleyCUDA/generation.json`. To reproduce the selection, use the WAVs already archived in `FoleyCUDA/`. The assembly needs neither the graphics card nor a new generation.
 
-1. Extrai `Sources.zip` para uma pasta isolada dentro de `output/` na raiz do Shadyport. Trabalha na pasta extraída, junto de `LEIA-ME.txt`.
-2. Usa Python com NumPy, SciPy, PyAV e pyloudnorm. A reprodução foi verificada com Python 3.13.15, NumPy 2.4.4, SciPy 1.18.1, PyAV 17.1.0 e pyloudnorm 0.2.0.
-3. Executa `python -B Assets/Weapons/Shipyard/Audio/Lambda/reloads_preview.py --out output/recargas`. Os cinco ZIP e o banco de audição ficam em `output/recargas/` dentro da cópia. O banco também contém a versão Anterior.
-4. Confere os SHA-256 dos WAV com os manifestos. O banco original `banco.js` do Direto 06 em Windows tem SHA-256 `25bbd9fb52196bf595e1087780cd91e4d5ddde227a7e2a35fe38ca28d1048472`. Os ZIP reconstruídos podem ter datas internas diferentes. Preserva o arquivo aprovado e limpa os temporários da verificação.
+1. Extract `Sources.zip` to an isolated folder inside `output/` in the Shadyport root. Work in the extracted folder, next to `LEIA-ME.txt`.
+2. Use Python with NumPy, SciPy, PyAV and pyloudnorm. The reproduction was verified with Python 3.13.15, NumPy 2.4.4, SciPy 1.18.1, PyAV 17.1.0 and pyloudnorm 0.2.0.
+3. Run `python -B Assets/Weapons/Shipyard/Audio/Lambda/reloads_preview.py --out output/recargas`. The five ZIPs and the listening bank are placed in `output/recargas/` inside the copy. The bank also contains the Anterior version.
+4. Check the SHA-256 hashes of the WAVs against the manifests. The original bank `banco.js` of Direto 06 on Windows has SHA-256 `25bbd9fb52196bf595e1087780cd91e4d5ddde227a7e2a35fe38ca28d1048472`. The rebuilt ZIPs may have different internal dates. Preserve the approved archive and clean up the temporary files of the check.

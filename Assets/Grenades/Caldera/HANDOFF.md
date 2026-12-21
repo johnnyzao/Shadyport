@@ -1,24 +1,24 @@
-# Caldeira HD
+# Caldera HD
 
-Os quatro GLB vieram da pasta Transferências do jogador, de uma geração Image-to-3D do Tripo. Os originais guardados aqui mantêm o mesmo SHA-256 dos ficheiros transferidos. Aplicam-se os termos da conta Tripo do jogador. Nenhum dos quatro ficheiros usa meshopt.
+The four GLBs came from the player's Downloads folder, from a Tripo Image-to-3D generation. The originals kept here have the same SHA-256 as the downloaded files. The terms of the player's Tripo account apply. None of the four files uses meshopt.
 
-| Granada | Original | Triângulos de origem | Dimensões X × Y × Z em cm |
+| Grenade | Original | Source triangles | Dimensions X × Y × Z in cm |
 | --- | --- | ---: | --- |
-| Mist | smoke grenade 3d model.glb | 22 093 | 8,29 × 7,45 × 16,20 |
-| Tremor | he grenade 3d model.glb | 25 404 | 7,38 × 6,85 × 10,10 |
-| Glare | flashbang 3d model.glb | 21 167 | 7,03 × 5,62 × 14,50 |
-| Kelp | gas grenade 3d model.glb | 22 234 | 6,85 × 5,85 × 14,10 |
+| Mist | smoke grenade 3d model.glb | 22 093 | 8.29 × 7.45 × 16.20 |
+| Tremor | he grenade 3d model.glb | 25 404 | 7.38 × 6.85 × 10.10 |
+| Glare | flashbang 3d model.glb | 21 167 | 7.03 × 5.62 × 14.50 |
+| Kelp | gas grenade 3d model.glb | 22 234 | 6.85 × 5.85 × 14.10 |
 
-| Peça | Peça-mãe | Movimento | Pivô e contacto |
+| Part | Parent part | Movement | Pivot and contact |
 | --- | --- | --- | --- |
-| Corpo | Raiz | Solidário à mão e depois ao projétil | Centro da caixa, alinhado com o ponto de pega da Caldeira |
-| Espoleta, anilha e alavanca | Corpo | Solidárias ao corpo no gesto existente | Parte do mesmo atlas e da mesma malha. Não há articulação própria no gesto atual |
+| Body | Root | Rigid with the hand and then with the projectile | Centre of the box, aligned with the Caldera grip point |
+| Fuse, ring and lever | Body | Rigid with the body in the existing gesture | Part of the same atlas and the same mesh. There is no articulation of their own in the current gesture |
 
-Mantive os triângulos, UV, silhuetas e marcas do atlas. Escala métrica uniforme por modelo, +Z para cima e a frente ilustrada em −Y no Blender. Os editáveis com texturas empacotadas estão em `HD/`. O acabamento mapeia a rugosidade para 0,36–0,86 e o metálico para 0,02–0,72. No Unreal, a textura normal 2K usa o canal verde invertido para DirectX e o RM 2K usa G para rugosidade e B para metálico.
+I kept the triangles, UVs, silhouettes and marks of the atlas. Uniform metric scale per model, +Z up and the illustrated front at −Y in Blender. The editable files with packed textures are in `HD/`. The finish maps the roughness to 0.36–0.86 and the metallic to 0.02–0.72. In Unreal, the 2K normal texture uses the inverted green channel for DirectX and the 2K RM uses G for roughness and B for metallic.
 
-## Reproduzir
+## Reproduce
 
-A partir da raiz do Shadyport:
+From the Shadyport root:
 
 ```powershell
 New-Item -ItemType Directory -Force output/caldeira-hd
@@ -28,10 +28,10 @@ $root = (Get-Location).Path
 python Tools/RunTest.py -n 1 -- "$engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$root\Shadyport.uproject" -run=pythonscript "-script=$root\Assets\Grenades\Caldera\import_hd.py" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics "-abslog=$root\output\caldeira-hd\unreal.log"
 ```
 
-O importador usa `/Game/Shadyport/Caldeira/{Nevoa,Sismo,Lume,Alga}_HD` para as malhas, com Nanite e colisão simples de caixa. O projétil conserva a sua própria colisão de jogo.
+The importer uses `/Game/Shadyport/Caldera/{Mist,Sismo,Lume,Alga}_HD` for the meshes, with Nanite and simple box collision. The projectile keeps its own game collision.
 
-## Verificações
+## Checks
 
-Reabri os quatro editáveis, confirmei as três texturas empacotadas de 2048 × 2048 e confirmei os pivôs no Blender. Inspecionei as seis direções ortográficas e a vista a três quartos com atlas e com material neutro. As folhas de inspeção ficam em `output/caldeira-hd/`. A validação do fecho dos dedos, das poses intermédias e do arremesso exige o teste na TestZone.
+I reopened the four editable files, confirmed the three packed 2048 × 2048 textures and confirmed the pivots in Blender. I inspected the six orthographic directions and the three-quarter view with the atlas and with a neutral material. The inspection sheets are in `output/caldeira-hd/`. Validating the finger closure, the intermediate poses and the throw requires the test in the TestZone.
 
-O importador UE 5.9 terminou com `CALDEIRA_HD_IMPORT PASS`. As quatro malhas guardadas têm Nanite ativo e dimensões iguais às do Blender. As malhas de recurso da Mist, Tremor, Glare e Kelp têm 1 759, 2 671, 1 964 e 2 481 triângulos, respetivamente. A primeira tentativa guardou só as texturas e o material da Mist porque o subsistema de edição da malha não está disponível no commandlet. O FBX final contém a caixa de colisão nomeada `UBX_<modelo>_00`, por isso o importador usa a colisão do próprio ficheiro.
+The UE 5.9 importer finished with `CALDEIRA_HD_IMPORT PASS`. The four saved meshes have Nanite enabled and the same dimensions as in Blender. The fallback meshes of Mist, Tremor, Glare and Kelp have 1 759, 2 671, 1 964 and 2 481 triangles, respectively. The first attempt saved only the Mist textures and material because the mesh editing subsystem is not available in the commandlet. The final FBX contains the collision box named `UBX_<modelo>_00`, so the importer uses the collision of the file itself.

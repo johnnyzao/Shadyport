@@ -1,18 +1,20 @@
-# Placa e kit médico
+# Plate and medic kit
 
-Sons da Palma (placa, 2,0 s) e do Ombro (kit, 5,0 e 5,5 s), de 20 de dezembro de 2026. Substituem no jogo os clipes Placa e Posto do Recorte 09, que ficam arquivados. Está integrada a proposta **Direto** até o utilizador escolher na preview `.runtime/previews/shadyport-sons-placa-kit-01`.
+Archive since 21 December 2026. The user rejected this mix for being cluttered and the game uses [Consumables](../Consumables/README.md). `Sources/` still provides the holster and draw layers of `WeaponGesture`.
 
-WAV mono, 48 kHz, 16 bits, três tomadas por duração. Cada ficheiro é o gesto completo, tocado em 2D só para o jogador local.
+Sounds of Palm (plate, 2.0 s) and Shoulder (kit, 5.0 and 5.5 s), of 20 December 2026. In the game they replace the Placa and Posto clips of Recorte 09, which are archived. The **Direto** proposal is integrated until the user chooses in the preview `.runtime/previews/shadyport-sons-placa-kit-01`.
 
-## Instantes
+WAV mono, 48 kHz, 16 bit, three takes per duration. Each file is the complete gesture, played in 2D only for the local player.
 
-- Placa: guardar a arma 0,18 · agarrar 0,45 · enfiar 1,07 a 1,24 · pancada 1,51 · sacar 1,94 s. Seguem `GestureBeat` e `HandProgress` em ShadyportConsume.cpp.
-- Kit a 5,0 s: guardar a arma 0,18 · fechos 0,84 e 0,98 · tampa 1,51 · compressa 1,71 · ombro 2,16 a 3,32 · tampa 4,06 · fechos 4,19 e 4,28 · arrumar 4,66 · sacar 4,94 s. A versão de 5,5 s estica os instantes e mantém o tom.
+## Instants
 
-## Proveniência
+- Plate: stow the weapon 0.18 · grab 0.45 · slide in 1.07 to 1.24 · pat 1.51 · draw 1.94 s. They follow `GestureBeat` and `HandProgress` in ShadyportConsume.cpp.
+- Kit at 5.0 s: stow the weapon 0.18 · latches 0.84 and 0.98 · lid 1.51 · compress 1.71 · shoulder 2.16 to 3.32 · lid 4.06 · latches 4.19 and 4.28 · put away 4.66 · draw 4.94 s. The 5.5 s version stretches the instants and keeps the pitch.
 
-Camadas geradas no [ElevenLabs](https://elevenlabs.io/app/flows/4tnoSEa7X8KPVgE3w81i) com eleven_text_to_sound_v3, plano Creator. As descrições estão no projeto. As tomadas usadas e a montagem estão em `Sources/`. Confirmar os direitos do plano antes de distribuição comercial.
+## Provenance
 
-## Trocar de proposta
+Layers generated in [ElevenLabs](https://elevenlabs.io/app/flows/4tnoSEa7X8KPVgE3w81i) with eleven_text_to_sound_v3, Creator plan. The descriptions are in the project. The takes used and the assembly are in `Sources/`. Confirm the rights of the plan before commercial distribution.
 
-Correr `python Sources/mix_plate_kit.py`, copiar as nove tomadas da proposta para esta pasta com os mesmos nomes e reimportar com Tools/Audio/import_support.py e `-ShadyportPlacaKit`. Com `-ShadyportVerifySupport` só verifica. Não é preciso compilar.
+## Change proposal
+
+Run `python Sources/mix_plate_kit.py`, copy the nine takes of the proposal to this folder with the same names and reimport with Tools/Audio/import_support.py and `-ShadyportPlacaKit`. With `-ShadyportVerifySupport` it only verifies. There is no need to compile.

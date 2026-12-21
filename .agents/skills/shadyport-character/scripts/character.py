@@ -48,7 +48,7 @@ def init(args):
         "references": refs,
         "distribution": "private-local-only",
         "existingIdentity": (RUA / (args.id + ".json")).is_file(),
-        "rigAvailable": (RUA / f"fbx/SK_Rua_{args.rig}.fbx").is_file(),
+        "rigAvailable": (RUA / f"fbx/SK_Street_{args.rig}.fbx").is_file(),
         "approvals": {},
         "evidence": {},
     }
@@ -123,7 +123,7 @@ for command in (init, compare, logs):
         p.add_argument("--id", required=True)
         p.add_argument("--name", required=True)
         p.add_argument("--alias", default="")
-        p.add_argument("--rig", choices=["M", "F"], required=True)
+        p.add_argument("--rig", choices=["M"], default="M")
         p.add_argument("--refs", type=Path)
     elif command == compare:
         p.add_argument("shots", type=Path)

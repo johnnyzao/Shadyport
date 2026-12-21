@@ -1,12 +1,13 @@
 #include "ShadyportReloadView.h"
 #include "ShadyportShipyard.h"
+#include "ShadyportFpsRules.h"
+#include "ShadyportBodyMesh.h"
 #include "Materials/MaterialInterface.h"
 
 namespace
 {
     constexpr int32 MK4A=0, AWX=ShadyportBolt::Design, MX7=5, GR12=ShadyportDrum::Design, VX9=7, DesertHawk=8;
     constexpr double ExchangeRelease=.23, MX7Return=.38, ExchangeSeat=.71;
-    constexpr double AWXFinishStart=.78;
     const FVector MX7Pull(4.5,-11.,-.6);
     const FVector MX7ReturnFrom(7.,-13.,-2.8);
 
@@ -36,19 +37,61 @@ FTransform ShadyportBolt::At(double Phase)
     return About(FVector(8.2,0,9.1),FVector(-9.*Pull,0,0),FRotator(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(50.*Lift))));
 }
 
-double ShadyportBolt::Hand(double Phase)
+FTransform ShadyportMag::Well(double Phase)
 {
-    return FMath::SmoothStep(.64,.79,Phase)-FMath::SmoothStep(.955,1.,Phase);
+    const bool bOut=Phase<.5*(AtPouch+Leave);
+    const double Down=bOut ? FMath::SmoothStep(Grab,Release+.02,Phase) : 1.-FMath::SmoothStep(AtWell-.03,Seated,Phase);
+    // Upright through the well. It only tips once it is clear.
+    const double Tip=FMath::SmoothStep(.4,1.,Down);
+    return FTransform(FRotator((bOut ? -8. : 7.)*Tip,0.,0.),Centre+FVector(0.,0.,-9.*Down));
 }
 
-double ShadyportPump::Back(double Phase)
+double ShadyportMag::Pouch(double Phase)
 {
-    return 6.6*(FMath::SmoothStep(.09,.36,Phase)-FMath::SmoothStep(.49,.78,Phase));
+    return FMath::SmoothStep(Release-.03,AtPouch,Phase)-FMath::SmoothStep(Leave,AtWell,Phase);
 }
 
-double ShadyportPump::Hand(double Phase)
+double ShadyportMag::Hand(double Phase)
 {
-    return FMath::SmoothStep(0.,.10,Phase);
+    return FMath::SmoothStep(.04,Grab,Phase)-FMath::SmoothStep(LetGo,Gone,Phase);
+}
+
+double ShadyportBolt::Hand(double Phase,bool bFree)
+{
+    return FMath::SmoothStep(bFree ? ShadyportMag::LetGo-.01 : .67,.79,Phase)-FMath::SmoothStep(.955,1.,Phase);
+}
+
+bool ShadyportReload::Running(double Until,double Now,int32 Design)
+{
+    return Until>0. && Now<Until+(ShadyportFps::LoadsByShell(Design) ? .05 : 0.);
+}
+
+FTransform ShadyportPump::Gate(double Phase)
+{
+    // Nose up on the way in, level once the thumb pushes.
+    const double Push=FMath::SmoothStep(AtGate,Seated,Phase)*(1.-FMath::SmoothStep(Seated,1.,Phase));
+    return FTransform(FRotator(16.*(1.-Push),0.,0.),FVector(15.2+2.6*Push,0.,-4.6+.5*Push));
+}
+
+FTransform ShadyportPump::Shell(double Phase)
+{
+    FTransform Out=Gate(FMath::Min(Phase,AtGate));
+    const double Push=FMath::SmoothStep(AtGate,Seated,Phase);
+    Out.SetLocation(FMath::Lerp(Out.GetLocation(),FVector(19.6,0.,-.3),Push));
+    Out.SetRotation(FQuat::Slerp(Out.GetRotation(),FQuat::Identity,Push).GetNormalized());
+    return Out;
+}
+
+double ShadyportPump::Pouch(double Phase)
+{
+    return FMath::SmoothStep(0.,AtPouch,Phase)-FMath::SmoothStep(Leave,AtGate,Phase);
+}
+
+double ShadyportPump::Back(double Seconds,double Wait,double Length)
+{
+    const double T=(Seconds-Wait)/Length;
+    // Short enough for the wrist to follow it inside its range.
+    return 4.5*(FMath::SmoothStep(0.,.46,T)-FMath::SmoothStep(.54,1.,T));
 }
 
 const ShadyportDrum::FBeats& ShadyportDrum::Beats(bool bEmpty)
@@ -90,6 +133,15 @@ double ShadyportDrum::HandleHand(double Phase,bool bEmpty)
 
 void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Phase,bool bEmpty)
 {
+    const bool Slide=Design==ShadyportPump::Design;
+    // The R-880 also shows its parts while the pump closes, after the reload's clock, and after each shot.
+    if (Slide)
+    {
+        auto* Body=Cast<UShadyportBodyMesh>(Model.GetAttachParent());
+        Phase=Body && Body->LoadingShells() ? 0.f : -1.f;
+        // The body places them once the hands have their final pose.
+        if (Body && Showing()) Body->SetShellParts(Piece.Get(),Loose.Get(),Brass.Get());
+    }
     if (Phase<0 || Design!=Current)
     {
         if (Showing())
@@ -106,7 +158,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         }
         if (Phase<0 && Design==Current && Fixed.IsValid()) return;
     }
-    const bool Slide=Design==2, bPistol=Shipyard::IsPistol(Design);
+    const bool bPistol=Shipyard::IsPistol(Design);
     if (!Fixed.IsValid() || Current!=Design)
     {
         const auto& Art=Shipyard::Designs[Design];
@@ -122,9 +174,9 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
             Brass=Layer(Model);
         }
         Insert->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Design==AWX ? *Art.ReloadPath(TEXT("_Bolt")) :
-            Design==GR12 ? *Art.ReloadPath(TEXT("_Handle")) : TEXT("/Game/Shadyport/Art/Barro/SM_Bevel")));
+            Design==GR12 ? *Art.ReloadPath(TEXT("_Handle")) : TEXT("/Game/Shadyport/Art/Clay/SM_Bevel")));
         Insert->EmptyOverrideMaterials();
-        if (bPistol) Insert->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Estaleiro/MI_coal")));
+        if (bPistol) Insert->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Shipyard/MI_coal")));
         Fixed->SetStaticMesh(A);
         Piece->SetStaticMesh(B);
         Fixed->EmptyOverrideMaterials();
@@ -137,10 +189,10 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         }
         Loose->SetStaticMesh(Slide ? LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder")) : B);
         Loose->EmptyOverrideMaterials();
-        // The shotguns throw out a shell like the one of the inventory: red hull and brass head, two plain cylinders.
-        if (Slide) Loose->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Estaleiro/MI_red")));
+        // The R-880's shell is the one of the inventory: red hull and brass head, two plain cylinders.
+        if (Slide) Loose->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Shipyard/MI_red")));
         Brass->SetStaticMesh(Slide ? Loose->GetStaticMesh() : nullptr);
-        Brass->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Estaleiro/MI_brass")));
+        Brass->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Shipyard/MI_brass")));
         Current=Design;
     }
     // Load and register the component layers as soon as the item is equipped.
@@ -159,20 +211,22 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
                     break;
                 }
     }
+    if (Slide)
+    {
+        LastPhase=Phase;
+        return;
+    }
     const double T=Phase;
     const auto Smooth=[T](double A,double B){ return FMath::SmoothStep(A,B,T); };
     const auto Pivot=Piece->GetStaticMesh()->GetBoundingBox().GetCenter();
     const auto& Drum=ShadyportDrum::Beats(bEmpty);
-    const double Release=Slide ? .33 : Design==GR12 ? Drum.Release : ExchangeRelease;
-    const double Reappear=Design==MX7 ? MX7Return : Design==GR12 ? Drum.Reappear : .43;
-    const double Travel=bPistol ? 12. : Design==3 ? 9. : 17.;
+    const double Release=Design==GR12 ? Drum.Release : Design==AWX ? ShadyportMag::Release : ExchangeRelease;
+    const double Reappear=Design==MX7 ? MX7Return : Design==GR12 ? Drum.Reappear : Design==AWX ? ShadyportMag::Take : .43;
+    const double Travel=bPistol ? 12. : 17.;
     const auto PullOffset=Design==MX7 ? MX7Pull : Design==GR12 ? FVector(1,-2,-8.5) : FVector(1,-2,-Travel*.38);
     FTransform Pose=FTransform::Identity;
-    if (Slide)
-    {
-        Pose.SetTranslation(FVector(Design==ShadyportPump::Design ? -ShadyportPump::Back(T) : -8.*(Smooth(.09,.36)-Smooth(.49,.78)),0,0));
-    }
-    else if (Design==GR12) Pose=ShadyportDrum::Pose(T,bEmpty);
+    if (Design==GR12) Pose=ShadyportDrum::Pose(T,bEmpty);
+    else if (Design==AWX) Pose=FTransform(-ShadyportMag::Centre)*ShadyportMag::Well(T);
     else if (T<Release)
     {
         const double Pull=Smooth(.10,Release);
@@ -193,14 +247,17 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
     else
     {
         const double Lift=1.-Smooth(.43,.73);
-        const double Seat=Smooth(.68,.73)-Smooth(.73,Design==AWX ? AWXFinishStart : .81);
+        const double Seat=Smooth(.68,.73)-Smooth(.73,.81);
         Pose=About(Pivot,FVector(3*Lift,-10*Lift,-(Travel+12)*Lift+1.1*Seat),FRotator(-15*Lift,6*Lift,9*Lift));
     }
-    Piece->SetRelativeTransform(Pose);
-    Piece->SetHiddenInGame(!Slide && T>=Release && T<Reappear);
+    // The AWX's goes where the hand has it. The body places it with the final pose.
+    auto* Carrier=Design==AWX ? Cast<UShadyportBodyMesh>(Model.GetAttachParent()) : nullptr;
+    const bool bCarried=Carrier && Carrier->SetMagParts(Piece.Get(),Style.Get(),StyleBind);
+    if (!bCarried) Piece->SetRelativeTransform(Pose);
+    Piece->SetHiddenInGame(T>=Release && T<Reappear);
     if (Style.IsValid())
     {
-        Style->SetRelativeTransform(StyleBind*Pose);
+        if (!bCarried) Style->SetRelativeTransform(StyleBind*Pose);
         Style->SetHiddenInGame(Piece->bHiddenInGame);
     }
     const bool bInsert=bPistol && T>=.18 && T<=.72 && !Piece->bHiddenInGame;
@@ -216,22 +273,21 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
     else if (Design==AWX) Insert->SetRelativeTransform(ShadyportBolt::At(T));
     else if (Design==GR12) Insert->SetRelativeTransform(FTransform(FVector(bEmpty ? -ShadyportDrum::Handle(T) : 0.,0,0)));
     // Detached pieces fall in world space even if the camera turns.
-    const double Fall=T-Release;
+    // The AWX's reload became longer, but its magazine still falls at the pace of the 1.32 s it was made for.
+    const double Fall=(T-Release)*(Design==AWX ? ShadyportFps::ReloadSeconds(AWX)/1.32 : 1.);
     const bool Drop=Fall>=0 && Fall<(Design==MX7 ? .32 : .55);
     Loose->SetHiddenInGame(!Drop);
-    Brass->SetHiddenInGame(!Drop || !Slide);
     if (Drop)
     {
-        if (LastPhase<Release || Phase<LastPhase) DropStart=Model.GetComponentTransform();
-        const auto Start=Design==ShadyportPump::Design ? FVector(15.,3.,1.5) : Slide ? FVector(-4.,-3.,5.) : Pivot+PullOffset;
-        const auto Offset=Slide ? FVector(18,-60,161) : Design==MX7 ? FVector(7,-55,-13) : FVector(8,-26,-44);
+        if (LastPhase<Release || Phase<LastPhase)
+            DropStart=Design==AWX ? (bCarried ? Carrier->Mag().Part : ShadyportMag::Well(Release))*Model.GetComponentTransform() : Model.GetComponentTransform();
+        const auto Start=Design==AWX ? FVector::ZeroVector : Pivot+PullOffset;
+        const auto Offset=Design==MX7 ? FVector(7,-55,-13) : Design==AWX ? FVector(6,0,-44) : FVector(8,-26,-44);
         const auto Point=DropStart.TransformPosition(Start+Offset*Fall)-FVector(0,0,475*Fall*Fall);
-        const auto Turn=DropStart.GetRotation()*FRotator(-5+Fall*210,Fall*95,Fall*(Slide?800.:153.)).Quaternion();
-        const auto Scale=Slide ? FVector(.021,.021,.055) : Design==MK4A || Design==MX7 || Design==GR12 || Design==VX9 ?
+        const auto Turn=DropStart.GetRotation()*FRotator((Design==AWX ? 0. : -5.)+Fall*210,Fall*95,Fall*153.).Quaternion();
+        const auto Scale=Design==MK4A || Design==MX7 || Design==GR12 || Design==VX9 ?
             DropStart.GetScale3D() : FVector::OneVector;
-        Loose->SetWorldTransform(FTransform(Turn,Slide ? Point : Point-Turn.RotateVector(Pivot*Scale),Scale));
-        // The head closes the lower end of the hull, slightly wider.
-        if (Slide) Brass->SetWorldTransform(FTransform(Turn,Point-Turn.GetUpVector()*2.6,FVector(.0235,.0235,.017)));
+        Loose->SetWorldTransform(FTransform(Turn,Point-Turn.RotateVector(Pivot*Scale),Scale));
     }
     LastPhase=Phase;
 }

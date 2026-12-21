@@ -1,32 +1,33 @@
-# Ficha de controlo por objeto
+# Control sheet per object
 
-Guarda a ficha preenchida junto das capturas. Regista versão, fonte, escala real, distância de utilização e faces inferidas. Antes de modelar, aponta os componentes e as técnicas. Preenche as últimas colunas durante a revisão. Uma linha por pormenor observável, incluindo os pequenos.
+Keep the filled-in sheet next to the captures. Record version, source, real scale, usage distance and inferred faces. Before modelling, note the components and the techniques. Fill in the last columns during the review. One line per observable detail, including the small ones.
 
-| Componente e zona no PNG | Forma, material e sinal distintivo | Técnica e escala | Vista de controlo | Desvio observado e correção | Resultado e caminho da captura final |
+| Component and area in the PNG | Shape, material and distinctive sign | Technique and scale | Control view | Observed deviation and correction | Result and path of the final capture |
 |---|---|---|---|---|---|
 
-## Mapa de imperfeições
+<a id="mapa-de-imperfeições"></a>
+## Imperfection map
 
-Antes de editar identifica no PNG cada marca distintiva ou grupo de marcas, incluindo zonas intactas. Usa coordenadas relativas à peça, com origem no canto superior esquerdo da vista indicada, ou pontos de referência inequívocos. Guarda a máscara ou a receita reproduzível. Quando não houver marcas relevantes, regista essa observação e preserva o acabamento limpo.
+Before editing identify in the PNG each distinctive mark or group of marks, including intact areas. Use coordinates relative to the piece, with the origin in the top left corner of the indicated view, or unambiguous reference points. Keep the mask or the reproducible recipe. When there are no relevant marks, record that observation and preserve the clean finish.
 
-| ID e zona | Posição e orientação | Comprimento, largura, contraste e densidade | Visível a 100% ou só em macro | Camada PBR e máscara | Captura antes e depois |
+| ID and area | Position and orientation | Length, width, contrast and density | Visible at 100% or only in macro | PBR layer and mask | Capture before and after |
 |---|---|---|---|---|---|
 
-Distingue risco superficial, tinta lascada e metal exposto. Usa rugosidade e normal subtil para fricção, cor onde a tinta mudou e metalicidade apenas onde aparece substrato metálico. Não copies brilho, sombra ou compressão do PNG como dano. Verifica continuidade nas costuras e leitura depois da redução de textura. No Estiva, procura o grupo de riscos à direita do fecho direito, os traços oblíquos na parte inferior da frente e as lascas na junta da tampa. Confirma cada sinal no PNG antes de o reproduzir.
+Distinguish surface scratch, chipped paint and exposed metal. Use roughness and subtle normal for friction, colour where the paint changed and metallic only where a metal substrate appears. Do not copy gloss, shadow or PNG compression as damage. Check continuity at the seams and legibility after texture reduction. In Estiva, look for the group of scratches to the right of the right latch, the oblique strokes in the lower part of the front and the chips at the lid joint. Confirm each sign in the PNG before reproducing it.
 
-## Comparação de regressões
+## Regression comparison
 
-Regista para cada ID o que melhorou, se manteve ou piorou entre o PNG, a versão anterior e a nova. Usa o mesmo tamanho aparente da peça a 100%, câmara, luz e exposição entre versões 3D. Confirma primeiro a vista geral e depois luz rasante, macro e distância de jogo. Não exageres microdetalhes só para se verem de longe. Rejeita marcas importantes perdidas, desgaste genérico em vez de marcas localizadas e regressões nos elementos já aprovados. Repete o teste depois da exportação final.
+Record for each ID what improved, stayed the same or got worse between the PNG, the previous version and the new one. Use the same apparent size of the piece at 100%, camera, light and exposure between 3D versions. First confirm the overall view and then grazing light, macro and game distance. Do not exaggerate microdetails just so that they are seen from afar. Reject lost important marks, generic wear in place of localised marks and regressions in elements already approved. Repeat the test after the final export.
 
-Em revisões apenas de materiais, compara os dados das malhas, índices, UV, normais, transformações e pivôs. Para GLB estáticos do Blender usa `python Skills/nano-banana-blender-pbr/scripts/compare-geometry.py anterior.glb novo.glb`. Se a representação mudar, investiga a diferença antes de concluir. A contagem de triângulos por si só é insuficiente.
+In materials-only revisions, compare the mesh data, indices, UVs, normals, transforms and pivots. For static GLBs from Blender use `python Skills/nano-banana-blender-pbr/scripts/compare-geometry.py anterior.glb novo.glb`. If the representation changes, investigate the difference before concluding. The triangle count alone is not enough.
 
-## Vistas que provam o acabamento
+## Views that prove the finish
 
-1. Emparelha referência e reconstrução com ângulo, perspetiva e ocupação equivalentes. Compara posições, contornos, folgas, espessuras e sobreposições. Regista também perfil, verso e vista de jogo com escala real. Identifica simulações de distância fora do motor.
-2. Inspeciona cada zona distintiva a 200% e 400%. Aproxima a câmara 3D e volta a renderizar para conservar resolução. Confere o recorte correspondente do PNG. Se o original não resolver o detalhe, identifica a inferência.
-3. Mantém câmara, exposição e enquadramento ao comparar versões. Usa luz difusa de estúdio e depois uma luz lateral rasante em movimento. Verifica em fundo claro e escuro, com PBR ligado e desligado. Confirma que o relevo responde à luz, o metal mantém o veio e as transparências deixam ver o interior ao rodar.
-4. Abre as capturas e compara visualmente. Testa no Chrome os controlos, descarregamentos e vistas. Regista o resultado dos validadores e da reabertura do BLEND e GLB. Distingue sempre estudo, aprovação e integração.
+1. Pair reference and reconstruction with equivalent angle, perspective and occupancy. Compare positions, outlines, clearances, thicknesses and overlaps. Also record profile, back and game view at real scale. Identify distance simulations outside the engine.
+2. Inspect each distinctive area at 200% and 400%. Move the 3D camera closer and render again to preserve resolution. Check the corresponding crop of the PNG. If the original does not resolve the detail, identify the inference.
+3. Keep camera, exposure and framing when comparing versions. Use diffuse studio light and then a grazing side light in motion. Check on light and dark backgrounds, with PBR on and off. Confirm that the relief responds to light, the metal keeps its grain and the transparencies show the inside while rotating.
+4. Open the captures and compare visually. Test the controls, downloads and views in Chrome. Record the result of the validators and of reopening the BLEND and GLB. Always distinguish study, approval and integration.
 
-## Quando repetir
+## When to repeat
 
-Rejeita a passagem se faltar uma peça visível, a simplificação alterar a identidade, o relevo parecer plano, materiais distintos se confundirem, o desgaste parecer aleatório ou excessivo, aparecerem costuras, distorções, interpenetrações, símbolos desfocados ou reflexos que ocultem detalhes. Volta à construção para corrigir volumes e aos materiais para corrigir superfícies. Repete a comparação no mesmo ângulo e guarda evidência de antes e depois. Se tudo passar à primeira, regista o que verificaste. Não inventes alterações. Uma falha pendente exige descrição e imagem, sem selo de conclusão.
+Reject the pass if a visible part is missing, the simplification changes the identity, the relief looks flat, distinct materials blur together, the wear looks random or excessive, or seams, distortions, interpenetrations, blurred symbols or reflections that hide details appear. Go back to construction to correct volumes and to materials to correct surfaces. Repeat the comparison at the same angle and keep before and after evidence. If everything passes first time, record what you checked. Do not invent changes. A pending failure requires a description and an image, without a completion seal.

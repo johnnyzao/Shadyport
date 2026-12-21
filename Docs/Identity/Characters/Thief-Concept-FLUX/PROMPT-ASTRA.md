@@ -1,6 +1,6 @@
-# Prompt para o Astra 6.3 · Ladrão do conceito FLUX
+# Prompt for Astra 6.3 · Thief from the FLUX concept
 
-Copiar o bloco abaixo para uma sessão do Astra 6.3 (`gpt-6.3-astra`) aberta na raiz do FUGA.
+Copy the block below into an Astra 6.3 session (`gpt-6.3-astra`) opened in the FUGA root.
 
 ---
 
@@ -41,7 +41,7 @@ Usa o mesmo gerador do conceito: FLUX.1-schnell, Apache 2.0, no Space grátis `b
 ## Fase 3 · Rig, animação e entrada no jogo
 
 - Liga a malha ao esqueleto corporal do FUGA (o mesmo do Duarte e da Leonor, 88 ossos) para reutilizar a locomoção, a mira, o transporte e o ragdoll aprovados. Transfere e afina os pesos nos ombros, cotovelos, ancas, joelhos, alça e saco.
-- Importa no Unreal para `Content/Shadyport/Pessoas/` seguindo o padrão dos perfis existentes. Põe-no disponível como perfil novo no provador (`Live -Wardrobe`) e, se for jogável, no Menu de Administrador conforme `AGENTS.md`.
+- Importa no Unreal para `Content/Shadyport/People/` seguindo o padrão dos perfis existentes. Põe-no disponível como perfil novo no provador (`Live -Wardrobe`) e, se for jogável, no Menu de Administrador conforme `AGENTS.md`.
 - Valida no motor:
   - repouso, marcha, corrida, arranque, travagem, viragem, transporte de carga e mira, em primeira e em terceira pessoa;
   - deformação da roupa, contacto das solas e movimento do saco.

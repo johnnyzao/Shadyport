@@ -2,18 +2,18 @@
 from pathlib import Path
 import unreal as ue
 
-dest = '/Game/Shadyport/Art/Barro/HUD'
+dest = '/Game/Shadyport/Art/Clay/HUD'
 args = ue.SystemLibrary.get_command_line().split()
 if '-PortoGaiaChart' in args:
-    names = ['CartaPortoGaia']
+    names = ['PortoGaiaChart']
 elif '-MarinaChart' in args:
-    names = ['CartaMarina']
-elif '-BrumaIcons' in args:
-    names = ['BrumaIcons']
-elif '-BrumaChart' in args:
-    names = ['CartaBruma']
+    names = ['MarinaChart']
+elif '-HazeIcons' in args:
+    names = ['HazeIcons']
+elif '-HazeChart' in args:
+    names = ['HazeChart']
 else:
-    names = ['Barro']
+    names = ['Clay']
 for name in names:
     src = Path(__file__).resolve().parents[1]/'Assets/Interface/HUD'/(name+'.png')
     asset_name = name

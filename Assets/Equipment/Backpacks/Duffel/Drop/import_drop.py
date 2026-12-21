@@ -5,7 +5,7 @@ import time
 
 ROOT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 SRC = ROOT / 'Assets/Equipment/Backpacks/Duffel/Drop'
-DEST = '/Game/Shadyport/Equipamento/Saco'
+DEST = '/Game/Shadyport/Equipment/Duffel'
 LIB, TOOLS, EDIT = u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools(), u.MaterialEditingLibrary
 MP = u.MaterialProperty
 u.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
@@ -27,11 +27,11 @@ def load(file, options=None):
 
 
 def save(o):
-    # Um jogo aberto pode ter o ficheiro preso durante uns segundos.
+    # An open game may hold the file for a few seconds.
     for _ in range(20):
         if LIB.save_loaded_asset(o, False): return
         time.sleep(2)
-    raise AssertionError(f'{o} está em uso por outro Unreal')
+    raise AssertionError(f'{o} is in use by another Unreal')
 
 
 def material(name, color, rough, metal=0., normal=None, skinned=False, two_sided=False):
@@ -55,7 +55,7 @@ def material(name, color, rough, metal=0., normal=None, skinned=False, two_sided
     else: value(rough, MP.MP_ROUGHNESS, 300)
     value(metal, MP.MP_METALLIC, 420)
     if normal: assert EDIT.connect_material_property(sample(normal, S.SAMPLERTYPE_NORMAL, 600), 'RGB', MP.MP_NORMAL)
-    if skinned:    # sem MORPH_TARGETS, o jogo troca a correia pelo material cinzento de origem
+    if skinned:    # without MORPH_TARGETS, the game swaps the strap for the default grey material
         for use in (u.MaterialUsage.MATUSAGE_SKELETAL_MESH, u.MaterialUsage.MATUSAGE_MORPH_TARGETS): EDIT.set_material_usage(m, use)
     EDIT.recompile_material(m)
     save(m)
@@ -63,7 +63,7 @@ def material(name, color, rough, metal=0., normal=None, skinned=False, two_sided
 
 
 SLOTS = {k: LIB.load_asset(f'{DEST}/{k}') for k in ('M_Duffel','M_Duffel_Webbing','M_Duffel_Metal')}
-assert LIB.does_asset_exist('/Game/Shadyport/Equipamento/Dinheiro/SM_CashStack')
+assert LIB.does_asset_exist('/Game/Shadyport/Equipment/Cash/SM_CashStack')
 SLOTS['M_Duffel_Inside'] = material('M_Duffel_Inside',(.009,.009,.012),.85)
 assert all(SLOTS.values())
 LODS = [(1., 1.), (.5, .35), (.25, .16), (.1, .07)]
@@ -99,7 +99,7 @@ for name in ('SM_Duffel_Drop',):
     SM.add_simple_collisions(mesh, u.ScriptCollisionShapeType.BOX)
     save(mesh)
     b = mesh.get_bounds()
-    u.log(f'DUFFEL {name} slots={len(slots)} tris={[mesh.get_num_triangles(i) for i in range(len(LODS))]} centro={b.origin} extensão={b.box_extent}')
+    u.log(f'DUFFEL {name} slots={len(slots)} tris={[mesh.get_num_triangles(i) for i in range(len(LODS))]} centre={b.origin} extent={b.box_extent}')
     assert 20 < b.box_extent.x < 32, 'escala'
 
     assert len(slots)==4 and abs(b.origin.z-b.box_extent.z)<.1

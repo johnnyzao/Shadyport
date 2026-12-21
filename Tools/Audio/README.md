@@ -1,19 +1,19 @@
-# Foley local do Shadyport
+# Local Shadyport foley
 
-O gerador produz fontes curtas de foley para montagem com as gravações e os tempos das animações do jogo. O código do Stable Audio 3 fica em `.runtime/audio/stable-audio-3`, separado dos assets Unreal. Os pesos e o ambiente Python também ficam em `.runtime/audio/`.
+The generator produces short foley sources to be assembled with the recordings and timings of the game's animations. The Stable Audio 3 code is in `.runtime/audio/stable-audio-3`, separate from the Unreal assets. The weights and the Python environment are also in `.runtime/audio/`.
 
-## Instalar no Windows
+## Install on Windows
 
-Na raiz do Shadyport, em PowerShell 7, com `git`, `uv` e uma NVIDIA com driver CUDA disponível, corre `./Tools/Audio/Install-StableAudio.ps1`. O instalador fixa a revisão do código e dos pesos e verifica o acesso à GPU.
+In the Shadyport root, in PowerShell 7, with `git`, `uv` and an NVIDIA card with a CUDA driver available, run `./Tools/Audio/Install-StableAudio.ps1`. The installer pins the revision of the code and the weights and checks access to the GPU.
 
-## Gerar fontes de foley
+## Generate foley sources
 
-Prepara um objeto JSON com um identificador por tomada e a sua descrição em inglês. Cada entrada produz um WAV e o ficheiro `generation.json` regista o modelo, a GPU, a seed e as descrições.
+Prepare a JSON object with one identifier per take and its description in English. Each entry produces one WAV, and the file `generation.json` records the model, the GPU, the seed and the descriptions.
 
 ```powershell
 .\.runtime\audio\.venv\Scripts\python.exe -B .\Tools\Audio\generate_foley.py .\output\foley\prompts.json --out .\output\foley\takes --seconds 3 --steps 32
 ```
 
-Os WAV saem em PCM de 24 bits, em mono por defeito. O script carrega os pesos locais e exige CUDA durante a geração. A duração, os pontos de contacto com a animação e o nível final são tratados na montagem.
+The WAV files come out in 24-bit PCM, mono by default. The script loads the local weights and requires CUDA during generation. The duration, the contact points with the animation and the final level are handled in the assembly.
 
-O código do gerador usa a licença MIT. Os pesos Small-SFX Base seguem a licença Stability AI Community e incluem componentes Gemma. As condições para uso comercial estão no repositório dos pesos e na página de licenciamento do fornecedor. [Código](https://github.com/Stability-AI/stable-audio-3) · [Pesos e licença](https://huggingface.co/stabilityai/stable-audio-3-small-sfx-base) · [Licenciamento Stability AI](https://stability.ai/license)
+The generator code uses the MIT licence. The Small-SFX Base weights follow the Stability AI Community licence and include Gemma components. The conditions for commercial use are in the weights repository and on the supplier's licensing page. [Code](https://github.com/Stability-AI/stable-audio-3) · [Weights and licence](https://huggingface.co/stabilityai/stable-audio-3-small-sfx-base) · [Stability AI licensing](https://stability.ai/license)

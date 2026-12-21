@@ -18,8 +18,8 @@ struct FShadyportAimPoseTest
     // control rotation and ammo after the normal input and shot paths have run.
     static void CheckRecoil(AShadyportCharacter& Runner,APlayerController& PC,double Now)
     {
-        static constexpr int32 Models[]={0,4,5,7,1,8,2,6};
-        static constexpr double ExpectedPeak[]={2.24,1.82,1.26,1.40,.14,.70,1.10,1.45};
+        static constexpr int32 Models[]={0,4,5,7,1,8,2,6,3};
+        static constexpr double ExpectedPeak[]={2.24,1.82,1.26,1.40,.14,.70,1.10,1.45,2.20};
         static int32 Index=0,Phase=0;
         static double At=0,Peak=0,Yaw=0;
         static bool Ok=true;
@@ -76,6 +76,63 @@ struct FShadyportAimPoseTest
         }
     }
 
+    // -ShadyportAimPoseTest -ShellTest: the R-880 from empty, half full and interrupted, then the AWX.
+    static void CheckShells(AShadyportCharacter& Runner,APlayerController& PC,double Now)
+    {
+        static constexpr int32 Models[]={2,2,2,3}, Loaded[]={0,3,0,0}, Final[]={6,4,1,1};
+        static constexpr double Seconds[]={3.3,.55,1.1,2.8};
+        static int32 Case=0,Phase=0,Last=0;
+        static double At=0,Finished=0;
+        static bool Ok=true,Steps=true;
+        if (Case>=UE_ARRAY_COUNT(Models)) return;
+        if (Phase==0)
+        {
+            auto& Player=*CastChecked<AShadyportPlayerController>(&PC);
+            if (!Player.FieldReady() && Now<5.) return;
+            Runner.StopFire();
+            Ok&=Player.EquipTestZoneItem(Runner,Models[Case]) && Runner.DesignIndex()==Models[Case];
+            Runner.Charge=Runner.Capacity();
+            if (!Runner.Reserve())
+                Ok&=Player.BuyTestZoneAmmo(ShadyportFieldGrid::AmmoOf(Models[Case])-ShadyportFieldGrid::AmmoBase) && Runner.Reserve()>=6;
+            At=Now+1.;
+            Phase=1;
+            return;
+        }
+        if (Now<At) return;
+        if (Phase==1)
+        {
+            Last=Runner.Charge=Loaded[Case];
+            Runner.ReloadUntil=0;
+            Runner.Reload();
+            Ok&=Runner.ReloadUntil>0;
+            At=Now;
+            Finished=0;
+            Steps=true;
+            Phase=2;
+            return;
+        }
+        if (Runner.Charge!=Last)
+        {
+            if (Runner.Charge>Last) { Steps&=Runner.Charge==Last+1; Finished=Now-At; }
+            Last=Runner.Charge;
+            if (Case==2 && Last==2) { Runner.StartFire(); Phase=3; }
+        }
+        // Wait past the end to catch an extra shell.
+        if (Now-At<Seconds[Case]+.8) return;
+        Runner.StopFire();
+        const bool Pass=Steps && Runner.Charge==Final[Case] && !Runner.ReloadUntil && FMath::Abs(Finished-Seconds[Case])<.12;
+        Ok&=Pass;
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SHELLS case=%d model=%d loaded=%d seconds=%.3f ok=%d"),
+            Case,Models[Case],Runner.Charge,Finished,int(Pass));
+        Phase=0;
+        At=0;
+        if (++Case==UE_ARRAY_COUNT(Models))
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s shells"),Ok ? TEXT("PASS") : TEXT("FAIL"));
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
     static void Tick(AShadyportCharacter& Runner)
     {
         static const float Pitches[]={0.f,-60.f,40.f};
@@ -90,6 +147,7 @@ struct FShadyportAimPoseTest
         const double Now=Runner.GetWorld()->GetTimeSeconds();
         if (!PC || Step>Count) return;
         if (FParse::Param(FCommandLine::Get(),TEXT("RecoilTest"))) return CheckRecoil(Runner,*PC,Now);
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShellTest"))) return CheckShells(Runner,*PC,Now);
         // -AimLeft repeats every check over the left shoulder, with the mirrored left-handed hold.
         static const bool bLeft=FParse::Param(FCommandLine::Get(),TEXT("AimLeft"));
         if (bLeft) Runner.PerspectiveOptions.ShoulderMode=ShadyportSettings::EShoulderMode::Left;
@@ -313,6 +371,7 @@ struct FShadyportAimPoseTest
             const FVector Tip=Runner.MuzzlePoint();
             const FVector Lens=PC->PlayerCameraManager->GetCameraLocation();
             const double Ahead=FVector::DotProduct(Tip-Runner.OuterProp->GetComponentLocation(),Barrel);
+            const FVector Offset=FRotator(0,PC->GetControlRotation().Yaw,0).UnrotateVector(Tip-Runner.ShotOrigin());
             // Shoulder view: the body's barrel matches the view.
             const double Error=FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(
                 FVector::DotProduct(Barrel,PC->GetControlRotation().Vector()),-1.,1.)));
@@ -320,8 +379,8 @@ struct FShadyportAimPoseTest
                 Design,Pitch,int(bLeft),Error);
             const bool Ok=Runner.DesignIndex()==Design && Ahead>4. && FMath::Abs(Held-Pitch)<4. && Error<4.;
             Passed&=Ok;
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_AIM_POSE design=%d pitch=%.0f held=%.1f ahead=%.1f tip=%s lens=%s ok=%d"),
-                Design,Pitch,Held,Ahead,*Tip.ToString(),*Lens.ToString(),Ok);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_AIM_POSE design=%d pitch=%.0f held=%.1f ahead=%.1f lateral=%.1f reach=%.1f drop=%.1f tip=%s lens=%s ok=%d"),
+                Design,Pitch,Held,Ahead,Offset.Y,Offset.X,Offset.Z,*Tip.ToString(),*Lens.ToString(),Ok);
             Runner.bPressPending=false;
             Runner.StartFire();
             Phase=1;

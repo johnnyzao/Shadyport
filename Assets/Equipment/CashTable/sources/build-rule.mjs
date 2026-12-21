@@ -1,4 +1,4 @@
-// Gera a tabela de posições do jogo a partir de pyramid.mjs: X = 12 + y (para a frente do jogador), Y = x, Z = z.
+// Generates the game's position table from pyramid.mjs: X = 12 + y (in front of the player), Y = x, Z = z.
 import {TIJOLOS as T,AVULSO as A} from './pyramid.mjs'
 import fs from 'node:fs'
 const p=t=>`{${+(12+t.y).toFixed(2)},${t.x},${t.z}}`

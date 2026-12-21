@@ -4,7 +4,7 @@
 class USkeletalMesh;
 
 // Back of the hand of the approved running sniff study, recorded by Tools/Atelier/BakeSniff.cjs
-// into Content/Shadyport/Motion/Cheirar.bin. An upper-body layer (spine up, neck, head, arms, fingers)
+// into Content/Shadyport/Motion/Sniff.bin. An upper-body layer (spine up, neck, head, arms, fingers)
 // over the run or sprint the legs keep doing, as the reload clip over Gesture 11.
 namespace ShadyportSnortClip
 {

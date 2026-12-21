@@ -198,7 +198,7 @@ for name,parts in models.items():
   bm=bmesh.new()
   for p,d,m,t,axis,n in parts:
    M=Matrix.Translation(Vector(p)*.01)@(Matrix.Rotation(t,4,axis) if axis else t)@Matrix.Diagonal(Vector((*[v*.01 for v in d],1)))
-   if name in ('SM_WeaponSafe','SM_BitolaStand'):M=Matrix.Rotation(pi/2,4,'Z')@M
+   if name in ('SM_WeaponSafe','SM_GaugeStand'):M=Matrix.Rotation(pi/2,4,'Z')@M
    if n:vs=bmesh.ops.create_cone(bm,cap_ends=True,segments=n,radius1=.5,radius2=.5,depth=1,matrix=M)['verts']
    else:vs=bmesh.ops.create_cube(bm,size=1,matrix=M)['verts']
    for v in vs:

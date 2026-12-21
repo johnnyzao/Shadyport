@@ -1,9 +1,9 @@
-"""GR12 · acha o tambor e a manivela na malha HD, que o Tripo entrega fundidos na caixa.
+"""GR12 · finds the drum and the crank in the HD mesh, which Tripo delivers fused to the box.
 
-Corre no Python do sistema (precisa de scipy), chamado pelo finish_GR12_hd.py:
-    python split_GR12_hd.py <malha.npz> <pecas.npz>
-Cada peça sai por corte mínimo: o contorno segue os vincos côncavos da superfície, e não um plano que deixaria
-dentes. Coordenadas em cm, cano em +X, esquerda da arma em +Y, origem na palma.
+Runs in the system Python (needs scipy), called by finish_GR12_hd.py:
+    python split_GR12_hd.py <mesh.npz> <parts.npz>
+Each part comes out by minimum cut: the outline follows the concave creases of the surface, not a plane that would leave
+teeth. Coordinates in cm, barrel on +X, weapon's left on +Y, origin at the palm.
 """
 import sys
 import numpy as np
@@ -21,14 +21,14 @@ edges = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
 owner = np.tile(np.arange(count), 3)
 order = np.lexsort((edges[:, 1], edges[:, 0]))
 edges, owner = edges[order], owner[order]
-assert (edges[::2] == edges[1::2]).all()   # malha fechada: cada aresta tem duas faces
+assert (edges[::2] == edges[1::2]).all()   # closed mesh: each edge has two faces
 a, b, edges = owner[::2], owner[1::2], edges[::2]
 length = np.linalg.norm(v[edges[:, 0]] - v[edges[:, 1]], axis=1)
 near = coo_matrix((np.ones(2 * len(a)), (np.r_[a, b], np.r_[b, a])), shape=(count, count)).tocsr()
-for _ in range(4): normal = normal + near @ normal   # alisa as normais em cerca de 2 mm
+for _ in range(4): normal = normal + near @ normal   # smooths the normals over about 2 mm
 normal /= np.linalg.norm(normal, axis=1)[:, None] + 1e-12
 step = centre[b] - centre[a]
-hollow = -((normal[b] - normal[a]) * step).sum(1) / (np.linalg.norm(step, axis=1) ** 2 + 1e-9)   # > 0 num vinco côncavo
+hollow = -((normal[b] - normal[a]) * step).sum(1) / (np.linalg.norm(step, axis=1) ** 2 + 1e-9)   # > 0 on a concave crease
 cost = np.clip(length * np.exp(-np.clip(hollow, -.5, 4.) * 1.6) * 2e5, 1, 2 ** 29).astype(np.int64)
 
 
@@ -54,7 +54,7 @@ def part(name, inside, outside):
     ids, where = np.unique(rim, return_inverse=True)
     where = where.reshape(-1, 2)
     rings = connected_components(coo_matrix((np.ones(len(where)), (where[:, 0], where[:, 1])), shape=(len(ids),) * 2))[0]
-    assert rings == 1 and (np.bincount(where.ravel()) == 2).all(), f'{name}: {rings} anéis'
+    assert rings == 1 and (np.bincount(where.ravel()) == 2).all(), f'{name}: {rings} rings'
     box = v[np.unique(f[mine])]
     print('GR12_PART', name, 'faces', mine.sum(), 'rim', len(ids), 'box', box.min(0).round(2).tolist(), box.max(0).round(2).tolist())
     return mine

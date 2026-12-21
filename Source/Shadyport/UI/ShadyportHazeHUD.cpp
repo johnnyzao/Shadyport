@@ -28,13 +28,12 @@ FShadyportAmmoCard FShadyportAmmoCard::For(const AShadyportCharacter& Player,int
 {
     if (Design<0 || Design>=Shipyard::Count) return {};
     const bool Compact=Shipyard::IsPistol(Design);
-    const auto& Slot=ShadyportFps::MatchSlot(Compact);
     const int32 Limit=ShadyportFps::Magazine(Design);
     FShadyportAmmoCard Card{FMath::Min(Compact ? Player.SpareCharge : Player.Charge,Limit),Limit};
     if (Design==Player.DesignIndex() && Player.ReloadUntil>0)
     {
         const double Left=Player.ReloadUntil-Player.Clock();
-        if (Left>0) Card.Reload=FMath::Clamp(1.f-float(Left/Slot.ReloadSeconds),0.f,1.f);
+        if (Left>0) Card.Reload=FMath::Clamp(1.f-float(Left/ShadyportFps::ReloadSeconds(Design)),0.f,1.f);
     }
     if (const auto* PC=Cast<AShadyportPlayerController>(Player.GetController()); PC && PC->FieldReady())
         Card.Reserve=PC->FieldReserve(Design);
@@ -325,7 +324,7 @@ namespace ShadyportHUDCanvas
                     if (!Bag.IsValid())
                     {
                         const FString Asset=FString::Printf(TEXT("T_Field_%d"),int32(ShadyportTrade::Cocaine));
-                        Bag=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/%s.%s"),*Asset,*Asset),
+                        Bag=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/%s.%s"),*Asset,*Asset),
                             nullptr,LOAD_NoWarn|LOAD_Quiet);
                     }
                     if (UTexture2D* T=Bag.Get())

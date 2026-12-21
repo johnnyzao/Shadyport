@@ -1,4 +1,4 @@
-// Banco de anatomia da AWX (AWX, design 3) sobre o corredor do estudo Caído (SK_Ladrao a conduzir o corpo de rua SK_Rua_M).
+// Banco de anatomia da AWX (AWX, design 3) sobre o corredor do estudo Caído (SK_Thief a conduzir o corpo de rua SK_Street_M).
 // Arma: AWX.glb (glTF +Y cima). Referencial do punho (AWX_Spec.json): cm, X cano, Y esquerda da arma, Z cima, origem = HandGrip_R.
 // Mede: amplitudes (anatomy.js + punho pedido antes do limite do motor), pele contra pele, pele contra cada peça da arma
 // (campo de distância com sinal de 3 mm), folga da bola do ferrolho, alcance do gatilho e posição do olho na mira.

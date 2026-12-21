@@ -18,7 +18,7 @@ Add-Type -AssemblyName System.Drawing
 $work=(New-Item -ItemType Directory -Path (Join-Path $root ('output/installer-build-'+[guid]::NewGuid().ToString('N')))).FullName
 try {
     # An .ico with PNG images, drawn from the coin in the menu.
-    $coin=[Drawing.Image]::FromFile((Join-Path $art 'T_UiMoeda.png'))
+    $coin=[Drawing.Image]::FromFile((Join-Path $art 'T_UiCoin.png'))
     $images=foreach ($size in 16,24,32,48,256) {
         $bitmap=New-Object Drawing.Bitmap $size,$size
         $canvas=[Drawing.Graphics]::FromImage($bitmap)
