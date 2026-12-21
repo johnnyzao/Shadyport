@@ -1,4 +1,4 @@
-"""Check the screwdriver centreline, in addition to Tests/pele.py's skin contact.
+"""Check the screwdriver centreline, in addition to Tests/skin.py's skin contact.
 Run on the -PoseRepair -PoseSkin=<folder> export. Unreal units are cm.
 """
 import struct

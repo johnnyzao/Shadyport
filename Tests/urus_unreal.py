@@ -1,6 +1,6 @@
 """Run the Urus Development probes in menu/home, PÃ¡tio and BaÃ­a.
 
-python Tools/Testar.py -n 2 -- Tests/Urus.ps1
+python Tools/RunTest.py -n 2 -- Tests/Urus.ps1
 For one standalone mode the Testar reservation may use -n 1.
 """
 import argparse
@@ -139,7 +139,7 @@ def main():
             print(f"{mode}: {len(SHOTS[mode])} PNG, {2 if mode == 'network' else 1} process(es)")
         return
     if not os.environ.get("SHADYPORT_TESTAR"):
-        parser.error("Use Tools/Testar.py to reserve the Unreal test slots")
+        parser.error("Use Tools/RunTest.py to reserve the Unreal test slots")
     editor = args.engine_root / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
     if not editor.is_file():
         parser.error(f"Development editor executable missing: {editor}")

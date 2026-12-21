@@ -15,7 +15,7 @@
 
 namespace EconomyFour
 {
-using namespace BahiaHeists;
+using namespace BayHeists;
 namespace Trade = ShadyportTrade;
 constexpr int N = 10000, Seed = 1254;
 constexpr int PX9S = 33, DesertHawk = 40, Watch = 65, Cash = 67, Ammo = 80, Gold = 130, Evidence = 133;
@@ -196,17 +196,17 @@ void Survey(int Id)
     const double Period = S.RefillSeconds+Visit(Id);
     // Independent savings targets for an equipped crew of three. Assume an
     // equal split, one drill use, bought picks and 15% failed trips.
-    double Minutes[Trade::Calafate+1]{};
+    double Minutes[Trade::Duffel5+1]{};
     const int Cost = 1000+(Id == 36 ? 1200 : 100);
     for (int Run = 0; Run < N; ++Run)
     {
-        int Balance = 0, Bag = Trade::Bica;
-        for (int Attempt = 0; Bag <= Trade::Calafate; ++Attempt)
+        int Balance = 0, Bag = Trade::Duffel1;
+        for (int Attempt = 0; Bag <= Trade::Duffel5; ++Attempt)
         {
             assert(Attempt < 100);
             const int Loot = Rand(1,100) > 15 ? Values[Rand(0,N-1)] : 0;
             Balance += (Loot-Cost)/3;
-            while (Bag <= Trade::Calafate && Balance >= Trade::Price[Bag])
+            while (Bag <= Trade::Duffel5 && Balance >= Trade::Price[Bag])
                 Minutes[Bag++] += (Attempt*Period+Trip+Walk(Dock,Market)+5.)/60.;
         }
     }
@@ -224,7 +224,7 @@ void Survey(int Id)
     }
     std::printf("%d %s mean=%.2f lower10=%.2f upper10=%.2f cells=%.2f walk_s=%.2f trip_s=%.2f cr/min=%.2f repeat=%.2f guns=%d\n",
                 Id,S.Name,Mean,Low,High,double(Cells)/N,Travel(Id),Trip,Rate,Repeat,Guns);
-    for (int Bag = Trade::Bica; Bag <= Trade::Calafate; ++Bag)
+    for (int Bag = Trade::Duffel1; Bag <= Trade::Duffel5; ++Bag)
         std::printf("bag=%d price=%d mean_minutes=%.2f\n",Bag,Trade::Price[Bag],Minutes[Bag]/N);
 }
 }

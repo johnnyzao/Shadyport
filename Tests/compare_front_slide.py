@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 import sys
 
-REFERENCE = Path(__file__).resolve().parents[1] / "Docs/Identidade/DeslizeFrontal/Trajetoria.csv"
+REFERENCE = Path(__file__).resolve().parents[1] / "Docs/Identity/FrontSlide/Trajectory.csv"
 
 
 def samples(path):

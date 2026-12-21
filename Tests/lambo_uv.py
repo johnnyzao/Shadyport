@@ -6,7 +6,7 @@ import struct
 import numpy as np
 
 root=Path(__file__).resolve().parents[1]
-with (root/'Assets/Veiculos/Lambo/LamboLOD0.glb').open('rb') as f:
+with (root/'Assets/Vehicles/Lambo/LamboLOD0.glb').open('rb') as f:
     f.seek(12)
     doc=json.loads(f.read(struct.unpack('<II',f.read(8))[0]))
     f.read(8)
@@ -223,7 +223,7 @@ print(f'PASS continuous bonnet at {area.size} sample points')
 
 # Blender exports child meshes in their parent's local frame. Fail on
 # an accidental join, reparent or reuse of the Tripo atlas on the shell.
-with (root/'Assets/Veiculos/Lambo/Lambo.glb').open('rb') as f:
+with (root/'Assets/Vehicles/Lambo/Lambo.glb').open('rb') as f:
     f.seek(12)
     model=json.loads(f.read(struct.unpack('<II',f.read(8))[0]))
 nodes=model['nodes']

@@ -9,14 +9,14 @@
 #include "ShadyportAlpha.h"
 #include "ShadyportBlock.h"
 #include "ShadyportFieldCache.h"
-#include "ShadyportBahia.h"
+#include "ShadyportBay.h"
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportGameMode.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportCar.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportFpsRules.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -72,7 +72,7 @@ namespace
         const auto* State=World.GetGameState<AShadyportGameState>();
         auto* Game=World.GetAuthGameMode<AShadyportGameMode>();
         if (!Game || !State || State->bAlpha || !State->Block || !State->Block->Shop.bLab) return;
-        for (const auto Type:Caldeira::Active)
+        for (const auto Type:Caldera::Active)
         {
             auto Item=NewItem(*Game,UtilityBase+Type,true);
             Item.Count=StackLimit(Item.Kind);
@@ -103,7 +103,7 @@ namespace
 
     bool Supplies(uint8 Kind)
     {
-        return Kind>=ShadyportTrade::Escuta && ShadyportTrade::Valid(Kind);
+        return Kind>=ShadyportTrade::FirstStock && ShadyportTrade::Valid(Kind);
     }
 
     TArray<FShadyportFieldItem> Seed(AShadyportGameMode& Game,const TArray<uint8>& Kinds)
@@ -118,8 +118,7 @@ void AShadyportGameMode::SpawnFieldCaches()
 {
     using namespace ShadyportTrade;
     using namespace ShadyportFieldGrid;
-    const TArray<uint8> House={Conserva,Fonte,Cocaine,Pills,Silk,Conserva,Calafate,Silk,MedicKit,Fonte,
-        Norteiro,Escuta,Bica,Pills,Fonte,Conserva};
+    const TArray<uint8> House={Cocaine,Pills,Silk,Duffel5,Silk,MedicKit,Duffel1,Pills};
 #if !UE_BUILD_SHIPPING
     if (GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportFieldTest")))
     {
@@ -134,7 +133,7 @@ void AShadyportGameMode::SpawnFieldCaches()
 #endif
         )
     {
-        for (int32 Site=0;Site<BahiaHeists::SiteCount;++Site)
+        for (int32 Site=0;Site<BayHeists::SiteCount;++Site)
         {
             if (!ShadyportMaps::HasSite(GetWorld(),Site)) continue;
             auto* Home=GetWorld()->SpawnActorDeferred<AShadyportHouse>(AShadyportHouse::StaticClass(),
@@ -146,10 +145,8 @@ void AShadyportGameMode::SpawnFieldCaches()
         if (!AHeistEvents::Find(GetWorld())) GetWorld()->SpawnActor<AHeistEvents>();
         return;
     }
-    const TArray<uint8> Locker={Barra,Pills,Fonte,Calafate,Pills,Conserva,Silk,Fonte,Cocaine,Escuta,
-        MedicKit,Pills,Pills,Norteiro,Fonte,Conserva};
-    const TArray<uint8> Crate={Conserva,Bica,Fonte,Pills,Vazante,Silk,Cocaine,Fonte,Pills,Watch,
-        Escuta,Pills,Silk,Fonte,Pills,Conserva};
+    const TArray<uint8> Locker={Harbor,Pills,Duffel5,Pills,Silk,Cocaine,MedicKit,Pills,Pills};
+    const TArray<uint8> Crate={Duffel1,Pills,Duffel2,Silk,Cocaine,Pills,Watch,Pills,Silk,Pills};
     for (const auto& Entry:ShadyportMaps::Entries(GetWorld()).LootSites)
     {
         FVector Box=Entry.Loot();
@@ -170,7 +167,7 @@ void AShadyportGameMode::SpawnFieldCaches()
 
 bool AShadyportPlayerController::CanSelectUtility(uint8 Slot) const
 {
-    if (!Caldeira::IsActive(Slot-1)) return false;
+    if (!Caldera::IsActive(Slot-1)) return false;
     if (!bFieldReady) return AdminMode() && !Bay(GetWorld());
     return FieldPack.ContainsByPredicate([&](const FShadyportFieldItem& Item)
     {
@@ -211,7 +208,7 @@ bool AShadyportPlayerController::EquipTestZoneItem(AShadyportCharacter& Runner,i
     bool Allowed=AdminMode();
 #if !UE_BUILD_SHIPPING
     if (HasAuthority() && GetPawn()==&Runner && GetNetMode()==NM_DedicatedServer &&
-        (FParse::Param(FCommandLine::Get(),TEXT("ShadyportDamageNet")) || FParse::Param(FCommandLine::Get(),TEXT("ShadyportGestoNet"))))
+        (FParse::Param(FCommandLine::Get(),TEXT("ShadyportDamageNet")) || FParse::Param(FCommandLine::Get(),TEXT("ShadyportGestureNet"))))
     {
         if (!bFieldReady) BeginField(Runner);
         Allowed=true;
@@ -306,7 +303,7 @@ void AShadyportPlayerController::BeginField(AShadyportCharacter& Runner)
 
 void AShadyportPlayerController::UpdateMarketVest(AShadyportCharacter& Runner,uint8 Vest,bool bResetArmor)
 {
-    if (Vest && (Vest<ShadyportTrade::Barra || Vest>ShadyportTrade::Ribeira)) return;
+    if (Vest && (Vest<ShadyportTrade::Harbor || Vest>ShadyportTrade::Riverside)) return;
     Wallet.Vest=Vest;
     Runner.SetPlateVest(Vest,bResetArmor);
     if (!bFieldReady) return;
@@ -354,7 +351,7 @@ void AShadyportPlayerController::SyncFieldPack(AShadyportCharacter& Runner)
             Present+=Extra.Count;
         }
     };
-    for (uint8 Kind=ShadyportTrade::Escuta;Kind<ShadyportTrade::Count;++Kind)
+    for (uint8 Kind=ShadyportTrade::FirstStock;Kind<ShadyportTrade::Count;++Kind)
         if (ShadyportTrade::Valid(Kind)) Sync(Kind,ShadyportTrade::Amount(Wallet.Carry,Kind));
     Sync(Silk,Cloth);
     Sync(Watch,Watches);
@@ -490,8 +487,8 @@ void AShadyportPlayerController::ServerFieldAccess_Implementation(int32 Request,
             if (Box->FurnitureIndex!=INDEX_NONE)
             {
                 auto* Home=Cast<AShadyportHouse>(Box->GetOwner());
-                if (Home && (BahiaHeists::IsControl(Home->SiteId,Box->FurnitureIndex) ||
-                    BahiaHeists::HasSidePanel(Home->SiteId,Box->FurnitureIndex)))
+                if (Home && (BayHeists::IsControl(Home->SiteId,Box->FurnitureIndex) ||
+                    BayHeists::HasSidePanel(Home->SiteId,Box->FurnitureIndex)))
                 {
                     if (Home->Resolve(*Runner))
                     {
@@ -510,7 +507,7 @@ void AShadyportPlayerController::ServerFieldAccess_Implementation(int32 Request,
                     ClientFieldAccess(Request,0);
                     return;
                 }
-                if (Home->Cycle.Locks[Box->FurnitureIndex].Open && BahiaHeists::IsControl(Home->SiteId,Box->FurnitureIndex))
+                if (Home->Cycle.Locks[Box->FurnitureIndex].Open && BayHeists::IsControl(Home->SiteId,Box->FurnitureIndex))
                 {
                     ClientFieldAccess(Request,0);
                     return;
@@ -552,7 +549,7 @@ void AShadyportPlayerController::ServerFieldAccess_Implementation(int32 Request,
             FieldTitle=AShadyportFieldCache::Label(static_cast<AShadyportFieldCache::EKind>(Box->Kind));
             FieldSubtitle=Box->Title;
             if (Box->FurnitureIndex!=INDEX_NONE)
-                FieldContainerCells=BahiaHeists::ContainerAt(Box->HeistSite,Box->FurnitureIndex).Cells;
+                FieldContainerCells=BayHeists::ContainerAt(Box->HeistSite,Box->FurnitureIndex).Cells;
             FieldOwnerTag.Reset();
             FieldOwner.Reset();
         }
@@ -597,7 +594,7 @@ bool AShadyportPlayerController::FieldOwnsDesign(uint8 Design) const
 
 bool AShadyportPlayerController::ConsumeFieldSupply(int32 Kind)
 {
-    const bool bGrenade=Kind>=UtilityBase && Kind<UtilityBase+Caldeira::Count && IsUtility(uint8(Kind));
+    const bool bGrenade=Kind>=UtilityBase && Kind<UtilityBase+Caldera::Count && IsUtility(uint8(Kind));
     int32 Id=FieldApplying;
     if (bGrenade)
     {
@@ -911,7 +908,7 @@ void AShadyportPlayerController::ServerFieldDelete_Implementation(int32 Request,
     {
         if (Item.Kind==Silk && Cloth) --Cloth;
         else if (Item.Kind==Watch && Watches) --Watches;
-        else if (Item.Kind>=ShadyportTrade::Escuta && Item.Kind<ShadyportTrade::Count)
+        else if (Item.Kind>=ShadyportTrade::FirstStock && Item.Kind<ShadyportTrade::Count)
         {
             const int32 UnitsHeld=ShadyportTrade::Amount(Wallet.Carry,Item.Kind);
             Wallet.Carry-=ShadyportTrade::Unit(Item.Kind)*FMath::Min<int32>(UnitsHeld,Item.Count);
@@ -989,7 +986,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
                     {
                         Original=FMath::Min(Count,*Left);
                         *Left-=Original;
-                        if (Missions && Home->SiteId<BahiaHeists::SiteCount)
+                        if (Missions && Home->SiteId<BayHeists::SiteCount)
                             Missions->Record(Home->SiteId,Kind,Original,IsValuable(Kind) ? Describe(Kind).Value*Original : 0,ItemId,IntoId);
                     }
                 }
@@ -1176,8 +1173,8 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     if (Destination==External && FurnitureBox && FurnitureBox->FurnitureIndex!=INDEX_NONE)
     {
         if (FurnitureBox->HeistSite==37 && Source!=Destination) return;
-        const int32 Cells=BahiaHeists::ContainerAt(FurnitureBox->HeistSite,FurnitureBox->FurnitureIndex).Cells;
-        const auto Plan=BahiaHeists::PlanDeposit(Cells,*Destination,Item,Cell,Source==Destination,
+        const int32 Cells=BayHeists::ContainerAt(FurnitureBox->HeistSite,FurnitureBox->FurnitureIndex).Cells;
+        const auto Plan=BayHeists::PlanDeposit(Cells,*Destination,Item,Cell,Source==Destination,
             Describe,StackLimit,FindStack);
         if (!Plan.Allowed)
         {
@@ -1334,7 +1331,7 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     if (!Item) return;
     // Knocked: only the syringe.
     if (Runner->Downed() && Item->Kind!=ShadyportTrade::Syringe) return;
-    const bool Portable=Item->Kind>=ShadyportTrade::Fonte && Item->Kind<ShadyportTrade::Count;
+    const bool Portable=Item->Kind>ShadyportTrade::RepairKit && Item->Kind<ShadyportTrade::Count;
     if (Runner->Ride && !Portable) return;
     if (Item->Kind<ShadyportTrade::RepairKit && !FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player)) return;
     if (IsUtility(Item->Kind))
@@ -1378,8 +1375,8 @@ bool AShadyportPlayerController::SpendHeistTool(uint8 Kind)
     const int32 Slot=FieldPack.IndexOfByPredicate([Kind](const FShadyportFieldItem& Item)
         {return Item.Kind==Kind && Item.Count>0;});
     if (Slot==INDEX_NONE) return false;
-    if (Kind==BahiaHeists::CrowbarKind) return true;
-    if (Kind!=BahiaHeists::DrillKind || ++FieldPack[Slot].DrillUses>=3)
+    if (Kind==BayHeists::CrowbarKind) return true;
+    if (Kind!=BayHeists::DrillKind || ++FieldPack[Slot].DrillUses>=3)
     {
         if (auto* Board=FindComponentByClass<UHeistMissions>()) Board->MoveUnits(FieldPack[Slot].Id,0,1);
         if (--FieldPack[Slot].Count==0)

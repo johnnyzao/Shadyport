@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BahiaHeists
+namespace BayHeists
 {
     // Furniture uses the same cell addresses as the backpack, including the
     // gaps between short rows. A two-cell display can hold either orientation

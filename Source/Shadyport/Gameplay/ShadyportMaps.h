@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "ShadyportBahia.h"
+#include "ShadyportBay.h"
 
 class UWorld;
 
@@ -21,10 +21,10 @@ namespace ShadyportMaps
 
     struct FEntries
     {
-        TConstArrayView<ShadyportBahia::FEntry> Entries,LootSites;
+        TConstArrayView<ShadyportBay::FEntry> Entries,LootSites;
         TConstArrayView<int32> Ids;
         int32 Nearest(const FVector& P) const;
-        const ShadyportBahia::FEntry& NearestLoot(const FVector& P) const;
+        const ShadyportBay::FEntry& NearestLoot(const FVector& P) const;
     };
     const FEntries& Entries(const UWorld* World);
 

@@ -18,10 +18,10 @@ import journey_profile
 
 ROOT = Path(__file__).resolve().parents[1]
 # The boot scenario needs a garage vehicle in the city.
-BAIA = "/Game/Shadyport/Maps/PortoGaia?Profile=0?Garagem=1"
+BAY = "/Game/Shadyport/Maps/PortoGaia?Profile=0?Garagem=1"
 TESTZONE = "/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit"
 PROBE_LINE = "SHADYPORT_FIELD_PROBE "
-PILLS = 21  # ShadyportTrade::Pills. Slot 15 is retired.
+PILLS = 21  # ShadyportTrade::Pills. Slots 11, 12, 14, 15 and 16 are retired.
 
 
 def engine_editor():
@@ -345,19 +345,8 @@ def exercise_consumables(probe, capture):
     select(17)
     probe.run("health 20")
     assert finish(17, probe.tap("Enter"))["hp"] == 100
-    select(14)
-    refused = probe.tap("Enter")
-    assert refused["stock"] == 1 and not refused["applying"], refused
     select(18)
     assert finish(18, probe.tap("Enter"))["cocaine"]
-    select(14)
-    assert finish(14, probe.tap("Enter"))["water"]
-    select(16)
-    probe.run("health 20")
-    meal = finish(16, probe.tap("Enter"))
-    assert meal["meals"] == 6
-    healed = probe.until(lambda s: not s["meals"], "six food ticks", 15)
-    assert healed["hp"] >= meal["hp"] + 30, healed
     probe.run("repairkitcar")
     # The repair kit only works from the hotbar.
     select(13)
@@ -371,7 +360,7 @@ def exercise_supply_keys(probe):
     probe.run("state", timeout=180)
     probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
     probe.run("road")
-    for kind in (19, PILLS, 17, 18, 16):
+    for kind in (19, PILLS, 17, 18):
         probe.run("health 40")
         probe.run(f"supply {kind}")
         state = probe.tap("B")
@@ -475,7 +464,7 @@ def exercise_ammo(probe, capture):
 
 
 MAGAZINES = (30, 12, 6, 1, 30, 24, 12, 24)
-if 'TEXT("Desert Hawk")' in (ROOT / "Source/Shadyport/Gameplay/Equipment/ShadyportEstaleiro.h").read_text(encoding="utf-8"):
+if 'TEXT("Desert Hawk")' in (ROOT / "Source/Shadyport/Gameplay/Equipment/ShadyportShipyard.h").read_text(encoding="utf-8"):
     MAGAZINES += (7,)
 
 
@@ -625,7 +614,7 @@ def exercise_pouch(probe, capture):
         hover, _ = probe.drag("pack", 1, "pouch", 1)
         assert hover["dragged"] and hover["can_drop"], hover
         probe.run(f"pouchcount {spaces} 1")
-        # A single tin blocks a two-cell kit in the smallest pouch.
+        # A single box of pills blocks a two-cell kit in the smallest pouch.
         if grade == 0:
             hover, _ = probe.drag("pack", 2, "pouch", 0)
             assert hover["dragged"] and not hover["can_drop"], hover
@@ -768,7 +757,7 @@ def main():
         if not testzone and args.journey:
             journey_profile.seed(folder, "field", rifle=True, utility=True)
         command = [
-            str(editor), str(ROOT / "Shadyport.uproject"), TESTZONE if testzone else BAIA, "-game", "-RenderOffscreen",
+            str(editor), str(ROOT / "Shadyport.uproject"), TESTZONE if testzone else BAY, "-game", "-RenderOffscreen",
             "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
             "-ini:Engine:[SystemSettings]:r.ScreenPercentage=40",
             "-ini:Engine:[SystemSettings]:r.ShadowQuality=0",

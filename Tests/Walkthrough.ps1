@@ -11,7 +11,7 @@ param(
     [switch]$RemoteMotion,
     [switch]$ClientLocomotion,
     [switch]$Accessories,
-    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest','CameraStudy')][string]$Scenario='Range',
+    [ValidateSet('Duel','Pass','Balcony','ViewTest','Facets','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest','CameraStudy')][string]$Scenario='Pass',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
@@ -19,7 +19,7 @@ param(
     [ValidateSet(30,60,120)][int]$Fps=60,
     # Window size as WIDTHxHEIGHT, e.g. 1280x960 to check 4:3 stretched play.
     [ValidatePattern('^\d{3,4}x\d{3,4}$')][string]$Resolution,
-    # Extra command-line switches for every process, e.g. '-LocomocaoGASP' for the A/B study.
+    # Extra command-line switches for every process, e.g. '-LocomotionGASP' for the A/B study.
     [ValidatePattern('^(\s*-[A-Za-z][A-Za-z0-9_.=]*)*\s*$')][string]$Extra
 )
 $ErrorActionPreference='Stop'
@@ -127,20 +127,20 @@ function Read-ShadyportResult([string]$Role) {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'SHADYPORT_TEST|SHADYPORT_VIEW|Set new viewmode|missing usage flag|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
-    if ($Scenario -in 'Duel','Varanda','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest') {
+    if ($Scenario -in 'Duel','Balcony','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest') {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'SHADYPORT_TEST|SHADYPORT_FLEET_NET|SHADYPORT_FLEET_LAMPS|SHADYPORT_CHECK|SHADYPORT_TRIAL|SHADYPORT_CONTACT|SHADYPORT_HANDLING|SHADYPORT_PERSPECTIVE|SHADYPORT_LOCOMOTION|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
 }
 try {
-    $testzone=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit','CameraStudy','ShoulderTest' -or ($Scenario -eq 'ViewTest' -and !$Pair)
+    $testzone=$Scenario -in 'Duel','Pass','Balcony','Settings','Coast','Drift','DriftExit','CameraStudy','ShoulderTest' -or ($Scenario -eq 'ViewTest' -and !$Pair)
     # Shoulder checks need the same equipped weapon as Live -TestZone, including after leaving a car.
     $map=if ($Scenario -eq 'ShoulderTest') {'/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit'}
          elseif ($testzone) {'/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=0'}
          else {'/Game/Shadyport/Maps/PortoGaia'}
     if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
-    if ($Scenario -in 'Pass','Range' -and $Pair) { throw "$Scenario uses a standalone runner." }
+    if ($Scenario -eq 'Pass' -and $Pair) { throw "$Scenario uses a standalone runner." }
     if ($Pair) {
         # Keep a build from replacing the DLL between host and client. The
         # editor launcher re-enters this mutex on the same PowerShell thread.
@@ -277,7 +277,7 @@ try {
             }
         }
         if ($Scenario -eq 'Settings') {
-            foreach ($view in 'Definicoes','Controlos') {
+            foreach ($view in 'Settings','Controls') {
                 if (!($shots | Where-Object { $_.BaseName -eq $view -and $_.Length -gt 10000 })) {
                     throw "Missing or empty settings capture $view"
                 }

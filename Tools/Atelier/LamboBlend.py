@@ -2,7 +2,7 @@
 import bpy,struct,numpy as np
 from pathlib import Path
 bpy.ops.wm.read_factory_settings(use_empty=True)
-root=Path('Assets/Veiculos/Lambo').resolve()
+root=Path('Assets/Vehicles/Lambo').resolve()
 bpy.ops.import_scene.gltf(filepath=str(root/'LamboLOD0.glb'))
 surface=bpy.context.object.data.materials[0]
 # The intermediary GLB intentionally retains untouched source maps. Pack
@@ -125,7 +125,7 @@ for name in ['lambo','lamboBay']:
     normals[reverse]=normals[reverse,::-1]
     mesh.normals_split_custom_set(normals.reshape(-1,3).tolist())
   assert not f.read(1)
-root=Path('Assets/Veiculos/Lambo').resolve()
+root=Path('Assets/Vehicles/Lambo').resolve()
 bpy.ops.file.pack_all()
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'Lambo.blend'),compress=True)

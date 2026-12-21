@@ -1,5 +1,5 @@
 #include "ShadyportGuildEmblem.h"
-#include "ShadyportBrumaCanvas.h"
+#include "ShadyportHazeCanvas.h"
 #include "Misc/Base64.h"
 #include "ShadyportFonts.h"
 #include "ShadyportText.h"
@@ -168,7 +168,7 @@ namespace
     }
 
     // Filled fan in screen pixels; every filled shape here is star-shaped around its centre.
-    void Fan(const ShadyportHUDCanvas::FBruma& B,const TArray<FV>& Pts,FLinearColor C)
+    void Fan(const ShadyportHUDCanvas::FHaze& B,const TArray<FV>& Pts,FLinearColor C)
     {
         if (Pts.Num()<3) return;
         FV Mid=FV::ZeroVector;
@@ -187,7 +187,7 @@ namespace
         }
         B.Canvas.DrawItem(Item);
     }
-    void Dot(const ShadyportHUDCanvas::FBruma& B,FV At,float Radius,FLinearColor C)
+    void Dot(const ShadyportHUDCanvas::FHaze& B,FV At,float Radius,FLinearColor C)
     {
         TArray<FV> Pts;
         for (int I=0;I<10;++I) Pts.Add(At+FV(FMath::Cos(I*UE_PI/5),FMath::Sin(I*UE_PI/5))*Radius);
@@ -290,7 +290,7 @@ void Build(const FDesign& D,TArray<FStroke>& Out)
     Accent(P,FMath::Min<int32>(D.Accent,AccentCount-1));
 }
 
-void Draw(const ShadyportHUDCanvas::FBruma& B,const FDesign& D,float CX,float CY,float Size,
+void Draw(const ShadyportHUDCanvas::FHaze& B,const FDesign& D,float CX,float CY,float Size,
           FLinearColor Line,FLinearColor AccentC,bool bMono)
 {
     if (Size<=0) return;

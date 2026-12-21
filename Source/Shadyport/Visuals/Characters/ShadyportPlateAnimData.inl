@@ -1,4 +1,4 @@
-// Auto-baked 12 Hz (25-sample, 2.0 s) keyframe track extracted directly from Clay Graph (Anim_Placa_ClayGraph.usda).
+// Auto-baked 12 Hz (25-sample, 2.0 s) keyframe track extracted directly from Clay Graph (Anim_Plate_ClayGraph.usda).
 // Included by ShadyportConsume.cpp.
 struct FPlateKey
 {

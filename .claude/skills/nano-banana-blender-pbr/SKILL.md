@@ -8,9 +8,9 @@ description: Converter imagens Nano Banana em assets 3D Blender PBR do Shadyport
 A fonte única desta skill, partilhada com o Codex, está em `.agents/skills/nano-banana-blender-pbr/`. Antes de agir lê integralmente, a partir da raiz do projeto:
 
 1. [SKILL.md](../../../.agents/skills/nano-banana-blender-pbr/SKILL.md), com as três passagens.
-2. [controlo.md](../../../.agents/skills/nano-banana-blender-pbr/references/controlo.md), com o mapa de imperfeições e o protocolo visual.
-3. [receitas.md](../../../.agents/skills/nano-banana-blender-pbr/materials/receitas.md), com a biblioteca de materiais.
+2. [quality-control.md](../../../.agents/skills/nano-banana-blender-pbr/references/quality-control.md), com o mapa de imperfeições e o protocolo visual.
+3. [recipes.md](../../../.agents/skills/nano-banana-blender-pbr/materials/recipes.md), com a biblioteca de materiais.
 
 Resolve as ligações e os scripts dessa skill a partir da pasta original. Altera só o original, para as duas ferramentas ficarem iguais.
 
-No Claude Code a sessão faz diretamente a direção artística e a preview, sem a autorização do Astra 6.3, conforme [Previews](../../../Docs/Regras/Previews.md). Mantêm-se a aprovação do jogador antes de integrar e a autorização por cada operação paga.
+No Claude Code a sessão faz diretamente a direção artística e a preview, sem a autorização do Astra 6.3, conforme [Previews](../../../Docs/Rules/Previews.md). Mantêm-se a aprovação do jogador antes de integrar e a autorização por cada operação paga.

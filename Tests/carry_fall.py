@@ -1,7 +1,7 @@
 """Exercise the KA-47 carry during an actual fall, landing and shoulder change in TestZone.
 
-python Tools/Testar.py -n 1 -- Tests/carry_fall.py --output output/my-fall
-The same capture can be passed to pele.py for the full surface check.
+python Tools/RunTest.py -n 1 -- Tests/carry_fall.py --output output/my-fall
+The same capture can be passed to skin.py for the full surface check.
 """
 import argparse
 import os
@@ -87,7 +87,7 @@ def main():
             parser.error("--handoff requires both shoulders and no jump")
         args.fixed_step = True
     if not os.environ.get("SHADYPORT_TESTAR"):
-        return subprocess.call([sys.executable, "-B", ROOT / "Tools/Testar.py", "-n", "1", "--",
+        return subprocess.call([sys.executable, "-B", ROOT / "Tools/RunTest.py", "-n", "1", "--",
                                 __file__, *sys.argv[1:]])
     folder = args.output
     folder.mkdir(parents=True, exist_ok=False)

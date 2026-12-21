@@ -579,7 +579,7 @@ bool FShadyportSideDoors::Build(int32 Variant,UStaticMeshComponent& Body,const T
                 const double MaxZ=FMath::Max3(A.P.Z,B.P.Z,C.P.Z);
                 // Select complete triangles in the authored mirror bounds,
                 // including the stalk, reflective insert and indicator. Some
-                // feet cross both the belt cut and the hinge (notably Cais).
+                // feet cross both the belt cut and the hinge (notably Wharf).
                 const auto InMirror=[&](double X0,double X1,double Y0,double Y1,double Z0,double Z1)
                 {
                     return MinY>=Y0 && MaxY<=Y1 &&
@@ -637,7 +637,7 @@ bool FShadyportSideDoors::Build(int32 Variant,UStaticMeshComponent& Body,const T
                    Mid.X>(Count==4 ? Fits[Variant].Rear : Fits[Variant].Post)) continue;
                 const bool InnerShell=(Variant==1 && Name=="armor" && MinY>62 && MaxY<70.5) ||
                     (Variant==2 && Name=="paint" && MinY>65 && MinZ>Doors[0].Belt-12.);
-                // The cabin floor spans both sides of the Regente and the
+                // The cabin floor spans both sides of the Regent and the
                 // Apex. Cutting it into the leaves leaves long triangular tips.
                 if((Variant==5 || Variant==4) && Name=="void" && MaxY<81. &&
                    MinZ>Doors[0].Low && MaxZ<Doors[0].Belt-30.)

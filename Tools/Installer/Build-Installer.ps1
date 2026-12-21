@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$art=Join-Path $root 'Assets/Interface/Menu/Tambor'
+$art=Join-Path $root 'Assets/Interface/Menu/Drum'
 $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $csc=& $vswhere -products '*' -all -property installationPath |
     ForEach-Object { Join-Path $_ 'MSBuild/Current/Bin/Roslyn/csc.exe' } |

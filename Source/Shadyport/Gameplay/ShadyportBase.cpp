@@ -262,6 +262,7 @@ bool ShadyportCity::FBase::Decode(const FString& Data)
         else (I==7 ? Next.Carry : Next.Reserve)=uint64(V);
     }
     ShadyportTrade::UpgradeVest(Next);
+    ShadyportTrade::DropRetired(Next);
     if (!Next.Check()) return false;
     *this=Next;
     return true;
@@ -314,7 +315,7 @@ void AShadyportGallery::OpenMap()
     }
     ShadyportWorldMap::Open(WorldMap);
     bMap=true;
-    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MAPA open"));
+    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MAP open"));
 }
 
 void AShadyportGallery::MapResult(ShadyportWorldMap::EResult Result)
@@ -327,15 +328,15 @@ void AShadyportGallery::MapResult(ShadyportWorldMap::EResult Result)
     case ShadyportWorldMap::EResult::EnterTwin:
     case ShadyportWorldMap::EResult::EnterMarina:
         CityMap=Result==ShadyportWorldMap::EResult::EnterTwin ? ShadyportMaps::TwinPath : ShadyportMaps::MarinaPath;
-        // O mesmo arranque que o antigo «Jogar Bahia»: solo, último perfil e último carro da garagem.
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MAPA enter=%s"),Result==ShadyportWorldMap::EResult::EnterTwin ? TEXT("portogaia") : TEXT("marina"));
+        // Same start as the old "Play Bay": solo, last profile and last garage car.
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MAP enter=%s"),Result==ShadyportWorldMap::EResult::EnterTwin ? TEXT("portogaia") : TEXT("marina"));
         GarageCarIndex=AShadyportCar::GarageSelection(GetGameInstance()->GetSubsystem<UShadyportConnection>()->LastGarageCar);
         BaseRow=3;
         BaseAction(EKeys::Enter);
         CityMap.Reset();
         break;
     case ShadyportWorldMap::EResult::EnterHome:
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MAPA enter=home"));
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MAP enter=home"));
         AShadyportHomeMode::Travel(this);
         break;
     default:
@@ -345,8 +346,8 @@ void AShadyportGallery::MapResult(ShadyportWorldMap::EResult Result)
 
 void AShadyportGallery::EnterBase()
 {
-    // A base ainda não tem lugar no mundo: no mapa é um terreno vazio e lá dentro mantém perfis, garagem e cofre.
-    // Ao sair da base volta-se ao mapa.
+    // The base has no place in the world yet: the map shows an empty plot, and inside it keeps profiles, garage and vault.
+    // Leaving the base returns to the map.
     if (!bMap) OpenMap();
     bBase=true;
     BaseRow=BaseProfile;

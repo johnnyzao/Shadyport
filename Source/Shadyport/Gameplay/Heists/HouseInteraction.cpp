@@ -52,32 +52,32 @@ void AShadyportPlayerController::AdvanceFurniture()
     const int32 Index=Box->FurnitureIndex;
     auto& Holder=Home->Opening[Index];
     if (Holder.IsValid() && Holder.Get()!=this) { Cancel(); return; }
-    auto Spec=BahiaHeists::ContainerAt(Home->SiteId,Index);
+    auto Spec=BayHeists::ContainerAt(Home->SiteId,Index);
     if (Spec.RequiredItem==109 && Home->DispatchCode!=0 &&
         Home->KnownCodes.FindRef(State->GetPlayerId())==Home->DispatchCode) Spec.RequiredItem=0;
     if (Box->bDrilling || Home->Cycle.Locks[Index].Open) Spec.RequiredItem=0;
     int32 Pick=FieldPack.IndexOfByPredicate([&](const FShadyportFieldItem& Item)
         {return Item.Kind==Spec.RequiredItem && Item.Count>0;});
-    if (Pick==INDEX_NONE && Spec.RequiredItem==BahiaHeists::MedicalPass)
+    if (Pick==INDEX_NONE && Spec.RequiredItem==BayHeists::MedicalPass)
     {
         Pick=FieldPack.IndexOfByPredicate([](const FShadyportFieldItem& Item)
-            {return Item.Kind==BahiaHeists::CrowbarKind && Item.Count>0;});
-        if (Pick!=INDEX_NONE) Spec.RequiredItem=BahiaHeists::CrowbarKind;
+            {return Item.Kind==BayHeists::CrowbarKind && Item.Count>0;});
+        if (Pick!=INDEX_NONE) Spec.RequiredItem=BayHeists::CrowbarKind;
     }
-    if (Pick==INDEX_NONE && (Spec.RequiredItem==BahiaHeists::PolicePass || Spec.RequiredItem==109))
+    if (Pick==INDEX_NONE && (Spec.RequiredItem==BayHeists::PolicePass || Spec.RequiredItem==109))
     {
         Pick=FieldPack.IndexOfByPredicate([](const FShadyportFieldItem& Item)
-            {return Item.Kind==BahiaHeists::DrillKind && Item.Count>0;});
-        if (Pick!=INDEX_NONE) Spec.RequiredItem=BahiaHeists::DrillKind;
+            {return Item.Kind==BayHeists::DrillKind && Item.Count>0;});
+        if (Pick!=INDEX_NONE) Spec.RequiredItem=BayHeists::DrillKind;
     }
     if (Spec.RequiredItem && Pick==INDEX_NONE)
     {
-        CityNotice(Spec.RequiredItem==BahiaHeists::PickKind ? TEXT("Lockpick required") :
-            Spec.RequiredItem==BahiaHeists::CrowbarKind ? TEXT("Crowbar required") :
+        CityNotice(Spec.RequiredItem==BayHeists::PickKind ? TEXT("Lockpick required") :
+            Spec.RequiredItem==BayHeists::CrowbarKind ? TEXT("Crowbar required") :
             Spec.RequiredItem==109 ? TEXT("Shipping code or drill required") :
-            Spec.RequiredItem==BahiaHeists::MedicalPass ? TEXT("Medical pass or crowbar required") :
-            Spec.RequiredItem==BahiaHeists::DrillKind ? TEXT("Drill required") :
-            Spec.RequiredItem==BahiaHeists::PolicePass ? TEXT("Police pass or drill required") : TEXT("Matching safe key required"));
+            Spec.RequiredItem==BayHeists::MedicalPass ? TEXT("Medical pass or crowbar required") :
+            Spec.RequiredItem==BayHeists::DrillKind ? TEXT("Drill required") :
+            Spec.RequiredItem==BayHeists::PolicePass ? TEXT("Police pass or drill required") : TEXT("Matching safe key required"));
         Cancel();
         return;
     }
@@ -98,9 +98,9 @@ void AShadyportPlayerController::AdvanceFurniture()
             Box->ForceNetUpdate();
         }
         // The first second mounts the drill. The site owns the rest of the cycle.
-        if (Spec.RequiredItem==BahiaHeists::DrillKind && Lock.Progress>=1)
+        if (Spec.RequiredItem==BayHeists::DrillKind && Lock.Progress>=1)
         {
-            if (!SpendHeistTool(BahiaHeists::DrillKind)) { Cancel(); return; }
+            if (!SpendHeistTool(BayHeists::DrillKind)) { Cancel(); return; }
             Box->bDrilling=true;
             if (Home->SiteId==34 && Index==3)
                 if (auto* Board=FindComponentByClass<UHeistMissions>()) Board->Opened(34,3);
@@ -112,7 +112,7 @@ void AShadyportPlayerController::AdvanceFurniture()
     if (Home->SiteId==32 && Index<4)
         if (auto* Board=FindComponentByClass<UHeistMissions>()) Board->Opened(Home->SiteId,Index);
     Home->Crime(*Runner);
-    if (BahiaHeists::IsControl(Home->SiteId,Index))
+    if (BayHeists::IsControl(Home->SiteId,Index))
     {
         Home->DisableControl();
         CityNotice(Home->SiteId==29 ? TEXT("Cameras offline for 3 minutes") :

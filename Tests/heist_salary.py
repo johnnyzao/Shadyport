@@ -1,4 +1,4 @@
-"""Run via python Tools/Testar.py -n 2 -- python -B Tests/heist_salary.py --development --port 18492."""
+"""Run via python Tools/RunTest.py -n 2 -- python -B Tests/heist_salary.py --development --port 18492."""
 import tempfile
 import time
 from pathlib import Path

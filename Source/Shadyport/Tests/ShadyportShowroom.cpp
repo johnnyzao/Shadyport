@@ -94,7 +94,7 @@ namespace
         Car->SetActorLocationAndRotation(Stage,FRotator::ZeroRotator);
         Car->ResetMotion();
 
-        // Front three-quarter view with the nose to the right, as in the VÃ©rtice study.
+        // Front three-quarter view with the nose to the right, as in the Apex study.
         const FBox Box=Car->GetComponentsBoundingBox(true);
         const FVector Centre=Box.GetCenter();
         const double Radius=Box.GetExtent().Size();

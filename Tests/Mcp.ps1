@@ -85,16 +85,16 @@ $sessions=@(Get-ShadyportSession)
 if ($sessions.Count -ne 2 -or $sessions[0].Id -ne 101 -or !$sessions[0].Live -or $sessions[1].Live) {
     throw 'Project discovery must ignore other copies and distinguish the server.'
 }
-Assert-McpFailure { & (Join-Path $atelier 'Slide.ps1') Gesto11 } 'Indica -Port'
-Assert-McpFailure { & (Join-Path $atelier 'Slide.ps1') Gesto11 -Port 18591 } 'Live Development'
-Assert-McpFailure { & (Join-Path $atelier 'Slide.ps1') Gesto11 -Port 18593 } 'Encontrei 0'
+Assert-McpFailure { & (Join-Path $atelier 'Slide.ps1') Gesture11 } 'Indica -Port'
+Assert-McpFailure { & (Join-Path $atelier 'Slide.ps1') Gesture11 -Port 18591 } 'Live Development'
+Assert-McpFailure { & (Join-Path $atelier 'Slide.ps1') Gesture11 -Port 18593 } 'Encontrei 0'
 if ($mockState.calls.Count) { throw 'Targeting errors must precede network calls.' }
 
 $value=& (Join-Path $atelier 'Mcp.ps1') Get -Port 18592 -Name Shadyport.SlideGASP
 if ($value -ne '1' -or ($mockState.calls -join ',') -ne 'initialize,notifications/initialized,tools/call') {
     throw 'MCP read did not return the CVar or follow the handshake.'
 }
-& (Join-Path $atelier 'Slide.ps1') Gesto11 -Port 18592
+& (Join-Path $atelier 'Slide.ps1') Gesture11 -Port 18592
 if ($mockState.value -ne '0' -or $mockState.calls.Count -ne 12) { throw 'Slide did not write and read back its variant.' }
 $mockState.rejectCall=$true
 Assert-McpFailure { & (Join-Path $atelier 'Mcp.ps1') Get -Port 18592 -Name Shadyport.SlideGASP } 'invalid tools/call'

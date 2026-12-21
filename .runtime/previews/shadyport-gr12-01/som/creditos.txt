@@ -12,17 +12,17 @@ Prompts completos e ids de geração em prompts.json; todas as tomadas estão em
 Recorte: disparo alinhado ao ataque, 0,9 s, decaimento a partir de 0,35 s; gestos cortados à volta do pico
 (toque -30/+120 ms; tambor -60/+300 ms; manivela atrás -50/+160 ms, frente -50/+220 ms).
 
-REFERÊNCIA DO DIRETO 06 (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip) · só para timbre/marcas e na proposta Anterior
+REFERÊNCIA DO DIRETO 06 (Docs/Identity/WeaponSounds/Reloads-Direct.zip) · só para timbre/marcas e na proposta Anterior
 - 01-mk4a.wav: saída 0,18–0,62 s e encaixe 0,74–1,25 s -> referência de ritmo da troca do tambor
 - 08-gr12.wav: ferrolho atrás 0,19–0,40 s e à frente 0,40–0,85 s -> referência da manivela
 - 09-gr12-vazio.wav: toque inicial 0–0,15 s -> referência do toque a vazio
-- Créditos de origem: Docs/Identidade/SomArmas/creditos.txt
+- Créditos de origem: Docs/Identity/WeaponSounds/credits.txt
 
-CONTACTOS (Docs/Identidade/Impactos02/banco.js)
+CONTACTOS (Docs/Identity/Impacts02/bank.js)
 - Estalo aprovado: parede, metal, madeira, vidro, personagem; disparo anterior shot6_0 (referência "Anterior").
 - Polpa aprovada (par "pop"): cabeça, corpo.
 - Derivados provisórios por EQ/afinação de sons aprovados: proteção, pedra, desconhecido, chapa, janela, pneu, farol.
-  Créditos de origem: Docs/Identidade/Impactos02/creditos.txt
+  Créditos de origem: Docs/Identity/Impacts02/credits.txt
 
 APROVAÇÃO (18 dez 2026): o jogador escolheu Direto em todos os gestos (Propostas/Direto/).
 

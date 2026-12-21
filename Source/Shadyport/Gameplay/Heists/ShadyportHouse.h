@@ -23,7 +23,7 @@ public:
     uint8 SiteStatus=0;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
     virtual void BeginPlay() override;
-    BahiaHeists::HouseCycle Cycle;
+    BayHeists::HouseCycle Cycle;
     TWeakObjectPtr<APlayerController> Opening[20];
     double CamerasOffUntil=0;
     // Only stock generated during this cycle can advance a mission.

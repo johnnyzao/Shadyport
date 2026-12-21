@@ -2,7 +2,7 @@
 from pathlib import Path
 import bpy, json, struct, numpy as np
 root=Path(__file__).resolve().parents[2]
-src=root/'Assets/Veiculos/UrusLab/revisao.glb'
+src=root/'Assets/Vehicles/UrusLab/revision.glb'
 out=root/'output/urus-lab/Art'
 out.mkdir(parents=True,exist_ok=True)
 with src.open('rb') as f:

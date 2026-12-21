@@ -3,13 +3,13 @@ from collections import defaultdict
 from math import atan2, cos, degrees, dist, hypot, pi, radians, sin
 from random import Random
 
-from baia import district
-from barro import PALETTE, REPLACE
+from bay import district
+from clay import PALETTE, REPLACE
 from foz_marina import marina
 from foz_douro import douro
-from foz_anel import travessia
-from foz_cais import equipar
-from foz_vida import Ambiente, LOTES
+from foz_ring import crossing
+from foz_wharf import equip
+from foz_life import Ambience, LOTS
 
 BRIDGE = 80
 RIVER = 495
@@ -21,11 +21,11 @@ def frame(x, y, angle):
     return lambda u, v: (x + a*u - b*v, y + b*u + a*v)
 
 
-LUZ = .65*hypot(100,280)
-port = frame(*frame(-115,830,HEADING)(0,LUZ),HEADING)
+LIGHT = .65*hypot(100,280)
+port = frame(*frame(-115,830,HEADING)(0,LIGHT),HEADING)
 
 
-def nucleo():
+def core():
     # A marginal de saída substitui o limite sul e o oceano cobre todo o nível.
     return [p for p in district() if p.label != "Baía" and
             not (p.label == "Muralha" and p.y > 0)]
@@ -33,7 +33,7 @@ def nucleo():
 
 # Apenas a estrutura recebe colisão. Marcas, janelas, cabos, copas e água
 # ficam fora da física, mesmo que partilhem material com uma superfície sólida.
-ESTRUTURA = LOTES | {
+STRUCTURE = LOTS | {
     "Porta da Baía", "Guarda", "Transversal", "Largo de saída", "Saída",
     "Tabuleiro", "Longarina", "Pé", "Plinto", "Ponte da Luz", "Viga", "Torre",
     "Margem", "Paredão", "Bordo", "Marginal", "Eixo de ligação", "Tabuleiro baixo",
@@ -58,17 +58,17 @@ ESTRUTURA = LOTES | {
 }
 
 
-def build(ambiente=None, *, jogavel=False):
-    if ambiente is None:
-        ambiente=Ambiente()
+def build(ambience=None, *, playable=False):
+    if ambience is None:
+        ambience=Ambience()
     groups = defaultdict(list)
     rng = Random(1886)
 
     def add(label, x, y, z, dx, dy, dz, color, yaw=0, pitch=0, roll=0, shape="Box"):
         assert color in PALETTE and min(dx, dy, dz) > 0, (label, color, dx, dy, dz)
-        if label in LOTES:
-            ambiente.lotes.append((label,x,y,z,dx,dy,dz,yaw))
-        batch=(shape,color,label in ESTRUTURA) if jogavel else (shape,color)
+        if label in LOTS:
+            ambience.lots.append((label,x,y,z,dx,dy,dz,yaw))
+        batch=(shape,color,label in STRUCTURE) if playable else (shape,color)
         groups[batch].append((x, y, z + dz/2, dx, dy, dz, yaw, pitch, roll))
 
     def bar(label, start, end, width, depth, color):
@@ -87,13 +87,13 @@ def build(ambiente=None, *, jogavel=False):
     # The Baía retains the precise footprints, streets, garages, exchange and ferry.
     # Open only the southern wall and replace the old, finite water plane.
     add("Atlântico", 0, 500, -3.7, 25000, 25000, 2, "wave")
-    for p in nucleo():
+    for p in core():
         if not p.solid:
             continue
-        if jogavel:
+        if playable:
             # O núcleo mantém atores individuais com os identificadores originais.
-            if p.label in LOTES:
-                ambiente.lotes.append((p.label,p.x,p.y,p.z,p.dx,p.dy,p.dz,0))
+            if p.label in LOTS:
+                ambience.lots.append((p.label,p.x,p.y,p.z,p.dx,p.dy,p.dz,0))
             continue
         key = REPLACE.get(p.label, {"blue": "azul", "brick": "tile", "slate": "ink",
                      "paving": "biscuit", "steel": "garage", "coral": "salmon",
@@ -173,7 +173,7 @@ def build(ambiente=None, *, jogavel=False):
                 add("Prumo",x,RIVER+s*(v+8),3.86,1.68,1.68,42.6,"ink")
     # Second silhouette: a white cable-stayed bridge, slightly rotated in plan.
     point = frame(-115,830,HEADING)
-    length = LUZ
+    length = LIGHT
     def at(u,v,z):
         return (*point(u,v), z)
     for i in range(10):
@@ -218,7 +218,7 @@ def build(ambiente=None, *, jogavel=False):
         (-382,729,120,141,25,7),(-367,810,139,145,27,6)
     ]:
         hill(x,y,w,d,h,a,rng.choice(("leaf","leaf","pine")))
-    travessia(add, bar, port)
-    equipar(add,bar,port)
-    ambiente.rua(add,port,HEADING)
+    crossing(add, bar, port)
+    equip(add,bar,port)
+    ambience.street(add,port,HEADING)
     return groups

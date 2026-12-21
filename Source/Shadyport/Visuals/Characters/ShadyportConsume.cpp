@@ -76,8 +76,6 @@ EGesture For(int32 Item)
     {
     case Plate: return EGesture::Plate;
     case Cocaine: return EGesture::Snort;
-    case Fonte: return EGesture::Drink;
-    case Conserva: return EGesture::Eat;
     // Pills: the right hand keeps the bottle at the chest, the left takes the pills to the mouth.
     case Pills: return EGesture::Eat;
     case MedicKit: return EGesture::Kit;
@@ -95,16 +93,16 @@ float Progress(double Start,double End,double Now)
 }
 
 static TAutoConsoleVariable<int32> PlateVariant(TEXT("Shadyport.PlateB"),2,
-    TEXT("Plate gesture: 0 original, 1 Arco, 2 Palma."));
+    TEXT("Plate gesture: 0 original, 1 Arc, 2 Palm."));
 bool PlateB() { return PlateVariant.GetValueOnAnyThread()==1; }
-bool PlatePalma() { return PlateVariant.GetValueOnAnyThread()==2; }
+bool PlatePalm() { return PlateVariant.GetValueOnAnyThread()==2; }
 
 constexpr double StowSeconds=.28, SeatSeconds=1.64, DrawSeconds=.2;
 
 bool HasBeats(int32 Item)
 {
     using namespace ShadyportTrade;
-    return (Item==Plate && PlatePalma()) || (Item==MedicKit && ShadyportMedkit::KitOmbro()) ||
+    return (Item==Plate && PlatePalm()) || (Item==MedicKit && ShadyportMedkit::KitShoulder()) ||
         Item==RepairKit || Item==Cocaine || Wear(Item);
 }
 
@@ -140,7 +138,7 @@ float HandProgress(int32 Item,double Start,double End,double Now)
         const double At=FMath::Clamp((Age-StowSeconds)/FMath::Max(.1,End-Start-StowSeconds-DrawSeconds),0.,1.);
         if (Item!=ShadyportTrade::RepairKit) return float(At);
         // Seconds of the 6 s repair: the approach and the way out keep their pace and the five strokes give the time.
-        // Assets/Partilhados/Audio/GestoArma/montar.py follows the same clock.
+        // Assets/Shared/Audio/WeaponGesture/mix_weapon_gesture.py follows the same clock.
         constexpr double First=.96, Last=5.17, Reach=.92/5.52, Leave=4.72/5.52;
         return float((At<Reach ? First*At/Reach : At<Leave ? FMath::Lerp(First,Last,(At-Reach)/(Leave-Reach)) :
             FMath::Lerp(Last,6.,(At-Leave)/(1.-Leave)))/6.);
@@ -238,15 +236,6 @@ FBody Body(EGesture Gesture,float Phase,double Age)
         Out.LeftFingers=FVector(K.LFx,K.LFy,K.LFz);
         break;
     }
-    case EGesture::Drink:
-    {
-        const float Raise=Ease(0.f,.38f,Phase)*(1.f-Ease(.82f,1.f,Phase));
-        Out.Left=FVector(21.f,6.f,-52.f);
-        Out.Right=FMath::Lerp(FVector(-14.f,26.f,-30.f),FVector(-3.f,14.f,15.f),Raise);
-        Out.Bow=-7.f*Raise;
-        Out.RightFingers=FMath::Lerp(FVector(1,.2f,0),FVector(.8f,0,.6f),Raise);
-        break;
-    }
     case EGesture::Eat:
     {
         // The right hand keeps the tin at the chest; the left brings each bite to the mouth.
@@ -271,7 +260,7 @@ FBody Body(EGesture Gesture,float Phase,double Age)
     }
     case EGesture::Repair:
     {
-        // agy's Clay Graph clip (Anim_RepararCarro_ClayGraph.usda): the left hand braces on the front of the
+        // agy's Clay Graph clip (Anim_RepairCar_ClayGraph.usda): the left hand braces on the front of the
         // car, the right one works the screwdriver in the engine bay in five strokes while the chest leans in.
         const FRepairKey K=SampleRepair(Phase);
         // The bracing hand sits a little wider and further out than on Clay Graph's mannequin, whose hips go back
@@ -337,7 +326,7 @@ FBody Body(EGesture Gesture,float Phase,double Age)
     }
     case EGesture::Snort:
     {
-        // Fallback hand targets of "Costas da mão"; the recorded clip (ShadyportSnortClip) takes over the body.
+        // Fallback hand targets of Back of the hand; the recorded clip (ShadyportSnortClip) takes over the body.
         const float Tap=Ease(.16f,.3f,Phase)*(1.f-Ease(.4f,.46f,Phase));
         const float Nose=Ease(.36f,.42f,Phase)*(1.f-Ease(.5f,.62f,Phase));
         Out.Left=FMath::Lerp(FVector(8.f,24.f,-30.f),FVector(4.f,14.f,12.f),Nose);
@@ -362,13 +351,6 @@ FView View(EGesture Gesture,float Phase,double Age)
         const FPlateKey K=SamplePlate(Phase);
         Out.Offset=FVector(K.VOx,K.VOy,K.VOz);
         Out.Turn=FRotator(K.VPitch,K.VYaw,K.VRoll);
-        break;
-    }
-    case EGesture::Drink:
-    {
-        const float Raise=Ease(0.f,.38f,Phase)*(1.f-Ease(.82f,1.f,Phase));
-        Out.Offset=FVector(-7.f*Raise,-9.f*Raise,8.f*Raise);
-        Out.Turn=FRotator(32.f*Raise,0,-12.f*Raise);
         break;
     }
     case EGesture::Eat:
@@ -409,7 +391,7 @@ FView View(EGesture Gesture,float Phase,double Age)
     }
     case EGesture::Snort:
     {
-        // "Costas da mão" over 3.2 s: the bag comes up into the lower frame (0.6-1.3 s), the left fist
+        // Back of the hand over 3.2 s: the bag comes up into the lower frame (0.6-1.3 s), the left fist
         // rises to the nose under the camera (1.16-1.5 s), the head jerks (1.54 s) and the right hand
         // rubs the nose (1.78-1.92 s). The hands stay in the lower half so the road ahead stays visible.
         const float Show=Ease(.14f,.22f,Phase)*(1.f-Ease(.34f,.4f,Phase));
@@ -466,8 +448,6 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
             return true;
         }
         Look={Cube,TEXT("M_foam"),FVector(.04,.006,.05),FVector(2,0,2.2),FRotator(0,0,0)}; break;
-    case Fonte:    Look={Round,TEXT("M_sea"),FVector(.085,.085,.19),FVector(3,0,6),FRotator(0,0,0)}; break;
-    case Conserva: Look={Round,TEXT("M_steel"),FVector(.075,.075,.10),FVector(3,0,4),FRotator(0,0,0)}; break;
     case MedicKit:
         // The HD case closed (Assets/Equipment/Medical): 26 x 21 x 9 cm, stood on its side like the old placeholder
         // block, the thin side across the palm. The red block stays as fallback.
@@ -492,7 +472,7 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
         }
         Look={Round,TEXT("M_amber"),FVector(.058,.058,.087),FVector(3,0,4),FRotator(0,0,0)}; break;
     case RepairKit:
-        // The kit's screwdriver (Assets/Equipment/RepairKit/exportar_hd.py): 24 cm standing in Z, the palm on the
+        // The kit's screwdriver (Assets/Equipment/RepairKit/export_hd.py): 24 cm standing in Z, the palm on the
         // bottom of the handle and the blade above the fist; the steel bar stays as fallback.
         if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/RepairKit/HD/SM_RepairKit.SM_RepairKit")))
         {
@@ -528,7 +508,7 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
 
 bool SyringeHeld(float Phase)
 {
-    // The Caído study: drawn from the pocket at 0.75 s of 4, tossed aside at 3.25 s.
+    // The Downed study: drawn from the pocket at 0.75 s of 4, tossed aside at 3.25 s.
     return Phase>=.75f/4.f && Phase<3.25f/4.f;
 }
 

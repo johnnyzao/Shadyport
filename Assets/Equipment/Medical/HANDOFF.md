@@ -32,7 +32,7 @@ Materiais: Base Color em sRGB e normal OpenGL do estudo com o verde invertido um
 
 ## Ícones
 
-`Icones2D/gerar_cartoes.py` reutiliza o pipeline Sombra das munições. Escreve cutouts transparentes (inventário e barra rápida, `T_Field_17/20/21`) e cartões neutros Sombra (Menu K e loja, `T_Supply_<Item>_Card`). O conceito do kit foi pintado num chão claro com shadow de contacto: o chão ligado à margem passa a #18181B antes do recorte. Sem números nas imagens.
+`../Weapons/Icons2D/build_weapon_cards.py` reutiliza o pipeline Sombra das munições. Escreve cutouts transparentes (inventário e barra rápida, `T_Field_17/20/21`) e cartões neutros Sombra (Menu K e loja, `T_Supply_<Item>_Card`). O conceito do kit foi pintado num chão claro com shadow de contacto: o chão ligado à margem passa a #18181B antes do recorte. Sem números nas imagens.
 
 ## Jogo
 
@@ -44,11 +44,11 @@ Materiais: Base Color em sRGB e normal OpenGL do estudo com o verde invertido um
 A partir da raiz:
 
 ```powershell
-blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Medical/acabamento_hd.py -- output/medicos-hd
+blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Medical/finish_hd.py -- output/medicos-hd
 python Assets/Equipment/Medical/Icons2D/build_cards.py
 $engine = (Get-ItemProperty 'HKLM:\SOFTWARE\EpicGames\Unreal Engine\5.9').InstalledDirectory
 $root = (Get-Location).Path
-python Tools/Testar.py -n 1 -- "$engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$root\Shadyport.uproject" -run=pythonscript "-script=$root\Assets\Equipamento\Medical\importar_hd.py" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics "-abslog=$root\output\medicos-hd\unreal.log"
+python Tools/Testar.py -n 1 -- "$engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$root\Shadyport.uproject" -run=pythonscript "-script=$root\Assets\Equipment\Medical\import_hd.py" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics "-abslog=$root\output\medicos-hd\unreal.log"
 ```
 
 Para só verificar os assets gravados, acrescenta `-MedicalVerify` à última linha.
@@ -58,8 +58,8 @@ Para só verificar os assets gravados, acrescenta `-MedicalVerify` à última li
 2026-12-20, Unreal 5.9 Development:
 
 - Compilação partilhada do lote pelo Bulk: `Result: Succeeded`. Três tentativas anteriores falharam por motivos alheios a este trabalho (DLL presa por um Unreal aberto, ficheiro de hot reload preso, erro em `ShadyportFitting.cpp` de outra sessão).
-- `importar_hd.py`: as 7 malhas passaram no confronto de limites com o manifesto (0,05 cm) e nos materiais por slot. Os ícones foram reimportados com `-MedicalPictures` quando não havia nenhum Unreal aberto, porque um jogo aberto prende `T_Field_*`.
+- `import_hd.py`: as 7 malhas passaram no confronto de limites com o manifesto (0,05 cm) e nos materiais por slot. Os ícones foram reimportados com `-MedicalPictures` quando não havia nenhum Unreal aberto, porque um jogo aberto prende `T_Field_*`.
 - `Tests/medkit.py --mode A` e `--mode B`: PASS, com as 9 fases capturadas.
 - Pills (id 21, 2 s) e Syringe (id 20, 4 s) passaram com `-PoseSupply` em `ShadyportPoseMotionTest`: 9 fases capturadas e malhas carregadas no jogo. A câmara fica atrás do ombro e o corpo tapa a mão, por isso as capturas não mostram o objeto de perto. A mão ainda precisa de ser revista em jogo ou com uma câmara frontal.
-- `python Tests/idiomas.py`: PASS com 0 problemas. `Tests/check.ps1`: C++ rules OK.
+- `python Tests/languages.py`: PASS com 0 problemas. `Tests/check.ps1`: C++ rules OK.
 - `Tests/journey_rules.py` está bloqueado porque falta `Gameplay/Modes/Home/ShadyportStorage.h`, trabalho de outra sessão.

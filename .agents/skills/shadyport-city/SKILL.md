@@ -5,7 +5,7 @@ description: Usar no Shadyport para localizar recursos urbanos, planear ou const
 
 # Construção modular do Shadyport
 
-Lê o [AGENTS.md](../../../AGENTS.md), as regras aplicáveis, o [índice](../../../RESOURCE_INDEX.md) e, quando presente, a skill local `shadyport-graphics`. Usa a Cave da base privada como referência de ensaio. Para acabamentos de interiores e exteriores aplica o [método da Cave](../../../Docs/Regras/Assets.md#método-da-cave) na área pedida. Uma investigação não autoriza produção, importação, preview, direção artística ou gastos.
+Lê o [AGENTS.md](../../../AGENTS.md), as regras aplicáveis, o [índice](../../../RESOURCE_INDEX.md) e, quando presente, a skill local `shadyport-graphics`. Usa a Cave da base privada como referência de ensaio. Para acabamentos de interiores e exteriores aplica o [método da Cave](../../../Docs/Rules/Assets.md#método-da-cave) na área pedida. Uma investigação não autoriza produção, importação, preview, direção artística ou gastos.
 
 ## Pesquisa e ensaio estático
 

@@ -45,23 +45,22 @@ if ($Suite -in 'Smoke','Game','All') {
     & $walk -Executable $Executable -Scenario Pass
 }
 if ($Suite -in 'Game','All') {
-    & $walk -Executable $Executable -Scenario Range
     & $walk -Executable $Executable -Scenario Settings
     & $walk -Executable $Executable -Scenario Drift
     & $walk -Executable $Executable -Scenario Coast
     & $walk -Executable $Executable -Scenario ViewTest -Render -NoCapture
     foreach ($fps in 30,60,120) {
-        & $walk -Executable $Executable -Scenario Varanda -Fps $fps
+        & $walk -Executable $Executable -Scenario Balcony -Fps $fps
     }
     & python -B $teams --executable $Executable --solo --port $Port
     if ($LASTEXITCODE) { throw 'TestZone solo failed.' }
 }
 if ($Suite -in 'Smoke','Network','All') {
-    & $walk -Executable $Executable -Scenario Varanda -Pair -Port $Port
+    & $walk -Executable $Executable -Scenario Balcony -Pair -Port $Port
 }
 if ($Suite -in 'Network','All') {
     & $walk -Executable $Executable -Scenario Coast -Pair -Port $Port
-    & $walk -Executable $Executable -Scenario Varanda -Pair -Port $Port -LagMs 40
+    & $walk -Executable $Executable -Scenario Balcony -Pair -Port $Port -LagMs 40
     & $walk -Executable $Executable -Scenario Duel -Pair -Port $Port
     $pictures=@()
     if ($TeamPictures) { $pictures=@('--pictures',$TeamPictures) }

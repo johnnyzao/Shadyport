@@ -1,6 +1,6 @@
 """Reproduce the worst contact per profile and object with the original skin and prop.
 
-python -B Tests/carry_contacts.py <capture> <pele --frames csv> <new output folder>
+python -B Tests/carry_contacts.py <capture> <skin --frames csv> <new output folder>
 The subset is diagnostic only. It cannot certify coverage or a collision-free run.
 """
 import argparse
@@ -84,4 +84,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     extract(args.folder, select(args.report), args.output)
     if not args.extract_only:
-        sys.exit(subprocess.call([sys.executable, "-B", str(Path(__file__).with_name("pele.py")), str(args.output)]))
+        sys.exit(subprocess.call([sys.executable, "-B", str(Path(__file__).with_name("skin.py")), str(args.output)]))

@@ -74,9 +74,9 @@ def source_file(name):
     if name.startswith("SFX_Menu"):
         family = "Interface"
     elif name == "SFX_Harbour":
-        family = "Ambientes/Foz"
+        family = "Environments/Foz"
     else:
-        family = "Partilhados"
+        family = "Shared"
     return ROOT / "Assets" / family / "Audio" / f"{name}.wav"
 
 

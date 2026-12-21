@@ -1,4 +1,4 @@
-"""Run with python Tools/Testar.py -n 3 -- Tests/guild_social.py. Isolated identities and SQLite."""
+"""Run with python Tools/RunTest.py -n 3 -- Tests/guild_social.py. Isolated identities and SQLite."""
 import base64, json, os, re, socket, subprocess, sys, time, urllib.request, uuid
 from pathlib import Path
 from shadyport_editor import launch_game
@@ -46,7 +46,7 @@ def stop(p):
         p.wait(timeout=20)
 
 def run():
-    assert "--service-only" in sys.argv or os.environ.get("SHADYPORT_TESTAR"), "Use Tools/Testar.py -n 3"
+    assert "--service-only" in sys.argv or os.environ.get("SHADYPORT_TESTAR"), "Use Tools/RunTest.py -n 3"
     REPORT.mkdir(parents=True)
     print(REPORT, flush=True)
     api, game = port(socket.SOCK_STREAM), port(socket.SOCK_DGRAM)

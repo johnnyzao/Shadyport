@@ -1,6 +1,6 @@
 """Measure both wrists in a 4 s ERGB v2 syringe clip using the SK_Ladrao bind pose.
 
-Obtain the bind pose with Tools/Atelier/Gesto11Ref.py or use the equivalent
+Obtain the bind pose with Tools/Atelier/Gesture11Ref.py or use the equivalent
 reference exported by the GASP baker. World rotations use Unreal's XYZW order.
 """
 import argparse
@@ -168,7 +168,7 @@ def check(path, bind, expected_names):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ref", default=ROOT / "Assets/Equipment/Syringe/GASPALS/ladrao.json",
+    parser.add_argument("--ref", default=ROOT / "Assets/Equipment/Syringe/GASPALS/thief.json",
                         type=Path, help="Referência SK_Ladrao em JSON")
     parser.add_argument("clips", nargs="*", type=Path, default=[CLIPS / "syringe_gasp.bin"])
     args = parser.parse_args()

@@ -10,9 +10,9 @@
 #include "ShadyportTradeRules.h"
 #include "ShadyportAccessories.h"
 #include "ShadyportCasings.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportCity.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportPlateMotion.h"
 #include "ShadyportConsume.h"
 #include "ShadyportMedkit.h"
@@ -44,7 +44,7 @@ void ShadyportStreetRunTick(class AShadyportCharacter& Runner);
 #include "ShadyportWeaponAudio.h"
 #include "TimerManager.h"
 #if !UE_BUILD_SHIPPING
-namespace ShadyportGestoTest { void Network(AShadyportCharacter&,const FShadyportGesto10&,bool,bool); void Tick(AShadyportCharacter&,const FShadyportGesto10&,UStaticMeshComponent&,UStaticMesh*); }
+namespace ShadyportGestureTest { void Network(AShadyportCharacter&,const FShadyportGesture10&,bool,bool); void Tick(AShadyportCharacter&,const FShadyportGesture10&,UStaticMeshComponent&,UStaticMesh*); }
 namespace ShadyportConsumeTest { void Tick(AShadyportCharacter&); }
 namespace ShadyportPoseSkin { void Dump(AShadyportCharacter&,USkeletalMeshComponent&,const FString&,const TCHAR*,int32,double); }
 namespace ShadyportPoseMotionTest { void Tick(AShadyportCharacter&); }
@@ -57,18 +57,18 @@ namespace ShadyportAimPoseTest
 
 namespace
 {
-    constexpr int32 EstaloTakeCount=2;
-    void LoadEstaloTakes(TArray<TObjectPtr<USoundBase>>& Cues,const FString& Key)
+    constexpr int32 SnapTakeCount=2;
+    void LoadSnapTakes(TArray<TObjectPtr<USoundBase>>& Cues,const FString& Key)
     {
-        for (int32 Take=0;Take<EstaloTakeCount;++Take)
+        for (int32 Take=0;Take<SnapTakeCount;++Take)
             Cues.Add(ShadyportSfx::Load(*FString::Printf(TEXT("Lambda0_%s_%d"),*Key,Take)));
     }
 
-    USoundBase* EstaloTake(const TArray<TObjectPtr<USoundBase>>& Cues,int32 Index)
+    USoundBase* SnapTake(const TArray<TObjectPtr<USoundBase>>& Cues,int32 Index)
     {
-        const int32 First=Index*EstaloTakeCount;
-        if (!Cues.IsValidIndex(First+EstaloTakeCount-1)) return nullptr;
-        const int32 Take=FMath::RandRange(0,EstaloTakeCount-1);
+        const int32 First=Index*SnapTakeCount;
+        if (!Cues.IsValidIndex(First+SnapTakeCount-1)) return nullptr;
+        const int32 Take=FMath::RandRange(0,SnapTakeCount-1);
         USoundBase* Cue=Cues[First+Take];
         return Cue ? Cue : Cues[First+(1-Take)].Get();
     }
@@ -157,7 +157,7 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
     if (const auto* S=FShadyportBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
     // Choosing a weapon puts the utility away, ready or recharging, and always draws the weapon.
     const bool bStow=Utility!=0;
-    if (Choice>=Estaleiro::Count || !OnFootNow() || HasCase() || ReloadUntil || (!bStow && Clock()<EquipUntil)) return;
+    if (Choice>=Shipyard::Count || !OnFootNow() || HasCase() || ReloadUntil || (!bStow && Clock()<EquipUntil)) return;
     if (bStow) ServerUtility_Implementation(0);
     {
         if (!bStow && Choice==DesignIndex())
@@ -168,7 +168,7 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             ForceNetUpdate();
             return;
         }
-        bCompact=Estaleiro::IsPistol(Choice);
+        bCompact=Shipyard::IsPistol(Choice);
         (bCompact ? SidearmDesign : PrimaryDesign)=Choice;
         int32& Loaded=bCompact ? SpareCharge : Charge;
         Loaded=FMath::Min(Loaded,Capacity());
@@ -180,7 +180,7 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
 void AShadyportCharacter::ServerPendant_Implementation()
 {
     if (!OnFootNow() || HasCase()) return;
-    Pendant=(Pendant+1)%UE_ARRAY_COUNT(Estaleiro::Tags);
+    Pendant=(Pendant+1)%UE_ARRAY_COUNT(Shipyard::Tags);
     ForceNetUpdate();
 }
 void AShadyportCharacter::ServerReload_Implementation()
@@ -201,7 +201,7 @@ void AShadyportCharacter::LoadRig()
     {
         return ShadyportSfx::Load(Name);
     };
-    for (const auto& Style:Estaleiro::Designs)
+    for (const auto& Style:Shipyard::Designs)
     {
         Models.Add(LoadObject<UStaticMesh>(nullptr,*Style.MeshPath()));
         ModelSounds.Add(Sound(Style.Id));
@@ -209,37 +209,36 @@ void AShadyportCharacter::LoadRig()
     Click=Sound(TEXT("Latch"));
     HurtCue=Sound(TEXT("Hurt"));
     Ping=Sound(TEXT("Ping"));
-    Chime=Sound(TEXT("Chime"));
     if (ShadyportSfx::CanPlay(GetWorld()))
         if (auto* Bank=GetWorld()->GetSubsystem<UShadyportPanelAudio>()) Bank->Prepare();
     if (GetNetMode()!=NM_DedicatedServer)
     {
-        for (int32 Design=0;Design<Estaleiro::Count;++Design)
+        for (int32 Design=0;Design<Shipyard::Count;++Design)
         {
-            if (const TCHAR* Shot=Estaleiro::Designs[Design].Shot)
+            if (const TCHAR* Shot=Shipyard::Designs[Design].Shot)
             {
                 // One approved take fills both variation slots.
                 auto* Wave=LoadObject<USoundWave>(nullptr,Shot,nullptr,LOAD_NoWarn);
                 ShadyportSfx::Route(Wave);
-                for (int32 Take=0;Take<EstaloTakeCount;++Take) EstaloShots.Add(Wave);
+                for (int32 Take=0;Take<SnapTakeCount;++Take) SnapShots.Add(Wave);
             }
-            else LoadEstaloTakes(EstaloShots,FString::Printf(TEXT("shot%d"),Design));
-            if (const TCHAR* Reload=Estaleiro::Designs[Design].Reload)
+            else LoadSnapTakes(SnapShots,FString::Printf(TEXT("shot%d"),Design));
+            if (const TCHAR* Reload=Shipyard::Designs[Design].Reload)
             {
                 auto* Wave=LoadObject<USoundWave>(nullptr,Reload,nullptr,LOAD_NoWarn);
                 ShadyportSfx::Route(Wave);
-                for (int32 Take=0;Take<EstaloTakeCount;++Take) EstaloReloads.Add(Wave);
+                for (int32 Take=0;Take<SnapTakeCount;++Take) SnapReloads.Add(Wave);
             }
-            else LoadEstaloTakes(EstaloReloads,FString::Printf(TEXT("reload%d"),Design));
-            const TCHAR* Empty=Estaleiro::Designs[Design].ReloadEmpty;
+            else LoadSnapTakes(SnapReloads,FString::Printf(TEXT("reload%d"),Design));
+            const TCHAR* Empty=Shipyard::Designs[Design].ReloadEmpty;
             auto* Wave=Empty ? LoadObject<USoundWave>(nullptr,Empty,nullptr,LOAD_NoWarn) : nullptr;
             if (Wave) ShadyportSfx::Route(Wave);
             EmptyReloads.Add(Wave);
         }
-        for (const TCHAR* Key : ShadyportWeaponAudio::PolpaReloads)
-            PolpaReloads.Add(ShadyportSfx::Load(Key));
-        for (const TCHAR* Key : ShadyportWeaponAudio::PolpaImpacts[0])
-            PolpaImpacts.Add(ShadyportSfx::Load(Key));
+        for (const TCHAR* Key : ShadyportWeaponAudio::PulpReloads)
+            PulpReloads.Add(ShadyportSfx::Load(Key));
+        for (const TCHAR* Key : ShadyportWeaponAudio::PulpImpacts[0])
+            PulpImpacts.Add(ShadyportSfx::Load(Key));
     }
     auto* Body=LoadObject<USkeletalMesh>(nullptr,
         ShadyportStreet::Driver);
@@ -291,7 +290,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // Borrow the same visual only, without modifying inventory or player state.
         const bool bWithdraw=Local && ShadyportCashCadence::Phase(*this)>=0.;
         const uint8 Equipped=Identity ? Identity->MarketPack : 0;
-        const uint8 DisplayPack=bWithdraw && !Equipped ? uint8(ShadyportTrade::Bica) : Equipped;
+        const uint8 DisplayPack=bWithdraw && !Equipped ? uint8(ShadyportTrade::Duffel1) : Equipped;
         if ((Identity || bWithdraw) && VisiblePack!=DisplayPack)
         {
             ShadyportWearPack::Apply(this,DisplayPack);
@@ -358,7 +357,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const bool bFreeHands=Carry || (bConsuming && (SupplyInHand()==ShadyportTrade::Cocaine || ShadyportTrade::Wear(SupplyInHand())));
     const int32 Pose=bFreeHands ? (Speed>100 ? 9 : 8) : BasePose+Action;
     const int32 Design=DesignIndex();
-    const auto& Style=Estaleiro::Designs[Design];
+    const auto& Style=Shipyard::Designs[Design];
     const bool bGun=!Utility && !Releasing && !Carry && !bConsuming;
     bool bRetract=bTucked;
     if (bGun && Action<2 && !bRetract)
@@ -376,7 +375,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
     const int32 DisplayId=Releasing ? 100 : Utility ? 100+Utility : Design;
     const uint8 Kit=Utility || Releasing ? 0 : ActiveKit();
-    auto& Gesture=CastChecked<UShadyportBodyMesh>(GetMesh())->Gesto;
+    auto& Gesture=CastChecked<UShadyportBodyMesh>(GetMesh())->HandGesture;
     const bool bWorldGesture=OnFootNow() && !HasCase() &&
         !Utility && !Releasing && !bConsuming && Action!=2 && GetNetMode()!=NM_DedicatedServer;
     if ((!bWorldGesture && Gesture.Initialized) || LastPose==INDEX_NONE)
@@ -419,12 +418,12 @@ void AShadyportCharacter::UpdateRig(float Dt)
         Gesture.Shown=WorldDesign;
         OuterProp->SetStaticMesh(Models[WorldDesign]);
         ShadyportSCView::Dress(*OuterProp,Utility || Releasing ? INDEX_NONE : WorldDesign,Local);
-        Estaleiro::AttachModel(OuterProp,WorldDesign,true);
-        Estaleiro::SetTag(RemoteTag,WorldDesign,Pendant);
+        Shipyard::AttachModel(OuterProp,WorldDesign,true);
+        Shipyard::SetTag(RemoteTag,WorldDesign,Pendant);
         if (Utility || Releasing)
         {
             RemoteTag->SetStaticMesh(nullptr);
-            OuterProp->SetStaticMesh(Releasing ? nullptr : Caldeira::Model(Utility-1));
+            OuterProp->SetStaticMesh(Releasing ? nullptr : Caldera::Model(Utility-1));
             OuterProp->SetRelativeTransform(GrenadeGrip);
         }
         if (GetNetMode()!=NM_DedicatedServer)
@@ -521,13 +520,13 @@ void AShadyportCharacter::UpdateRig(float Dt)
         bPlaced|=bGun && Action==2 && WorldDesign==ShadyportBolt::Design;
         // The R-880 stays put while its hand moves to the stock.
         FTransform Stock;
-        bPlaced|=bGun && Estaleiro::StockGrip(WorldDesign,Stock);
+        bPlaced|=bGun && Shipyard::StockGrip(WorldDesign,Stock);
 #if !UE_BUILD_SHIPPING
         // The study calibrates both grips on the final pose, including the
         // right shoulder which normally bypasses PlaceHeldModel via its socket.
         bPlaced|=(bGun || bUtilityCarry) && ShadyportCarryLayers::WeightFor(this)>.001;
 #endif
-        Body->HeldGrip=Utility || Releasing ? GrenadeGrip : Estaleiro::BodyGrip(WorldDesign);
+        Body->HeldGrip=Utility || Releasing ? GrenadeGrip : Shipyard::BodyGrip(WorldDesign);
 #if !UE_BUILD_SHIPPING
         if (bUtilityCarry && Utility)
         {
@@ -535,10 +534,10 @@ void AShadyportCharacter::UpdateRig(float Dt)
             FVector Offset=FVector::ZeroVector;
             switch (Utility-1)
             {
-            case Caldeira::Mist:  Offset=FVector(-.8304,-3.1515,-.2284); break;
-            case Caldeira::Shock: Offset=FVector(.0875,-1.5441,-1.6459); break;
-            case Caldeira::Light: Offset=FVector(-1.0032,-2.3325,.2376); break;
-            case Caldeira::Gas:   Offset=FVector(-.6613,-2.8087,-.2023); break;
+            case Caldera::Mist:  Offset=FVector(-.8304,-3.1515,-.2284); break;
+            case Caldera::Shock: Offset=FVector(.0875,-1.5441,-1.6459); break;
+            case Caldera::Light: Offset=FVector(-1.0032,-2.3325,.2376); break;
+            case Caldera::Gas:   Offset=FVector(-.6613,-2.8087,-.2023); break;
             default: break;
             }
             Body->HeldGrip.AddToTranslation(GrenadeGrip.GetRotation().RotateVector(Offset)*ShadyportCarryLayers::WeightFor(this));
@@ -553,7 +552,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
             {
                 OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
                 if (Utility || Releasing) OuterProp->SetRelativeTransform(GrenadeGrip);
-                else Estaleiro::AttachModel(OuterProp,WorldDesign,true);
+                else Shipyard::AttachModel(OuterProp,WorldDesign,true);
             }
         }
         Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch)*(1.f-TuckBlend),bReady ? 1.f : 0.f,
@@ -565,7 +564,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // Short visible kick for the shoulder view and other players, scaled by the model's recoil.
         const float Recoil=bReady ? Style.Motion*FMath::Square(FMath::Clamp(1.f-float(Now-ShotAt)/.13f,0.f,1.f)) : 0.f;
         Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
-        // Porte: the up carry lets go for reloads, slides and the ragdoll. Draws and holsters follow the
+        // Carry: the up carry lets go for reloads, slides and the ragdoll. Draws and holsters follow the
         // world gesture's clock in the body (UShadyportBodyMesh, UpGesture).
         Body->SetUpCarry((bGun || bUtilityCarry) && !bSliding && !bRagdoll && !HasCase() && Action!=2,Dt);
     }
@@ -585,7 +584,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
             const double PlateAge=Now-ConsumeStart;
             const double Stowed=FMath::SmoothStep(0.,.24,PlateAge)*(1.-FMath::SmoothStep(1.73,2.,PlateAge));
             const FTransform Socket=GetMesh()->GetSocketTransform(TEXT("HandGrip_R"));
-            const FTransform Grip=Estaleiro::BodyGrip(WorldDesign);
+            const FTransform Grip=Shipyard::BodyGrip(WorldDesign);
             const FVector Side=GetActorRightVector();
             const FVector Anchor=GetMesh()->GetSocketLocation(TEXT("spine_03"))+Side*27.-GetActorForwardVector()*22.;
             const FQuat SlingTurn=GetActorQuat()*FRotator(-68.,0.,90.).Quaternion();
@@ -600,7 +599,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         }
         else if (OuterProp->ComponentTags.Remove(SlingTag) && !Utility && !Releasing &&
             OuterProp->GetAttachSocketName()==TEXT("HandGrip_R"))
-            Estaleiro::AttachModel(OuterProp,WorldDesign,true);
+            Shipyard::AttachModel(OuterProp,WorldDesign,true);
     }
     if (GetNetMode()!=NM_DedicatedServer)
     {
@@ -618,14 +617,14 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (bWorldGesture && !bStow && OuterProp->IsVisible()!=Gesture.Visible())
         OuterProp->SetVisibility(Gesture.Visible(),true);
 #if !UE_BUILD_SHIPPING
-    static const bool bNetTest=FParse::Param(FCommandLine::Get(),TEXT("ShadyportGestoNet"));
-    if (bNetTest) ShadyportGestoTest::Network(*this,Gesture,OuterProp->IsVisible(),Local ? bAiming : bAimPose);
+    static const bool bNetTest=FParse::Param(FCommandLine::Get(),TEXT("ShadyportGestureNet"));
+    if (bNetTest) ShadyportGestureTest::Network(*this,Gesture,OuterProp->IsVisible(),Local ? bAiming : bAimPose);
 #endif
     if (!Local) return;
 #if !UE_BUILD_SHIPPING
-    static const bool bGestoTest=FParse::Param(FCommandLine::Get(),TEXT("ShadyportGestoTest"));
-    if (bGestoTest && GetNetMode()==NM_Standalone)
-        ShadyportGestoTest::Tick(*this,Gesture,*OuterProp,Models[WorldDesign]);
+    static const bool bGestureTest=FParse::Param(FCommandLine::Get(),TEXT("ShadyportGestureTest"));
+    if (bGestureTest && GetNetMode()==NM_Standalone)
+        ShadyportGestureTest::Tick(*this,Gesture,*OuterProp,Models[WorldDesign]);
 #endif
     // The third-person leg cycle remains active while walking with the sight raised.
     const bool Zoom=(PreparingThrow() || (bAiming && (Action==0 || Action==1))) && !Carry && !bSliding && !bConsuming;
@@ -674,9 +673,9 @@ void AShadyportCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds
     StopReloadAudio();
     if (!ShadyportSfx::CanPlay(GetWorld())) return;
     const int32 Slot=ShadyportWeaponAudio::ReloadSlot(Design,Ammo()==0);
-    auto* Cue=PolpaReloads.IsValidIndex(Slot) ? PolpaReloads[Slot].Get() : nullptr;
+    auto* Cue=PulpReloads.IsValidIndex(Slot) ? PulpReloads[Slot].Get() : nullptr;
     if (!Cue && Ammo()==0 && EmptyReloads.IsValidIndex(Design)) Cue=EmptyReloads[Design];
-    if (!Cue) Cue=EstaloTake(EstaloReloads,Design);
+    if (!Cue) Cue=SnapTake(SnapReloads,Design);
     if (Cue)
     {
         // Play the original take at its authored speed. Let shorter takes enter later so
@@ -711,12 +710,12 @@ void AShadyportCharacter::RunnerImpact_Implementation(FVector_NetQuantize10 Poin
     // the spatial body impact on top made nearby hits louder than distant ones.
     if (bConfirmSound && IsLocallyControlled() && !IsBot()) return;
     const int32 Slot=Take;
-    if (!PolpaImpacts.IsValidIndex(Slot) || !PolpaImpacts[Slot]) return;
+    if (!PulpImpacts.IsValidIndex(Slot) || !PulpImpacts[Slot]) return;
     const auto* PC=GetWorld()->GetFirstPlayerController();
     const auto* Listener=PC ? PC->GetPawnOrSpectator() : nullptr;
     if (!Listener) return;
     const float Gain=1.05f*FMath::Clamp(1.f-float(FVector::Distance(Listener->GetActorLocation(),Point))/5000.f,0.f,1.f);
-    if (Gain>0.f) UGameplayStatics::PlaySoundAtLocation(this,PolpaImpacts[Slot],Point,Gain);
+    if (Gain>0.f) UGameplayStatics::PlaySoundAtLocation(this,PulpImpacts[Slot],Point,Gain);
 }
 
 void AShadyportCharacter::StopReloadAudio()
@@ -737,12 +736,12 @@ void AShadyportCharacter::EmitPulse()
     Pulse=1;
     LastShotAt=Clock();
     const int32 Index=DesignIndex();
-    const auto& Design=Estaleiro::Designs[Index];
+    const auto& Design=Shipyard::Designs[Index];
     const float Motion=MovementSpread();
     if (Motion==0) { Kick*=.18f; KickSpeed*=.18f; }
     KickSpeed+=63.f*Design.Motion*(.17f/Design.Recovery)*(1-.46f*Aim)*ShadyportFps::VisualKick(Motion);
     const float Gain=ShadyportAccessories::Gain(ActiveKit());
-    if (auto* Cue=EstaloTake(EstaloShots,Index))
+    if (auto* Cue=SnapTake(SnapShots,Index))
     {
         UGameplayStatics::PlaySound2D(this,Cue,1.05f*Gain*Design.ShotGain);
         return;
@@ -803,8 +802,8 @@ void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQua
     const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
     if (Distance>4900) return;
     const int32 Index=DesignIndex();
-    const float Gain=.7f*ShadyportAccessories::Gain(ActiveKit())*(1-Distance/5000)*Estaleiro::Designs[Index].ShotGain;
-    if (auto* Cue=EstaloTake(EstaloShots,Index))
+    const float Gain=.7f*ShadyportAccessories::Gain(ActiveKit())*(1-Distance/5000)*Shipyard::Designs[Index].ShotGain;
+    if (auto* Cue=SnapTake(SnapShots,Index))
         UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),Gain);
     else if (ModelSounds.IsValidIndex(Index) && ModelSounds[Index])
         UGameplayStatics::PlaySoundAtLocation(this,ModelSounds[Index],GetActorLocation(),Gain,FMath::FRandRange(.95f,1.02f));

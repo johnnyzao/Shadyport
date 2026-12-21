@@ -1,5 +1,5 @@
 #if WITH_EDITOR
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "HAL/FileManager.h"
 #include "MeshDescription.h"
@@ -28,7 +28,7 @@ namespace
     // The limit on the two front pieces leaves the long fixed geometry in the original body.
     constexpr FMovingIsland Moving[]={
         {12.,24.,-11.,1.,12.}, // MK4-A (imported already split beside the art)
-        {-3.,5.,-9.,-6.7,8.}, // PX9-S talão (imported already split beside the art)
+        {-3.,5.,-9.,-6.7,8.}, // PX9-S mag base (imported already split beside the art)
         {32.,51.,-3.6,3.2,19.}, // R-880 (imported already split beside the art)
         {9.,23.,-4.5,1.2,13.}, // AWX (imported already split beside the art)
         {-5.,5.,-16.,-2.9,17.}, // KA-47
@@ -37,7 +37,7 @@ namespace
         {8.,16.,-9.,-1.,9.}, // VX-9 (imported already split beside the art)
         {-3.,3.,-7.,-5.8,6.}, // Desert Hawk base plate (imported already split beside the art)
     };
-    static_assert(UE_ARRAY_COUNT(Moving)==Estaleiro::Count);
+    static_assert(UE_ARRAY_COUNT(Moving)==Shipyard::Count);
 
     int32 RootOf(TArray<int32>& Parents,int32 Polygon)
     {
@@ -195,9 +195,9 @@ namespace
 bool BakeShadyportReloadMeshes()
 {
     bool bPassed=true;
-    for (int32 Index=0;Index<Estaleiro::Count;++Index)
+    for (int32 Index=0;Index<Shipyard::Count;++Index)
     {
-        const auto& Design=Estaleiro::Designs[Index];
+        const auto& Design=Shipyard::Designs[Index];
         auto* Source=LoadObject<UStaticMesh>(nullptr,*Design.MeshPath());
         const FMeshDescription* Original=Source ? Source->GetMeshDescription(0) : nullptr;
         FMeshDescription Fixed,Piece;

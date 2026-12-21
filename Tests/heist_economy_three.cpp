@@ -15,7 +15,7 @@
 
 namespace EconomyThree
 {
-using namespace BahiaHeists;
+using namespace BayHeists;
 namespace Trade = ShadyportTrade;
 constexpr int N = 10000, Seed = 1222;
 constexpr int Silk = 64, Watch = 65, Cash = 67, Ammo = 80, Server = 128;
@@ -259,12 +259,12 @@ void Purchases()
     const double Period = std::max({Trip, double(TierThreeDefinition(33).RefillSeconds+Visit(33)),
                                     double(TierThreeDefinition(32).RefillSeconds+Visit(32))});
     const double Purchase = Walk(Dock, Market)+5.;
-    double Minutes[Trade::Calafate+1]{}, FirstProfit = 0;
+    double Minutes[Trade::Duffel5+1]{}, FirstProfit = 0;
     int MaxPack = 0;
     for (int Run = 0; Run < N; ++Run)
     {
-        int Balance = 0, Bag = Trade::Bica;
-        for (int Attempt = 0; Bag <= Trade::Calafate; ++Attempt)
+        int Balance = 0, Bag = Trade::Duffel1;
+        for (int Attempt = 0; Bag <= Trade::Duffel5; ++Attempt)
         {
             assert(Attempt < 100);
             Grid Pack, Cargo;
@@ -276,7 +276,7 @@ void Purchases()
             Balance -= DrillUse;
             if (!Attempt) FirstProfit += Balance;
             // Independent savings targets, never spend the same money twice in one kit.
-            while (Bag <= Trade::Calafate && Balance >= Trade::Price[Bag])
+            while (Bag <= Trade::Duffel5 && Balance >= Trade::Price[Bag])
             {
                 Trade::Kit Buyer;
                 Buyer.Credits = Balance;
@@ -290,7 +290,7 @@ void Purchases()
     assert(Hourly >= 25000 && Hourly <= 35000);
     std::printf("route=33,32 trip_s=%.2f period_s=%.2f max_pack=%d cargo=6 loss=15%% drill=%d equipped_per_hour=%.2f\n",
                 Trip, Period, MaxPack, DrillUse, Hourly);
-    for (int Bag = Trade::Bica; Bag <= Trade::Calafate; ++Bag)
+    for (int Bag = Trade::Duffel1; Bag <= Trade::Duffel5; ++Bag)
         std::printf("bag=%d price=%d mean_minutes=%.2f\n", Bag, Trade::Price[Bag], Minutes[Bag]/N);
 }
 }

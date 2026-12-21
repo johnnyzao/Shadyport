@@ -16,7 +16,7 @@
 
 namespace
 {
-    using namespace BahiaHeists;
+    using namespace BayHeists;
     namespace Trade=ShadyportTrade;
     struct Stack
     {
@@ -39,7 +39,7 @@ namespace
         case 67: return {Kind,1,1,50000,1};
         case 80: return {Kind,1,1,60,0};
         case PickKind: return {Kind,1,1,5,0};
-        case Trade::Pills: case Trade::Fonte: case Trade::Conserva: return {Kind,1,1,Trade::Stack(Kind),0};
+        case Trade::Pills: return {Kind,1,1,Trade::Stack(Kind),0};
         case Trade::RepairKit: case Trade::MedicKit: return {Kind,2,1,Trade::Stack(Kind),0};
         case 64: case 102: case 103: case 104: case MedicalPass: case PolicePass: case BankPass:
             return {Kind,1,1,1,0};

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "ShadyportTambor.h"
+#include "ShadyportDrumMenu.h"
 
 namespace ShadyportMenu
 {
@@ -13,8 +13,8 @@ namespace ShadyportMenu
     };
     // The rows follow the edge of the cylinder, one for each chamber.
     constexpr float RowStep = 56, RowWidth = 380;
-    inline float RowMiddle(int32 Row) { return ShadyportTambor::HubY + (Row - (Count - 1) * .5f) * RowStep; }
-    inline float RowLeft(int32 Row) { return ShadyportTambor::RowLeft(RowMiddle(Row)); }
+    inline float RowMiddle(int32 Row) { return ShadyportDrumMenu::HubY + (Row - (Count - 1) * .5f) * RowStep; }
+    inline float RowLeft(int32 Row) { return ShadyportDrumMenu::RowLeft(RowMiddle(Row)); }
 
     inline int32 Hit(FVector2D Position)
     {

@@ -21,6 +21,6 @@ private:
 
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Relief;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Chart;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaPoints;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaIcons;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> HazePoints;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> HazeIcons;
 };

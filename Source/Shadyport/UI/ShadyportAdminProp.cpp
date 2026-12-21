@@ -1,5 +1,4 @@
 #include "ShadyportAdminProp.h"
-#include "ShadyportShapes.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -14,7 +13,7 @@ AShadyportAdminProp::AShadyportAdminProp()
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Anchor")));
 }
 
-AShadyportAdminProp* AShadyportAdminProp::Create(UWorld& World,const FVector& At,const FRotator& Facing,const FString& Path,EShape Shape)
+AShadyportAdminProp* AShadyportAdminProp::Create(UWorld& World,const FVector& At,const FRotator& Facing,const FString& Path)
 {
     FActorSpawnParameters Spawn;
     Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -22,7 +21,6 @@ AShadyportAdminProp* AShadyportAdminProp::Create(UWorld& World,const FVector& At
     auto* Prop=World.SpawnActor<AShadyportAdminProp>(At,Facing,Spawn);
     if (!Prop) return nullptr;
     Prop->Path=Path;
-    Prop->Shape=Shape;
     Prop->FinishSpawning(FTransform(Facing,At));
     return Prop;
 }
@@ -31,7 +29,6 @@ void AShadyportAdminProp::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME_CONDITION(AShadyportAdminProp,Path,COND_InitialOnly);
-    DOREPLIFETIME_CONDITION(AShadyportAdminProp,Shape,COND_InitialOnly);
 }
 
 void AShadyportAdminProp::BeginPlay()
@@ -47,16 +44,9 @@ void AShadyportAdminProp::OnRep_Look()
 
 void AShadyportAdminProp::Build()
 {
-    if (bBuilt || (Shape==Asset && Path.IsEmpty())) return;
+    if (bBuilt || Path.IsEmpty()) return;
     bBuilt=true;
     const FVector At=GetActorLocation();
-    if (Shape!=Asset)
-    {
-        auto* Model=Shape==Bag ? ShadyportShapes::BagModel(this,At+FVector(0,0,23.5f)) :
-            ShadyportShapes::SafeModel(this,At+FVector(0,0,63.f));
-        if (Model) Model->AttachToComponent(GetRootComponent(),FAttachmentTransformRules::KeepWorldTransform);
-        return;
-    }
     UObject* Loaded=LoadObject<UObject>(nullptr,*Path);
     UMeshComponent* Mesh=nullptr;
     if (auto* Static=Cast<UStaticMesh>(Loaded))

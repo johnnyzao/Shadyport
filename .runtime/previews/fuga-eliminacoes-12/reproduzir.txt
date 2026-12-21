@@ -77,7 +77,7 @@ A cópia do arquivo não é necessária para abrir ou ouvir esta galeria.
 Para repetir as capturas, usa o kit numa cópia compatível do projeto FUGA 0.4.0
 com Unreal Engine 5.9 em Windows. Consulta os passos 01 a 03 de capturas-ue.txt.
 O kit inclui o mapa Treino, modelos, materiais, código da câmara, luz e captura.
-As imagens originais da Doca ficam em Docs/Identidade/Impactos02/seq/.
+As imagens originais da Doca ficam em Docs/Identity/Impacts02/seq/.
 As rotações 0–47 e vistas 48–49 vêm da galeria Estaleiro 07.
 Os três modelos mantêm os números originais 01, 03 e 07.
 A pasta seq de cada modelo usa head-10.webp ou body-10.webp no manequim.
@@ -86,7 +86,7 @@ dos primeiros fotogramas. Podem existir marcas estáticas da captura.
 As recargas mantêm 24 fps. Para ar, metal, vidro, madeira e parede foram
 escolhidos os quadros pares de 00 a 10, com a mesma duração e 12 fps.
 Em contexto.js ficam os sinais de Estalo da primeira declaração const ESTALO
-em Docs/Identidade/Impactos02/banco.js, limitados aos modelos 0, 2 e 6
+em Docs/Identity/Impacts02/bank.js, limitados aos modelos 0, 2 e 6
 e aos contactos. A voz fica separada deste banco.
 Ainda falta implementar e validar as animações e misturas na cena em movimento
 no Unreal. O jogo não foi alterado.

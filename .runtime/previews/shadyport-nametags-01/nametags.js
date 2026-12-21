@@ -12,7 +12,7 @@ const shapes={
 const svg=k=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="'+shapes[k]+'"/></svg>'
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',svg(el.dataset.icon)))
 
-/* Emblemas Bruma aprovados (Docs/Identidade/Icones.md), com o branco e o ciano trocados por variáveis */
+/* Emblemas Bruma aprovados (Docs/Identity/Icons.md), com o branco e o ciano trocados por variáveis */
 const EMB=[
  ['farol','Farol','<path class="w" d="M30 66l5-27h26l5 27M27 39h42M35 39V22h26v17M29 22 48 8l19 14" stroke-width="6.2"/><path class="a" d="M10 25l10 2m56 0 10-2M34 57l27-7M11 80q9-7 18 0t19 0 19 0 18 0" stroke-width="6.2"/>'],
  ['mala','Mala','<rect class="w" x="7" y="25" width="82" height="55" rx="10" stroke-width="6.2"/><path class="w" d="M33 25v-6a6 6 0 0 1 6-6h18a6 6 0 0 1 6 6v6M25 26v53M71 26v53" stroke-width="6.2"/><path class="af" d="M48 40l10 12-10 12-10-12Z"/>'],

@@ -1,4 +1,4 @@
-"""Gaia H1. Run via python Tools/Testar.py -n 3 -- python -B Tests/heist_network.py --development --port 18461."""
+"""Gaia H1. Run via python Tools/RunTest.py -n 3 -- python -B Tests/heist_network.py --development --port 18461."""
 from collections import Counter
 from itertools import count
 from pathlib import Path
@@ -285,7 +285,7 @@ def exercise():
 
 
 if __name__ == "__main__":
-    import baia_aberta as bay
+    import open_bay as bay
 
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         probe.bind(("127.0.0.1", bay.args.port))

@@ -26,7 +26,7 @@ bpy.context.scene.frame_set(1)
 src = bpy.data.objects["Skeleton"]
 before = set(bpy.data.objects)
 bpy.ops.import_scene.fbx(
-    filepath=str(root / f"Assets/Personagens/Modelos/Rua/fbx/SK_Rua_{rig_id}.fbx")
+    filepath=str(root / f"Assets/Characters/Models/Street/fbx/SK_Rua_{rig_id}.fbx")
 )
 (rig,) = [o for o in bpy.data.objects if o not in before and o.type == "ARMATURE"]
 if rig.name != "root" or "head" not in rig.data.bones or "head" not in src.data.bones:

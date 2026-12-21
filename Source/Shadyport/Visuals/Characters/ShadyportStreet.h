@@ -5,7 +5,7 @@
 class AActor;
 class USkeletalMeshComponent;
 
-// Street characters of the Vestuário: physique, face, hair, beard, makeup, marks and tattoos.
+// Street characters of the Wardrobe: physique, face, hair, beard, makeup, marks and tattoos.
 // Their assets come from a licensed local pack and stay out of the public repository.
 // Available() is false on a checkout without them.
 namespace ShadyportStreet

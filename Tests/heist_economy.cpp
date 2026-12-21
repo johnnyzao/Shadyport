@@ -14,7 +14,7 @@
 
 namespace Economy
 {
-using namespace BahiaHeists;
+using namespace BayHeists;
 namespace Trade = ShadyportTrade;
 constexpr int N = 10000, Seed = 1220, LossPercent = 15;
 constexpr int Silk = 64, Watch = 65, Cash = 67, Ammo = 80;
@@ -39,7 +39,7 @@ struct Stock
         assert(Kind > 0 && Kind <= MedicalPass && Count > 0 && !Units[Kind]);
         switch (Kind)
         {
-        case Trade::Fonte: case Trade::Conserva: case Trade::Pills: case Trade::RepairKit:
+        case Trade::Pills: case Trade::RepairKit:
             assert(Count <= Trade::Stack(Kind)); break;
         case Cash: assert(Count <= 50000); break;
         case Ammo: assert(Count <= 60); break;
@@ -98,10 +98,10 @@ void Contracts()
         assert(Draw(0, Box).Units == Expected.Units && Engine == After);
     }
     Trade::Kit Empty;
-    assert(Trade::Order(Empty, Trade::Bica, 0) == Trade::Poor && !Empty.Pack && !Empty.Credits);
+    assert(Trade::Order(Empty, Trade::Duffel1, 0) == Trade::Poor && !Empty.Pack && !Empty.Credits);
 }
 
-// Horizontal metres from TierOneLayout, ShadyportBahia and ShadyportCity.
+// Horizontal metres from TierOneLayout, ShadyportBay and ShadyportCity.
 // These travel fixtures are estimates, not measured walking paths.
 struct Point { double X, Y; };
 constexpr Point Dock{153, 4.2}, Market{-89.5, -115};
@@ -220,7 +220,7 @@ void FirstPurchase(double Purchase)
                     [&](int K, int Q) { if (K == Cash) Minimum += Q; });
     }
     Seconds += Walk(Position, Dock) + Sale + Purchase;
-    assert(Seconds < 900 && Minimum >= Trade::Price[Trade::Bica]);
+    assert(Seconds < 900 && Minimum >= Trade::Price[Trade::Duffel1]);
     std::printf("three_clicks_min_sale=%d max_minutes=%.2f\n", Minimum, Seconds/60.);
     for (int Run = 0; Run < N; ++Run)
     {
@@ -229,8 +229,8 @@ void FirstPurchase(double Purchase)
         for (int Id : {0, 7, 10}) Carried += Draw(Id, 0).Units[Cash];
         assert(Carried >= Minimum && Carried <= 50000 && !Wallet.Credits);
         Wallet.Credits += Carried;
-        assert(Trade::Order(Wallet, Trade::Bica, 0) == Trade::Ok);
-        assert(Wallet.Credits == Carried - Trade::Price[Trade::Bica] && Wallet.Pack == Trade::Bica);
+        assert(Trade::Order(Wallet, Trade::Duffel1, 0) == Trade::Ok);
+        assert(Wallet.Credits == Carried - Trade::Price[Trade::Duffel1] && Wallet.Pack == Trade::Duffel1);
     }
 }
 
@@ -246,7 +246,7 @@ void TestTrips()
 {
     const double Purchase = Walk(Dock, Market) + 5.; // seconds at the counter
     FirstPurchase(Purchase);
-    double Minutes[Trade::Calafate+1]{}, Trips[Trade::Calafate+1]{};
+    double Minutes[Trade::Duffel5+1]{}, Trips[Trade::Duffel5+1]{};
     double BasicTime = 0, EquippedTime = 0;
     int Basic = 0, Equipped = 0;
     for (int Run = 0; Run < N; ++Run)
@@ -261,14 +261,14 @@ void TestTrips()
         if (Rand(1, 100) > LossPercent) Equipped += Longer.Credits;
 
         // Save from zero for each bag independently. A failed escape costs the trip.
-        int Balance = 0, Bag = Trade::Bica;
+        int Balance = 0, Bag = Trade::Duffel1;
         double Elapsed = 0;
-        for (int Attempt = 1; Bag <= Trade::Calafate; ++Attempt)
+        for (int Attempt = 1; Bag <= Trade::Duffel5; ++Attempt)
         {
             assert(Attempt <= 100);
             const Trip RunToDock = StarterTrip();
             if (Rand(1, 100) > LossPercent) Balance += RunToDock.Credits;
-            while (Bag <= Trade::Calafate && Balance >= Trade::Price[Bag])
+            while (Bag <= Trade::Duffel5 && Balance >= Trade::Price[Bag])
             {
                 Trade::Kit Buyer;
                 Buyer.Credits = Balance;
@@ -285,7 +285,7 @@ void TestTrips()
     std::printf("mean_loop_seconds starter=%.2f equipped=%.2f\n", BasicTime/N, EquippedTime/N);
     std::printf("loss=%d%% starter_net_per_hour=%.2f equipped_net_per_hour=%.2f\n", LossPercent, NewRate, EquippedRate);
     assert(NewRate >= 12000 && NewRate <= 18000 && EquippedRate >= 25000 && EquippedRate <= 35000);
-    for (int Bag = Trade::Bica; Bag <= Trade::Calafate; ++Bag)
+    for (int Bag = Trade::Duffel1; Bag <= Trade::Duffel5; ++Bag)
         std::printf("bag=%d price=%d mean_trips=%.2f mean_minutes=%.2f\n",
                     Bag, Trade::Price[Bag], Trips[Bag]/N, Minutes[Bag]/N);
 }

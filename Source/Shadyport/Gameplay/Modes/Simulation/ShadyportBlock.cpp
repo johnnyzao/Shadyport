@@ -2,7 +2,7 @@
 #include "ShadyportNametags.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportKeys.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "EngineUtils.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
@@ -338,7 +338,7 @@ void FShadyportBlock::Walk(AShadyportCharacter& Bot)
     else if (Bot.BotNumber==2)
     {
         if (!Wanted) PatrolAt=0;
-        if (Wanted && PatrolAt && Now>=PatrolAt && Caldeira::CanSee(Bot,Thief->GetActorLocation()))
+        if (Wanted && PatrolAt && Now>=PatrolAt && Caldera::CanSee(Bot,Thief->GetActorLocation()))
         {
             Goal=Thief->GetActorLocation();
             if (FVector::Dist(Goal,At)<190 && Now>=A.NextAction)

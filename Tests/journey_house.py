@@ -1,12 +1,12 @@
 """House computer, two black market orders, storage, map and a clean restart.
 
-python Tools/Testar.py -n 1 -- Tests/journey_house.py --development
+python Tools/RunTest.py -n 1 -- Tests/journey_house.py --development
 """
 from pathlib import Path
 import shutil
 import tempfile
 
-import baia_aberta as bay
+import open_bay as bay
 from journey_profile import read, seed
 
 

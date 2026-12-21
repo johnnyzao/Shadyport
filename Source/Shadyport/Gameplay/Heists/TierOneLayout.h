@@ -1,7 +1,7 @@
 #pragma once
 
 #include "HouseLayout.h"
-#include "ShadyportBahia.h"
+#include "ShadyportBay.h"
 
 struct FTierOneLayout
 {
@@ -9,7 +9,7 @@ struct FTierOneLayout
     static void Build(UWorld* World, int32 Site, TArray<FVector>& Points)
     {
         Points.Reset();
-        if (!World || Site<0 || Site>=15+ShadyportBahia::LootCount) return;
+        if (!World || Site<0 || Site>=15+ShadyportBay::LootCount) return;
         if (Site==0)
         {
             FHouseLayout::BuildSmallHouse(World,Points);

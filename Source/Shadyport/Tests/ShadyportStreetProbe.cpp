@@ -157,7 +157,7 @@ void AShadyportGallery::StreetProbe()
                                 ++Num;
                                 auto* Part=Cast<USkeletalMeshComponent>(Child);
                                 const TCHAR* Expected=Bit==1 ? TEXT("SK_Jacket_Raven") :
-                                    (Pieces&StreetFitting::Onda) ? TEXT("SK_Onda_Raven") : TEXT("SK_Mask_Raven");
+                                    (Pieces&StreetFitting::Wave) ? TEXT("SK_Onda_Raven") : TEXT("SK_Mask_Raven");
                                 Expect(Part && Part->IsVisible() && Part->LeaderPoseComponent.Get()==StreetRig.Get() &&
                                     GetNameSafe(Part->GetSkeletalMeshAsset())==Expected,TEXT("Raven fitted piece"));
                                 if (Part)
@@ -210,7 +210,7 @@ void AShadyportGallery::StreetProbe()
                         const auto* Part=Cast<USkeletalMeshComponent>(Child);
                         ++Found;
                         Expect(Part && Part->LeaderPoseComponent.Get()==StreetRig.Get() && Part->IsVisible(),TEXT("outfit leader"));
-                        const FString Asset=FString(Bit==1 ? TEXT("SK_Jacket_") : (Pieces&StreetFitting::Onda) ? TEXT("SK_Onda_") : TEXT("SK_Mask_"))+(Street[Sex] ? TEXT("F") : TEXT("M"));
+                        const FString Asset=FString(Bit==1 ? TEXT("SK_Jacket_") : (Pieces&StreetFitting::Wave) ? TEXT("SK_Onda_") : TEXT("SK_Mask_"))+(Street[Sex] ? TEXT("F") : TEXT("M"));
                         Expect(Part && GetNameSafe(Part->GetSkeletalMeshAsset())==Asset,TEXT("outfit asset"));
                         if (Part && Bit==1)
                             Expect(Part->GetMorphTarget(TEXT("Fit_idle0"))>0.f,TEXT("idle correction"));
@@ -232,7 +232,7 @@ void AShadyportGallery::StreetProbe()
                     Acts.Add([this,B]{ ChooseStreet(ShadyportStreet::Body,B); FrameStreet(); });
                     Acts.Add([Verify,Shot,S,B]{ Verify(3); Shot(FString::Printf(TEXT("body-%d-%d"),S,B),true); });
                 }
-                if (StreetFitting::HasOnda())
+                if (StreetFitting::HasWave())
                 {
                     Acts.Add([this]{ ChooseStreet(ShadyportStreet::Body,0); StreetKey(EKeys::Right); });
                     Acts.Add([Verify,Shot,S]{ Verify(4); Shot(FString::Printf(TEXT("wave-%d"),S),true); });

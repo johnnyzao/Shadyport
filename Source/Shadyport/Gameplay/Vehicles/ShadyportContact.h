@@ -6,7 +6,7 @@
 
 namespace ShadyportContact
 {
-    // Same order as the four existing sounds in the Baía.
+    // Same order as the four existing sounds in the Bay.
     enum ESurface : uint8 { Stone, Metal, Glass, Wood, Count };
     // Keep the four visual finishes stable. Only local impact audio needs finer detail.
     constexpr uint8 Brick=Count+1, Unmapped=Count+2;

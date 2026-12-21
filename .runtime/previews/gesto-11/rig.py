@@ -1,6 +1,6 @@
 import bpy,os
 bpy.ops.wm.read_factory_settings(use_empty=True)
-p=os.path.abspath('../../Assets/Personagens/Modelos/Ladrao1024/')
+p=os.path.abspath('../../Assets/Characters/Models/Thief1024/')
 bpy.ops.import_scene.fbx(filepath=p+'/SK_Ladrao.fbx')
 for o in bpy.context.scene.objects:
  print(o.name,o.type,o.dimensions)

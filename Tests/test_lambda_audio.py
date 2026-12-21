@@ -14,9 +14,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from Assets.Armas.Estaleiro.Audio.Lambda import studio
+from Assets.Weapons.Shipyard.Audio.Lambda import studio
 sys.path.insert(0, str(ROOT / "Tools"))
-import ecos_audio as ecos
+import echoes_audio as ecos
 
 
 STYLES = ("direto", "cinema", "arcade", "pop", "neon")
@@ -30,7 +30,7 @@ BAND_EDGES = (0, 125, 250, 500, 1000, 2000, 4000, 8000, 16000, 24001)
 
 
 def read_bank(folder):
-    source = (folder / "banco.js").read_text(encoding="utf-8-sig").strip()
+    source = (folder / "bank.js").read_text(encoding="utf-8-sig").strip()
     prefix = "const BANK="
     assert source.startswith(prefix) and source.endswith(";"), folder
     return json.loads(source[len(prefix):-1])
@@ -180,7 +180,7 @@ def verify(bank, reference):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bank", type=Path, help="pasta do banco.js")
+    parser.add_argument("--bank", type=Path, help="pasta do bank.js")
     folder = parser.parse_args().bank
     old = ecos.render()
     new = read_bank(folder) if folder else studio.render()

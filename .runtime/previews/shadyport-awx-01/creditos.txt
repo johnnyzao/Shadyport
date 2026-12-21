@@ -17,7 +17,7 @@ Som (48 kHz, PCM 16 bits, mono)
   no music, no ringing, no metallic clink, no bolt cycling, no voices. Game weapon sound effect, mono."
   A tomada B (pico aos 82 ms, ataque tardio) fica arquivada em Assets/Equipamento/Armas/AWX/Audio/.
 - Disparo a vazio (provisório): toque do fecho do Direto 06 (marca 33) recortado; a tomada ElevenLabs continua por gerar.
-- Recarga e ferrolho: Direto 06 aprovado, 05-awx.wav (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip).
+- Recarga e ferrolho: Direto 06 aprovado, 05-awx.wav (Docs/Identity/WeaponSounds/Reloads-Direct.zip).
   O ferrolho é o recorte a partir do fotograma 26,5 (marcas 29 e 33).
 - Vazio (provisório): toque do fecho (marca 33) do Direto 06, recortado, afinado +18 % e filtrado acima de 900 Hz.
 - Direto: fontes sem processamento. Cinema: graves +4,5 dB e reflexões curtas de sala.
@@ -26,7 +26,7 @@ Som (48 kHz, PCM 16 bits, mono)
   Aço: presença +2,5 dB a 1,8 kHz, agudos +3 dB e cauda do disparo mais curta.
   Anterior: o conjunto atual do jogo (disparo Estalo shot3_0).
 - Impactos aprovados: Estalo (personagem, parede, metal, madeira, vidro) e Polpa (cabeça, corpo) de Impactos 02.
-  Créditos de origem em Docs/Identidade/Impactos02/creditos.txt (Polpa: Micro Pack de Ben Burnes e CaptSubtle, CC0 1.0).
+  Créditos de origem em Docs/Identity/Impacts02/credits.txt (Polpa: Micro Pack de Ben Burnes e CaptSubtle, CC0 1.0).
 - Impactos derivados, NÃO aprovados (só para comparar no painel): Proteção (metal filtrado + corpo), Pedra (parede
   grave), Desconhecido (parede + madeira), Chapa (metal agudo e curto), Janela do veículo (vidro abafado + baque,
   distinta do Vidro do cenário), Pneu (personagem grave filtrado), Farol (vidro agudo + clique de plástico).

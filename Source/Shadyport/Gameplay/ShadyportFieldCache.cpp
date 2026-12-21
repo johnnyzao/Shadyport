@@ -100,7 +100,7 @@ void AShadyportFieldCache::OnRep_Furniture()
 {
     const bool StandalonePiece=FurnitureIndex==INDEX_NONE && HeistSite<=-2 && HeistSite>=-43;
     if (!StandalonePiece && (FurnitureIndex<0 || HeistSite<0)) return;
-    const int32 Model=StandalonePiece ? -2-HeistSite : BahiaHeists::ModelAt(HeistSite,FurnitureIndex);
+    const int32 Model=StandalonePiece ? -2-HeistSite : BayHeists::ModelAt(HeistSite,FurnitureIndex);
     Mesh->SetVisibility(false);
     Mesh->SetWorldScale3D(FVector::OneVector);
     const FRotator Facing(0,FurnitureIndex==1 || (HeistSite==36 && Model==23) ? 180 : 0,0);
@@ -144,7 +144,7 @@ void AShadyportFieldCache::OnRep_Furniture()
         Part(FVector(31,0,39),FVector(18,28,8),None,Pull,0,0,true,TEXT("timber"));
         return;
     }
-    if (BahiaHeists::HasSidePanel(HeistSite,FurnitureIndex))
+    if (BayHeists::HasSidePanel(HeistSite,FurnitureIndex))
     {
         const FVector Origin(0,-53,0);
         const FVector Fixed=FVector::ZeroVector;

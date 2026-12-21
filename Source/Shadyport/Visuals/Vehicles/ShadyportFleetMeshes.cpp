@@ -59,7 +59,7 @@ namespace
     }
 
     // Midpoints of the seals between the glass islands in each FVC, in cm.
-    // Vértice shares the glass slot with its headlamps. Other cars use
+    // Apex shares the glass slot with its headlamps. Other cars use
     // "window" for the cabin and "glass" for lenses, mirrors or roof trim.
     uint8 FleetPane(FName Model,FName Slot,const FVector3f& P)
     {
@@ -97,7 +97,7 @@ namespace
     // Fold the painted belt-line deck into the footwell before height scaling.
     // Use body coordinates (cm) so adjacent faces share the same displacement
     // even when panel cuts change the triangle order. Leave both pillars intact.
-    bool RecessVerticeDeck(FVector3f* P,FVector3f* N)
+    bool RecessApexDeck(FVector3f* P,FVector3f* N)
     {
         bool Changed=false;
         for (int32 I=0;I<3;++I)
@@ -135,10 +135,10 @@ namespace
         return true;
     }
 
-    // The Regente exporter appends its interior after exterior details in
+    // The Regent exporter appends its interior after exterior details in
     // each Trim slot. Select only these ranges, leaving out the wipers and
     // fitting the liner below the SUV roof. Also used for server queries.
-    bool FitVerticeCabin(ShadyportFleetMeshes::FGeometry& Body)
+    bool FitApexCabin(ShadyportFleetMeshes::FGeometry& Body)
     {
         TArray<ShadyportFleetMeshes::FPart> Parts;
         if (!ShadyportFleetMeshes::Load(TEXT("regente"),TEXT("foam"),Parts)) return false;
@@ -205,11 +205,11 @@ namespace
         return true;
     }
 
-    // Each side of the Regente arrives as a single triangle fan. Its B
+    // Each side of the Regent arrives as a single triangle fan. Its B
     // pillar runs from X=-25.5 at the sill to -27.9 at the roof (FVC cm).
     // Split at the centre of the trim, sharing the same intersections on
     // both sides so a broken pane never leaves a sliver on its neighbour.
-    bool SplitRegenteSide(ShadyportFleetMeshes::FGeometry& Geometry,const FVector3f* P,
+    bool SplitRegentSide(ShadyportFleetMeshes::FGeometry& Geometry,const FVector3f* P,
                           const FVector3f* N,uint8 Side)
     {
         float Distance[3];
@@ -513,7 +513,7 @@ namespace
                     continue;
                 }
                 if (HasUV) Geometry.UVs.Append(UV,3);
-                if (Deck && RecessVerticeDeck(Position,Normal))
+                if (Deck && RecessApexDeck(Position,Normal))
                 {
                     Lining.Append(Position,3);
                     LiningNormals.Append(Normal,3);
@@ -523,7 +523,7 @@ namespace
                     Glass ? FleetPane(Model,Slot,(Position[0]+Position[1]+Position[2])/3.f) : 0;
                 if (Model=="regente" && (Pane==4 || Pane==8))
                 {
-                    if (!SplitRegenteSide(Geometry,Position,Normal,Pane)) return false;
+                    if (!SplitRegentSide(Geometry,Position,Normal,Pane)) return false;
                 }
                 else if (!AppendFace(Geometry,Position,Normal,Glass,Pane)) return false;
             }
@@ -1027,7 +1027,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     if (Reader.Tell()!=Reader.TotalSize() || Loaded[0].Name!=TEXT("Body")) return false;
     // New motorcycles append a boot after the two wheels.
     if (Bike && Count==4 && Loaded[3].Name!=TEXT("Boot")) return false;
-    if (FName(Slug)=="vertice" && !FitVerticeCabin(*Loaded[0].Geometry)) return false;
+    if (FName(Slug)=="vertice" && !FitApexCabin(*Loaded[0].Geometry)) return false;
     for (auto& Part:Loaded)
     {
         auto& Geometry=*Part.Geometry;

@@ -42,11 +42,11 @@ void AShadyportHouse::BeginPlay()
     Super::BeginPlay();
     if (SiteId==37) return;
     TArray<FVector> Points;
-    if (SiteId<BahiaHeists::TierOneCount) FTierOneLayout::Build(GetWorld(),SiteId,Points);
+    if (SiteId<BayHeists::TierOneCount) FTierOneLayout::Build(GetWorld(),SiteId,Points);
     else if (SiteId<=30) FTierTwoLayout::Build(GetWorld(),SiteId,Points);
     else if (SiteId<=34) FTierThreeLayout::Build(GetWorld(),SiteId,Points);
     else FTierFourLayout::Build(GetWorld(),SiteId,Points);
-    if (!HasAuthority() || Points.Num()!=BahiaHeists::Containers(SiteId)) return;
+    if (!HasAuthority() || Points.Num()!=BayHeists::Containers(SiteId)) return;
     SitePoint=Points[0];
     if (SiteId>=31) Security=AHeistSecurity::Install(this);
     const TCHAR* Names[]={TEXT("Drawers"),TEXT("Double wardrobe"),TEXT("Small safe")};
@@ -55,8 +55,8 @@ void AShadyportHouse::BeginPlay()
     {
         FString Label=SiteId<6 ? Names[I] : SiteId>=15 ? TEXT("Street crate") : SiteId>=11 ? TEXT("ATM") :
             SiteId>=9 && I==2 ? TEXT("Workshop") : Shop[I];
-        if (SiteId>=35) Label=UTF8_TO_TCHAR(BahiaHeists::TierFourName(SiteId,I));
-        else if (SiteId>=31) Label=UTF8_TO_TCHAR(BahiaHeists::TierThreeName(SiteId,I));
+        if (SiteId>=35) Label=UTF8_TO_TCHAR(BayHeists::TierFourName(SiteId,I));
+        else if (SiteId>=31) Label=UTF8_TO_TCHAR(BayHeists::TierThreeName(SiteId,I));
         else if (SiteId>=25)
         {
             const TCHAR* Town[]={TEXT("Office desk"),TEXT("Wall safe"),TEXT("Double wardrobe"),TEXT("Alarm panel")};
@@ -84,19 +84,19 @@ void AShadyportHouse::BeginPlay()
 void AShadyportHouse::Publish(uint8 Status)
 {
     if (SiteStatus==Status && Status!=2) return;
-    if (Boxes.Num() && Boxes[0].IsValid() && BahiaHeists::HasSidePanel(SiteId,0))
+    if (Boxes.Num() && Boxes[0].IsValid() && BayHeists::HasSidePanel(SiteId,0))
         Boxes[0]->SetAlertLight(Status==2);
     FlushNetDormancy();
     SiteStatus=Status;
-    SirenEnds=Status==2 && Cycle.Alert.State==BahiaHeists::Alarm::Loud ? AlertEnds : 0.;
+    SirenEnds=Status==2 && Cycle.Alert.State==BayHeists::Alarm::Loud ? AlertEnds : 0.;
     OnRep_Alarm();
     ForceNetUpdate();
 }
 
 void AShadyportHouse::Fill()
 {
-    static_assert(BahiaHeists::StockGrid::Stride==ShadyportFieldGrid::Columns &&
-        BahiaHeists::StockGrid::Rows==ShadyportFieldGrid::Rows);
+    static_assert(BayHeists::StockGrid::Stride==ShadyportFieldGrid::Columns &&
+        BayHeists::StockGrid::Rows==ShadyportFieldGrid::Rows);
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     if (!Game) return;
     ++LootCycle;
@@ -110,7 +110,7 @@ void AShadyportHouse::Fill()
     const bool Vacant=SiteId>0 && SiteId<6 && FMath::RandRange(1,12)==1;
     AlertEnds=0;
     Publish(Vacant ? 1 : 0);
-    if (Vacant) Cycle.RefillAt=GetWorld()->GetTimeSeconds()+BahiaHeists::Definition(SiteId).RefillSeconds;
+    if (Vacant) Cycle.RefillAt=GetWorld()->GetTimeSeconds()+BayHeists::Definition(SiteId).RefillSeconds;
     for (int32 I=0; I<Boxes.Num(); ++I)
     {
         auto* Box=Boxes[I].Get();
@@ -128,12 +128,12 @@ void AShadyportHouse::Fill()
                     Item.Rarity=ShadyportFieldGrid::LowestRarity(Item.Kind-ShadyportFieldGrid::WeaponBase);
                 Box->Stock.Add(Item);
             };
-        if (SiteId<BahiaHeists::TierOneCount) BahiaHeists::RollTierOne(SiteId,I,Rand,Put);
-        else if (SiteId<=30) BahiaHeists::RollTierTwo(SiteId,I,Rand,Put);
-        else if (SiteId<=34) BahiaHeists::RollTierThree(SiteId,I,Rand,Put);
-        else BahiaHeists::RollTierFour(SiteId,I,Rand,Put);
-        const int32 Cells=BahiaHeists::ContainerAt(SiteId,I).Cells;
-        if (!ensure(BahiaHeists::ArrangeRoll(Cells,Box->Stock,ShadyportFieldGrid::Describe)))
+        if (SiteId<BayHeists::TierOneCount) BayHeists::RollTierOne(SiteId,I,Rand,Put);
+        else if (SiteId<=30) BayHeists::RollTierTwo(SiteId,I,Rand,Put);
+        else if (SiteId<=34) BayHeists::RollTierThree(SiteId,I,Rand,Put);
+        else BayHeists::RollTierFour(SiteId,I,Rand,Put);
+        const int32 Cells=BayHeists::ContainerAt(SiteId,I).Cells;
+        if (!ensure(BayHeists::ArrangeRoll(Cells,Box->Stock,ShadyportFieldGrid::Describe)))
         {
             Box->Stock.Reset();
             continue;
@@ -151,18 +151,18 @@ void AShadyportHouse::Crime(AShadyportCharacter& Runner,bool bTaken)
     if (SiteId==37) return;
     const double Now=GetWorld()->GetTimeSeconds();
     Cycle.Crime(State->GetPlayerId(),Now);
-    Cycle.RefillAt=Now+BahiaHeists::Location(SiteId).RefillSeconds;
+    Cycle.RefillAt=Now+BayHeists::Location(SiteId).RefillSeconds;
     if (SiteStatus==0) Publish(1);
-    if (Cycle.Alert.State==BahiaHeists::Alarm::Idle && SiteId>=6 && SiteId<15 && (bTaken || SiteId>=11))
-        Cycle.Alert={BahiaHeists::Alarm::Pending,Now+(SiteId>=11 ? 0. : 20.),State->GetPlayerId()};
-    if (Cycle.Alert.State==BahiaHeists::Alarm::Idle && SiteId>=25 && SiteId<=30 && (SiteId<=27 || SiteId==29 || bTaken))
-        Cycle.Alert={BahiaHeists::Alarm::Pending,Now+(SiteId<=27 ? 30. : SiteId==29 ? 0. : 20.),State->GetPlayerId()};
+    if (Cycle.Alert.State==BayHeists::Alarm::Idle && SiteId>=6 && SiteId<15 && (bTaken || SiteId>=11))
+        Cycle.Alert={BayHeists::Alarm::Pending,Now+(SiteId>=11 ? 0. : 20.),State->GetPlayerId()};
+    if (Cycle.Alert.State==BayHeists::Alarm::Idle && SiteId>=25 && SiteId<=30 && (SiteId<=27 || SiteId==29 || bTaken))
+        Cycle.Alert={BayHeists::Alarm::Pending,Now+(SiteId<=27 ? 30. : SiteId==29 ? 0. : 20.),State->GetPlayerId()};
     const auto* Events=AHeistEvents::Find(GetWorld());
     const bool Offline=Events && Events->Blackout(SitePoint);
     if (!Offline && Security.IsValid()) Security->Observe(Runner);
-    if (Cycle.Alert.State==BahiaHeists::Alarm::Idle && SiteId>=31 && SiteId<=36 &&
+    if (Cycle.Alert.State==BayHeists::Alarm::Idle && SiteId>=31 && SiteId<=36 &&
         (SiteId!=31 || Opening[0].Get()==Runner.GetController()))
-        Cycle.Alert={BahiaHeists::Alarm::Pending,Now+(SiteId==31 || SiteId==34 ? 15. : 0.),State->GetPlayerId()};
+        Cycle.Alert={BayHeists::Alarm::Pending,Now+(SiteId==31 || SiteId==34 ? 15. : 0.),State->GetPlayerId()};
     if (Offline) Cycle.Alert={};
     if (!GetWorldTimerManager().IsTimerActive(Maintenance))
         GetWorldTimerManager().SetTimer(Maintenance,this,&AShadyportHouse::Check,1.f,true);
@@ -185,11 +185,11 @@ bool AShadyportHouse::AdminCommand(int32 Action,AShadyportCharacter& Runner)
     }
     const double Now=GetWorld()->GetTimeSeconds();
     Cycle.Alert={};
-    Cycle.Alert.State=Action==1 ? BahiaHeists::Alarm::Loud : BahiaHeists::Alarm::Closed;
+    Cycle.Alert.State=Action==1 ? BayHeists::Alarm::Loud : BayHeists::Alarm::Closed;
     AlertEnds=Action==1 ? Now+90 : 0;
     CloseAt=Action==1 && SiteId>=31 ? Now+60 : 0;
     Publish(Action==1 ? 2 : 1);
-    Cycle.RefillAt=FMath::Max(double(Cycle.RefillAt),Now+BahiaHeists::Location(SiteId).RefillSeconds);
+    Cycle.RefillAt=FMath::Max(double(Cycle.RefillAt),Now+BayHeists::Location(SiteId).RefillSeconds);
     if (!GetWorldTimerManager().IsTimerActive(Maintenance))
         GetWorldTimerManager().SetTimer(Maintenance,this,&AShadyportHouse::Check,1.f,true);
     return true;
@@ -203,8 +203,8 @@ void AShadyportHouse::DisableControl()
             if (FVector::DistSquared(SitePoint,It->SitePoint)<=FMath::Square(20000.))
                 It->CamerasOffUntil=GetWorld()->GetTimeSeconds()+180;
     }
-    else if (Cycle.Alert.State==BahiaHeists::Alarm::Pending || Cycle.Alert.State==BahiaHeists::Alarm::Idle)
-        Cycle.Alert.State=BahiaHeists::Alarm::Closed;
+    else if (Cycle.Alert.State==BayHeists::Alarm::Pending || Cycle.Alert.State==BayHeists::Alarm::Idle)
+        Cycle.Alert.State=BayHeists::Alarm::Closed;
 }
 
 void AShadyportHouse::Check()
@@ -218,7 +218,7 @@ void AShadyportHouse::Check()
         if (!Box || !Box->bDrilling || Now<Box->OpeningUntil) continue;
         auto& Lock=Cycle.Locks[Index];
         Lock.Open=true;
-        Lock.Progress=BahiaHeists::ContainerAt(SiteId,Index).OpenSeconds;
+        Lock.Progress=BayHeists::ContainerAt(SiteId,Index).OpenSeconds;
         Lock.Release(Now);
         Box->SetFurnitureState(Box->Stock.IsEmpty() ? 2 : 1);
     }
@@ -232,7 +232,7 @@ void AShadyportHouse::Check()
     if (Cycle.NotifyPolice(Now))
     {
         AlertEnds=Now+90;
-        if (SiteId==32 || SiteId==35) Cycle.Alert.State=BahiaHeists::Alarm::Loud;
+        if (SiteId==32 || SiteId==35) Cycle.Alert.State=BayHeists::Alarm::Loud;
         if (SiteId>=31) CloseAt=Now+60;
         Publish(2);
         for (TActorIterator<AShadyportPlayerController> It(GetWorld());It;++It)
@@ -255,11 +255,11 @@ void AShadyportHouse::Check()
                 SiteId==35 ? TEXT("Alarm / Police Station") : TEXT("Alarm / Bay Bank"));
         }
     }
-    if (SiteId==36 && SiteStatus==2 && Cycle.Alert.State==BahiaHeists::Alarm::Silent &&
+    if (SiteId==36 && SiteStatus==2 && Cycle.Alert.State==BayHeists::Alarm::Silent &&
         Now>=Cycle.Alert.Due+15)
     {
         FlushNetDormancy();
-        Cycle.Alert.State=BahiaHeists::Alarm::Loud;
+        Cycle.Alert.State=BayHeists::Alarm::Loud;
         AlertEnds=Now+90;
         SirenEnds=AlertEnds;
         OnRep_Alarm();
@@ -272,7 +272,7 @@ void AShadyportHouse::Check()
     }
     if (SiteStatus==2 && Now>=AlertEnds)
     {
-        Cycle.Alert.State=BahiaHeists::Alarm::Closed;
+        Cycle.Alert.State=BayHeists::Alarm::Closed;
         Publish(1);
     }
     if (Now<Cycle.RefillAt || (Events && Events->Protects(SiteId))) return;
@@ -299,7 +299,7 @@ bool AShadyportHouse::Resolve(AShadyportCharacter& Officer)
         if (Suspect && Suspect->Profile==ShadyportCity::Thief && Suspect->bWanted && !It->Out() &&
             FVector::DistSquared(It->GetActorLocation(),SitePoint)<FMath::Square(2000.)) return false;
     }
-    Cycle.Alert.State=BahiaHeists::Alarm::Closed;
+    Cycle.Alert.State=BayHeists::Alarm::Closed;
     CloseAt=0;
     Publish(1);
     PC->Wallet.Credits+=FMath::Min(200,ShadyportTrade::Limit-PC->Wallet.Credits);
@@ -325,19 +325,19 @@ void AShadyportHouse::OnRep_Alarm()
     const double Remaining=SirenEnds-(GS ? GS->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds());
     if (Remaining<=0)
     {
-        BahiaHeists::Audio::StopAlarm(Siren.Get());
+        BayHeists::Audio::StopAlarm(Siren.Get());
         Siren.Reset();
         return;
     }
     SetActorLocation(SitePoint);
-    if (!Siren.IsValid()) Siren=BahiaHeists::Audio::StartAlarm(this);
+    if (!Siren.IsValid()) Siren=BayHeists::Audio::StartAlarm(this);
     GetWorldTimerManager().SetTimer(SirenTimer,this,&AShadyportHouse::OnRep_Alarm,float(Remaining+.02),false);
 }
 
 void AShadyportHouse::EndPlay(const EEndPlayReason::Type Reason)
 {
     GetWorldTimerManager().ClearTimer(SirenTimer);
-    BahiaHeists::Audio::StopAlarm(Siren.Get());
+    BayHeists::Audio::StopAlarm(Siren.Get());
     Siren.Reset();
     Super::EndPlay(Reason);
 }
@@ -367,7 +367,7 @@ bool AShadyportHouse::AddEventLoot(int32 Index,uint8 Kind,int32 Count)
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     if (!Box || !Game) return false;
     const auto Shape=ShadyportFieldGrid::Describe(Kind);
-    BahiaHeists::StockGrid Grid{BahiaHeists::ContainerAt(SiteId,Index).Cells};
+    BayHeists::StockGrid Grid{BayHeists::ContainerAt(SiteId,Index).Cells};
     if (!Grid.Read(Box->Stock,ShadyportFieldGrid::Describe)) return false;
     const int32 At=Grid.FirstFit(Shape.Width,Shape.Height);
     if (At<0) return false;

@@ -2,7 +2,7 @@
 
 #include "Components/SkeletalMeshComponent.h"
 #include "ShadyportLocomotion.h"
-#include "ShadyportGesto10.h"
+#include "ShadyportGesture10.h"
 #include "ShadyportMotionPlayer.h"
 #include "ShadyportFreeArm.h"
 #include "ShadyportSkinClearance.h"
@@ -15,7 +15,7 @@ class UShadyportBodyMesh final : public USkeletalMeshComponent
     GENERATED_BODY()
 
 public:
-    FShadyportGesto10 Gesto;
+    FShadyportGesture10 HandGesture;
     TWeakObjectPtr<UAnimSequence> ReloadJog;
     float JogTime=0.f, JogWeight=0.f;
     FShadyportMotionPlayer Motion;
@@ -37,7 +37,7 @@ public:
     // Raises or lowers the torso so the held barrel follows the view pitch.
     // Grip is the model rotation relative to HandGrip_R.
     void SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt,bool bInstant);
-    // Porte (weapon up): eased 0..1 ramp of the up carry, used outside the draw and holster
+    // Carry (weapon up): eased 0..1 ramp of the up carry, used outside the draw and holster
     // gesture (reloads, slides); the gesture's own clock blends the up hold in and out.
     void SetUpCarry(bool bWant,float Dt);
     // Holds the clip's first frame on the torso, from spine_01 up, over the current legs.
@@ -74,10 +74,10 @@ public:
     float ReviveBlend() const { return ReviveWeight; }
     // Standing back up from the knock, or helping a revived squad mate up.
     bool IsRising(double Now) const;
-    // Where the eyes sit over the floor while a Caído clip owns the body: the head's offset from the
+    // Where the eyes sit over the floor while a Downed clip owns the body: the head's offset from the
     // capsule in the actor's frame (Z left at 0). Zero otherwise.
     FVector DownEyeAhead() const;
-    // True while a Caído clip owns the body (read by the respawn network test).
+    // True while a Downed clip owns the body (read by the respawn network test).
     bool ShowsOwnBody() const;
     // Eliminated while knocked: the next life starts standing. Without this the respawn played the
     // knock's stand-up at the spawn, and the eyes (the camera) rode its head off the capsule while the
@@ -151,6 +151,8 @@ private:
     // The carrying elbow turns at most 260 cm/s around the arm, so fading the carry in or out (crouching,
     // aiming) no longer swings it out 25 cm and back in two frames.
     FBendMemory CarryElbow;
+    int32 RestGripDesign=INDEX_NONE;
+    FQuat RestGripRotation[3];
     float PoseDelta=0;
     bool bFrontSlide=false;
     float BlendAge=0;

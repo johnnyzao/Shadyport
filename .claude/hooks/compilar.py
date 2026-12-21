@@ -16,6 +16,6 @@ else:
 if DIRECT.search(text) and TOOL.search(text):
     sys.stderr.reconfigure(encoding='utf-8')
     print('Não chames o Build.bat nem o UnrealBuildTool diretamente: prendem as outras sessões. Usa '
-          'Tools/Compilar.ps1 (com -Project <cópia>/Shadyport.uproject numa cópia). Ver AGENTS.md, '
+          'Tools/Build.ps1 (com -Project <cópia>/Shadyport.uproject numa cópia). Ver AGENTS.md, '
           '«Compilações em paralelo».', file=sys.stderr)
     sys.exit(2)

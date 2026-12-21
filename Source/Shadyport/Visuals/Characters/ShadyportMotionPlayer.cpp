@@ -10,7 +10,7 @@
 #include "Serialization/MemoryReader.h"
 #include <atomic>
 
-namespace Gesto11
+namespace Gesture11
 {
     struct FClip
     {
@@ -21,7 +21,7 @@ namespace Gesto11
         TArray<FQuat> Mean;
     };
 
-    // Where a library's air clips are cut, in seconds of its own clips. The defaults are Gesto 11's.
+    // Where a library's air clips are cut, in seconds of its own clips. The defaults are Gesture 11's.
     // Jump and RunningJump reach the apex at half their span and touch down at its end.
     struct FAirTiming
     {
@@ -77,7 +77,7 @@ namespace Gesto11
         FLibrary()
         {
             if (!(Valid=Load()))
-                UE_LOG(LogTemp,Error,TEXT("Gesto11: invalid or missing motion library"));
+                UE_LOG(LogTemp,Error,TEXT("Gesture11: invalid or missing motion library"));
         }
 
         bool Load()
@@ -115,7 +115,7 @@ namespace Gesto11
                 Reader << Id;
                 if (Id!=I || !ReadClip(Reader,Clip,Width,Bones)) return false;
             }
-            UE_LOG(LogTemp,Display,TEXT("Gesto11: loaded %d clips, %d tracks at 60 Hz"),Count,Names.Num());
+            UE_LOG(LogTemp,Display,TEXT("Gesture11: loaded %d clips, %d tracks at 60 Hz"),Count,Names.Num());
             return Reader.AtEnd();
         }
 
@@ -147,8 +147,8 @@ namespace Gesto11
     }
 
     // Alternative air clips for comparison (Salto A/B): jump, fall, landing and running jump baked
-    // from another source onto the same tracks as Gesto 11, with their own cut points.
-    // Content/Shadyport/Motion/SaltoGASP.bin: 'GASP', version 1, the Gesto 11 track names in order,
+    // from another source onto the same tracks as Gesture 11, with their own cut points.
+    // Content/Shadyport/Motion/SaltoGASP.bin: 'GASP', version 1, the Gesture 11 track names in order,
     // ten cut points and the looping flag, then the clips (id, duration, frames, samples).
     struct FOverlay
     {
@@ -201,8 +201,8 @@ namespace Gesto11
     std::atomic<const FOverlay*> LiveOverlay{nullptr};
 
 #if !UE_BUILD_SHIPPING
-    TAutoConsoleVariable<int32> CVarSalto(TEXT("Shadyport.Salto"),1,
-        TEXT("Air clips: 1 SaltoGASP.bin (approved 2026-12-18, default), 0 the old Gesto 11 for comparison. Toggling to 1 reloads a changed file."));
+    TAutoConsoleVariable<int32> CVarJump(TEXT("Shadyport.Jump"),1,
+        TEXT("Air clips: 1 SaltoGASP.bin (approved 2026-12-18, default), 0 the old Gesture 11 for comparison. Toggling to 1 reloads a changed file."));
 #endif
 
     // Called once per update on the game thread.
@@ -216,9 +216,9 @@ namespace Gesto11
         if (!bParsed)
         {
             bParsed=true;
-            if (FParse::Param(FCommandLine::Get(),TEXT("SaltoGASP"))) CVarSalto->Set(1,ECVF_SetByCommandline);
+            if (FParse::Param(FCommandLine::Get(),TEXT("JumpGASP"))) CVarJump->Set(1,ECVF_SetByCommandline);
         }
-        const bool bOn=CVarSalto.GetValueOnGameThread()==1;
+        const bool bOn=CVarJump.GetValueOnGameThread()==1;
 #endif
         if (bOn && !bWas)
         {
@@ -231,9 +231,9 @@ namespace Gesto11
                 {
                     LiveOverlay.store(Fresh.Get());
                     Kept.Add(MoveTemp(Fresh));
-                    UE_LOG(LogTemp,Display,TEXT("Salto A/B: loaded %s"),*FOverlay::Path());
+                    UE_LOG(LogTemp,Display,TEXT("Jump A/B: loaded %s"),*FOverlay::Path());
                 }
-                else UE_LOG(LogTemp,Warning,TEXT("Salto A/B: %s missing or invalid, keeping Gesto 11"),*FOverlay::Path());
+                else UE_LOG(LogTemp,Warning,TEXT("Jump A/B: %s missing or invalid, keeping Gesture 11"),*FOverlay::Path());
             }
         }
         bWas=bOn;
@@ -241,9 +241,9 @@ namespace Gesto11
     }
 
     // Alternative ground loops for comparison (Locomocao A/B): one stride per gait from the Game Animation
-    // Sample, baked onto the Gesto 11 tracks by Tools/Atelier/BakeLocomocaoGASP.py, each starting on the
+    // Sample, baked onto the Gesture 11 tracks by Tools/Atelier/BakeLocomotionGASP.py, each starting on the
     // left foot's plant and carrying the speed of its source so the cadence can follow the capsule.
-    // Content/Shadyport/Motion/LocomocaoGASP.bin: 'GASL', version 1, the Gesto 11 track names in order,
+    // Content/Shadyport/Motion/LocomocaoGASP.bin: 'GASL', version 1, the Gesture 11 track names in order,
     // then the clips (id, source speed in cm/s, duration, frames, samples).
     enum : int32 { LowBack=SlotCount, LowFL, LowFR, LowBL, LowBR, GroundCount };
     static_assert(LowBack==28, "Keep BakeLocomocaoGASP slots aligned");
@@ -344,8 +344,8 @@ namespace Gesto11
 #if !UE_BUILD_SHIPPING
     TAutoConsoleVariable<int32> CVarRepair(TEXT("Shadyport.RepairGASP"),1,
         TEXT("Repair: GASP stance with two tool contacts. 0 keeps the original Clay Graph gesture."));
-    TAutoConsoleVariable<int32> CVarLocomocao(TEXT("Shadyport.Locomocao"),0,
-        TEXT("Ground loops: 1 LocomocaoGASP.bin (Game Animation Sample, under review), 0 the approved Gesto 11. Toggling to 1 reloads a changed file."));
+    TAutoConsoleVariable<int32> CVarLocomotion(TEXT("Shadyport.Locomotion"),0,
+        TEXT("Ground loops: 1 LocomocaoGASP.bin (Game Animation Sample, under review), 0 the approved Gesture 11. Toggling to 1 reloads a changed file."));
 #endif
 
     // Called once per update on the game thread. Development only until the player approves it.
@@ -359,9 +359,9 @@ namespace Gesto11
         if (!bParsed)
         {
             bParsed=true;
-            if (FParse::Param(FCommandLine::Get(),TEXT("LocomocaoGASP"))) CVarLocomocao->Set(1,ECVF_SetByCommandline);
+            if (FParse::Param(FCommandLine::Get(),TEXT("LocomotionGASP"))) CVarLocomotion->Set(1,ECVF_SetByCommandline);
         }
-        const bool bOn=CVarLocomocao.GetValueOnGameThread()==1;
+        const bool bOn=CVarLocomotion.GetValueOnGameThread()==1;
 #endif
         const bool bLoad=bOn || bRepair;
         if (bLoad && !bWas)
@@ -375,9 +375,9 @@ namespace Gesto11
                 {
                     LiveGround.store(Fresh.Get());
                     Kept.Add(MoveTemp(Fresh));
-                    UE_LOG(LogTemp,Display,TEXT("Locomocao A/B: loaded %s"),*FGroundOverlay::Path());
+                    UE_LOG(LogTemp,Display,TEXT("Locomotion A/B: loaded %s"),*FGroundOverlay::Path());
                 }
-                else UE_LOG(LogTemp,Warning,TEXT("Locomocao A/B: %s missing or invalid, keeping Gesto 11"),*FGroundOverlay::Path());
+                else UE_LOG(LogTemp,Warning,TEXT("Locomotion A/B: %s missing or invalid, keeping Gesture 11"),*FGroundOverlay::Path());
             }
         }
         bWas=bLoad;
@@ -394,7 +394,7 @@ namespace Gesto11
         return Overlay && Overlay->Has[Id] ? Overlay->Clips[Id] : Library().Clips[Id];
     }
 
-    // Source speed of a ground loop, 0 when the clip keeps the fixed Gesto 11 cadence.
+    // Source speed of a ground loop, 0 when the clip keeps the fixed Gesture 11 cadence.
     double SpeedOf(int32 Id,bool bGround)
     {
         if (LowBank && IsLowClip(Id) && (UseLow || Id>=LowBack)) return LowBank->Speed[Id];
@@ -450,13 +450,13 @@ bool ShadyportConsume::RepairGASP()
     return true;
 #else
     static const bool Forced=FParse::Param(FCommandLine::Get(),TEXT("RepairGASP"));
-    return Forced || Gesto11::CVarRepair.GetValueOnAnyThread()==1;
+    return Forced || Gesture11::CVarRepair.GetValueOnAnyThread()==1;
 #endif
 }
 
 FVector ShadyportConsume::RepairShift(float Phase)
 {
-    using namespace Gesto11;
+    using namespace Gesture11;
     const auto* Tracks=LiveGround.load();
     if (!Tracks || !Tracks->Has[Idle] || !Tracks->Has[Crouch]) return FVector::ZeroVector;
     // Sample matching instants of the two Neutral takes. Only a shallow part of
@@ -479,17 +479,17 @@ FVector ShadyportConsume::RepairShift(float Phase)
 
 bool FShadyportMotionPlayer::CrouchStudy() const
 {
-    return Gesto11::UseLow && !bStudy;
+    return Gesture11::UseLow && !bStudy;
 }
 
 double FShadyportMotionPlayer::Stride() const
 {
-    return Gesto11::IsGait(Current) ? Time/Gesto11::ClipOf(Current,bAlt,Gesto11::GGround).Duration : -1.;
+    return Gesture11::IsGait(Current) ? Time/Gesture11::ClipOf(Current,bAlt,Gesture11::GGround).Duration : -1.;
 }
 
 void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportLowMove Move,double Elapsed,float Dt,const FStance& Stance)
 {
-    using namespace Gesto11;
+    using namespace Gesture11;
     const auto& Data=Library();
     if (!Data.Valid || !Actor.OnFootNow()) { *this=FShadyportMotionPlayer(); return; }
 #if !UE_BUILD_SHIPPING
@@ -505,7 +505,7 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     };
 #if !UE_BUILD_SHIPPING
     // Reproduce any gallery action on the actual avatar without a gameplay trigger.
-    static int32 Study=[](){ int32 Id=-1; FParse::Value(FCommandLine::Get(),TEXT("Gesto11Clip="),Id); return Id; }();
+    static int32 Study=[](){ int32 Id=-1; FParse::Value(FCommandLine::Get(),TEXT("Gesture11Clip="),Id); return Id; }();
     if (IsClip(Study) && Actor.IsLocallyControlled() && Actor.GetNetMode()==NM_Standalone)
     {
         bSlideAlt=false;
@@ -588,12 +588,12 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
     {
         Next=bRunningJump && !bDropped ? RunningJump : Land;
         Start=Next==RunningJump ? Cut.RunLand : 0.;
-        // Gesto 11's segments continue each other. Separate takes cross-fade, unless the same clip goes on.
+        // Gesture 11's segments continue each other. Separate takes cross-fade, unless the same clip goes on.
         Continuous=!Cut.bFallLoops || Next==Current;
     }
     else if (Current==RunningJump && Age<Cut.RunEnd && (Age<Cut.RunCommit || Next==Run)) Next=RunningJump;
     else if (Current==Land && Age<Cut.LandEnd && (Age<Cut.LandCommit || Next==Idle)) Next=Land;
-    // Gesto 11's start and stop belong to its own walk; the mocap loops cross-fade straight to and from the idle.
+    // Gesture 11's start and stop belong to its own walk; the mocap loops cross-fade straight to and from the idle.
     else if (!GGround && Next==Walk && (Current==Idle || (Current==StartStop && Age<.86))) Next=StartStop;
     else if (!GGround && Next==Idle && Current==Walk) { Next=StartStop; Start=2.98; }
     else if (!GGround && Next==Idle && Current==StartStop && Time>=2.98 && Age<3.84) Next=StartStop;
@@ -643,7 +643,7 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,EShadyportL
 
 bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh,bool Equipped)
 {
-    using namespace Gesto11;
+    using namespace Gesture11;
     if (Current==INDEX_NONE) return false;
     const auto& Data=Library();
     const auto& Ref=Mesh.GetRefSkeleton();
@@ -661,7 +661,7 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh,bool Equipped)
             Indices.Add(Index);
             if (Index<0) bReady=false;
         }
-        if (!bReady) UE_LOG(LogTemp,Error,TEXT("Gesto11: incompatible skeleton %s"),*Mesh.GetName());
+        if (!bReady) UE_LOG(LogTemp,Error,TEXT("Gesture11: incompatible skeleton %s"),*Mesh.GetName());
     }
     if (!bReady) return false;
 #if !UE_BUILD_SHIPPING
@@ -697,7 +697,7 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh,bool Equipped)
                 ++Frames;
             }
         }
-        UE_LOG(LogTemp,Display,TEXT("Gesto11 parity %s mesh=%s clips=%d frames=%d max_cm=%.6f max_deg=%.6f"),
+        UE_LOG(LogTemp,Display,TEXT("Gesture11 parity %s mesh=%s clips=%d frames=%d max_cm=%.6f max_deg=%.6f"),
             Cm<.01 && Degrees<.01 ? TEXT("PASS") : TEXT("FAIL"),*Mesh.GetName(),Count,Frames,Cm,Degrees);
     }
 #endif

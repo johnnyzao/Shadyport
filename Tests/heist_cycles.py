@@ -4,7 +4,7 @@ import re
 import tempfile
 import time
 
-import baia_aberta as bay
+import open_bay as bay
 import heist_network as h
 
 h.bay = bay

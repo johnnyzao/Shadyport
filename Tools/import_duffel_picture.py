@@ -3,7 +3,7 @@ from pathlib import Path
 
 import unreal as ue
 
-folder = Path(__file__).resolve().parents[1] / 'Assets/Equipamento/Mochilas/Duffel/Icone2D'
+folder = Path(__file__).resolve().parents[1] / 'Assets/Equipment/Backpacks/Duffel/Icon2D'
 destination = '/Game/Shadyport/Equipamento/Saco'
 for name in ('T_Duffel_Icon2D', *(f'T_Duffel_{i}' for i in (0, 1, 2, 3, 5))):
     source = folder / f'{name}.png'

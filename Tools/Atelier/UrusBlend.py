@@ -102,7 +102,7 @@ for name in ['urus','urusBay']:
     normals[reverse]=normals[reverse,::-1]
     mesh.normals_split_custom_set(normals.reshape(-1,3).tolist())
   assert not f.read(1)
-root=Path('Assets/Veiculos/Urus').resolve()
+root=Path('Assets/Vehicles/Urus').resolve()
 bpy.ops.file.pack_all()
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'Urus.blend'),compress=True)

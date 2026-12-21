@@ -1,7 +1,7 @@
 """Run H1 on the listen host alone. This does not validate network replication."""
 import tempfile
 from pathlib import Path
-import baia_aberta as bay
+import open_bay as bay
 import heist_network as h
 
 h.bay = bay

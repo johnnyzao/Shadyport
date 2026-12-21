@@ -2,12 +2,12 @@
 
 Conjunto de 5 ícones 2D de munições (Pistola, SMG, Rifle, Sniper e Shotgun) **aprovados pelo jogador** a 19/12/2026, prontos para importação no Unreal e ligação ao inventário de campo (`ShadyportFieldInventoryUI.cpp` / `import_field_icons.py`).
 
-**Estado (19/12/2026):** Integrado no jogo. São os tipos 80 a 84 de `ShadyportFieldGrid` (`AmmoBase`), com as texturas `T_Ammo_<Nome>` (recorte, inventário) e `T_Ammo_<Nome>_Card` (cartão Sombra, Menu `K`), importadas por `Tools/import_ammo_pictures.py`. O teste é `Tests/field_inventory.py --ammo`. A recarga gasta estas munições e a loja da TestZone vende-as. Ainda não aparecem no saque da Baía. Os limites por pilha são os do jogador (pistola 60, SMG 144, rifle 120, sniper 15, shotgun 24) e substituem os `stack_exemplo` de `ammo.json`. Ver [carregadores e pilhas](../../../../Docs/Estaleiro-FPS.md).
+**Estado (19/12/2026):** Integrado no jogo. São os tipos 80 a 84 de `ShadyportFieldGrid` (`AmmoBase`), com as texturas `T_Ammo_<Nome>` (recorte, inventário) e `T_Ammo_<Nome>_Card` (cartão Sombra, Menu `K`), importadas por `Tools/import_ammo_pictures.py`. O teste é `Tests/field_inventory.py --ammo`. A recarga gasta estas munições e a loja da TestZone vende-as. Ainda não aparecem no saque da Baía. Os limites por pilha são os do jogador (pistola 60, SMG 144, rifle 120, sniper 15, shotgun 24) e substituem os `stack_exemplo` de `ammo.json`. Ver [carregadores e pilhas](../../../../Docs/Shipyard-FPS.md).
 
 ## Decisões aprovadas pelo jogador
 
 1. **Composição única por stack:** cada tipo usa um único ícone de 2 cartuchos (1 de pé à direita + 1 deitado à esquerda mostrando a culatra e o fulminante). A quantidade do stack é desenhada em código por cima do cartão.
-2. **Estilo visual:** mesma linguagem ilustrada/pintada das armas (`Assets/Equipamento/Armas/Icones2D/`), contorno escuro nítido, materiais realistas e distinção imediata entre os 5 calibres mesmo a 64 px:
+2. **Estilo visual:** mesma linguagem ilustrada/pintada das armas (`Assets/Equipment/Weapons/Icons2D/`), contorno escuro nítido, materiais realistas e distinção imediata entre os 5 calibres mesmo a 64 px:
    - **Pistola (`pistol`):** latão dourado clássico, corpo reto e robusto, ogiva redonda de cobre FMJ (`Ember`, `Anchor`).
    - **SMG (`smg`):** formato idêntico ao da Pistola (corpo reto, sem gargalo), mas em **aço niquelado prateado escovado**, fulminante de cobre, colar fino de cobre e ogiva preta gunmetal brilhante (`Riptide`, `Northwind`).
    - **Rifle (`rifle`):** latão com têmpera no ombro, gargalo intermédio, ogiva de cobre e ponta verde-azeitona M855 (`Dune`, `Breaker`).
@@ -32,5 +32,5 @@ Conjunto de 5 ícones 2D de munições (Pistola, SMG, Rifle, Sniper e Shotgun) *
 - Sugestão de destino de texturas importadas (alinhado com as armas em `/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_<Name>_<Rarity>`):
   - `/Game/Shadyport/Equipment/Ammo/Icons2D/T_Ammo_Pistol` (de `cards/shadow/pistol_q256.png` ou `cutouts/square/pistol_q256.png`, consoante o slot desenhe ou não fundo próprio)
   - `T_Ammo_SMG`, `T_Ammo_Rifle`, `T_Ammo_Sniper`, `T_Ammo_Shotgun`
-- Textos visíveis em código devem ficar em inglês (`Pistol Ammo`, `SMG Ammo`, `Rifle Ammo`, `Sniper Ammo`, `Shotgun Shells`) com tradução PT-PT em `Source/Shadyport/Core/ShadyportPortuguese.inl` + validação com `python Tests/idiomas.py`.
+- Textos visíveis em código devem ficar em inglês (`Pistol Ammo`, `SMG Ammo`, `Rifle Ammo`, `Sniper Ammo`, `Shotgun Shells`) com tradução PT-PT em `Source/Shadyport/Core/ShadyportPortuguese.inl` + validação com `python Tests/languages.py`.
 - Regra de itens do `AGENTS.md`: se forem registados como itens novos de inventário/drop, garantir visibilidade no Menu de Administrador (`K`, `ShadyportAdminMenu.cpp`).

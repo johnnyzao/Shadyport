@@ -1,4 +1,4 @@
-// Standalone C++20. Build with an absolute source path (see Docs/Economia.md).
+// Standalone C++20. Build with an absolute source path (see Docs/Economy.md).
 // The clock runs continuously. Costs hit the hour of purchase, rewards the
 // hour of payment. Never reset a site, a mission or a trip at an hour boundary.
 #include "../Source/Shadyport/Gameplay/Heists/HeistCatalog.h"
@@ -23,8 +23,8 @@
 
 namespace EconomyRoles
 {
-using namespace BahiaHeists;
-namespace Jobs = BahiaHeists::Missions;
+using namespace BayHeists;
+namespace Jobs = BayHeists::Missions;
 constexpr int Hours = 10000, Seed = 1283, Hour = 3600;
 constexpr double End = (Hours+1.)*Hour; // discard the first hour
 constexpr int PickPrice = 100, BarPrice = 400, DrillPrice = 3000;
@@ -179,7 +179,7 @@ struct Duty
     }
 };
 
-// XY metres from ShadyportBahia, ShadyportCity, HouseLayout and Tier*Layout.
+// XY metres from ShadyportBay, ShadyportCity, HouseLayout and Tier*Layout.
 struct Point { double X,Y; };
 constexpr Point Entries[]={{-313,310},{-89,-217},{43,-216},{192,231},
     {-310,757},{228,814},{-450,1120},{-15,1157}};

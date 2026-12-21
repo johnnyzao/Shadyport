@@ -140,7 +140,7 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
     if (Gesture==ShadyportConsume::EGesture::Repair || DressedSupply==ShadyportTrade::RepairKit)
         RepairCase(*this,Gesture==ShadyportConsume::EGesture::Repair && !bRagdoll && OnFootNow());
     const bool bKit=Gesture==ShadyportConsume::EGesture::Kit && !bRagdoll && OnFootNow();
-    const bool bCostelas=(bKit || bSupplyShown) && ShadyportMedkit::Props(*this,bKit,
+    const bool bRibs=(bKit || bSupplyShown) && ShadyportMedkit::Props(*this,bKit,
         bKit ? ShadyportConsume::HandProgress(Consuming,ConsumeStart,ConsumeEnd,Clock()) : 0.);
     if (!bUsing && !bSupplyShown)
     {
@@ -168,8 +168,8 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
     const bool bArcPlate=bPlate && ShadyportConsume::PlateB();
     FTransform PlateCentre;
     bool bOnChest=false;
-    const bool bPalma=bPlate && ShadyportMedkit::PlateClip();
-    const bool bPalmaHeld=bPalma && ShadyportMedkit::PlacePlate(*this,Phase,PlateCentre,bOnChest) && Phase<.81f;
+    const bool bPalm=bPlate && ShadyportMedkit::PlateClip();
+    const bool bPalmHeld=bPalm && ShadyportMedkit::PlacePlate(*this,Phase,PlateCentre,bOnChest) && Phase<.81f;
     const bool bInject=Gesture==ShadyportConsume::EGesture::Inject;
     // Cocaine follows the recorded clip: the bag is out from 0.6 to 1.3 s, the powder from 0.9 to 1.36 s.
     const bool bSnort=Gesture==ShadyportConsume::EGesture::Snort && ShadyportSnortClip::Seconds()>0.;
@@ -178,11 +178,11 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
     FVector PowderInHand;
     const bool bBag=bSnort && ShadyportSnortClip::Bag(SnortAt,BagInHand);
     const bool bPowder=bSnort && Consuming && ShadyportSnortClip::Powder(SnortAt,PowderInHand);
-    const bool bProp=BodySupply->GetStaticMesh()!=nullptr && (!bPlate || (bPalma ? bPalmaHeld : bArcPlate ? Phase>=.1f && Phase<.84f : ShadyportConsume::PlateMotion(Phase).Held)) &&
+    const bool bProp=BodySupply->GetStaticMesh()!=nullptr && (!bPlate || (bPalm ? bPalmHeld : bArcPlate ? Phase>=.1f && Phase<.84f : ShadyportConsume::PlateMotion(Phase).Held)) &&
         (!bInject || ShadyportConsume::SyringeHeld(Phase)) && (!bSnort || bBag);
     // Follow the own-body hiding in tight corners, which only walks the components that existed at the time.
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
-    BodySupply->SetVisibility(bUsing && bProp && !bRagdoll && !bCostelas);
+    BodySupply->SetVisibility(bUsing && bProp && !bRagdoll && !bRibs);
     if (Gesture==ShadyportConsume::EGesture::Repair && bUsing && bProp &&
         BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_RepairKit"))
     {
@@ -211,10 +211,10 @@ void AShadyportCharacter::UpdateConsume(bool bCarry)
         }
     }
     // On the chest the plate rides the spine, so the slap of the hand does not drag it for a frame.
-    const FName PlateSocket=bPalmaHeld && bOnChest ? TEXT("spine_05") : TEXT("HandGrip_R");
+    const FName PlateSocket=bPalmHeld && bOnChest ? TEXT("spine_05") : TEXT("HandGrip_R");
     if (BodySupply->GetAttachSocketName()!=PlateSocket)
         BodySupply->AttachToComponent(GetMesh(),FAttachmentTransformRules::KeepRelativeTransform,PlateSocket);
-    if (bPalmaHeld && bProp)
+    if (bPalmHeld && bProp)
     {
         const FTransform Socket=GetMesh()->GetSocketTransform(PlateSocket);
         const FVector Middle=BodySupply->GetStaticMesh()->GetBoundingBox().GetCenter()*BodySupply->GetRelativeScale3D();

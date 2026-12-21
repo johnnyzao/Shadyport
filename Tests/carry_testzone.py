@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 TESTZONE='/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit'
 def launch(folder,name,url,*flags):
     log=folder/(name+'.log')
-    if args_cli.full_skin and name in ('GestoA','GestoB'):
+    if args_cli.full_skin and name in ('GestureA','GestureB'):
         skin=folder/(name+'-skin')
         skin.mkdir()
         flags=(*flags,'-PoseFullSkin',f'-CarrySkin={skin}')
@@ -30,17 +30,17 @@ def gpu(x,y):
     return ['-RenderOffscreen','-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384','-windowed',f'-ResX={x}',f'-ResY={y}']
 def network(folder):
     jobs=[]
-    common=['-NoBots','-ShadyportGestoNet','-forcelogflush','-ExecCmds=t.MaxFPS 60']
+    common=['-NoBots','-ShadyportGestureNet','-forcelogflush','-ExecCmds=t.MaxFPS 60']
     if args_cli.sim_only:
         common[-1] += ',ShowFlag.Rendering 0'
     if not args_cli.control: common.append('-CarryLayers')
-    if args_cli.pistol!=1: common.append(f'-GestoPistol={args_cli.pistol}')
+    if args_cli.pistol!=1: common.append(f'-GesturePistol={args_cli.pistol}')
     try:
         jobs.append(launch(folder,'server',TESTZONE,'-server','-NullRHI',f'-port={args_cli.port}',*common))
         wait_for(jobs[0],rf'GameNetDriver.*listening on port {args_cli.port}\b',args_cli.startup_timeout)
-        for name in ('GestoA','GestoB'):
+        for name in ('GestureA','GestureB'):
             jobs.append(launch(folder,name,f'127.0.0.1:{args_cli.port}?Profile=1?ShadyportName={name}?Name={name}?Kit','-game',*gpu(480,270),*common))
-        for job in jobs[1:]: wait_for(job,r'GESTO_SAMPLE 2[34]\.',args_cli.startup_timeout+50)
+        for job in jobs[1:]: wait_for(job,r'GESTURE_SAMPLE 2[34]\.',args_cli.startup_timeout+50)
     finally:
         for j in reversed(jobs): stop(j)
     if args_cli.pistol!=1:
@@ -51,12 +51,12 @@ def network(folder):
 def pistol(folder):
     """The owner and the observer draw the same model and follow the same swaps."""
     tracks=[]
-    for peer,role in (('GestoA','owner'),('GestoB','proxy')):
+    for peer,role in (('GestureA','owner'),('GestureB','proxy')):
         log=read(folder/(peer+'.log'))
         assert not any(e in log for e in ('Ensure condition failed','Fatal error','Network Failure')),peer
-        seen=re.search(rf'GESTONET model=(\S+) role={role}\b',log)
+        seen=re.search(rf'GESTURENET model=(\S+) role={role}\b',log)
         assert seen,(peer,'never drew the pistol')
-        rows=[list(map(float,s.split('GESTO_SAMPLE ')[1].split())) for s in log.splitlines() if 'GESTO_SAMPLE ' in s]
+        rows=[list(map(float,s.split('GESTURE_SAMPLE ')[1].split())) for s in log.splitlines() if 'GESTURE_SAMPLE ' in s]
         # The pistol is in hand from the start; the keys then go rifle, holster, pistol, holster, pistol, rifle.
         changes=[(r[0],int(r[2])) for i,r in enumerate(rows) if r[0]>1 and (i==0 or rows[i-1][0]<=1 or int(r[2])!=int(rows[i-1][2]))]
         models=[m for _,m in changes]

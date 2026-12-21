@@ -5,7 +5,7 @@ import math
 import struct
 from pathlib import Path
 
-from BakeSaltoGASP import Retarget, arc, qangle, qinv, qmul, qnorm, qrot, qslerp
+from BakeJumpGASP import Retarget, arc, qangle, qinv, qmul, qnorm, qrot, qslerp
 
 ROOT = Path(__file__).resolve().parents[2]
 CLIPS = ROOT / "Content/Shadyport/Motion/Caido"
@@ -283,7 +283,7 @@ def bake(gasp, ref, take, ground_start, ground_end):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gasp", type=Path, required=True)
-    parser.add_argument("--ladrao", type=Path, required=True)
+    parser.add_argument("--thief", type=Path, required=True)
     parser.add_argument("--take", default="M_ragdoll_getup_crouch_L")
     parser.add_argument("--ground-start", type=float, default=0.0)
     parser.add_argument("--ground-end", type=float, default=.30)
@@ -292,7 +292,7 @@ def main():
     if args.out.resolve() in {(CLIPS / f"{stem}.bin").resolve() for stem in ("syringe", "caido", "syringe_gasp", "syringe_gasp_grip")}:
         parser.error("Choose a separate output for the GASP variant")
     data, unresolved = bake(json.loads(args.gasp.read_text(encoding="utf-8-sig")),
-                            json.loads(args.ladrao.read_text(encoding="utf-8-sig")),
+                            json.loads(args.thief.read_text(encoding="utf-8-sig")),
                             args.take, args.ground_start, args.ground_end)
     args.out.write_bytes(data)
     print(json.dumps({"take": args.take, "source_interval": [args.ground_start, args.ground_end],

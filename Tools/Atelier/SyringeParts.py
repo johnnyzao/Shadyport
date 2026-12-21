@@ -10,7 +10,7 @@ import bpy
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "Assets/Equipment/Syringe/modelar.py"
+SOURCE = ROOT / "Assets/Equipment/Syringe/build_models.py"
 OUT = ROOT / "output/syringe-gasp/pistao"
 
 

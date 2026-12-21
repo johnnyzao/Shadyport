@@ -181,7 +181,7 @@ static void Legacy()
 {
     ShadyportTrade::Kit K;
     K.Credits=1200;
-    assert(ShadyportTrade::Order(K,ShadyportTrade::Bica,0)==ShadyportTrade::Ok);
+    assert(ShadyportTrade::Order(K,ShadyportTrade::Duffel1,0)==ShadyportTrade::Ok);
     assert(K.Credits==0 && K.Pack==1 && K.Owned==2);
     Storage S;
     Visit V;

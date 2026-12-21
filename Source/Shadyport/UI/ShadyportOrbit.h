@@ -2,7 +2,7 @@
 
 #include "ShadyportHUDClay.h"
 
-// Órbita. Times are seconds relative to the action's own clock, never wall time.
+// Orbit. Times are seconds relative to the action's own clock, never wall time.
 namespace ShadyportOrbit
 {
     inline void Draw(const ShadyportHUDCanvas::FClay& B,float X,float Y,const FString& Name,

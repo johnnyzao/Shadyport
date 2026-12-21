@@ -1,6 +1,6 @@
 """Amplitudes articulares, fotograma a fotograma (regra de anatomia do AGENTS.md).
 
-Lê o mesmo que `Tests/pele.py`: <pasta>/skin_topology.txt e <pasta>/skin.bin, gravados por
+Lê o mesmo que `Tests/skin.py`: <pasta>/skin_topology.txt e <pasta>/skin.bin, gravados por
 `-ShadyportPoseMotionTest -PoseSkin=<pasta>` (também com `-PoseRepair`). Mede os ângulos como o verificador
 do estudo de knockdown (anatomia.js, `joints()` e `limits()`), a partir da pose de referência do corpo
 visível, e acrescenta o punho (flexão, desvio e prono-supinação) da tabela do AGENTS.md.
@@ -127,7 +127,7 @@ LIMIT = {'joelho': 'knee', 'cotovelo': 'elbow', 'anca_flexao': 'hipFlex', 'anca_
          'punho_pronacao': 'wristTwist', 'pescoco_pitch': 'neckPitch', 'pescoco_yaw': 'neckYaw',
          'pescoco_roll': 'neckRoll', 'coluna_pitch': 'spinePitch', 'coluna_yaw': 'spineYaw', 'coluna_roll': 'spineRoll'}
 
-serie = sys.argv[sys.argv.index('--serie') + 1].split(',') if '--serie' in sys.argv else []
+series = sys.argv[sys.argv.index('--serie') + 1].split(',') if '--serie' in sys.argv else []
 step = float(sys.argv[sys.argv.index('--passo') + 1]) if '--passo' in sys.argv else .25
 span, bad, count, last = {}, {}, 0, -1.
 for case, design, age, M in frames():
@@ -135,9 +135,9 @@ for case, design, age, M in frames():
     count += 1
     values = joints(M)
     # --serie a,b [--passo s]: those angles every quarter of a second (or every s), to see when a limit is reached.
-    if serie and (age - last >= step - 1e-4 or age < last):
+    if series and (age - last >= step - 1e-4 or age < last):
         last = age
-        print(f'{case} {age:6.3f} ' + ' '.join(f'{k}={values[k]:.1f}' for k in serie))
+        print(f'{case} {age:6.3f} ' + ' '.join(f'{k}={values[k]:.1f}' for k in series))
     for k, v in values.items():
         lo, hi = span.get(k, (v, v)); span[k] = (min(lo, v), max(hi, v))
         rom = ROM[LIMIT[k.rsplit('_', 1)[0] if k[-2] == '_' else k]]

@@ -3,7 +3,7 @@ from pathlib import Path
 import unreal as u
 
 ROOT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
-SRC = ROOT / 'Assets/Ambientes/Herbario'
+SRC = ROOT / 'Assets/Environments/Herbarium'
 DEST = '/Game/Shadyport/Ambientes/Herbario'
 lib = u.EditorAssetLibrary
 tools = u.AssetToolsHelpers.get_asset_tools()

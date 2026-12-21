@@ -3,9 +3,9 @@
 
 class USkeletalMesh;
 
-// "Costas da mão" of the approved Cheirar a correr study, recorded by Tools/Atelier/BakeCheirar.cjs
+// Back of the hand of the approved running sniff study, recorded by Tools/Atelier/BakeSniff.cjs
 // into Content/Shadyport/Motion/Cheirar.bin. An upper-body layer (spine up, neck, head, arms, fingers)
-// over the run or sprint the legs keep doing, as the reload clip over Gesto 11.
+// over the run or sprint the legs keep doing, as the reload clip over Gesture 11.
 namespace ShadyportSnortClip
 {
     // Length of the recorded clip in seconds, 0 when it is missing or invalid.

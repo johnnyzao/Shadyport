@@ -2,7 +2,7 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/AssetData.h"
 
-// Animation clips for the preview of the Vestuário (Espaço).
+// Animation clips for the preview of the Wardrobe (Space).
 void AShadyportGallery::Catalog()
 {
     auto& Registry=FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();

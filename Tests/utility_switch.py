@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-from field_inventory import BAIA, TESTZONE, ROOT, Probe, engine_editor
+from field_inventory import BAY, TESTZONE, ROOT, Probe, engine_editor
 from shadyport_editor import launch_game
 from shadyport_output import OUTPUT, capture_directory
 
@@ -26,7 +26,7 @@ def exercise(probe, primary=4):
     # Use the actual spawn. The retired road fixture can put the player below the city.
     probe.until(lambda s: s["vz"] == 0 and not s["sliding"], "grounded at spawn", 20)
     probe.run("grenadekit testzone" if primary == 6 else "grenadekit city")
-    probe.run("supply 14")  # The large backpack opens the utility keys.
+    probe.run("supply 21")  # The large backpack opens the utility keys.
     inventory = probe.tap("B")
     assert inventory["view"] == 1 and inventory["grenade"], inventory
     bound = probe.press("pack", inventory["grenade_cell"], "Three")
@@ -104,7 +104,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="utility-switch-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         process = launch_game([
-            str(editor), str(args.project.resolve(strict=True)), TESTZONE if args.carry_layers else BAIA, "-game", "-RenderOffscreen",
+            str(editor), str(args.project.resolve(strict=True)), TESTZONE if args.carry_layers else BAY, "-game", "-RenderOffscreen",
             *([f"-SwitchSkin={args.skin}", "-PoseFullSkin"] if args.skin else []),
             *(["-CarryLayers"] if args.carry_layers else []),
             "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",

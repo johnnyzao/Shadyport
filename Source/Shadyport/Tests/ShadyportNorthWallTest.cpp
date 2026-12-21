@@ -13,7 +13,7 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 
-static FAutoConsoleCommand NorthWallTest(TEXT("Shadyport.TestNorthWall"),TEXT("Drive the fleet across North Wall in standalone Baia."),
+static FAutoConsoleCommand NorthWallTest(TEXT("Shadyport.TestNorthWall"),TEXT("Drive the fleet across North Wall in standalone Bay."),
     FConsoleCommandDelegate::CreateLambda([](){
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
         {

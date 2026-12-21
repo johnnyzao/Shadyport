@@ -54,7 +54,7 @@ namespace ShadyportSfx
         if (auto* Cue=Load(TEXT("Purchase"))) UGameplayStatics::PlaySound2D(Owner,Cue,.28f);
     }
 
-    // Menu sounds of the Tambor family (Tools/build_tambor_audio.py). Shared by the menu, Settings, map and shops.
+    // Menu sounds of the Drum menu family (Tools/build_drum_audio.py). Shared by the menu, Settings, map and shops.
     enum class EMenu : uint8 { None, Move, Tab, Value, Latch, Back, Place, Fire, DeleteWarning, Count };
     void Menu(const UObject* Owner,EMenu Cue,bool bTravelling=false);
     void WarmMenu(UWorld* World);

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BahiaHeists
+namespace BayHeists
 {
     enum class Alarm { Idle, Pending, Silent, Loud, Closed };
     enum class Event { Enter, Open, Take, Seen, AlarmRaised, Respond, Arrest, Exit, Deliver, Sell, Disconnect };

@@ -9,15 +9,15 @@ ROOT = Path(__file__).resolve().parents[1]
 # Match all relevant areas, including shared files. Arguments never come from Git.
 AREAS = {
     "vehicles": ("vehicle|veiculo|fleet|frota|drift|maregt|cabin(?!et)|pneu|lugares|lambo|urus", "drift fleet"),
-    "camera": ("camera|shoulder|ombro|aim|mira|crosshair", "shoulder settings idiomas"),
-    "animation": ("anim|pose|locom|carry|pele|amplitude|gesture|gesto|character|personage|medkit|seringa", "locomotion shoulder pele amplitudes"),
-    "weapons": ("weapon|arma|equipment|equipamento|estaleiro|damage|impact|caldeira|grenade", "range duel idiomas pele amplitudes"),
-    "ui": (r"/ui/|hud|menu|setting|idioma|portuguese|interface|bruma|teclas", "idiomas settings gallery"),
-    "inventory": ("inventory|inventario|trade|econom|heist|farm|cash|fieldgrid|loja|commerce", "rules idiomas testzone network"),
+    "camera": ("camera|shoulder|ombro|aim|mira|crosshair", "shoulder settings languages"),
+    "animation": ("anim|pose|locom|carry|pele|skin|amplitude|gesture|gesto|character|personage|medkit|seringa", "locomotion shoulder skin amplitudes"),
+    "weapons": ("weapon|arma|equipment|equipamento|estaleiro|damage|impact|caldeira|grenade", "duel languages skin amplitudes"),
+    "ui": (r"/ui/|hud|menu|setting|idioma|language|portuguese|interface|bruma|teclas", "languages settings gallery"),
+    "inventory": ("inventory|inventario|trade|econom|heist|farm|cash|fieldgrid|loja|commerce", "rules languages testzone network"),
     "network": ("online|network|replic|guild|net[./]|server", "network duel"),
     "world": ("baia|bahia|testzone|foz|/maps/", "rules testzone coast"),
     "audio": ("audio|sound|sfx|ecos", "rules"),
-    "tools": (r"^tools/|^tests/|agents\.md|/regras/|^\.agents/", "qa"),
+    "tools": (r"^tools/|^tests/|agents\.md|/Rules/|^\.agents/", "qa"),
     "queues": (r"bulk\.py|compilar\.ps1|testar\.py|copia\.py", "bulk queues buildqueue"),
     "launch": (r"queued\.ps1|walkthrough\.ps1|gallery\.ps1|teams\.py|test-shadyport\.ps1", "guard queues"),
     "mcp": (r"atelier/.*\.ps1|mcp\.ps1", "mcp"),
@@ -45,15 +45,15 @@ def index(query):
     files = git("ls-files", "-z", "--cached", "--others", "--exclude-standard",
                 "--", "Tools", "Tests", "Source", "Docs", "AGENTS.md", ".agents").split("\0")
     result = {"areas": scopes, "tests": sorted({t for k in scopes for t in AREAS[k][1].split()}),
-              "rules": ["AGENTS.md", "Docs/Regras/Estudio.md", "Docs/Regras/Desenvolvimento.md"]}
+              "rules": ["AGENTS.md", "Docs/Rules/Studio.md", "Docs/Rules/Development.md"]}
     if set(scopes) - {"tools", "queues", "launch", "mcp"}:
-        result["rules"].extend(["Docs/Regras/Jogo.md", "Docs/Regras/Interface.md"])
+        result["rules"].extend(["Docs/Rules/Game.md", "Docs/Rules/Interface.md"])
     if {"weapons", "animation", "vehicles", "world", "audio"} & set(scopes):
-        result["rules"].append("Docs/Regras/Assets.md")
+        result["rules"].append("Docs/Rules/Assets.md")
     if {"weapons", "animation"} & set(scopes):
-        result["rules"].append("Docs/Regras/Animacao.md")
+        result["rules"].append("Docs/Rules/Animation.md")
     if {"weapons", "audio"} & set(scopes):
-        result["rules"].append("Docs/Regras/Som.md")
+        result["rules"].append("Docs/Rules/Sound.md")
     for path in sorted(set(files)):
         if not path or not (ROOT / path).is_file():
             continue

@@ -4,7 +4,7 @@ Reprodutível: python Assets/Equipment/Ammo/Icons2D/build_cards.py
 
 1. Recorta cada conceito em output/concepts/ (fundo liso ~#18181B) para PNG transparente
    em cutouts/ usando o mesmo modelo quadrático de fundo e desmistura de arestas de
-   Assets/Equipamento/Armas/Icones2D/gerar_cartoes.py (sem orla escura).
+   Assets/Equipment/Weapons/Icons2D/build_weapon_cards.py (sem orla escura).
 2. Compõe o cartão quadrado neutro na variação aprovada Sombra (cards/shadow/):
    256x256, 128x128 e 64x64 px, SEM contagem gravada (o código desenha o stack real).
 3. Também exporta os recortes transparentes quadrados normalizados (256/128/64 px) em
@@ -23,7 +23,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.normpath(os.path.join(AQUI, '..', '..', '..', '..'))
 CONCEITOS = os.path.join(RAIZ, 'output', 'concepts')
 
-# Paleta neutra (Comum) da variação aprovada Sombra (gerar_cartoes.py das armas)
+# Paleta neutra (Comum) da variação aprovada Sombra (build_weapon_cards.py das armas)
 NEUTRO = dict(
     id='neutro',
     top='#101418',

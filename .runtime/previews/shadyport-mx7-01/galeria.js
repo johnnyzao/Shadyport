@@ -232,7 +232,7 @@ $('estado').innerHTML=[
  gen.length?'Disparos gerados no ElevenLabs: '+gen.length+' tomadas (eleven_text_to_sound_v3, passa-altos 45 Hz, pico −1 dBFS). O disparo a vazio é comum às cinco propostas.':'Disparos e vazio: <b>por gerar</b> — o ElevenLabs respondeu «gerações gratuitas ocupadas» (nada cobrado).',
  'Recarga: Direto 06 <code>07-mx7.wav</code>, sem alterações (mesmo mecanismo e contactos).',
  'Impactos: Estalo e Polpa aprovados; Pedra, Desconhecido, Chapa, Janela, Pneu, Farol e Proteção são provisórios.',
- 'Ver <a href="creditos.txt">créditos</a> e o <a href="../../../Assets/Equipamento/Armas/MX7/HANDOFF.md">HANDOFF</a>.'
+ 'Ver <a href="creditos.txt">créditos</a> e o <a href="../../../Assets/Equipment/Weapons/MX7/HANDOFF.md">HANDOFF</a>.'
 ].map(x=>'<li>'+x+'</li>').join('')
 function updateHash(){history.replaceState(null,'','#'+ITEMS[index].id+(ITEMS[index].actions?'/'+act.id+'/'+prop.id+'/'+contact[0]:''))}
 window.onkeydown=e=>{

@@ -196,9 +196,9 @@ struct FShadyportAimPoseTest
                 }
                 if (Now-SprintStart<.9) return;
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CARRY frames=%d free_cm=%.2f carry_cm=%.2f range_cm=%.2f..%.2f"),Strides,MaxFree-MinFree,MaxCarry-MinCarry,MinFree,MaxFree);
-                // Gesto 11 full sprint in the gallery spans 5.87..38.17 cm.
+                // Gesture 11 full sprint in the gallery spans 5.87..38.17 cm.
                 // This short in-game window can miss a peak. Test both sides of
-                // the swing here, and compare every rotation in gesto11_arm.cjs.
+                // the swing here, and compare every rotation in gesture11_arm.cjs.
                 Passed&=Strides>=5 && MinFree<14. && MaxFree>28. && MaxCarry-MinCarry>5.;
                 const double Turned=FVector::DotProduct(Runner.GetActorForwardVector(),Side);
                 const bool Ok=Runner.Sprinting() && !Runner.bFiring && Runner.LastShotAt<SprintStart+.1 && Turned>.9;

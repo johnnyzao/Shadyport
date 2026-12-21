@@ -3,7 +3,7 @@
 #include "ShadyportFarmRules.h"
 #include "ShadyportFarmStore.h"
 #include "ShadyportAdminMenu.h"
-#include "ShadyportBrumaCanvas.h"
+#include "ShadyportHazeCanvas.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "ShadyportKeys.h"
@@ -246,7 +246,7 @@ void FShadyportBunker::Draw(AHUD& HUD,UCanvas& Canvas,AShadyportPlayerController
     if (Panel.IsOpen()) return;
     using namespace ShadyportHUDCanvas;
     const float Scale=FMath::Min(Canvas.SizeX/1152.f,Canvas.SizeY/684.f);
-    const FBruma Board{{{HUD,Canvas,Scale},nullptr,nullptr}};
+    const FHaze Board{{{HUD,Canvas,Scale},nullptr,nullptr}};
     const float X=Canvas.SizeX*.5f/Scale,Y=Canvas.SizeY*.81f/Scale;
     const FString Warning=StoreWarning();
     if (!Warning.IsEmpty() || NoticeSeconds>0)

@@ -6,7 +6,7 @@ import soundfile as sf
 from scipy import signal
 from scipy.io import wavfile
 
-BANK = Path(__file__).resolve().parents[2] / "Assets/Partilhados/Audio/Screwdriver"
+BANK = Path(__file__).resolve().parents[2] / "Assets/Shared/Audio/Screwdriver"
 SR = 48000
 TURNS = ((.96, 1.28), (1.45, 1.78), (3., 3.33), (3.92, 4.25), (4.88, 5.17))
 # Take number and start in milliseconds, before snapping to the first tooth.
@@ -22,7 +22,7 @@ def rms(x):
 
 
 def extract(number, offset, length):
-    raw, rate = sf.read(BANK / "Originais" / f"{number:02}.mp3", always_2d=True)
+    raw, rate = sf.read(BANK / "Originals" / f"{number:02}.mp3", always_2d=True)
     mono = signal.resample_poly(raw.mean(axis=1), SR, rate)
     filtered = signal.sosfilt(signal.butter(2, 130, "highpass", fs=SR, output="sos"), mono)
     start = offset * 48

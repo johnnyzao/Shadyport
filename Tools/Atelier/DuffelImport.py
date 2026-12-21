@@ -9,7 +9,7 @@ import unreal as u
 import time
 
 ROOT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
-SRC = ROOT / 'Assets/Equipamento/Mochilas/Duffel'
+SRC = ROOT / 'Assets/Equipment/Backpacks/Duffel'
 DEST = '/Game/Shadyport/Equipamento/Saco'
 LIB, TOOLS, EDIT = u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools(), u.MaterialEditingLibrary
 MP = u.MaterialProperty

@@ -15,7 +15,7 @@ Antes de direção artística ou preview no Codex confirma autorização explíc
 
 > Desenha uma única peça original [tipo e zona coberta] em [materiais, cores e desgaste localizado]. Preserva [contorno e elementos identificadores]. Mostra frente, perfil e costas ortográficos à mesma escala no mesmo manequim neutro, sem cabelo a esconder os contactos. Mostra [aberturas, costuras, fixações e folga] nas três vistas, com a mesma construção. Luz difusa, fundo liso, peça inteira, sem texto, marcas inventadas, mãos ou interface.
 
-Confirma o conceito antes de reconstruir. Cria uma [ficha de controlo](references/prova.md). Marca por vista os detalhes a conservar, defeitos a corrigir e zonas inferidas.
+Confirma o conceito antes de reconstruir. Cria uma [ficha de controlo](references/proof.md). Marca por vista os detalhes a conservar, defeitos a corrigir e zonas inferidas.
 
 ## 2. Molde, rig e acabamento
 

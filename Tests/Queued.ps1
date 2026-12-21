@@ -1,6 +1,6 @@
 # Delegate the complete test, preserving switch parameters and arguments with spaces.
 function Invoke-ShadyportQueuedTest($ScriptPath, $Parameters, [int]$Slots) {
-    $queue = Join-Path (Split-Path -Parent $PSScriptRoot) 'Tools/Testar.py'
+    $queue = Join-Path (Split-Path -Parent $PSScriptRoot) 'Tools/RunTest.py'
     $arguments = @($ScriptPath)
     foreach ($entry in $Parameters.GetEnumerator()) {
         if ($entry.Value -is [switch]) {

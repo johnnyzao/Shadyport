@@ -1,5 +1,5 @@
 #include "ShadyportGuildPage.h"
-#include "ShadyportFicha.h"
+#include "ShadyportBooking.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportConnection.h"
 #include "ShadyportNametags.h"
@@ -138,7 +138,7 @@ TArray<FRow> ShadyportGuildPage::Rows(const UShadyportGuild& Guild,const FPage& 
 
 FString ShadyportGuildPage::DefaultName()
 {
-    const FString Signed=FShadyportFicha::StoredName();
+    const FString Signed=FShadyportBooking::StoredName();
     if (!Signed.IsEmpty()) return Signed;
     FString Name;
     for (TCHAR C : FString(FPlatformProcess::UserName()))

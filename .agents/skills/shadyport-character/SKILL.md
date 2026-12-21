@@ -5,7 +5,7 @@ description: Criar ou integrar uma personagem jogável completa no Shadyport, ma
 
 # Personagens do Shadyport
 
-Começa na raiz com Shadyport.uproject. Lê AGENTS.md, as regras das áreas envolvidas e Assets/Personagens/Modelos/Rua/README.md. Consulta EvelynMercer.json como exemplo de identidade. Distingue criação, revisão de uma cópia e integração de um modelo aprovado. Retoma na primeira fase em falta. Respeita a última aprovação, o âmbito e as janelas abertas.
+Começa na raiz com Shadyport.uproject. Lê AGENTS.md, as regras das áreas envolvidas e Assets/Characters/Models/Street/README.md. Consulta EvelynMercer.json como exemplo de identidade. Distingue criação, revisão de uma cópia e integração de um modelo aprovado. Retoma na primeira fase em falta. Respeita a última aprovação, o âmbito e as janelas abertas.
 
 ## Preparar a execução
 

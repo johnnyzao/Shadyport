@@ -1,11 +1,11 @@
-"""Tier 1 solo acceptance. Run via Tools/Testar.py -n 1 -- python -B Tests/heist_tier_one.py --development --port 18462."""
+"""Tier 1 solo acceptance. Run via Tools/RunTest.py -n 1 -- python -B Tests/heist_tier_one.py --development --port 18462."""
 import math
 import re
 import tempfile
 import time
 from pathlib import Path
 
-import baia_aberta as bay
+import open_bay as bay
 import heist_network as h
 
 h.bay = bay

@@ -1,6 +1,6 @@
 """Exercise the cash table in a rendered standalone TestZone session.
 
-Run with: python Tools/Testar.py -n 1 -- Tests/cash_cycle.py --capture
+Run with: python Tools/RunTest.py -n 1 -- Tests/cash_cycle.py --capture
 """
 
 import argparse
@@ -40,12 +40,12 @@ def find_engine():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine-root", type=Path, help="Override the Unreal Engine installation")
-    parser.add_argument("--skin", action="store_true", help="Record the visible body every frame for amplitudes.py and pele.py")
+    parser.add_argument("--skin", action="store_true", help="Record the visible body every frame for amplitudes.py and skin.py")
     parser.add_argument("--capture", action="store_true", help="Save full and empty table screenshots")
     parser.add_argument("--timeout", type=int, default=240, help="Unreal process timeout in seconds")
     args = parser.parse_args()
     if not os.environ.get("SHADYPORT_TESTAR"):
-        parser.error("Use python Tools/Testar.py -n 1 -- Tests/cash_cycle.py")
+        parser.error("Use python Tools/RunTest.py -n 1 -- Tests/cash_cycle.py")
     try:
         editor = (args.engine_root or find_engine()) / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
     except OSError as error:

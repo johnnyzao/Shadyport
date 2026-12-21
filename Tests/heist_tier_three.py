@@ -1,11 +1,11 @@
-"""Stage 4. python Tools/Testar.py -n 3 -- python -B Tests/heist_tier_three.py --development --port 18469"""
+"""Stage 4. python Tools/RunTest.py -n 3 -- python -B Tests/heist_tier_three.py --development --port 18469"""
 import re
 import socket
 import tempfile
 import time
 from pathlib import Path
 
-import baia_aberta as bay
+import open_bay as bay
 import heist_network as h
 
 h.bay = bay

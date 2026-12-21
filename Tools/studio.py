@@ -6,9 +6,9 @@ from mathutils import Vector
 
 root=Path(__file__).resolve().parents[1] / "Assets"
 model_folders = {
-    "Garagem": root / "Veiculos/Modelos/Garagem",
-    "Estaleiro": root / "Armas/Estaleiro/Modelos",
-    "Guarda-roupa": root / "Vestuario/Modelos",
+    "Garagem": root / "Vehicles/Models/Garage",
+    "Estaleiro": root / "Weapons/Shipyard/Models",
+    "Guarda-roupa": root / "Wardrobe/Models",
 }
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version=0
@@ -99,6 +99,6 @@ for screen in bpy.data.screens:
             space.region_3d.view_perspective="CAMERA"
             space.region_3d.view_camera_zoom=8
             space.region_3d.view_distance=21
-bpy.ops.wm.save_as_mainfile(filepath=str(root/"Partilhados/Shadyport.blend"),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(root/"Shared/Shadyport.blend"),compress=True)
 print("SHADYPORT_STUDIO",[(s.name,len(s.objects)) for s in bpy.data.scenes])
 

@@ -1,4 +1,4 @@
-"""Alarm Response, police listen host and remote thief. Run via Tools/Testar.py -n 2."""
+"""Alarm Response, police listen host and remote thief. Run via Tools/RunTest.py -n 2."""
 from pathlib import Path
 import tempfile
 

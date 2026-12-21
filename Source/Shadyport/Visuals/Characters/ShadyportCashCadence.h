@@ -7,7 +7,7 @@ struct FReferenceSkeleton;
 
 namespace ShadyportCashCadence
 {
-    // "Por cima do ombro", recorded by Tools/Atelier/BakeDinheiro.cjs in Motion/DinheiroOmbro.bin.
+    // Over the shoulder, recorded by Tools/Atelier/BakeCash.cjs in Motion/DinheiroOmbro.bin.
     // The bag stays on the back. The free left arm reaches out and throws, the other keeps the weapon.
     // With the weapon over the left shoulder everything is mirrored. Times are normalised, except for the duration in seconds.
     constexpr double Duration=66./60.;

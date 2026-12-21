@@ -8,9 +8,9 @@ Modelo
 - Renders da preview: Blender EEVEE. Provisórios até à validação no Unreal 5.9.
 
 Som
-- Recarga: Direto 06, 07-mx7.wav (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip), aprovado a 13/12/2026, sem alterações.
+- Recarga: Direto 06, 07-mx7.wav (Docs/Identity/WeaponSounds/Reloads-Direct.zip), aprovado a 13/12/2026, sem alterações.
 - Disparo anterior: Lambda0_shot5_0.wav (Estalo, masterizado), Assets/Armas/Estaleiro/Audio/Lambda/Masterizados.
-- Impactos: Estalo (Lambda0_wall/metal/glass/wood) e Polpa (Polpa_body/head). Créditos em Docs/Identidade/Impactos02/creditos.txt.
+- Impactos: Estalo (Lambda0_wall/metal/glass/wood) e Polpa (Polpa_body/head). Créditos em Docs/Identity/Impacts02/credits.txt.
   Pedra, Desconhecido, Chapa, Janela, Pneu, Farol e Proteção reaproveitam estes ficheiros a outra velocidade (provisório).
 - Disparos novos (Direto, Cinema, Ferrolho, Cais, Pressão) e disparo a vazio: ElevenLabs Sound Effects v3
   (eleven_text_to_sound_v3), flow ln9CKAQemsFvqWvVFXAj, gerados a 18/12/2026 com a conta ElevenLabs do jogador

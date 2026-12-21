@@ -1,5 +1,5 @@
 """Geometry near the second bridge in metres. Adapted from Google Maps views."""
-from foz_arribas import elevation
+from foz_cliffs import elevation
 from math import atan2, cos, degrees, hypot, radians, sin
 
 
@@ -125,10 +125,10 @@ def marina(add):
             xx, yy=x+15*i*cos(radians(angle)), y+15*i*sin(radians(angle))
             h=max(elevation(xx+u,yy+v) for u in (-6,6) for v in (-5,5))
             slab("Embasamento",xx,yy,12.4,10.4,h,"biscuit",bottom=h-9,yaw=angle)
-            variante=(round(x+2*y)+i*3)%7
-            blocks("Casas da encosta",[(xx,yy,8.5+variante*.52,8.1+(i%3)*.84,
-                   (4.1,6.6,4.4,7.15,5.6,4.25,6.3)[variante],angle)],
-                   (("ivory","pearl","sky","ivory","pink","oat","mint")[variante],),top=h)
+            variant=(round(x+2*y)+i*3)%7
+            blocks("Casas da encosta",[(xx,yy,8.5+variant*.52,8.1+(i%3)*.84,
+                   (4.1,6.6,4.4,7.15,5.6,4.25,6.3)[variant],angle)],
+                   (("ivory","pearl","sky","ivory","pink","oat","mint")[variant],),top=h)
 
     road("Caminho da península",
           [(-241,302),(-256,346),(-231,397),(-161,423),(-88,444),(-41,453),

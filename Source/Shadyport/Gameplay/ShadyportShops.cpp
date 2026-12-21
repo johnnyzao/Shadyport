@@ -1,6 +1,6 @@
 #include "ShadyportShops.h"
 #include "ShadyportProfile.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportTradeRules.h"
 
 namespace
@@ -23,9 +23,9 @@ namespace
 
     int32 WeaponPrice(int32 Design,uint8 Rarity)
     {
-        if (Design<0 || Design>=Estaleiro::Count || Rarity<Uncommon || Rarity>Legendary) return 0;
+        if (Design<0 || Design>=Shipyard::Count || Rarity<Uncommon || Rarity>Legendary) return 0;
         for (const auto& Entry : Weapons)
-            if (FCString::Strcmp(Entry.Name,Estaleiro::Designs[Design].Name)==0) return Entry.At[Rarity-Uncommon];
+            if (FCString::Strcmp(Entry.Name,Shipyard::Designs[Design].Name)==0) return Entry.At[Rarity-Uncommon];
         return 0;
     }
 }
@@ -48,7 +48,7 @@ int32 ShadyportShops::Price(EShop Shop,uint8 Kind,uint8 Rarity)
     {
     case Plate: case MedicKit: case RepairKit: case Pills:
         return bLegal ? Normal : Normal*(100-BlackDiscount)/100;
-    case Cocaine: case Syringe: case Norteiro:
+    case Cocaine: case Syringe:
         return bLegal ? 0 : Normal;
     default:
         return bLegal ? Normal : 0;
@@ -62,7 +62,7 @@ TArray<ShadyportShops::FOffer> ShadyportShops::Catalogue(EShop Shop)
     {
         if (const int32 Cost=Price(Shop,Kind,Rarity)) Offers.Add({Kind,Rarity,IsAmmo(Kind) ? StackLimit(Kind) : 1,Cost});
     };
-    for (int32 Design=0;Design<Estaleiro::Count;++Design)
+    for (int32 Design=0;Design<Shipyard::Count;++Design)
         for (uint8 Rarity=Uncommon;Rarity<=Legendary;++Rarity) Add(uint8(WeaponBase+Design),Rarity);
     for (uint8 Kind=1;Kind<PouchBase+PouchCount;++Kind)
         if (ShadyportFieldGrid::Valid(Kind) && !IsWeapon(Kind)) Add(Kind,Describe(Kind).Rarity);

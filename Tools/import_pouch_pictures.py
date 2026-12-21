@@ -1,6 +1,6 @@
 """Import the pouch pictures with UnrealEditor-Cmd -run=pythonscript.
 
-From Assets/Equipamento/Pouch/Icones2D (made by gerar_cartoes.py), at 256x256:
+From Assets/Equipment/Pouch/Icons2D (made by build_cards.py), at 256x256:
   recortes/quadrado -> T_Pouch           transparent cutout, for the inventory tiles, which paint their own box
   cartoes/sombra    -> T_Pouch_<Rarity>  card in the rarity colour (3 Epic, 4 Covert, 5 Legendary), for the administrator menu
 Both land in /Game/Shadyport/Art/Barro/HUD/Inventario/Pouch.
@@ -10,11 +10,11 @@ from pathlib import Path
 
 import unreal as ue
 
-source = Path(__file__).resolve().parents[1] / 'Assets/Equipamento/Pouch/Icones2D'
+source = Path(__file__).resolve().parents[1] / 'Assets/Equipment/Pouch/Icons2D'
 destination = '/Game/Shadyport/Art/Barro/HUD/Inventario/Pouch'
-icons = [(source / 'recortes/quadrado/pouch_q256.png', 'T_Pouch')]
-icons += [(source / f'cartoes/sombra/pouch_{key}_q256.png', f'T_Pouch_{rarity}')
-          for rarity, key in ((3, 'epica'), (4, 'covert'), (5, 'lendaria'))]
+icons = [(source / 'cutouts/square/pouch_q256.png', 'T_Pouch')]
+icons += [(source / f'cards/shadow/pouch_{key}_q256.png', f'T_Pouch_{rarity}')
+          for rarity, key in ((3, 'epic'), (4, 'covert'), (5, 'legendary'))]
 assert all(icon.is_file() for icon, _ in icons), f'Pouch pictures missing in {source}'
 
 tasks = []

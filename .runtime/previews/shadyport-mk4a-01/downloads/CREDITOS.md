@@ -27,10 +27,10 @@ A **troca de modo** foi recusada a 18/12 («Free generations are busy», sem cus
 
 ## Sons reaproveitados (aprovados, cópia exata)
 
-- **Recarga · Direto 06:** `01-mk4a-anterior.wav` de `Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip`, com SHA-256 `6badb3ef…540e`, que confere com `Direto-06.sha256`. O mecanismo (sair e encaixar o carregador, marcas 6 e 20) mantém-se, por isso não há proposta nova de recarga.
+- **Recarga · Direto 06:** `01-mk4a-anterior.wav` de `Docs/Identity/WeaponSounds/Reloads-Direct.zip`, com SHA-256 `6badb3ef…540e`, que confere com `Direto-06.sha256`. O mecanismo (sair e encaixar o carregador, marcas 6 e 20) mantém-se, por isso não há proposta nova de recarga.
 - **Recarga · Cinema, Polpa, Trinco, Camurça e Anterior:** `01-mk4a-anterior.wav` de cada pasta de `FUGA-Recargas-Selecao.zip`, só para comparação.
-- **Disparo · Estalo:** `shot0_0` e `shot0_1` de `Docs/Identidade/Impactos02/banco.js`.
-- **Impactos:** Estalo (parede, metal, madeira, vidro, personagem) e Polpa (cabeça, corpo) do mesmo banco. Ver `Docs/Identidade/Impactos02/creditos.txt`.
+- **Disparo · Estalo:** `shot0_0` e `shot0_1` de `Docs/Identity/Impacts02/bank.js`.
+- **Impactos:** Estalo (parede, metal, madeira, vidro, personagem) e Polpa (cabeça, corpo) do mesmo banco. Ver `Docs/Identity/Impacts02/credits.txt`.
 
 ## Misturas de comparação do disparo (preview)
 

@@ -23,7 +23,7 @@ Consulta ShadyportStreet.cpp, ShadyportStreetRunner.cpp, ShadyportFitting.cpp e 
 
 A correia Fit12 usa uma peça própria. Inferir a base pelo sufixo _F selecionou a correia masculina e causou 4,6 cm de penetração. Usa a identidade da malha. Mede ombros, costas e contacto com o braço. Revê Tests/duffel.py check, amplitudes e pele de forma independente. Compara com a base antes de atribuir regressões. Nunca executes um gerador que escreve em Assets sem verificar o destino.
 
-Para o Unreal usa Development, fila e Tools/Testar.py conforme Desenvolvimento.md. Usa -RenderOffscreen, -unattended, -NoSaveConfig, -NoSteam, -NoShadyportFicha e diretórios -UserDir e -abslog distintos em output por execução. Não uses o perfil real.
+Para o Unreal usa Development, fila e Tools/RunTest.py conforme Development.md. Usa -RenderOffscreen, -unattended, -NoSaveConfig, -NoSteam, -NoShadyportFicha e diretórios -UserDir e -abslog distintos em output por execução. Não uses o perfil real.
 
 1. Em /Game/Shadyport/Maps/Menu usa -ShadyportWardrobe -RavenShots=<pasta-absoluta> para regressão da Raven. Confirma os nove passos e o Rua.ini de teste. Para outra identidade adapta a prova à seleção real. O teste Raven sozinho não prova uma personagem nova.
 2. Copia apenas o Rua.ini de teste para Saved/Rua.ini do novo UserDir. Em /Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit usa -ShadyportPoseMotionTest -PoseWeapon=0 -PosePack=5 -PoseShots=<pasta-absoluta> -UseFixedTimeStep -FPS=30. Revê as poses fotograma a fotograma e identifica o jogador local. Se for pedido desempenho mede em execução separada sem passo fixo, com câmara e resolução iguais, após aquecimento.

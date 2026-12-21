@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class AudioInventory(unittest.TestCase):
     def test_package_paths_and_hashes(self):
-        with (ROOT / 'Docs/Identidade/Inventario-Audio.csv').open(encoding='utf-8-sig') as file:
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = list(csv.DictReader(file, delimiter=';'))
         self.assertTrue(rows)
         for row in rows:

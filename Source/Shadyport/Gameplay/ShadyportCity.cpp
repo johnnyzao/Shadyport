@@ -6,7 +6,7 @@
 #include "ShadyportGameState.h"
 #include "ShadyportGameMode.h"
 #include "ShadyportCharacter.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
 #include "ShadyportPort.h"
@@ -163,7 +163,7 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
             const auto* Other=It->GetPlayerState<AShadyportPlayerState>();
             if (!Other || Other->Profile!=Thief || !Other->bWanted || !It->OnFootNow()) continue;
             const double D=FVector::Dist(Here,It->GetActorLocation());
-            if (D>Distance || !Caldeira::CanSee(*Player,It->GetActorLocation())) continue;
+            if (D>Distance || !Caldera::CanSee(*Player,It->GetActorLocation())) continue;
             if (PC)
             {
                 if (!PC->LineOfSightTo(*It,Player->GetPawnViewLocation())) continue;

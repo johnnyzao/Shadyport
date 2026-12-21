@@ -144,13 +144,13 @@ namespace
             Hands.Bow-=Work*(3.*4.*Transfer*(1.-Transfer)+.28*Plane.Z);
             Hands.Twist=FMath::Lerp(double(Hands.Twist),22.-6.*Transfer,.36*Work*(1.-Transfer));
         }
-        const bool Arco=Gesture==ShadyportConsume::EGesture::Plate && ShadyportConsume::PlateB();
-        if ((Arco || (Gesture==ShadyportConsume::EGesture::Repair && ShadyportConsume::RepairGASP())) &&
-            Runner.Consuming && !Runner.bIsCrouched && (!Arco || Runner.GetVelocity().IsNearlyZero()))
+        const bool Arc=Gesture==ShadyportConsume::EGesture::Plate && ShadyportConsume::PlateB();
+        if ((Arc || (Gesture==ShadyportConsume::EGesture::Repair && ShadyportConsume::RepairGASP())) &&
+            Runner.Consuming && !Runner.bIsCrouched && (!Arc || Runner.GetVelocity().IsNearlyZero()))
         {
-            FVector Shift=Arco ? FVector(0.,0.,-.1*Hands.Bow*Weight) : ShadyportConsume::RepairShift(ShadyportConsume::HandProgress(Runner.Consuming,Runner.ConsumeStart,Runner.ConsumeEnd,Now))*Weight;
+            FVector Shift=Arc ? FVector(0.,0.,-.1*Hands.Bow*Weight) : ShadyportConsume::RepairShift(ShadyportConsume::HandProgress(Runner.Consuming,Runner.ConsumeStart,Runner.ConsumeEnd,Now))*Weight;
             // Limit the squat on the staggered stance, especially the rear ankle.
-            if (!Arco) Shift.Z*=.24;
+            if (!Arc) Shift.Z*=.24;
             const int32 Hip=Ref.FindBoneIndex(TEXT("pelvis"));
             if (Hip>0 && !Shift.IsNearlyZero())
             {
@@ -192,7 +192,7 @@ namespace
                     TransformBranch(Pose,Ref,Bone,bTurn ? FQuat(FVector::UpVector,Twist*Share[I]) : FQuat(Across,Bow*Share[I]),
                         Pose[Bone].GetLocation());
             }
-        if (Arco)
+        if (Arc)
         {
             // Protract and elevate the collar before solving either arm.
             for (const bool Right:{false,true})
@@ -270,7 +270,7 @@ namespace
             }
             // The vest keeps both wrists close to the forearm's own line.
             else if (Gesture==ShadyportConsume::EGesture::Vest) SupportRepairWrist(Pose,Ref,Wrist,Weight,true);
-            else if (Arco)
+            else if (Arc)
             {
                 // Both hands use their own metacarpal plane, including thumb opposition.
                 static const FName Digits[2][5][3]={

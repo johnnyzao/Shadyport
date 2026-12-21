@@ -130,7 +130,7 @@ void AShadyportPlayerController::DeliverReservedPicks(AShadyportCharacter& Runne
     VaultPicks=0;
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     if (!Game || !ShadyportRoles::CanRob(Runner) || !ShadyportFieldGrid::AddUnits(
-        FieldPack,BahiaHeists::PickKind,Count,false,[Game]{return Game->AllocateFieldItem();}))
+        FieldPack,BayHeists::PickKind,Count,false,[Game]{return Game->AllocateFieldItem();}))
         Wallet.MissionPicks+=Count;
     ClientStatement(Wallet.Encode(),ShadyportVault::Delivered,0);
 }
@@ -228,7 +228,7 @@ void AShadyportPlayerController::LoseGoods(AShadyportCharacter* Runner,bool Drop
     }
     Cloth=Watches=0;
     SaleStart=-1;
-    Applying=Meals=0;
+    Applying=0;
     RepairTarget.Reset();
 }
 

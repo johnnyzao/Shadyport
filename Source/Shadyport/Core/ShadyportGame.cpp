@@ -15,10 +15,10 @@
 #include "ShadyportAlpha.h"
 #include "ShadyportHomeMode.h"
 #include "ShadyportCity.h"
-#include "ShadyportBahia.h"
+#include "ShadyportBay.h"
 #include "ShadyportScenery.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
-#include "ShadyportBahiaTest.h"
+#include "ShadyportBayTest.h"
 #include "ShadyportPort.h"
 #include "ShadyportBlock.h"
 #include "ShadyportBlockScene.h"
@@ -281,122 +281,6 @@ void AShadyportGameState::CaseSound_Implementation(uint8 Cue,FVector_NetQuantize
     if (Gain>.01f) UGameplayStatics::PlaySoundAtLocation(this,CaseSounds[Cue],At,Gain);
 }
 
-AShadyportPlate::AShadyportPlate()
-{
-    bReplicates = true;
-    PrimaryActorTick.bCanEverTick=true;
-    PrimaryActorTick.bStartWithTickEnabled=false;
-    SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Anchor")));
-    Board = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Plate"));
-    Board->SetupAttachment(GetRootComponent());
-    Hinge=CreateDefaultSubobject<USceneComponent>(TEXT("Hinge"));
-    Hinge->SetupAttachment(GetRootComponent());
-    Hinge->SetRelativeLocation(FVector(0,0,-68));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> RoundMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-    Disc=RoundMesh.Object;
-}
-
-void AShadyportPlate::BeginPlay()
-{
-    Super::BeginPlay();
-    FinishShape(Board,TEXT("slate"));
-    Board->SetWorldScale3D(FVector(.14,1.05,1.35));
-    Board->SetVisibility(false);
-    Board->SetCastShadow(false);
-    // Keep the server hit volume independent of the local hinge animation.
-    auto Part=[&](USceneComponent* Parent,FVector Loc,FVector Size,const TCHAR* Color,bool Round=false)
-    {
-        auto* C=NewObject<UStaticMeshComponent>(this);
-        C->SetupAttachment(Parent);
-        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        FinishShape(C,Color);
-        if (Round) { C->SetStaticMesh(Disc); C->SetRelativeRotation(FRotator(90,0,0)); }
-        C->SetRelativeLocation(Loc);
-        C->SetRelativeScale3D(Size/100.);
-        C->SetCastShadow(!Round);
-        C->RegisterComponent();
-        return C;
-    };
-    Part(Hinge,{0,0,68},{12,105,135},TEXT("rubber"));
-    Part(Hinge,{-6.5,0,68},{2,96,124},TEXT("steel"));
-    Part(Hinge,{-8,0,68},{2,89,116},TEXT("slate"));
-    for (int32 Sign : {-1,1})
-    {
-        Part(Hinge,{-9,Sign*49.,75},{3,5,96},TEXT("coral"));
-        Part(Hinge,{-9,Sign*38.,16},{3,10,5},TEXT("foam"));
-        Part(GetRootComponent(),{0,Sign*55.,-68},{18,13,16},TEXT("steel"));
-    }
-    const TCHAR* Rings[]={TEXT("foam"),TEXT("red"),TEXT("rubber"),TEXT("coral"),TEXT("foam"),TEXT("red"),TEXT("light")};
-    const double Sizes[]={86,78,62,54,39,30,13};
-    for (int32 I=0;I<7;++I)
-        Part(Hinge,{-10.-I*.8,0,77},{Sizes[I],Sizes[I],1.2},Rings[I],true);
-    for (int32 I=0;I<3;++I)
-        Lamps.Add(Part(Hinge,{-11,(I-1)*21.,18},{3,16,7},TEXT("cyan")));
-    Part(GetRootComponent(),{0,0,-72},{21,114,10},TEXT("rubber"));
-    Part(GetRootComponent(),{-11,0,-72},{2,89,3},TEXT("amber"));
-    LitLamp=Lamps[0]->GetMaterial(0);
-    DarkLamp=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Palette/M_rubber"));
-    Board->SetCollisionResponseToAllChannels(ECR_Ignore);
-    Board->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
-    OnRep_Cleared();
-}
-
-void AShadyportPlate::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
-{
-    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-    DOREPLIFETIME(AShadyportPlate,Remaining);
-}
-
-void AShadyportPlate::OnRep_Cleared()
-{
-    Board->SetCollisionEnabled(Remaining==0 ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryOnly);
-    for (int32 I=0;I<Lamps.Num();++I)
-        Lamps[I]->SetMaterial(0,I<Remaining ? LitLamp.Get() : DarkLamp.Get());
-    if (Remaining!=3) AngularSpeed=Remaining ? 182.f : 410.f;
-    SetActorTickEnabled(true);
-}
-
-void AShadyportPlate::Tick(float Dt)
-{
-    Super::Tick(Dt);
-    const float Target=Remaining ? 0.f : 88.f;
-    float Left=FMath::Min(Dt,.2f);
-    while (Left>0)
-    {
-        const float Step=FMath::Min(Left,.008f);
-        Left-=Step;
-        AngularSpeed+=((Target-Angle)*(Remaining ? 440 : 220)-AngularSpeed*(Remaining ? 25 : 15))*Step;
-        Angle+=AngularSpeed*Step;
-        if (Angle>91) {Angle=91; AngularSpeed*=-.23f;}
-    }
-    if (FMath::Abs(Angle-Target)<.08 && FMath::Abs(AngularSpeed)<1)
-    {
-        Angle=Target;
-        AngularSpeed=0;
-        SetActorTickEnabled(false);
-    }
-    Hinge->SetRelativeRotation(FRotator(-Angle,0,0));
-}
-
-bool AShadyportPlate::RegisterHit(bool& bCleared)
-{
-    if (!HasAuthority() || Remaining==0 || !Counter.Hit(FMath::FloorToInt(GetWorld()->GetTimeSeconds()*1000.0)))
-        return false;
-    Remaining=Counter.Remaining;
-    bCleared = Remaining == 0;
-    OnRep_Cleared();
-    ForceNetUpdate();
-    if (bCleared)
-    {
-        GetWorldTimerManager().SetTimer(ResetTimer,FTimerDelegate::CreateWeakLambda(this,[this](){
-            Remaining = 3;
-            OnRep_Cleared();
-            ForceNetUpdate();
-        }),1.6f,false);
-    }
-    return true;
-}
-
 AShadyportGameMode::AShadyportGameMode()
 {
     PrimaryActorTick.bCanEverTick = true;
@@ -453,9 +337,9 @@ void AShadyportGameMode::BeginPlay()
         const TCHAR* Args=FCommandLine::Get();
         if (FParse::Param(Args,TEXT("ShadyportWalkthrough")))
         {
-            bVaranda=FParse::Param(Args,TEXT("ShadyportVaranda")) || FParse::Param(Args,TEXT("ShadyportPass")) ||
+            bBalcony=FParse::Param(Args,TEXT("ShadyportBalcony")) || FParse::Param(Args,TEXT("ShadyportPass")) ||
                 FParse::Param(Args,TEXT("ShadyportDuel"));
-            if (FParse::Param(Args,TEXT("ShadyportVaranda")))
+            if (FParse::Param(Args,TEXT("ShadyportBalcony")))
                 for (int32 Side : {-1,1})
                     if (auto* Car=GetWorld()->SpawnActor<AShadyportCar>(FVector(-3500,44175+Side*450,73),FRotator::ZeroRotator))
                     {
@@ -483,7 +367,7 @@ void AShadyportGameMode::BeginPlay()
         ? AShadyportCar::GarageSelection(FCString::Atoi(URL.GetOption(TEXT("Garagem="),TEXT("1")))) : 0;
 #if !UE_BUILD_SHIPPING
     const TCHAR* Args=FCommandLine::Get();
-    if (GS->bCity) ShadyportBahiaTest::Run(*GetWorld());
+    if (GS->bCity) ShadyportBayTest::Run(*GetWorld());
     int32 GarageTest=0;
     if (Variant && FParse::Value(Args,TEXT("ShadyportGarageTest="),GarageTest))
     {
@@ -558,36 +442,36 @@ void AShadyportGameMode::BeginPlay()
 
 namespace
 {
-    bool BahiaFloor(UWorld& World,FVector& At,const AActor* Ignore=nullptr)
+    bool BayFloor(UWorld& World,FVector& At,const AActor* Ignore=nullptr)
     {
         FHitResult Hit;
-        const FCollisionQueryParams Q(SCENE_QUERY_STAT(BahiaFloor),false,Ignore);
+        const FCollisionQueryParams Q(SCENE_QUERY_STAT(BayFloor),false,Ignore);
         if (!World.LineTraceSingleByChannel(Hit,At+FVector(0,0,180),At-FVector(0,0,70),ECC_WorldStatic,Q)
             || Hit.ImpactNormal.Z<.9 || FMath::Abs(Hit.ImpactPoint.Z-At.Z)>35.) return false;
         At.Z=Hit.ImpactPoint.Z;
         return true;
     }
 
-    bool BahiaFree(UWorld& World,FVector& At,const APawn* Ignore=nullptr)
+    bool BayFree(UWorld& World,FVector& At,const APawn* Ignore=nullptr)
     {
-        if (!BahiaFloor(World,At,Ignore)) return false;
+        if (!BayFloor(World,At,Ignore)) return false;
         At.Z+=105;
         if (World.OverlapBlockingTestByChannel(At,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(44.f,99.f),
-            FCollisionQueryParams(SCENE_QUERY_STAT(BahiaSpawn),false,Ignore))) return false;
+            FCollisionQueryParams(SCENE_QUERY_STAT(BaySpawn),false,Ignore))) return false;
         const auto* GM=World.GetAuthGameMode<AShadyportGameMode>();
-        return GM && GM->IsBahiaClear(At,Ignore);
+        return GM && GM->IsBayClear(At,Ignore);
     }
 
-    TArray<int32> BahiaOrder(const UWorld* World,int32 Preferred=INDEX_NONE)
+    TArray<int32> BayOrder(const UWorld* World,int32 Preferred=INDEX_NONE)
     {
         TArray<int32> Order;
-        for (int32 I=0;I<ShadyportBahia::Count;++I) Order.Add(I);
+        for (int32 I=0;I<ShadyportBay::Count;++I) Order.Add(I);
         for (int32 I=Order.Num()-1;I>0;--I) Order.Swap(I,FMath::RandHelper(I+1));
 #if !UE_BUILD_SHIPPING
         int32 Id=0;
-        if (Preferred==INDEX_NONE && FParse::Value(FCommandLine::Get(),TEXT("BahiaEntry="),Id)
+        if (Preferred==INDEX_NONE && FParse::Value(FCommandLine::Get(),TEXT("BayEntry="),Id)
             && Id>0)
-            for (int32 I=0;I<ShadyportBahia::Count;++I)
+            for (int32 I=0;I<ShadyportBay::Count;++I)
                 if (ShadyportMaps::Entries(World).Ids[I]==Id) { Preferred=I; break; }
 #endif
         if (Preferred!=INDEX_NONE) Order.Swap(0,Order.IndexOfByKey(Preferred));
@@ -595,29 +479,29 @@ namespace
     }
 }
 
-void AShadyportGameMode::NoteBahiaConflict(FVector From,FVector To)
+void AShadyportGameMode::NoteBayConflict(FVector From,FVector To)
 {
     const auto* GS=GetGameState<AShadyportGameState>();
     if (!GS || !GS->bCity || GS->Block) return;
     From.Z=To.Z=0.;
-    for (int32 Id=0;Id<ShadyportBahia::Count;++Id)
+    for (int32 Id=0;Id<ShadyportBay::Count;++Id)
     {
         FVector Point=ShadyportMaps::Entries(GetWorld()).Entries[Id].Floor();
         Point.Z=0.;
-        if (FVector::DistSquared2D(Point,FMath::ClosestPointOnSegment(Point,From,To))<=FMath::Square(ShadyportBahia::ConflictRadius+650.))
-            BahiaQuietUntil.Add(Id,GetWorld()->GetTimeSeconds()+ShadyportBahia::QuietSeconds);
+        if (FVector::DistSquared2D(Point,FMath::ClosestPointOnSegment(Point,From,To))<=FMath::Square(ShadyportBay::ConflictRadius+650.))
+            BayQuietUntil.Add(Id,GetWorld()->GetTimeSeconds()+ShadyportBay::QuietSeconds);
     }
 }
 
-bool AShadyportGameMode::IsBahiaClear(FVector At,const APawn* Ignore) const
+bool AShadyportGameMode::IsBayClear(FVector At,const APawn* Ignore) const
 {
     const auto& Map=ShadyportMaps::Entries(GetWorld());
     const int32 Id=Map.Nearest(At);
-    if (BahiaQuietUntil.FindRef(Id)>GetWorld()->GetTimeSeconds()) return false;
+    if (BayQuietUntil.FindRef(Id)>GetWorld()->GetTimeSeconds()) return false;
     for (const auto& Entry:Map.LootSites)
         if (FVector::DistSquared2D(Entry.Loot(),At)<FMath::Square(7500.)) return false;
     const auto Scenery=FCollisionObjectQueryParams(ECC_WorldStatic);
-    FCollisionQueryParams CoverQuery(SCENE_QUERY_STAT(BahiaCover),false,Ignore);
+    FCollisionQueryParams CoverQuery(SCENE_QUERY_STAT(BayCover),false,Ignore);
     for (TActorIterator<AShadyportCar> Car(GetWorld());Car;++Car) CoverQuery.AddIgnoredActor(*Car);
     for (TActorIterator<AShadyportCharacter> Runner(GetWorld());Runner;++Runner) CoverQuery.AddIgnoredActor(*Runner);
     // A lateral parking bay must preserve the same cover as the centre.
@@ -628,8 +512,8 @@ bool AShadyportGameMode::IsBahiaClear(FVector At,const APawn* Ignore) const
         if (*It==Ignore || It->Out()) continue;
         const FVector Other=It->Ride ? It->Ride->GetActorLocation() : It->GetActorLocation();
         const double Distance2=FVector::DistSquared2D(Other,At);
-        if (Distance2<FMath::Square(ShadyportBahia::Separation)) return false;
-        if (Distance2>FMath::Square(ShadyportBahia::VisibleRange)) continue;
+        if (Distance2<FMath::Square(ShadyportBay::Separation)) return false;
+        if (Distance2>FMath::Square(ShadyportBay::VisibleRange)) continue;
         // Only permanent cover counts. Another pawn or a parked car can move.
         if (!GetWorld()->LineTraceTestByObjectType(At+FVector(0,0,60),Other+FVector(0,0,65),Scenery,CoverQuery)) return false;
     }
@@ -641,14 +525,14 @@ bool AShadyportGameMode::AssignGarageVehicle(AShadyportPlayerController& PC,int3
     const FVector Extent=AShadyportCar::FleetExtent(Variant);
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(GarageParking),false);
     auto* World=GetWorld();
-    const auto Order=BahiaOrder(World);
+    const auto Order=BayOrder(World);
     for (double Lane : {0.,-650.,650.})
         for (int32 Id:Order)
         {
             const auto& Entry=ShadyportMaps::Entries(GetWorld()).Entries[Id];
             FVector Foot=Entry.Floor()+FVector(Lane,0,0);
             FVector Spot=Foot+FVector(0,285,0);
-            if (!BahiaFree(*World,Foot) || !BahiaFloor(*World,Spot)) continue;
+            if (!BayFree(*World,Foot) || !BayFloor(*World,Spot)) continue;
             Spot.Z+=73.;
             bool Reserved=false;
             for (TActorIterator<AShadyportCar> It(World);It;++It)
@@ -811,11 +695,11 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
         const auto* PC=Cast<AShadyportPlayerController>(Player);
         const auto* Car=PC ? PC->GarageVehicle.Get() : nullptr;
         const int32 Preferred=Car && !Player->GetPawn() ? ShadyportMaps::Entries(GetWorld()).Nearest(Car->Home()) : INDEX_NONE;
-        const auto Order=BahiaOrder(GetWorld(),Preferred);
+        const auto Order=BayOrder(GetWorld(),Preferred);
 #if !UE_BUILD_SHIPPING
         if (!Car && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FleetLineup")))
         {
-            const FName RowTag(TEXT("BahiaFleetLineup"));
+            const FName RowTag(TEXT("BayFleetLineup"));
             for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
                 if (It->PlayerStartTag==RowTag) return *It;
             const auto& Models=AShadyportCar::GarageCars;
@@ -825,12 +709,12 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
             {
                 const FVector Origin=ShadyportMaps::Entries(GetWorld()).Entries[Id].Floor();
                 FVector Foot=Origin;
-                if (!BahiaFree(*GetWorld(),Foot,Player->GetPawn())) continue;
+                if (!BayFree(*GetWorld(),Foot,Player->GetPawn())) continue;
                 TArray<FVector> Spots;
                 for (int32 Model:Models)
                 {
                     FVector Spot=Origin+FVector(Offset,(Spots.Num()-(AShadyportCar::GarageCount-1)*.5)*500.,0);
-                    if (!BahiaFloor(*GetWorld(),Spot)) break;
+                    if (!BayFloor(*GetWorld(),Spot)) break;
                     Spot.Z+=73.;
                     if (AShadyportCar::IsParkingBlocked(*GetWorld(),Model,Spot,Query)) break;
                     Spots.Add(Spot);
@@ -863,8 +747,8 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
                 const auto& Entry=ShadyportMaps::Entries(GetWorld()).Entries[Id];
                 FVector P=Entry.Floor()+FVector(Lane,0,0);
                 if (Car && Id==Preferred && Lane==0.) P.X=Car->Home().X;
-                if (!BahiaFree(*GetWorld(),P,Player->GetPawn())) continue;
-                const FName Tag(*FString::Printf(TEXT("Bahia_%d_%d"),Id,int32(P.X)));
+                if (!BayFree(*GetWorld(),P,Player->GetPawn())) continue;
+                const FName Tag(*FString::Printf(TEXT("Bay_%d_%d"),Id,int32(P.X)));
                 for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
                     if (It->PlayerStartTag==Tag) return *It;
                 FActorSpawnParameters Params;
@@ -873,7 +757,7 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
                 if (!Start) continue;
                 Start->PlayerStartTag=Tag;
                 Start->SetActorEnableCollision(false);
-                UE_LOG(LogTemp,Display,TEXT("BAHIA_ENTRY id=%d location=%s"),ShadyportMaps::Entries(GetWorld()).Ids[Id],*P.ToString());
+                UE_LOG(LogTemp,Display,TEXT("BAY_ENTRY id=%d location=%s"),ShadyportMaps::Entries(GetWorld()).Ids[Id],*P.ToString());
                 return Start;
             }
         return nullptr;
@@ -1110,7 +994,7 @@ void AShadyportGameMode::Tick(float DeltaSeconds)
         if (GS->Block->Shop.bLab)
         {
 #if !UE_BUILD_SHIPPING
-            if (bVaranda) AdvanceBag(DeltaSeconds);
+            if (bBalcony) AdvanceBag(DeltaSeconds);
 #endif
             return;
         }

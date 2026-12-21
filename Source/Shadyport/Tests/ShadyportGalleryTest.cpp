@@ -16,7 +16,7 @@
 #include "UnrealClient.h"
 
 // Packaged menu smoke test (-GalleryTest [-GalleryShots=<folder>]): menu art,
-// map, base and Vestuário round trips.
+// map, base and Wardrobe round trips.
 void AShadyportGallery::Test()
 {
     static int32 Step=0;
@@ -60,7 +60,7 @@ void AShadyportGallery::Test()
         if (!bMap || !MapTerrain || !MapFog) return Finish(false);
         break;
     case 2:
-        Capture(TEXT("mapa.png"));
+        Capture(TEXT("map.png"));
         Key(EKeys::Two);
         break;
     case 3:
@@ -90,7 +90,7 @@ void AShadyportGallery::Test()
         if (View!=EGalleryView::Inspect || !bFitting || Display.Num()!=1) return Finish(false);
         // The characters stay out of Git, so a clean checkout only checks the page.
         if (ShadyportStreet::Available() && (!StreetRig || StreetRig->GetBoneIndex(TEXT("head"))==INDEX_NONE)) return Finish(false);
-        Capture(TEXT("vestuario.png"));
+        Capture(TEXT("wardrobe.png"));
         break;
     }
     case 8:

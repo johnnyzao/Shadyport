@@ -1,10 +1,10 @@
-"""Run via python Tools/Testar.py -n 1 -- Tests/commerce.py [--render]."""
+"""Run via python Tools/RunTest.py -n 1 -- Tests/commerce.py [--render]."""
 from pathlib import Path
 from shadyport_editor import run_game
 import argparse, os, subprocess, sys, uuid, winreg
 
 if os.environ.get('SHADYPORT_TESTAR') != '1':
-    sys.exit('Use python Tools/Testar.py -n 1 -- Tests/commerce.py')
+    sys.exit('Use python Tools/RunTest.py -n 1 -- Tests/commerce.py')
 parser = argparse.ArgumentParser()
 parser.add_argument('--render', action='store_true')
 parser.add_argument('--size', default='1366x768')
@@ -24,7 +24,7 @@ cmd = [str(Path(engine) / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'), str(roo
        f'-SCProfile={out/"Wallet"}']
 if args.render:
     w, h = map(int,args.size.split('x'))
-    cmd += ['-MareProbe','-RenderOffscreen','-windowed',f'-ResX={w}',f'-ResY={h}',
+    cmd += ['-TideProbe','-RenderOffscreen','-windowed',f'-ResX={w}',f'-ResY={h}',
             '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384', '-ExecCmds=t.MaxFPS 30']
 else:
     cmd += ['-NullRHI', '-ExecCmds=Automation RunTests Shadyport.Commerce', '-TestExit=Automation Test Queue Empty']

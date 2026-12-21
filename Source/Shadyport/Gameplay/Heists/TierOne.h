@@ -1,7 +1,7 @@
 #pragma once
 #include "HouseRules.h"
 
-namespace BahiaHeists
+namespace BayHeists
 {
     inline constexpr int CrowbarKind=101, FirstSafeKey=102, MedicalPass=105;
     inline constexpr int TierOneCount=25;

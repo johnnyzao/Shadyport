@@ -88,7 +88,7 @@ A sigla tem **exatamente 3 letras, de A a Z**.
   - **Por testar:** modo daltónico em jogo, mais de dois jogadores e a Baía com bilhete de esquadra.
   - **Repetir:** lança o anfitrião e o cliente com `-ShadyportNametagTest=<pasta em output/>`, como em `Tests/ShadyportNametagTest.cpp`. Cada janela grava `aim`, `linger` e `dot`, e o anfitrião grava também `settings-nametags` e `settings-emblem`.
 - **Inclinação do Stencil:** o texto do Canvas não inclina. Fica o traço Archivo em maiúsculas com sombra, halo escuro e escorridos de tinta, sem a inclinação de −9° da preview.
-- **Origem da sigla e do emblema ([Guildas](Guildas.md)):**
+- **Origem da sigla e do emblema ([Guildas](Guilds.md)):**
   - O `SyncGuild` usa a guilda do serviço (`UShadyportGuild::State`) quando existe, com o emblema em `CLA1.`. Se a guilda não tiver emblema, usa o desenho local.
   - Sem guilda no serviço, usa a guilda das Definições.
   - Na Baía com esquadra, o servidor escreve a sigla e o emblema a partir do bilhete assinado (`JoinGuildSquad`, `bGuildSigned`). A partir daí, o `ServerGuild` ignora o cliente.

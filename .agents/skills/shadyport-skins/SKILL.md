@@ -5,7 +5,7 @@ description: Criar, adaptar ou rever skins, estampados, pinturas e acabamentos P
 
 # Shadyport Skins
 
-Parte da peça aprovada. Esta skill contém o fluxo Blender necessário. Dispensa geração de conceito, reconstrução e ajuste de roupa. Segue as [regras do projeto](../../../AGENTS.md), incluindo gráficos, autorizações de direção artística e preview, e [materiais](../../../Docs/Regras/Assets.md). Aprovar uma skin não autoriza alterar o jogo, publicar ou gastar créditos.
+Parte da peça aprovada. Esta skill contém o fluxo Blender necessário. Dispensa geração de conceito, reconstrução e ajuste de roupa. Segue as [regras do projeto](../../../AGENTS.md), incluindo gráficos, autorizações de direção artística e preview, e [materiais](../../../Docs/Rules/Assets.md). Aprovar uma skin não autoriza alterar o jogo, publicar ou gastar créditos.
 
 ## 1 · Fixar a base no Blender
 
@@ -27,7 +27,7 @@ Usa Python com NumPy, Pillow e OpenCV e uma instalação local de [VibeTextureDe
 ~~~powershell
 $s = ".agents/skills/shadyport-skins"
 $d = "output/ensaio-skin"
-python -B "$s/scripts/tecido.py" "$d/estampa.png" "$d/mapas" --preset 1 --vtd output/rua-vtd/vtd
+python -B "$s/scripts/fabric.py" "$d/estampa.png" "$d/mapas" --preset 1 --vtd output/rua-vtd/vtd
 ~~~
 
 Os perfis de [bandana.json](assets/bandana.json) seguem a ordem Azulejo, Brasa, Maré, Mordida e Solstício. Cada linha contém ciclos U/V, rugosidade do tecido, redução pela tinta e altura relativa da tinta. Para variantes passa --recipe com uma cópia ajustada. O perfil aplica trama, variação de fibra, bainha e pontos nos limites horizontais. Usa --ink-mask com máscara cinzenta branca na tinta para desenhos novos. A estimativa por luminosidade reproduz o estudo e falha em pigmentos escuros. O desenho é um input separado.

@@ -4,33 +4,33 @@
 
 Estas páginas fazem parte das instruções do projeto para todos os agentes. Em consultas sem execução, se o pedido ficar integralmente resolvido pelas regras aqui presentes e pelos dados fornecidos, responde diretamente. Esta dispensa não se aplica a decisões em aberto, aprovações, alterações, entregas ou validações. Nos restantes casos, antes de agir lê integralmente as páginas aplicáveis, incluindo áreas afetadas indiretamente. Agrupa as leituras independentes numa chamada e reutiliza as páginas já lidas se continuarem atuais. Acumula as regras de todas as áreas envolvidas. Se faltar uma página, recupera-a antes do trabalho que depende dela. Os caminhos em código referem-se à raiz do projeto.
 
-- [Estúdio](Docs/Regras/Estudio.md) antes de iniciar produção, distribuir responsabilidades, rever ou entregar trabalho. Confirma decisões na conversa e na documentação da área.
-- Quando houver uma decisão em aberto, aplica automaticamente a [consulta de referências externas](Docs/Regras/Estudio.md#referências-externas) da área antes de propor ou implementar uma solução.
-- [Desenvolvimento e entrega](Docs/Regras/Desenvolvimento.md) antes de alterar código ou conteúdo, abrir o jogo, compilar, testar, atualizar live ou empacotar. Usa Development, a fila de compilação e Tools/Testar.py para testes Unreal. Preserva as janelas abertas.
-- [Interface, itens e idiomas](Docs/Regras/Interface.md) para menus, HUD, mapa, ícones, qualquer item, veículo ou objeto jogável, texto visível ou pastas de código. Mantém o catálogo K. Texto visível em inglês, tradução PT-PT em Source/Shadyport/Core/ShadyportPortuguese.inl no mesmo trabalho, preservando identificadores e correspondência literal das chaves. Corre python Tests/idiomas.py no fim.
-- [Jogo](Docs/Regras/Jogo.md) para modos, destinos, testes de jogo, personagens, armas, veículos, controlos, definições, HUD, mira ou câmara. Só terceira pessoa. FOV fixo 94° e 85° a apontar sobre o ombro com o botão direito. Disparar sozinho preserva a vista. Mira Segurar e ombro direito por defeito, N troca de ombro, sem troca automática. Preserva a bolinha e códigos FUGA. Valida mudanças no Unreal.
-- [Animação](Docs/Regras/Animacao.md) para qualquer pose, movimento de personagem, interação, equipamento na mão, contacto, IK ou animação, incluindo estudos e previews. Valida a anatomia fotograma a fotograma. Guardar e sacar a arma segue sempre a [transição de referência](Docs/Regras/Animacao.md#transição-obrigatória-entre-a-arma-e-a-animação) da placa e do kit médico.
-- [Som](Docs/Regras/Som.md) antes de criar, rever ou integrar áudio de armas, incluindo recargas e estudos.
+- [Estúdio](Docs/Rules/Studio.md) antes de iniciar produção, distribuir responsabilidades, rever ou entregar trabalho. Confirma decisões na conversa e na documentação da área.
+- Quando houver uma decisão em aberto, aplica automaticamente a [consulta de referências externas](Docs/Rules/Studio.md#referências-externas) da área antes de propor ou implementar uma solução.
+- [Desenvolvimento e entrega](Docs/Rules/Development.md) antes de alterar código ou conteúdo, abrir o jogo, compilar, testar, atualizar live ou empacotar. Usa Development, a fila de compilação e Tools/RunTest.py para testes Unreal. Preserva as janelas abertas.
+- [Interface, itens e idiomas](Docs/Rules/Interface.md) para menus, HUD, mapa, ícones, qualquer item, veículo ou objeto jogável, texto visível ou pastas de código. Mantém o catálogo K. Texto visível em inglês, tradução PT-PT em Source/Shadyport/Core/ShadyportPortuguese.inl no mesmo trabalho, preservando identificadores e correspondência literal das chaves. Corre python Tests/languages.py no fim.
+- [Jogo](Docs/Rules/Game.md) para modos, destinos, testes de jogo, personagens, armas, veículos, controlos, definições, HUD, mira ou câmara. Só terceira pessoa. FOV fixo 94° e 85° a apontar sobre o ombro com o botão direito. Disparar sozinho preserva a vista. Mira Segurar e ombro direito por defeito, N troca de ombro, sem troca automática. Preserva a bolinha e códigos FUGA. Valida mudanças no Unreal.
+- [Animação](Docs/Rules/Animation.md) para qualquer pose, movimento de personagem, interação, equipamento na mão, contacto, IK ou animação, incluindo estudos e previews. Valida a anatomia fotograma a fotograma. Guardar e sacar a arma segue sempre a [transição de referência](Docs/Rules/Animation.md#transição-obrigatória-entre-a-arma-e-a-animação) da placa e do kit médico.
+- [Som](Docs/Rules/Sound.md) antes de criar, rever ou integrar áudio de armas, incluindo recargas e estudos.
 
-Se a base do Estaleiro 07 estiver indisponível, usa a pasta `Galeria/` do [kit de recuperação](.artifacts/Estaleiro07-Previews.zip), conforme as regras partilhadas.
+Não existe base aprovada para previews: o antigo Estaleiro 07 foi retirado e apagado em 2026-12-21. Antes de criar ou atualizar uma preview, pára e avisa o utilizador de que não há molde. Quando houver base, trabalha numa cópia por entrega.
 
 ## Pipeline de assets 2D e 3D
 
-Lê [Assets](Docs/Regras/Assets.md) antes de trabalhar em assets 2D ou 3D, Blender, GLB, Tripo, armas, veículos, som, animação, mocap, vídeo, trailers ou cinemáticas. Para decidir se deves usar Tripo, aplica primeiro a regra de gráficos e créditos abaixo.
+Lê [Assets](Docs/Rules/Assets.md) antes de trabalhar em assets 2D ou 3D, Blender, GLB, Tripo, armas, veículos, som, animação, mocap, vídeo, trailers ou cinemáticas. Para decidir se deves usar Tripo, aplica primeiro a regra de gráficos e créditos abaixo.
 
 ## Biblioteca de materiais
 
-Antes de criar, gerar ou importar uma textura PBR, todos os agentes e subagentes consultam a [biblioteca partilhada](Assets/Partilhados/Materiais/README.md) e as instâncias existentes em Content. Pesquisa pela superfície e pela função, mesmo quando o objeto é novo. Reutiliza a base adequada à escala real. Para diferenças de cor, brilho ou desgaste, experimenta primeiro parâmetros, máscaras ou decals. Só cria uma textura se faltar cobertura e regista a limitação concreta. Arquiva os novos conjuntos reutilizáveis aprovados na biblioteca e atualiza o catálogo com origem, licença, escala, canais e receita. Preserva as versões existentes.
+Antes de criar, gerar ou importar uma textura PBR, todos os agentes e subagentes consultam a [biblioteca partilhada](Assets/Shared/Materials/README.md) e as instâncias existentes em Content. Pesquisa pela superfície e pela função, mesmo quando o objeto é novo. Reutiliza a base adequada à escala real. Para diferenças de cor, brilho ou desgaste, experimenta primeiro parâmetros, máscaras ou decals. Só cria uma textura se faltar cobertura e regista a limitação concreta. Arquiva os novos conjuntos reutilizáveis aprovados na biblioteca e atualiza o catálogo com origem, licença, escala, canais e receita. Preserva as versões existentes.
 
 ## Gráficos e créditos Tripo
 
 Para construção modular da cidade, pesquisa de recursos urbanos ou ensaios de cenário na Cave da base, começa pelo [índice de recursos](RESOURCE_INDEX.md) e aplica [shadyport-city](.agents/skills/shadyport-city/SKILL.md) em conjunto com shadyport-graphics.
 
-Nos acabamentos de cenários, segue o [método da Cave](Docs/Regras/Assets.md#método-da-cave). Testa primeiro materiais PBR e iluminação sobre a geometria existente. Valida no Unreal antes de aplicar a solução a outras zonas. Trata a remodelação como trabalho separado.
+Nos acabamentos de cenários, segue o [método da Cave](Docs/Rules/Assets.md#método-da-cave). Testa primeiro materiais PBR e iluminação sobre a geometria existente. Valida no Unreal antes de aplicar a solução a outras zonas. Trata a remodelação como trabalho separado.
 
 Antes de cada operação Tripo paga ou de custo incerto, apresenta o asset, operação, quantidade e custo ou incerteza e espera pela autorização explícita do utilizador para essa operação. Um pedido de asset, uma aprovação artística ou uma chamada anterior não autorizam gastos. Cada repetição exige nova autorização. Nunca confirmes pelo utilizador, alteres o bloqueio ou uses o Studio, API, Blender ou outra via para o contornar. Se o controlo impedir a execução, deixa a submissão ao utilizador.
 
-Todos os agentes e subagentes têm de ler e aplicar [shadyport-graphics](.agents/skills/shadyport-graphics/SKILL.md) antes de criar ou adaptar assets 3D, cenários, materiais, iluminação ou efeitos gráficos e antes de cada operação paga no Tripo. Abre o ficheiro diretamente se a ferramenta não descobrir skills. Consulta a [auditoria](Docs/Auditoria-Grafica.md) e confirma o estado local.
+Todos os agentes e subagentes têm de ler e aplicar [shadyport-graphics](.agents/skills/shadyport-graphics/SKILL.md) antes de criar ou adaptar assets 3D, cenários, materiais, iluminação ou efeitos gráficos e antes de cada operação paga no Tripo. Abre o ficheiro diretamente se a ferramenta não descobrir skills. Consulta a [auditoria](Docs/Graphics-Audit.md) e confirma o estado local.
 
 ### Escolha do processo 3D antes do Tripo
 
@@ -64,7 +64,7 @@ O ponto de contacto do Shadyport é a conversa do líder no BitBuddies. Consulta
 
 ## Modo Bulk automático
 
-Antes de editar o jogo, integrar, compilar ou atualizar live, lê e segue [Bulk](Docs/Regras/Bulk.md). Regista `python Tools/Bulk.py editar "tarefa"` antes de escrever e renova a cada 30 minutos, com --root na cópia. Consulta estado e pronto. Só o coordenador compila. Valida no Unreal antes de fechar. Consultas, documentação e testes isolados estão dispensados do registo.
+Antes de editar o jogo, integrar, compilar ou atualizar live, lê e segue [Bulk](Docs/Rules/Bulk.md). Regista `python Tools/Bulk.py edit "tarefa"` antes de escrever e renova a cada 30 minutos, com --root na cópia. Consulta estado e pronto. Só o coordenador compila. Valida no Unreal antes de fechar. Consultas, documentação e testes isolados estão dispensados do registo.
 
 ## Pasta de testes
 
@@ -74,15 +74,15 @@ Antes de editar o jogo, integrar, compilar ou atualizar live, lê e segue [Bulk]
 
 ## Previews e direção artística
 
-Antes de qualquer preview, direção artística ou som, lê [Previews e som](Docs/Regras/Previews.md). No Codex pede e aguarda autorização explícita antes de criar ou atualizar previews ou definir ou rever direção artística. Usa obrigatoriamente Astra 6.3 low para estas tarefas e Astra 6.3 para criar ou rever sons. Sem modelo disponível, comunica o bloqueio. Previews só no Chrome de desktop com movimento completo.
+Antes de qualquer preview, direção artística ou som, lê [Previews e som](Docs/Rules/Previews.md). No Codex pede e aguarda autorização explícita antes de criar ou atualizar previews ou definir ou rever direção artística. Usa obrigatoriamente Astra 6.3 low para estas tarefas e Astra 6.3 para criar ou rever sons. Sem modelo disponível, comunica o bloqueio. Previews só no Chrome de desktop com movimento completo.
 
 ## Previews com ações
 
-Segue a regra partilhada e o Estaleiro 07 conforme [Previews com ações](Docs/Regras/Previews.md#previews-com-ações).
+Segue a regra partilhada, sem base aprovada de momento, conforme [Previews com ações](Docs/Rules/Previews.md#previews-com-ações).
 
 ## Lançar versão alpha tester
 
-Quando o utilizador pedir «Lançar versão alpha tester», ou algo equivalente, segue os passos de [Lançar uma versão](Docs/Instalador.md#lançar-uma-versão). Entrega o jogo aos testers pelo instalador, com a mensagem no Discord.
+Quando o utilizador pedir «Lançar versão alpha tester», ou algo equivalente, segue os passos de [Lançar uma versão](Docs/Installer.md#lançar-uma-versão). Entrega o jogo aos testers pelo instalador, com a mensagem no Discord.
 
 - Lança a Alpha Tester sempre em **Development**. Mesmo com `-SkipPackage`, exige a confirmação do Unreal no teste do pacote e a correspondência SHA-256 do executável no ZIP.
 - Lança só por ordem explícita do utilizador, quando houver razão para os testers atualizarem e o jogo estiver estável. Um commit, um ajuste ou um pacote de teste não são motivo para lançar. Cada versão obriga todos a descarregar o jogo inteiro e a ter o mesmo número.

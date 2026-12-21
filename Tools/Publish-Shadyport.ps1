@@ -59,5 +59,5 @@ foreach ($change in $changes) {
     }
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Shadyport.ps1') -Destination (Join-Path $target 'Shadyport.ps1')
-Copy-Item -LiteralPath (Join-Path $root 'Docs/Equipa.md') -Destination (Join-Path $target 'Equipa.md')
+Copy-Item -LiteralPath (Join-Path $root 'Docs/Team.md') -Destination (Join-Path $target 'Team.md')
 Write-Output "Shadyport Win64 installed and verified. SHA256 $ExpectedGameHash"

@@ -1,6 +1,6 @@
 #include "ShadyportCityAudit.h"
 #if !UE_BUILD_SHIPPING
-#include "ShadyportBahia.h"
+#include "ShadyportBay.h"
 #include "ShadyportCar.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportCity.h"
@@ -87,13 +87,13 @@ namespace
         };
         for (TActorIterator<AShadyportHouse> It(&World);It;++It)
         {
-            if (It->SiteId==BahiaHeists::Events::VanSite) continue;
+            if (It->SiteId==BayHeists::Events::VanSite) continue;
             ++Houses;
             TArray<AShadyportFieldCache*> Boxes;
             FBox Bounds(ForceInit);
             for (TActorIterator<AShadyportFieldCache> Box(&World);Box;++Box)
                 if (Box->GetOwner()==*It) { Boxes.Add(*Box); Bounds+=Box->GetActorLocation(); }
-            const int32 Expected=BahiaHeists::Containers(It->SiteId);
+            const int32 Expected=BayHeists::Containers(It->SiteId);
             if (Boxes.IsEmpty()) { Line(false,FString::Printf(TEXT("site=%d boxes=0/%d"),It->SiteId,Expected)); continue; }
             const bool Street=It->SiteId>=11 && It->SiteId<25;
             // Small houses and street crates are placed 22 cm above the floor, the rest 50 cm.
@@ -126,7 +126,7 @@ namespace
                 }
             Line(Boxes.Num()==Expected && Missing.IsEmpty() && Doors.IsEmpty(),FString::Printf(
                 TEXT("site=%d %s boxes=%d/%d unreachable=[%s] doors=[%s] at=%s"),It->SiteId,
-                UTF8_TO_TCHAR(BahiaHeists::Location(It->SiteId).Name),Boxes.Num(),Expected,*Missing,*Doors,*Bounds.GetCenter().ToCompactString()));
+                UTF8_TO_TCHAR(BayHeists::Location(It->SiteId).Name),Boxes.Num(),Expected,*Missing,*Doors,*Bounds.GetCenter().ToCompactString()));
         }
         Line(Houses>0,FString::Printf(TEXT("houses=%d"),Houses));
         Body->SetActorLocation(Home,false,nullptr,ETeleportType::TeleportPhysics);
@@ -150,7 +150,7 @@ namespace
         const FFlood Office(World,Dispatch-FVector(0,0,91),30,Query);
         Line(Office.Any([&](const FVector& P){ return FVector::DistSquared(P,Dispatch)<FMath::Square(ShadyportCity::Reach); }),
             FString::Printf(TEXT("dispatch at=%s"),*Dispatch.ToCompactString()));
-        for (int32 Stop=0;Stop<int32(UE_ARRAY_COUNT(BahiaHeists::Events::Parking));++Stop)
+        for (int32 Stop=0;Stop<int32(UE_ARRAY_COUNT(BayHeists::Events::Parking));++Stop)
         {
             const FTransform At=ShadyportMaps::Parking(&World,Stop);
             const bool Free=!World.OverlapBlockingTestByChannel(At.TransformPosition(FVector(-100,0,120)),At.GetRotation(),
@@ -160,7 +160,7 @@ namespace
                 FString::Printf(TEXT("van=%s free=%d"),ShadyportMaps::ParkingName(&World,Stop),int32(Free)));
         }
         if (auto* Events=AHeistEvents::Find(&World))
-            for (int32 I=0;I<BahiaHeists::Events::Count;++I)
+            for (int32 I=0;I<BayHeists::Events::Count;++I)
             {
                 Events->AdminStart(I);
                 FVector Point=FVector::ZeroVector;

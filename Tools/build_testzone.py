@@ -4,7 +4,7 @@ from pathlib import Path
 import unreal as ue
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).parent))
-from foz_mundo import iluminar
+from foz_world import illuminate
 
 levels=ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 actors=ue.get_editor_subsystem(ue.EditorActorSubsystem)
@@ -19,7 +19,7 @@ if not ue.EditorAssetLibrary.does_asset_exist(path):
     world=ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
     world.get_world_settings().set_editor_property("default_game_mode",ue.ShadyportGameMode.static_class())
     spawn(ue.PlayerStart,"Entrada",-51.2,360,1).set_editor_property("player_start_tag","Nascente")
-    iluminar(spawn)
+    illuminate(spawn)
     assert levels.save_current_level()
 
 source=Path(__file__).resolve().parents[1]/"Assets/Interface/TestZone"

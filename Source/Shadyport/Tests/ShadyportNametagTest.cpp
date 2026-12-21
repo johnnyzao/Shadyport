@@ -7,7 +7,7 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "ShadyportBlock.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
@@ -97,7 +97,7 @@ void TestTick(APlayerController& PC,AShadyportCharacter& Self)
             Params.Owner=&Self; Params.Instigator=&Self;
             Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
             auto* Cloud=World->SpawnActor<AShadyportCloud>(Mid-FVector(0,0,40),FRotator::ZeroRotator,Params);
-            Cloud->Launch(Self,Caldeira::Mist,FVector::ZeroVector);
+            Cloud->Launch(Self,Caldera::Mist,FVector::ZeroVector);
             Cloud->Origin=Cloud->GetActorLocation();
             Cloud->ActiveAt=Cloud->Clock();
             Mist=Cloud;
@@ -208,7 +208,7 @@ void TestTick(APlayerController& PC,AShadyportCharacter& Self)
     if (Step==2 && T>=3.15) { Shot(TEXT("linger")); Step=3; }
     if (Step==3 && T>=4.6) { Shot(TEXT("dot")); Step=4; }
     if (Step==4 && T>=6) { UE_LOG(LogTemp,Display,TEXT("SHADYPORT_NAMETAG %s done"),Who); Step=5; }
-    // The host also opens Definições → General on the two new groups. The HUD stops drawing the
+    // The host also opens Settings → General on the two new groups. The HUD stops drawing the
     // nametags behind the panel, so a core ticker takes the last frames.
     auto* Ctrl=Cast<AShadyportPlayerController>(&PC);
     if (bHost && Ctrl && Step==5 && T>=6.2)

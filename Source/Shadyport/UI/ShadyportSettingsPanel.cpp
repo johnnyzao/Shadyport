@@ -2,8 +2,8 @@
 #include "ShadyportFonts.h"
 #include "ShadyportText.h"
 #include "ShadyportSfx.h"
-#include "ShadyportTambor.h"
-#include "ShadyportMare.h"
+#include "ShadyportDrumMenu.h"
+#include "ShadyportTide.h"
 #include "ShadyportNametags.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Fonts/FontMeasure.h"
@@ -38,7 +38,7 @@ namespace ShadyportSettingsPanel
             {TEXT("Image"),{28,27,33,29,26,30,31,32}},
             {TEXT("HUD and camera"),{17,11,-1,-1,-1,-1,-1,-1}}
         };
-        // Definições → General also holds the nametags and the guild emblem.
+        // Settings → General also holds the nametags and the guild emblem.
         constexpr FSection Match[]={
             Sections[int32(EPage::General)],
             {TEXT("Nametags"),{36,37,38,39,-1,-1,-1,-1}},
@@ -363,7 +363,7 @@ namespace ShadyportSettingsPanel
         };
         if (Keys.bConfirm || bResetPrompt)
         {
-            const auto Modal=ShadyportMare::Centered(1280,720);
+            const auto Modal=ShadyportTide::Centered(1280,720);
             if (bClick && Modal.Button(false).Contains(P)) return Input(EKeys::Escape,false,Prefs,Step);
             if (bClick && Modal.Button(true).Contains(P)) return Input(EKeys::Enter,false,Prefs,Step);
             return EResult::None;
@@ -592,7 +592,7 @@ namespace ShadyportSettingsPanel
         };
         // Approved Sal & Cobalto palette (main menu).
         const auto Cobalt=Color(12,23,38);
-        const auto Gold=ShadyportTambor::Gold;
+        const auto Gold=ShadyportDrumMenu::Gold;
         const auto Alert=Color(255,107,61);
         const auto Lime=Color(184,242,90);
         const auto White=Color(255,255,255);
@@ -643,11 +643,11 @@ namespace ShadyportSettingsPanel
             {FVector2f(ViewSize.X,0),Color(8,17,30,.83f)}
         },Orient_Vertical);
         // The cylinder turns one chamber for each section and its round slides to the chosen tab.
-        static ShadyportTambor::FClock Clock;
-        static ShadyportTambor::FSpring Spin,Tab,Mark;
+        static ShadyportDrumMenu::FClock Clock;
+        static ShadyportDrumMenu::FSpring Spin,Tab,Mark;
         static float Entered=0;
-        const ShadyportTambor::FPen Pen(G,Out,Layer,S,nullptr);
-        const float Dt=Clock.Tick(),TabGoal=TabLeft(Panel.Page),SpinGoal=-int32(Panel.Page)*ShadyportTambor::Notch;
+        const ShadyportDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
+        const float Dt=Clock.Tick(),TabGoal=TabLeft(Panel.Page),SpinGoal=-int32(Panel.Page)*ShadyportDrumMenu::Notch;
         if (Clock.bFresh)
         {
             Entered=0;
@@ -657,7 +657,7 @@ namespace ShadyportSettingsPanel
         Entered+=Dt;
         Tab.To(TabGoal,Dt,620,36);
         Spin.To(SpinGoal,Dt,330,21);
-        Pen.Heading(TEXT("SETTINGS"),Spin.X,ShadyportTambor::Smooth(Entered,0,.16f));
+        Pen.Heading(TEXT("SETTINGS"),Spin.X,ShadyportDrumMenu::Smooth(Entered,0,.16f));
         Text(BackLeft-156,48,12,View.Status,Fog,Bold);
         const auto BackTint=Panel.Keys.bCapture ? Fog.CopyWithNewOpacity(.45f) : Gold;
         Pen.Chevron(BackLeft+18,BackTop+28,-1,BackTint);
@@ -734,7 +734,7 @@ namespace ShadyportSettingsPanel
                     // Safety catch: the round slides in when it is on.
                     Round(CX-32,Y+5,64,32,16,On ? Gold.CopyWithNewOpacity(.28f) : Color(6,13,24,.8f),On ? Gold : Fog.CopyWithNewOpacity(.5f),1.5f);
                     if (On) Pen.Brass({CX+16,Y+21},13);
-                    else Round(CX-27,Y+10,22,22,11,ShadyportTambor::Steel,Fog,1.5f);
+                    else Round(CX-27,Y+10,22,22,11,ShadyportDrumMenu::Steel,Fog,1.5f);
                     continue;
                 }
                 if (IsSlider(Row))
@@ -869,7 +869,7 @@ namespace ShadyportSettingsPanel
                 FName("Regular"));
         }
         {
-            using ShadyportTambor::FHint;
+            using ShadyportDrumMenu::FHint;
             constexpr FHint Pages[]={{TEXT("Tab"),TEXT("Switch section")},{TEXT("↑ ↓"),TEXT("Select")},{TEXT("← →"),TEXT("Adjust")},
                 {TEXT("Enter"),TEXT("Change")},{TEXT("I"),TEXT("Info")},{TEXT("Esc"),TEXT("Back")}};
             constexpr FHint Editing[]={{TEXT("Enter"),TEXT("Edit")},{TEXT("Delete"),TEXT("Remove")},{TEXT("Backspace"),TEXT("Reset")},
@@ -878,11 +878,11 @@ namespace ShadyportSettingsPanel
             if (Panel.Keys.bCapture) Text(X+120,670,12,TEXT("Press the new key"),Lime,Bold);
             Pen.Hints(X,680,Panel.Keys.bCapture ? TConstArrayView<FHint>(Waiting) : Panel.OnKeys() ? TConstArrayView<FHint>(Editing) : TConstArrayView<FHint>(Pages));
         }
-        static ShadyportMare::FEntrance Entrance;
+        static ShadyportTide::FEntrance Entrance;
         const float Entry=Entrance.Update(Panel.bResetPrompt ? 2 : Panel.Keys.bConfirm ? 1 : 0);
         if (Panel.Keys.bConfirm || Panel.bResetPrompt)
         {
-            auto Modal=ShadyportMare::Centered(1280,720);
+            auto Modal=ShadyportTide::Centered(1280,720);
             Modal.Entry=Entry;
             const auto Box=[&](float X,float Y,float W,float H,FLinearColor Tint,float Radius)
             {
@@ -895,11 +895,11 @@ namespace ShadyportSettingsPanel
                 else Pen.Label(X,Y,Size,Caption,Tint,76,true,true);
             };
             FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(),FCoreStyle::Get().GetBrush("WhiteBrush"),
-                ESlateDrawEffect::None,ShadyportMare::Dim);
-            ShadyportMare::Heading(Modal,Panel.bResetPrompt ? FString(TEXT("Reset all keys and remove the secondary bindings?")) : Panel.Keys.Notice,
+                ESlateDrawEffect::None,ShadyportTide::Dim);
+            ShadyportTide::Heading(Modal,Panel.bResetPrompt ? FString(TEXT("Reset all keys and remove the secondary bindings?")) : Panel.Keys.Notice,
                 FString(),Panel.bResetPrompt,Box,Write);
-            ShadyportMare::Action(Modal,Panel.bResetPrompt ? TEXT("Enter   Reset") : TEXT("Enter   Confirm"),true,false,Box,Write);
-            ShadyportMare::Action(Modal,TEXT("Esc   Cancel"),false,false,Box,Write);
+            ShadyportTide::Action(Modal,Panel.bResetPrompt ? TEXT("Enter   Reset") : TEXT("Enter   Confirm"),true,false,Box,Write);
+            ShadyportTide::Action(Modal,TEXT("Esc   Cancel"),false,false,Box,Write);
         }
         return Layer;
     }

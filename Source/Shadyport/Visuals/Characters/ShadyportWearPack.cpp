@@ -20,7 +20,7 @@ void ShadyportWearPack::Apply(AShadyportCharacter* Runner,uint8 Id)
     for (USceneComponent* Child : Children)
         if (IsValid(Child) && Child->ComponentHasTag(TEXT("ShadyportWearPack"))) Child->DestroyComponent();
     // The five levels share the bag. Only the rarity of their card changes.
-    if (!Id || Id>ShadyportTrade::Calafate || !Body->GetSkeletalMeshAsset()) return;
+    if (!Id || Id>ShadyportTrade::Duffel5 || !Body->GetSkeletalMeshAsset()) return;
     auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipamento/Saco/SM_Duffel"));
     const FName Bone(UShadyportDuffelPart::Mount);
     if (!Mesh || Body->GetBoneIndex(Bone)==INDEX_NONE) return;
@@ -150,7 +150,7 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
 
 FVector UShadyportDuffelPart::Mouth() const
 {
-    // Printed by Assets/Equipamento/Mochilas/Duffel/Aberta/aberta.py, 7 cm below the rim.
+    // Printed by Assets/Equipment/Backpacks/Duffel/Open/build_open.py, 7 cm below the rim.
     return GetComponentTransform().TransformPosition(FVector(-5.054,-1.711,29.764)-FVector(-.425,0.,.9052)*7.);
 }
 

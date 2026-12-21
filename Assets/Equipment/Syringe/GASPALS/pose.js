@@ -74,8 +74,8 @@ function segOf(name){
 
 const loader=new GLTFLoader()
 const [driver,body,ref,A,B,hinge]=await Promise.all([
- loader.loadAsync('Ladrao.glb'),loader.loadAsync('Rua_M.glb'),
- fetch('ladrao.json').then(r=>r.json()),fetch('syringe.bin').then(r=>r.arrayBuffer()),
+ loader.loadAsync('Ladrao.glb'),loader.loadAsync('Street_M.glb'),
+ fetch('thief.json').then(r=>r.json()),fetch('syringe.bin').then(r=>r.arrayBuffer()),
  fetch('base.bin').then(r=>r.arrayBuffer()),fetch('hinge.json').then(r=>r.json())])
 fit(driver.scene,body.scene)
 const r=new Rig(driver.scene),S={syringe:new T.Group()}

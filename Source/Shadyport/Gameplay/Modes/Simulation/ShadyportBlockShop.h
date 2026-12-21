@@ -4,7 +4,7 @@
 class AShadyportCharacter;
 class AShadyportCar;
 class AShadyportPlayerController;
-namespace ShadyportHUDCanvas { struct FBruma; }
+namespace ShadyportHUDCanvas { struct FHaze; }
 namespace ShadyportStore { struct FPage; }
 
 // Owned by the standalone simulation, never by the profile or the shared city.
@@ -41,5 +41,5 @@ struct FShadyportBlockShop
     void Select(int32 Id,AShadyportCharacter& P);
     bool Input(AShadyportPlayerController& PC,const FKey& Key);
     void Page(const AShadyportPlayerController& PC,ShadyportStore::FPage& Out) const;
-    void DrawGear(const ShadyportHUDCanvas::FBruma& B,const AShadyportCharacter& P) const;
+    void DrawGear(const ShadyportHUDCanvas::FHaze& B,const AShadyportCharacter& P) const;
 };

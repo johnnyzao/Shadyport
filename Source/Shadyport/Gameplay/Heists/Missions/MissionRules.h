@@ -2,7 +2,7 @@
 
 #include "../HeistContracts.h"
 
-namespace BahiaHeists::Missions
+namespace BayHeists::Missions
 {
     // IDs 1..6 and the entire first page are the original map contract.
     enum Job

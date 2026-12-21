@@ -1,11 +1,11 @@
 #pragma once
 #include "CoreMinimal.h"
 
-namespace ShadyportHUDCanvas { struct FBruma; }
+namespace ShadyportHUDCanvas { struct FHaze; }
 class FSlateWindowElementList;
 struct FGeometry;
 
-// Guild emblems drawn in code with the Bruma icon structure: a 96 grid, a 6.2 rounded stroke,
+// Guild emblems drawn in code with the Haze icon structure: a 96 grid, a 6.2 rounded stroke,
 // Sal lines and one accent. The approved study is .runtime/previews/shadyport-nametags-02.
 namespace ShadyportGuildEmblem
 {
@@ -52,10 +52,10 @@ namespace ShadyportGuildEmblem
 
     void Build(const FDesign& D,TArray<FStroke>& Out);
     // Size in HUD units. Accent is ignored when bMono: the whole emblem takes Line, as in the nametag.
-    void Draw(const ShadyportHUDCanvas::FBruma& B,const FDesign& D,float CX,float CY,float Size,
+    void Draw(const ShadyportHUDCanvas::FHaze& B,const FDesign& D,float CX,float CY,float Size,
               FLinearColor Line,FLinearColor Accent,bool bMono=false);
     // The same emblem in Slate, for menus drawn in the 1280 × 720 space: Scale and Origin map that space
-    // into Geometry, as ShadyportSettingsPanel and the Tambor pages do. Returns the last layer used.
+    // into Geometry, as ShadyportSettingsPanel and the Drum menu pages do. Returns the last layer used.
     int32 Paint(FSlateWindowElementList& Out,int32 Layer,const FGeometry& Geometry,float Scale,FVector2f Origin,
                 const FDesign& D,float CX,float CY,float Size,FLinearColor Line,FLinearColor Accent);
 }

@@ -13,8 +13,8 @@
 
 namespace ShadyportHeistAdmin
 {
-    namespace Jobs = BahiaHeists::Missions;
-    namespace City = BahiaHeists::Events;
+    namespace Jobs = BayHeists::Missions;
+    namespace City = BayHeists::Events;
     namespace Grid = ShadyportFieldGrid;
     using MenuType = FShadyportAdminMenu;
 
@@ -40,14 +40,14 @@ namespace ShadyportHeistAdmin
     static bool IsItem(int32 Kind)
     {
         return Kind == Grid::Silk || Kind == Grid::Watch ||
-            (Kind >= BahiaHeists::PickKind && Kind <= Jobs::FirstPainting + 2 &&
-             Kind != BahiaHeists::DispatchCodeKind && Grid::Valid(uint8(Kind)));
+            (Kind >= BayHeists::PickKind && Kind <= Jobs::FirstPainting + 2 &&
+             Kind != BayHeists::DispatchCodeKind && Grid::Valid(uint8(Kind)));
     }
 
     const TCHAR* Verb(int32 Index)
     {
         if (Index == Open) return TEXT("Open");
-        if (Index == Item + BahiaHeists::DispatchCodeKind) return TEXT("Read code");
+        if (Index == Item + BayHeists::DispatchCodeKind) return TEXT("Read code");
         if (Index < Piece) return TEXT("Add");
         if (Index < Site) return TEXT("Spawn");
         if (Index < Mission) return Commands[(Index - Site) % Actions];
@@ -67,15 +67,15 @@ namespace ShadyportHeistAdmin
             const auto Def = Grid::Describe(uint8(Kind));
             Add(Loot, Item + Kind, Def.Name, Def.Detail);
         }
-        Add(Loot, Item + BahiaHeists::DispatchCodeKind, TEXT("Shipping code"), TEXT("Dock Warehouse"));
+        Add(Loot, Item + BayHeists::DispatchCodeKind, TEXT("Shipping code"), TEXT("Dock Warehouse"));
         for (int32 Model = 0; Model < ModelCount; ++Model)
             Add(Pieces, Piece + Model, Models[Model], StoresLoot(Model) ? TEXT("Loot container") : TEXT("Scenery"));
 
         int32 Number = 0;
-        for (int32 Id = 0; Id < BahiaHeists::SiteCount; ++Id)
+        for (int32 Id = 0; Id < BayHeists::SiteCount; ++Id)
         {
-            const FString Name = UTF8_TO_TCHAR(BahiaHeists::Location(Id).Name);
-            Number = Id && Name == UTF8_TO_TCHAR(BahiaHeists::Location(Id - 1).Name) ? Number + 1 : 1;
+            const FString Name = UTF8_TO_TCHAR(BayHeists::Location(Id).Name);
+            Number = Id && Name == UTF8_TO_TCHAR(BayHeists::Location(Id - 1).Name) ? Number + 1 : 1;
             const bool bStreet = Id >= City::FirstCrate && Id < City::FirstCrate + City::Crates;
             const FString Label = FString::Printf(TEXT("%s · %d"), bStreet ? TEXT("Street crate") : *Name, Number);
             for (int32 Action = 0; Action < Actions; ++Action)
@@ -102,7 +102,7 @@ namespace ShadyportHeistAdmin
         Menu.Status = TEXT("Action unavailable");
         UWorld* World = PC.GetWorld();
         if (!World || !PC.HasAuthority() || !PC.AdminMode() || PC.GetPawn() != &Runner || Index < Item) return;
-        if (Index == Item + BahiaHeists::DispatchCodeKind)
+        if (Index == Item + BayHeists::DispatchCodeKind)
         {
             if (auto* Warehouse = FindSite(World, City::Warehouse); Warehouse && Warehouse->GrantCode(Runner))
                 Menu.Status = FString::Printf(TEXT("Shipping code %04d"), Warehouse->DispatchCode);
@@ -133,7 +133,7 @@ namespace ShadyportHeistAdmin
             Menu.Spawned.Add(Box);
             Menu.Status = FString::Printf(TEXT("Spawned: %s"), Models[Model]);
         }
-        else if (Index >= Site && Index < Site + Actions * BahiaHeists::SiteCount)
+        else if (Index >= Site && Index < Site + Actions * BayHeists::SiteCount)
         {
             const int32 Id = (Index - Site) / Actions;
             const int32 Action = (Index - Site) % Actions;

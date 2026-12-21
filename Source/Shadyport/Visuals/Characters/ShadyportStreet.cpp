@@ -688,7 +688,7 @@ int32 Read()
     }
     if (!Profile.GetInt(TEXT("Wardrobe"),TEXT("Pieces"),Pieces) &&
         FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")) && Installed()) Pieces=Both;
-    return Normalize(HasOnda() ? Pieces : (Pieces&Both));
+    return Normalize(HasWave() ? Pieces : (Pieces&Both));
 }
 
 bool Save(const FLook& Look,int32 Pieces)

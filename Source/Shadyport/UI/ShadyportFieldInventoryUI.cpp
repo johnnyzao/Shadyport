@@ -1,12 +1,12 @@
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportText.h"
-#include "ShadyportMare.h"
+#include "ShadyportTide.h"
 #include "ShadyportKeys.h"
-#include "ShadyportTamborCanvas.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportDrumCanvas.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportTradeRules.h"
 #include "ShadyportFieldGrid.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportSeats.h"
 #include "Engine/Texture2D.h"
 
@@ -14,7 +14,7 @@ namespace ShadyportFieldInventoryUI
 {
 namespace
 {
-    using ShadyportHUDCanvas::EBrumaIcon;
+    using ShadyportHUDCanvas::EHazeIcon;
     using ShadyportHUDCanvas::FClay;
     using ShadyportHUDCanvas::Paint;
     using ShadyportType::EFace;
@@ -381,7 +381,7 @@ namespace
 
     void Art(const FClay& B,const FItem& I,const FArea& A,bool bLetters=true)
     {
-        if (I.bMissionCase && B.BrumaIcon(EBrumaIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
+        if (I.bMissionCase && B.HazeIcon(EHazeIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
         if (I.Icon && I.Icon->GetSizeX()>0 && I.Icon->GetSizeY()>0)
         {
             Fit(B,I.Icon,A,FLinearColor::White);
@@ -408,9 +408,10 @@ namespace
         Stroke(-4,2,4,2); Stroke(-3,5,3,5);
     }
 
-    // A dose still waiting: the slot darkens from the top as the wait runs out and shows the seconds left.
-    void Cooldown(const FClay& B,const FArea& A,float Wait)
+    // While recharging: the slot darkens from the top as the wait runs out and shows the seconds left.
+    void Cooldown(const FClay& B,const FArea& A,const FItem& Item)
     {
+        const float Wait=Item.Wait;
         const float Share=FMath::Clamp(Wait/float(ShadyportTrade::CocaineWait),0.f,1.f);
         B.Panel(A.X+2,A.Y+2,A.W-4,(A.H-4)*Share,Paint(0x0c1726,.70f),3);
         B.Label(FString::Printf(TEXT("%d s"),FMath::CeilToInt32(Wait)),A.CX(),A.CY()-4,17,ShadyportHUDCanvas::Sand,A.W-6,true);
@@ -478,7 +479,7 @@ namespace
                     B.DrawLabel(FString::Printf(TEXT("%d|%d"),Ammo.Loaded,Ammo.Behind()),A.X+A.W-5*U,A.Y+A.H-11*U,13.5f*U,Color,
                         A.W-10*U,2,EFace::Label,0,Paint(0x000000,.85f));
                 }
-                if (I->Wait>0) Cooldown(B,A,I->Wait);
+                if (I->Wait>0) Cooldown(B,A,*I);
                 if (I->Count>1)
                     B.DrawLabel(FString::Printf(TEXT("×%d"),I->Count),A.X+A.W-5*U,A.Y+A.H-11*U,13.5f*U,White,
                         A.W-10*U,2,EFace::Label,0,Paint(0x000000,.85f));
@@ -614,7 +615,7 @@ namespace
             const float Share=FMath::Clamp(I.Armor/100.f,0.f,1.f);
             if (Share>0) B.Panel(Track.X,Track.Y,Track.W*Share,Track.H,Cyan,1.5f*S);
         }
-        if (I.Wait>0) Cooldown(B,A,I.Wait);
+        if (I.Wait>0) Cooldown(B,A,I);
         if ((I.Count>1 || I.bCash) && Count.IsEmpty())
             B.DrawLabel(I.bCash ? Thousands(I.Count) : FString::Printf(TEXT("×%d"),I.Count),Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
         if (!Key.IsEmpty())
@@ -917,7 +918,7 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
     if (Width<=0 || Height<=0) return;
     const FLayout Layout(View,Width,Height);
     const FHit Over=Layout.Locate(View,View.Cursor);
-    static ShadyportMare::FEntrance Entrance;
+    static ShadyportTide::FEntrance Entrance;
     const float Entry=Entrance.Update(View.PendingDelete);
     if (View.Mode==EMode::Closed) DrawClosedBar(Board,View,Layout);
     else
@@ -930,7 +931,7 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
         {
             const auto* Item=Visible(View,View.PendingDelete);
             if (!Item) return;
-            auto Modal=ShadyportMare::Centered(Width,Height);
+            auto Modal=ShadyportTide::Centered(Width,Height);
             Modal.Entry=Entry;
             const float X=Modal.X,Y=Modal.Y,S=Modal.Scale;
             const auto Box=[&](float Left,float Top,float W,float H,FLinearColor Color,float Radius)
@@ -942,14 +943,14 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
                 Board.DrawLabel(ShadyportType::Upper(Caps(Label)),Center,Middle,Size,Color,(bTitle ? 820.f : Size<20*S ? 86.f : 302.f)*S,1,
                     bTitle ? EFace::Title : EFace::Label,0);
             };
-            Board.Panel(0,0,Width,Height,ShadyportMare::Dim,0);
+            Board.Panel(0,0,Width,Height,ShadyportTide::Dim,0);
             const FArea IconRoom{X-30*S,Y-94*S+17*S*(1-Entry),60*S,60*S};
             if (Item->Cutout) Fit(Board,Item->Cutout,IconRoom,FLinearColor::White.CopyWithNewOpacity(Entry));
             else Art(Board,*Item,IconRoom,false);
-            ShadyportMare::Heading(Modal,TEXT("Permanently delete this item?"),
+            ShadyportTide::Heading(Modal,TEXT("Permanently delete this item?"),
                 Caps(Item->Name)+FString::Printf(TEXT(" × %d"),Item->Count),true,Box,Text);
-            ShadyportMare::Action(Modal,TEXT("E  Delete"),true,Modal.Button(true).Contains(View.Cursor),Box,Text);
-            ShadyportMare::Action(Modal,TEXT("Esc  Cancel"),false,Modal.Button(false).Contains(View.Cursor),Box,Text);
+            ShadyportTide::Action(Modal,TEXT("E  Delete"),true,Modal.Button(true).Contains(View.Cursor),Box,Text);
+            ShadyportTide::Action(Modal,TEXT("Esc  Cancel"),false,Modal.Button(false).Contains(View.Cursor),Box,Text);
             return;
         }
         DrawTip(Board,View,Layout,Over,Width,Height);
@@ -1034,13 +1035,13 @@ void DrawSeats(const ShadyportHUDCanvas::FClay& B,const TArray<FSeat>& Seats,flo
 
 UTexture2D* WeaponCard(int32 Design,uint8 Rarity)
 {
-    if (Design<0 || Design>=Estaleiro::Count) return nullptr;
+    if (Design<0 || Design>=Shipyard::Count) return nullptr;
     Rarity=ShadyportFieldGrid::ClampRarity(Design,Rarity);
     static TMap<int32,TWeakObjectPtr<UTexture2D>> Cards;
     auto& Entry=Cards.FindOrAdd(Design*ShadyportFieldGrid::RarityCount+Rarity);
     if (!Entry.IsValid())
     {
-        const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Estaleiro::Designs[Design].Id,int32(Rarity));
+        const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Shipyard::Designs[Design].Id,int32(Rarity));
         Entry=LoadObject<UTexture2D>(nullptr,
             *FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
@@ -1082,10 +1083,10 @@ FString GrenadePicturePath(int32 Kind,bool bCard)
     const TCHAR* Name=nullptr;
     switch (Kind)
     {
-        case Caldeira::Mist: Name=TEXT("Nevoa"); break;
-        case Caldeira::Shock: Name=TEXT("Sismo"); break;
-        case Caldeira::Light: Name=TEXT("Lume"); break;
-        case Caldeira::Gas: Name=TEXT("Alga"); break;
+        case Caldera::Mist: Name=TEXT("Nevoa"); break;
+        case Caldera::Shock: Name=TEXT("Sismo"); break;
+        case Caldera::Light: Name=TEXT("Lume"); break;
+        case Caldera::Gas: Name=TEXT("Alga"); break;
         default: return {};
     }
     const FString Asset=FString::Printf(TEXT("T_Grenade_%s%s"),Name,bCard ? TEXT("_Card") : TEXT(""));
@@ -1094,8 +1095,8 @@ FString GrenadePicturePath(int32 Kind,bool bCard)
 
 UTexture2D* GrenadePicture(int32 Kind)
 {
-    if (!Caldeira::IsActive(Kind)) return nullptr;
-    static TWeakObjectPtr<UTexture2D> Pictures[Caldeira::Count];
+    if (!Caldera::IsActive(Kind)) return nullptr;
+    static TWeakObjectPtr<UTexture2D> Pictures[Caldera::Count];
     auto& Entry=Pictures[Kind];
     if (!Entry.IsValid())
         Entry=LoadObject<UTexture2D>(nullptr,*GrenadePicturePath(Kind,false),nullptr,LOAD_NoWarn|LOAD_Quiet);
@@ -1121,12 +1122,12 @@ UTexture2D* AmmoPicture(int32 Ammo,bool bCard)
 
 UTexture2D* HotbarCutout(int32 Design)
 {
-    if (Design<0 || Design>=Estaleiro::Count) return nullptr;
+    if (Design<0 || Design>=Shipyard::Count) return nullptr;
     static TMap<int32,TWeakObjectPtr<UTexture2D>> Cutouts;
     auto& Entry=Cutouts.FindOrAdd(Design);
     if (!Entry.IsValid())
     {
-        const FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),Estaleiro::Designs[Design].Id);
+        const FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),Shipyard::Designs[Design].Id);
         Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }

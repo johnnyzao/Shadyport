@@ -8,7 +8,7 @@ def maps(p,col,h,r):
  save(p+'R',np.stack([r*0+255,r,r*0],2));save(p+'C',col)
 Y,X=np.indices((2048,2048),dtype='f')
 x=(X%1024-512)*420/2048;z=(Y-1024)*266/2048
-im=c.imread('referencia.png').astype('f')
+im=c.imread('reference.png').astype('f')
 u=np.where(X<1024,300+x*2.49,1082+x*2.49)
 v=389+z*2.48
 a=c.remap(im,u,v,c.INTER_LINEAR)

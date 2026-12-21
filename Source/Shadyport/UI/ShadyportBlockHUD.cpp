@@ -4,12 +4,12 @@
 #include "ShadyportKeys.h"
 #include "ShadyportHUDViews.h"
 #include "ShadyportChart.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportCity.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
-#include "ShadyportTamborCanvas.h"
+#include "ShadyportDrumCanvas.h"
 #include "ShadyportCar.h"
 #include "ShadyportConnection.h"
 #include "Engine/World.h"
@@ -37,12 +37,12 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
     const auto Tint=[](int32 Profile){return Profile==ShadyportCity::Civil ? Mint : Profile==ShadyportCity::Thief ? Yellow : Blue;};
     if (Shop.bLab)
     {
-        const FBruma UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.BrumaAtlas}};
-        const FTambor Strip{UI};
+        const FHaze UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.HazeAtlas}};
+        const FDrum Strip{UI};
         UI.Fade(0,20,GS.bAlpha ? 760 : 580,72,.78f,0,true);
         Strip.Round(24,33,27,12);
         UI.Say(GS.bAlpha ? TEXT("TESTZONE     /     ROOM") : TEXT("TESTZONE     /     ADMIN"),59,39,16,Paper);
-        const TPair<EShadyportAction,const TCHAR*> Alpha[]={{EShadyportAction::Inventory,TEXT("Inventory")},{EShadyportAction::Caldeira,TEXT("Utilities")},
+        const TPair<EShadyportAction,const TCHAR*> Alpha[]={{EShadyportAction::Inventory,TEXT("Inventory")},{EShadyportAction::Caldera,TEXT("Utilities")},
             {EShadyportAction::TestZoneCars,TEXT("Cars")},{EShadyportAction::TestZoneShop,TEXT("Shop")},{EShadyportAction::Flight,TEXT("Flight")},{EShadyportAction::Leave,TEXT("Leave")}};
         const TPair<EShadyportAction,const TCHAR*> Admin[]={{EShadyportAction::TestZoneCars,TEXT("Cars")},{EShadyportAction::TestZoneShop,TEXT("Shop")},{EShadyportAction::Trial3,TEXT("Bots")},{EShadyportAction::Flight,TEXT("Flight")}};
         float Next=26;
@@ -130,7 +130,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
     }
     if (ShadyportKeys::Down(&PC,EShadyportAction::Scores) || PC.MapOpen())
     {
-        FBruma{B}.Veil(Mid,H*.5f-238,476,1070);
+        FHaze{B}.Veil(Mid,H*.5f-238,476,1070);
         const float L=Mid-436,T=H*.5f-210;
 
         B.Label(TEXT("TESTZONE    /    ADMIN"),L+31,T+35,20,Light,460);
@@ -154,15 +154,15 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
             B.Shape(XY.X,XY.Y,5,true,Gold);
         }
         const auto Dock=Point(Ferry);
-        if (!B.BrumaIcon(EBrumaIcon::Ferry,Dock.X,Dock.Y,22,true)) B.Shape(Dock.X,Dock.Y,5,true,Gold);
+        if (!B.HazeIcon(EHazeIcon::Ferry,Dock.X,Dock.Y,22,true)) B.Shape(Dock.X,Dock.Y,5,true,Gold);
         for (auto Car : Cars)
             if (Car.IsValid())
             {
                 const auto XY=Point(Car->GetActorLocation());
-                if (!B.BrumaIcon(EBrumaIcon::Car,XY.X,XY.Y,24,true)) B.Icon(Motor,XY.X,XY.Y,30);
+                if (!B.HazeIcon(EHazeIcon::Car,XY.X,XY.Y,24,true)) B.Icon(Motor,XY.X,XY.Y,30);
             }
         for (auto& Agent : Agents)
-            if (auto* Bot=Agent.Pawn.Get(); Bot && Caldeira::CanSee(P,Bot->GetActorLocation()))
+            if (auto* Bot=Agent.Pawn.Get(); Bot && Caldera::CanSee(P,Bot->GetActorLocation()))
             {
                 const auto XY=Point(Bot->GetActorLocation());
                 const auto* Profile=Bot->GetPlayerState<AShadyportPlayerState>();
@@ -192,7 +192,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
 
     FVector Goal=Card;
     FString Objective;
-    EBrumaIcon GoalIcon=EBrumaIcon::None;
+    EHazeIcon GoalIcon=EHazeIcon::None;
     if (Job==ShadyportCity::Police)
     {
         const bool Alert=PC.ReportUntil>GS.GetServerWorldTimeSeconds();
@@ -207,13 +207,13 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
     else if (P.HasCase() || (P.Ride && GS.Cargo==P.Ride))
     {
         Goal=Ferry;
-        GoalIcon=EBrumaIcon::Ferry;
+        GoalIcon=EHazeIcon::Ferry;
         Objective=P.Ride ? TEXT("Take the bag") : TEXT("Board the ferry");
     }
     else if (!GS.bLocked)
     {
         Goal=GS.Bag;
-        GoalIcon=EBrumaIcon::Luggage;
+        GoalIcon=EHazeIcon::Luggage;
         Objective=TEXT("Recover the bag");
     }
     else if (PC.bCard)
@@ -223,10 +223,10 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
     }
     else Objective=TEXT("Pick up the keycard");
     const auto Delta=Goal-P.GetActorLocation();
-    const FBruma Overlay{{{B.HUD,B.Canvas,FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)},nullptr,B.BrumaAtlas}};
+    const FHaze Overlay{{{B.HUD,B.Canvas,FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)},nullptr,B.HazeAtlas}};
     const FObjective Target{Goal,ShadyportType::Upper(ShadyportCity::Name(Job)),Objective,
         Goal==Ferry || Goal==Depot ? TEXT("Dock") : TEXT("Bank"),GoalIcon};
-    DrawBruma(Overlay,nullptr,P,PC,GS,Target);
+    DrawHaze(Overlay,nullptr,P,PC,GS,Target);
     if (Shop.Available(P))
     {
         const bool Close=Shop.Near(P);
@@ -252,7 +252,7 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
         auto* Bot=Agent.Pawn.Get();
         if (!Bot || Bot->Out() || FVector::Dist2D(P.GetActorLocation(),Bot->GetActorLocation())>2050 ||
             !P.GetController() || !P.GetController()->LineOfSightTo(Bot,P.GetPawnViewLocation()) ||
-            !Caldeira::CanSee(P,Bot->GetActorLocation())) continue;
+            !Caldera::CanSee(P,Bot->GetActorLocation())) continue;
         const auto* Other=Bot->GetPlayerState<AShadyportPlayerState>();
         if (!Other || !PC.ProjectWorldLocationToScreen(Bot->GetActorLocation()+FVector(0,0,126),Screen)) continue;
         Screen/=B.Scale;

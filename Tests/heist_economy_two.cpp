@@ -16,7 +16,7 @@
 
 namespace EconomyTwo
 {
-using namespace BahiaHeists;
+using namespace BayHeists;
 namespace Trade = ShadyportTrade;
 constexpr int N = 10000, Seed = 1221;
 constexpr int PX9S = 33, DesertHawk = 40, Silk = 64, Watch = 65, Cash = 67, Ammo = 80;
@@ -219,11 +219,11 @@ void Purchases()
     Seconds += Walk(Position, Dock);
     Period = std::max(Period, Seconds);
     const double Purchase = Walk(Dock, Market) + 5.;
-    double Minutes[Trade::Calafate+1]{}, FirstProfit = 0;
+    double Minutes[Trade::Duffel5+1]{}, FirstProfit = 0;
     for (int Run = 0; Run < N; ++Run)
     {
-        int Balance = 0, Bag = Trade::Bica;
-        for (int Attempt = 0; Bag <= Trade::Calafate; ++Attempt)
+        int Balance = 0, Bag = Trade::Duffel1;
+        for (int Attempt = 0; Bag <= Trade::Duffel5; ++Attempt)
         {
             assert(Attempt < 100);
             int Credits = 0, Cells = 4;
@@ -236,7 +236,7 @@ void Purchases()
             assert(Cells <= 30-6 && Credits <= 50000);
             if (Rand(1, 100) > 15) Balance += Credits;
             if (!Attempt) FirstProfit += Balance;
-            while (Bag <= Trade::Calafate && Balance >= Trade::Price[Bag])
+            while (Bag <= Trade::Duffel5 && Balance >= Trade::Price[Bag])
             {
                 Trade::Kit Buyer;
                 Buyer.Credits = Balance;
@@ -250,7 +250,7 @@ void Purchases()
     assert(Hourly >= 25000 && Hourly <= 35000);
     std::printf("route=25,28,29 trip_s=%.2f period_s=%.2f loss=15%% equipped_per_hour=%.2f\n",
                 Seconds, Period, Hourly);
-    for (int Bag = Trade::Bica; Bag <= Trade::Calafate; ++Bag)
+    for (int Bag = Trade::Duffel1; Bag <= Trade::Duffel5; ++Bag)
         std::printf("bag=%d price=%d mean_minutes=%.2f\n", Bag, Trade::Price[Bag], Minutes[Bag]/N);
 }
 }

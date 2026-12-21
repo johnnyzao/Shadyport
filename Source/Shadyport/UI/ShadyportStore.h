@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 #include "ShadyportStudio.h"
-#include "ShadyportTambor.h"
+#include "ShadyportDrumMenu.h"
 
 class AShadyportPlayerController;
 
@@ -60,9 +60,9 @@ namespace ShadyportStore
     // Springs of the page that is on screen. One player, one page at a time.
     struct FMotion
     {
-        ShadyportTambor::FClock Clock;
-        ShadyportTambor::FSpring Scroll,TabX,Spin,FocusX,FocusY;
-        ShadyportTambor::FShot Shot;
+        ShadyportDrumMenu::FClock Clock;
+        ShadyportDrumMenu::FSpring Scroll,TabX,Spin,FocusX,FocusY;
+        ShadyportDrumMenu::FShot Shot;
         float Entered=0,Moved=10;
         int32 Tab=INDEX_NONE,Row=INDEX_NONE;
         FString Title;
@@ -78,7 +78,7 @@ namespace ShadyportStore
     bool Move(const FKey& Key,int32& Row,int32 Count);
     // The round of the confirm button leaves the cylinder.
     void Fire();
-    void Paint(const FPage& Page,FVector2D Pt,const ShadyportTambor::FPen& Pen);
+    void Paint(const FPage& Page,FVector2D Pt,const ShadyportDrumMenu::FPen& Pen);
 
     // Called by the HUD on the frames a page is open.
     void Show(AShadyportPlayerController& PC);

@@ -3,7 +3,7 @@
 The bundle is an oriented box (7 x 15 cm and the recorded stack height).
 Palm and fingertip gaps are reported separately. Contact can occur at either.
 The bundle remains visible as it settles into the bag after the fingers release.
-Arm-to-trunk depth uses the same inset reference ellipses as pele.py.
+Arm-to-trunk depth uses the same inset reference ellipses as skin.py.
 Both are approximations for review alongside the rendered frames.
 """
 

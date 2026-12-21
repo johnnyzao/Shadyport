@@ -1,6 +1,6 @@
 # Shadyport · Caldeira
 
-Para testar a integração com personagens no Shadyport, abre [Shadyport - Caldeira na Baia](../../Docs/Organizacao-FUGA.md#atalhos-técnicos). Consulta os [controlos da Doca 09](../../Docs/BaiaAberta.md#caldeira). As instruções abaixo dizem respeito à sala original.
+Para testar a integração com personagens no Shadyport, abre [Shadyport - Caldeira na Baia](../../Docs/Organization.md#atalhos-técnicos). Consulta os [controlos da Doca 09](../../Docs/OpenBay.md#caldeira). As instruções abaixo dizem respeito à sala original.
 
 Estudo jogável isolado para Unreal Engine 5.9 em Windows. A pasta Tools/Caldeira é um projeto de revisão dentro da raiz Shadyport. Usa o mapa vazio /Engine/Maps/Entry e constrói o cais, a iluminação, o marcador e a câmara em Bancada.cpp. Não requer uma cópia da Baía. O estudo não altera o pacote do Shadyport, o inventário de partida, a rede ou as regras de pontuação.
 
@@ -15,9 +15,9 @@ Estudo jogável isolado para Unreal Engine 5.9 em Windows. A pasta Tools/Caldeir
 
 O kit inclui os recursos UE prontos em Content/Caldeira. Só precisas de importar se alterares os originais. A partir de Tools/Caldeira, com Python 3 e `python -m pip install numpy scipy Pillow imageio-ffmpeg`:
 
-- Os sete pares FBX e GLB e a paleta estão em Assets/Granadas/Caldeira/Modelos. Para regenerar as malhas no Shadyport, usa o [MCP do Blender Lab](../../Docs/Organizacao-FUGA.md#blender-mcp) com o código de `modelos.py`.
-- `python sons.py` volta a sintetizar o áudio original, sem amostras externas, em PCM mono a 44,1 kHz.
-- `./Caldeira.ps1 Importar` importa FBX e WAV, atribui materiais mate e constrói o material volumétrico a partir de mare.hlsl. As cores vêm da paleta, sem texturas externas. Fecha a instância da Caldeira antes de voltar a importar ou compilar.
+- Os sete pares FBX e GLB e a paleta estão em Assets/Grenades/Caldera/Models. Para regenerar as malhas no Shadyport, usa o [MCP do Blender Lab](../../Docs/Organization.md#blender-mcp) com o código de `modelos.py`.
+- `python sounds.py` volta a sintetizar o áudio original, sem amostras externas, em PCM mono a 44,1 kHz.
+- `./Caldeira.ps1 Importar` importa FBX e WAV, atribui materiais mate e constrói o material volumétrico a partir de tide.hlsl. As cores vêm da paleta, sem texturas externas. Fecha a instância da Caldeira antes de voltar a importar ou compilar.
 - `./Caldeira.ps1 Teste` percorre as teclas na sala renderizada. Para repetir os renders e a mistura de revisão, usa `./Caldeira.ps1 Captar -Destino 'output/caldeira-captura-01'`. Escolhe uma nova subpasta por execução na raiz do Shadyport. A captura contém 48 ângulos, perfil e topo por peça e nove clips de 6 s a 24 fps. O áudio da galeria usa os mesmos WAV sincronizados com os instantes da simulação. O som nativo é reproduzido pelo Unreal.
 - A escala na inspeção é normalizada por peça. No cais as peças surgem ampliadas para se distinguirem no enquadramento isométrico. Os ficheiros importáveis mantêm as proporções de origem.
 

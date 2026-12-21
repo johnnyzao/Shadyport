@@ -1,5 +1,5 @@
 #include "ShadyportGuild.h"
-#include "ShadyportFicha.h"
+#include "ShadyportBooking.h"
 #include "Misc/Base64.h"
 #include "HAL/FileManager.h"
 #if PLATFORM_WINDOWS
@@ -449,7 +449,7 @@ FString UShadyportGuild::TravelOptions() const
 FString UShadyportGuild::TravelName() const
 {
     const auto Valid=[](const FString& Name){ return ShadyportNametags::CleanName(Name,0)==Name; };
-    if (const FString Signed=FShadyportFicha::StoredName(); Valid(Signed)) return Signed;
+    if (const FString Signed=FShadyportBooking::StoredName(); Valid(Signed)) return Signed;
     if (Valid(Alias)) return Alias;
     FString Windows;
     for (TCHAR C : FString(FPlatformProcess::UserName()))
@@ -461,7 +461,7 @@ void UShadyportGuild::SyncAlias()
 {
     // The account follows the name signed on the opening board, once per session: a taken name keeps the old alias.
     static FString Tried;
-    const FString Signed=FShadyportFicha::StoredName();
+    const FString Signed=FShadyportBooking::StoredName();
     if (!Registered() || bBusy || Signed==Alias || Signed==Tried || ShadyportNametags::CleanName(Signed,0)!=Signed) return;
     Tried=Signed;
     const auto Body=MakeShared<FJsonObject>();

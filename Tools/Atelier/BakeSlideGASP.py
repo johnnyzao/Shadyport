@@ -4,21 +4,21 @@ import json
 import struct
 from pathlib import Path
 
-from BakeSaltoGASP import Retarget, Take, build, read_gesto
-from BakeLocomocaoGASP import check, constrain_ankles, floor_fix
+from BakeJumpGASP import Retarget, Take, build, read_gesture
+from BakeLocomotionGASP import check, constrain_ankles, floor_fix
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gasp", type=Path, required=True)
-    parser.add_argument("--ladrao", type=Path, required=True)
+    parser.add_argument("--thief", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[2] /
                         "Content/Shadyport/Motion/SlideGASP.bin")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
-    names, width, _ = read_gesto()
+    names, width, _ = read_gesture()
     data = json.loads(args.gasp.read_text(encoding="utf-8"))
-    rig = Retarget(data, json.loads(args.ladrao.read_text(encoding="utf-8")), names)
+    rig = Retarget(data, json.loads(args.thief.read_text(encoding="utf-8")), names)
     segments = []
     cuts = {}
     for part, start, end, duration in [

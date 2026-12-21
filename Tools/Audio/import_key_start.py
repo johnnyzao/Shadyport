@@ -3,7 +3,7 @@ from pathlib import Path
 import wave
 import unreal as ue
 
-source = Path(__file__).resolve().parents[2] / "Assets/Veiculos/Audio/Motores"
+source = Path(__file__).resolve().parents[2] / "Assets/Vehicles/Audio/Engines"
 destination = "/Game/Shadyport/Audio/Motores"
 for model in ("Apex", "Bica", "Lambo", "Regent", "Thunder", "Tidal_GT", "Wharf"):
     name = model + "_KeyStart"

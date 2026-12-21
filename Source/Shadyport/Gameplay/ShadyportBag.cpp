@@ -37,7 +37,7 @@ void AShadyportGameMode::Throw(AShadyportCharacter* Player,int32 ExpectedRevisio
         !Rules.Drop(Rules.Owner)) return;
     FlightRevision=Rules.Revision;
 #if !UE_BUILD_SHIPPING
-    if (bVaranda && Player->IsLocallyControlled()) StartTrial();
+    if (bBalcony && Player->IsLocallyControlled()) StartTrial();
 #endif
     SafeBag=Player->GetActorLocation()-FVector(0,0,60);
     GS->Bag=Player->GetActorLocation()+FVector(0,0,46);
@@ -213,8 +213,8 @@ void AShadyportGameMode::AdvanceBag(float Dt)
                     GS->CaseSound(ShadyportSfx::Bounce,GS->Bag);
                 }
 #if !UE_BUILD_SHIPPING
-                if (bVaranda && Target) ++MetalHits;
-                if (bVaranda && (!Target || MetalHits==1))
+                if (bBalcony && Target) ++MetalHits;
+                if (bBalcony && (!Target || MetalHits==1))
                     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CONTACT kind=%d pos=%s v=%s"),int(Best.kind),*GS->Bag.ToString(),*Flight.ToString());
 #endif
             }

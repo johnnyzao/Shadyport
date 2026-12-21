@@ -15,7 +15,7 @@
 #include "Net/UnrealNetwork.h"
 #include "TimerManager.h"
 
-namespace CityEvents=BahiaHeists::Events;
+namespace CityEvents=BayHeists::Events;
 
 namespace
 {

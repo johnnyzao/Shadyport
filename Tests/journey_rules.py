@@ -22,15 +22,15 @@ def prepare(dest, source, overlay):
 
     # Only the visual labels depend on actors. Take design order from the game.
     equipment = "Gameplay/Equipment/Shadyport"
-    designs = read(equipment + "Estaleiro.h").split("Designs[]={", 1)[1].split("};", 1)[0]
+    designs = read(equipment + "Shipyard.h").split("Designs[]={", 1)[1].split("};", 1)[0]
     names = re.findall(r'\{\s*TEXT\("[^"]+"\),\s*TEXT\("([^"]+)"\)', designs)
     assert names, "Missing weapon definitions"
-    write("ShadyportEstaleiro.h", '#pragma once\nnamespace Estaleiro { struct Design {const char* Name;};'
+    write("ShadyportShipyard.h", '#pragma once\nnamespace Shipyard { struct Design {const char* Name;};'
           ' inline constexpr Design Designs[]={' + ",".join('{"'+n+'"}' for n in names)
           + '}; constexpr int Count=std::size(Designs); }')
-    header = read(equipment + "Caldeira.h")
+    header = read(equipment + "Caldera.h")
     kinds = header[header.index("enum EKind"):header.index("const TCHAR* Label")]
-    write("ShadyportCaldeira.h", "#pragma once\nnamespace Caldeira {" + kinds +
+    write("ShadyportCaldera.h", "#pragma once\nnamespace Caldera {" + kinds +
           ' inline const char* Label(int){return "";} }')
     write("ShadyportTrade.h", '#pragma once\n#include "ShadyportTradeRules.h"\n'
           'namespace ShadyportTrade { inline const char* ItemName(int){return "";} }')

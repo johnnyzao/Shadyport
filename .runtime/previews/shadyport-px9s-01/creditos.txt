@@ -19,14 +19,14 @@ DISPARO A VAZIO · PROVISÓRIO
 
 RECARGA
 - recarga-direto.wav e anterior-recarga.wav: Direto 06, 02-px9s.wav, aprovado a 13/12/2026
-  (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip), sem alterações.
+  (Docs/Identity/WeaponSounds/Reloads-Direct.zip), sem alterações.
 - recarga-cinema/polpa/trinco/camurca.wav: seleção completa, 02-px9s.wav de cada pasta
-  (Docs/Identidade/SomArmas/FUGA-Recargas-Selecao.zip). Créditos e licenças em Docs/Identidade/SomArmas/creditos.txt.
+  (Docs/Identity/WeaponSounds/Reloads-Selection.zip). Créditos e licenças em Docs/Identity/WeaponSounds/credits.txt.
 
 DISPARO DA VERSÃO ANTERIOR E IMPACTOS
-- anterior-disparo.wav: Estalo aprovado, disparo da PX9-S (shot1_0 de Docs/Identidade/Impactos02/banco.js).
+- anterior-disparo.wav: Estalo aprovado, disparo da PX9-S (shot1_0 de Docs/Identity/Impacts02/bank.js).
 - impacto-personagem/parede/metal/madeira/vidro.wav: Estalo aprovado (mesmo banco).
-- impacto-cabeca/corpo.wav: Polpa aprovada de Impactos02 (par "pop"). Créditos em Docs/Identidade/Impactos02/creditos.txt
+- impacto-cabeca/corpo.wav: Polpa aprovada de Impactos02 (par "pop"). Créditos em Docs/Identity/Impacts02/credits.txt
   (foley CC0 do Micro Pack de Ben Burnes e CaptSubtle).
 - Aproximações sem gravação própria (marcadas com ≈ na preview), derivadas do mesmo banco por filtragem e mudança de tom:
   Proteção (metal + personagem), Pedra (parede), Desconhecido (parede), Chapa (metal), Janela do veículo (vidro

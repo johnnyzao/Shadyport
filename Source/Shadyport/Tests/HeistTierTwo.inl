@@ -15,7 +15,7 @@ if (Verb==TEXT("tier2") && !GS->Block && IsLocalController() && HasAuthority() &
     const FString& Op=Args[1];
     const int32 Site=FCString::Atoi(*Args[2]), Index=FCString::Atoi(*Args[3]);
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
-    if (!Runner || Site<25 || Site>30 || Index<0 || Index>=BahiaHeists::Containers(Site)) return;
+    if (!Runner || Site<25 || Site>30 || Index<0 || Index>=BayHeists::Containers(Site)) return;
 
     AShadyportFieldCache* Box=nullptr;
     for (TActorIterator<AShadyportFieldCache> It(World);It;++It)
@@ -39,10 +39,10 @@ if (Verb==TEXT("tier2") && !GS->Block && IsLocalController() && HasAuthority() &
     if (Op==TEXT("tool") && Near && bFieldReady && !FieldOpen() && !OpeningFurniture.IsValid() && !Lock.Open)
     {
         // One missing tool for the current lock only. No arbitrary item or quantity.
-        const int32 Required=BahiaHeists::ContainerAt(Site,Index).RequiredItem;
-        const int32 Tool=Required==BahiaHeists::PolicePass ? BahiaHeists::DrillKind : Required;
+        const int32 Required=BayHeists::ContainerAt(Site,Index).RequiredItem;
+        const int32 Tool=Required==BayHeists::PolicePass ? BayHeists::DrillKind : Required;
         auto* Game=World->GetAuthGameMode<AShadyportGameMode>();
-        if (Game && (Tool==BahiaHeists::PickKind || Tool==BahiaHeists::CrowbarKind || Tool==BahiaHeists::DrillKind) &&
+        if (Game && (Tool==BayHeists::PickKind || Tool==BayHeists::CrowbarKind || Tool==BayHeists::DrillKind) &&
             !ShadyportFieldGrid::Units(FieldPack,Tool))
             Ok=ShadyportFieldGrid::AddUnits(FieldPack,Tool,1,false,[Game]{return Game->AllocateFieldItem();});
     }

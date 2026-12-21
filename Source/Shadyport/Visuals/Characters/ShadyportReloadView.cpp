@@ -1,5 +1,5 @@
 #include "ShadyportReloadView.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "Materials/MaterialInterface.h"
 
 namespace
@@ -106,10 +106,10 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         }
         if (Phase<0 && Design==Current && Fixed.IsValid()) return;
     }
-    const bool Slide=Design==2, bPistol=Estaleiro::IsPistol(Design);
+    const bool Slide=Design==2, bPistol=Shipyard::IsPistol(Design);
     if (!Fixed.IsValid() || Current!=Design)
     {
-        const auto& Art=Estaleiro::Designs[Design];
+        const auto& Art=Shipyard::Designs[Design];
         auto* A=LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(TEXT("_Fixed")));
         auto* B=LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(TEXT("_Piece")));
         if (!A || !B) return;

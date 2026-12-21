@@ -1,6 +1,6 @@
 #include "ShadyportHUDViews.h"
 #include "ShadyportMaps.h"
-#include "ShadyportTamborCanvas.h"
+#include "ShadyportDrumCanvas.h"
 #include "ShadyportChart.h"
 #include "ShadyportHeistMap.h"
 #include "ShadyportBlock.h"
@@ -46,7 +46,7 @@ namespace ShadyportHUDCanvas
 
     namespace
     {
-        void SheetTitle(const FBruma& B,float X,float Y,const AShadyportGameState& State,bool Table)
+        void SheetTitle(const FHaze& B,float X,float Y,const AShadyportGameState& State,bool Table)
         {
             const float I=X+21;
             if (Table)
@@ -77,7 +77,7 @@ namespace ShadyportHUDCanvas
             B.Say(TEXT("Open city"),X+956,Y,31,Sand,225,2);
         }
 
-        void Direction(const FBruma& B,float X,float Y,float Angle,float Size)
+        void Direction(const FHaze& B,float X,float Y,float Angle,float Size)
         {
             const FVector2D V=FVector2D(0,-Size).GetRotated(Angle);
             const FVector2D Tip=FVector2D(X,Y)+V;
@@ -90,10 +90,10 @@ namespace ShadyportHUDCanvas
             }
         }
 
-        void KeyIcon(const FBruma& B,float X,float Y,int Type,FLinearColor C)
+        void KeyIcon(const FHaze& B,float X,float Y,int Type,FLinearColor C)
         {
-            if (Type==2 && B.BrumaIcon(EBrumaIcon::Car,X,Y,24)) return;
-            if (Type==3 && B.BrumaIcon(EBrumaIcon::Luggage,X,Y,24)) return;
+            if (Type==2 && B.HazeIcon(EHazeIcon::Car,X,Y,24)) return;
+            if (Type==3 && B.HazeIcon(EHazeIcon::Luggage,X,Y,24)) return;
             if (Type==0) Direction(B,X,Y,35,11);
             if (Type==1)
             {
@@ -123,7 +123,7 @@ namespace ShadyportHUDCanvas
                 Allies.Add(*It);
     }
 
-    void DrawChart(const FBruma& B,UTexture2D* Map,const AShadyportCharacter& Player,
+    void DrawChart(const FHaze& B,UTexture2D* Map,const AShadyportCharacter& Player,
         const AShadyportPlayerController& PC,const AShadyportGameState& State,const FObjective& Target,
         const FTeamOverlay& Team,bool Mini)
     {
@@ -153,7 +153,7 @@ namespace ShadyportHUDCanvas
             B.Box(L+W*.86f,T+H*.65f,W*.13f,H*.14f,Paint(0xdacdb6));
             B.Frame(L,T,W,H,Haze);
             const auto A=XY(Target.Point);
-            if (!B.BrumaIcon(Target.Icon,A.X,A.Y,16,true)) B.Ring(A.X,A.Y,7,Sand,2,4);
+            if (!B.HazeIcon(Target.Icon,A.X,A.Y,16,true)) B.Ring(A.X,A.Y,7,Sand,2,4);
             const auto Q=XY(Loc);
             Direction(B,Q.X,Q.Y,90+PC.GetControlRotation().Yaw,9);
             for (const auto& M : Team.Markers)
@@ -167,8 +167,8 @@ namespace ShadyportHUDCanvas
             return;
         }
         // A 128 m window follows the local player until the chart edge.
-        const float Span=Chart.Bahia ? Chart.Span : 48000.f;
-        const float West=Chart.Bahia ? Chart.West : -24000.f,North=Chart.Bahia ? Chart.North : 19000.f;
+        const float Span=Chart.Bay ? Chart.Span : 48000.f;
+        const float West=Chart.Bay ? Chart.West : -24000.f,North=Chart.Bay ? Chart.North : 19000.f;
         const float Depth=Span*368.f/480.f;
         const float DU=Mini ? 12800.f/Span : 1.f,DV=DU*H/W*480.f/368.f;
         const float U=Mini ? FMath::Clamp(float((Loc.Y-West)/Span)-DU*.5f,0.f,1.f-DU) : 0;
@@ -204,7 +204,7 @@ namespace ShadyportHUDCanvas
             {
                 TArray<FVector2D> Edges;
                 for (int32 I=0;I<Sides;++I) Edges.Add(Mid+FVector2D(FMath::Sin(UE_TWO_PI*I/Sides),-FMath::Cos(UE_TWO_PI*I/Sides))*Radius);
-                FTambor{B}.Fan(Edges,Top,Bottom);
+                FDrum{B}.Fan(Edges,Top,Bottom);
             };
             Rim(R+13,Night.CopyWithNewOpacity(.55f),Night.CopyWithNewOpacity(.75f));
             Rim(R+10,Paint(0x6B7F99),Paint(0x25334A));
@@ -231,16 +231,16 @@ namespace ShadyportHUDCanvas
                 B.Canvas.DrawItem(Window);
             }
             const FVector2D Way=(Point(Target.Point)-Mid).GetSafeNormal();
-            for (int32 I=0;I<ShadyportTambor::Chambers;++I)
+            for (int32 I=0;I<ShadyportDrumMenu::Chambers;++I)
             {
-                const FVector2D Out(FMath::Sin(ShadyportTambor::Notch*I),-FMath::Cos(ShadyportTambor::Notch*I)),At=Mid+Out*(R+5.8f);
+                const FVector2D Out(FMath::Sin(ShadyportDrumMenu::Notch*I),-FMath::Cos(ShadyportDrumMenu::Notch*I)),At=Mid+Out*(R+5.8f);
                 B.Shape(At.X,At.Y,I ? 2.6f : 3.6f,false,I ? Night : Paper);
             }
             // Gold tooth towards the objective.
             if (!Way.IsNearlyZero())
             {
                 const FVector2D Side(-Way.Y,Way.X),Tip=Mid+Way*(R+15),Base=Mid+Way*(R+1);
-                FTambor{B}.Fan({Base+Side*7,Tip,Base-Side*7},Paint(0xFFD24A),Paint(0xF2A60C));
+                FDrum{B}.Fan({Base+Side*7,Tip,Base-Side*7},Paint(0xFFD24A),Paint(0xF2A60C));
             }
         }
         else if (!Mini || !Map) B.Box(L-3,T-3,W+6,H+6,Paint(0x081421,.65f));
@@ -252,39 +252,39 @@ namespace ShadyportHUDCanvas
         if (!bRound) B.Frame(L,T,W,H,Paper.CopyWithNewOpacity(.55f),1);
         if (!Mini)
         {
-            const auto Place=[&](float A,float D,float Size,const TCHAR* Caption,EBrumaIcon Icon=EBrumaIcon::None)
+            const auto Place=[&](float A,float D,float Size,const TCHAR* Caption,EHazeIcon Icon=EHazeIcon::None)
             {
                 const float X=L+A*W,Y=T+D*H;
                 B.Box(X-Size/2,Y-15,Size,30,Night.CopyWithNewOpacity(.90f));
-                const bool HasIcon=B.BrumaIcon(Icon,X-Size*.5f+14,Y,18);
+                const bool HasIcon=B.HazeIcon(Icon,X-Size*.5f+14,Y,18);
                 B.Say(Caption,X+(HasIcon ? 9 : 0),Y,19,Paper,Size-(HasIcon ? 28 : 10),1);
             };
-            if (Chart.Bahia)
+            if (Chart.Bay)
             {
-                const auto Mark=[&](double X,double Y,float Size,const TCHAR* Caption,EBrumaIcon Icon=EBrumaIcon::None)
+                const auto Mark=[&](double X,double Y,float Size,const TCHAR* Caption,EHazeIcon Icon=EHazeIcon::None)
                 {
                     Place((Y*100-Chart.West)/Chart.Span,(Chart.North-X*100)/Depth,Size,Caption,Icon);
                 };
                 if (ShadyportMaps::IsMarina(Player.GetWorld()))
                 {
-                    Mark(-345,1125,90,TEXT("Dock"),EBrumaIcon::Luggage); Mark(-180,960,99,TEXT("Marina"));
+                    Mark(-345,1125,90,TEXT("Dock"),EHazeIcon::Luggage); Mark(-180,960,99,TEXT("Marina"));
                     Mark(150,1080,96,TEXT("Hillside")); Mark(-350,1520,115,TEXT("Peninsula"));
                 }
                 else
                 {
-                    Mark(20,445,90,TEXT("Dock"),EBrumaIcon::Luggage); Mark(-175,600,90,TEXT("Dock"),EBrumaIcon::Luggage);
+                    Mark(20,445,90,TEXT("Dock"),EHazeIcon::Luggage); Mark(-175,600,90,TEXT("Dock"),EHazeIcon::Luggage);
                     Mark(180,190,88,TEXT("Porto")); Mark(230,780,85,TEXT("Gaia")); Mark(-590,640,135,TEXT("Middle Island"));
                 }
             }
             else
             {
-            Place(.64f,.06f,90,TEXT("Ferry"),EBrumaIcon::Ferry); Place(.69f,.27f,96,TEXT("Market"));
+            Place(.64f,.06f,90,TEXT("Ferry"),EHazeIcon::Ferry); Place(.69f,.27f,96,TEXT("Market"));
             Place(.37f,.54f,92,TEXT("Exchange")); Place(.13f,.89f,84,TEXT("West")); Place(.87f,.89f,107,TEXT("East"));
             }
             const float A=L+689;
             B.Say(Target.Task,A,T+54,30,Sand,270);
             B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(Loc,Target.Point)*.01),A,T+95,20,Haze,270);
-            if (Chart.Bahia) DrawHeistMap(B,Chart,Player,PC);
+            if (Chart.Bay) DrawHeistMap(B,Chart,Player,PC);
             if (State.bCity) ShadyportTrade::DrawMap(B,PC,Loc,L,T);
             else
             {
@@ -311,8 +311,8 @@ namespace ShadyportHUDCanvas
         {
             const auto Q=Point(Pos);
             if (!In(Q)) return;
-            const auto Icon=Kind==2 ? EBrumaIcon::Car : Kind==3 ? EBrumaIcon::Luggage : EBrumaIcon::None;
-            if (B.BrumaIcon(Icon,Q.X,Q.Y,Mini ? 16.f : 24.f,true)) return;
+            const auto Icon=Kind==2 ? EHazeIcon::Car : Kind==3 ? EHazeIcon::Luggage : EHazeIcon::None;
+            if (B.HazeIcon(Icon,Q.X,Q.Y,Mini ? 16.f : 24.f,true)) return;
             if (Mini)
             {
                 B.Shape(Q.X,Q.Y,6,Kind==2,Night);
@@ -331,10 +331,10 @@ namespace ShadyportHUDCanvas
         for (const auto* Ally : Team.Allies)
             if (!Ally->Out()) Symbol(Ally->GetActorLocation(),1,Mint);
         if (!Mini && !State.bCity && !State.bLocked && !Player.HasCase() &&
-            (Target.Icon!=EBrumaIcon::Luggage || !B.BrumaAtlas))
+            (Target.Icon!=EHazeIcon::Luggage || !B.HazeAtlas))
             Symbol((State.Cargo || State.Courier) ? State.Beacon : State.Bag,3,Sand);
         const auto Goal=Edge(Point(Target.Point));
-        if (!B.BrumaIcon(Target.Icon,Goal.X,Goal.Y,Mini ? 16.f : 24.f,true))
+        if (!B.HazeIcon(Target.Icon,Goal.X,Goal.Y,Mini ? 16.f : 24.f,true))
         {
             B.Shape(Goal.X,Goal.Y,Mini ? 8 : 13,true,Night);
             B.Ring(Goal.X,Goal.Y,Mini ? 6 : 11,Sand,2.5f,4);

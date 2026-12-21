@@ -12,7 +12,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
 
-namespace BahiaRoadTest
+namespace BayRoadTest
 {
     struct Segment
     {
@@ -185,7 +185,7 @@ namespace BahiaRoadTest
         }
     };
 
-    static FAutoConsoleCommand Run(TEXT("Shadyport.TestBayRoads"),TEXT("Check Bahia driving routes."),
+    static FAutoConsoleCommand Run(TEXT("Shadyport.TestBayRoads"),TEXT("Check Bay driving routes."),
         FConsoleCommandDelegate::CreateLambda([](){
             auto State=MakeShared<Network>();
             FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([State](float){

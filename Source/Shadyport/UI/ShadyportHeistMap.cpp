@@ -1,5 +1,5 @@
 #include "ShadyportHeistMap.h"
-#include "ShadyportBrumaCanvas.h"
+#include "ShadyportHazeCanvas.h"
 #include "ShadyportChart.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
@@ -30,7 +30,7 @@ namespace ShadyportHUDCanvas
             {
                 return P.X>=X && P.X<X+W && P.Y>=Y && P.Y<Y+H;
             }
-            void Draw(const FBruma& B,const FVector2D& Mouse,const TCHAR* Caption,bool Selected=false) const
+            void Draw(const FHaze& B,const FVector2D& Mouse,const TCHAR* Caption,bool Selected=false) const
             {
                 B.Box(X,Y,W,H,Selected ? Sand : Hit(Mouse) ? Steel : Steel.CopyWithNewOpacity(.45f));
                 B.Say(Caption,X+W*.5f,Y+H*.5f,17,Selected ? Night : Paper,W-8,1);
@@ -52,7 +52,7 @@ namespace ShadyportHUDCanvas
             FButton Cancel() const { return {X+12,Top+354,258,38}; }
         };
 
-        static void DrawMissions(const FBruma& B,const FPanel& Panel,const FVector2D& Mouse,
+        static void DrawMissions(const FHaze& B,const FPanel& Panel,const FVector2D& Mouse,
             const UHeistMissions* Missions)
         {
             const float X=Panel.X+12;
@@ -140,7 +140,7 @@ namespace ShadyportHUDCanvas
         return false;
     }
 
-    void DrawHeistMap(const FBruma& B,const FShadyportChart& Chart,
+    void DrawHeistMap(const FHaze& B,const FShadyportChart& Chart,
         const AShadyportCharacter& Player,const AShadyportPlayerController& PC)
     {
         using namespace HeistMap;
@@ -207,7 +207,7 @@ namespace ShadyportHUDCanvas
             return;
         }
 
-        constexpr int Split=BahiaHeists::TierOneCount;
+        constexpr int Split=BayHeists::TierOneCount;
         static_assert(Split==25,"Review map groups when adding heist sites");
         const bool Second=Panel.Page==EPage::Two;
         const bool FourthPage=Panel.Page==EPage::Four;

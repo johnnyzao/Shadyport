@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Build','Map','Play','Test','Editor','Live','Varanda','Solo','Host','Join','Pair','Package')]
+    [ValidateSet('Check','Build','Map','Play','Test','Editor','Live','Balcony','Solo','Host','Join','Pair','Package')]
     [string]$Action='Check',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Address='127.0.0.1',
@@ -33,9 +33,9 @@ $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
 $modes='Play','Solo','Pair','Host','Join'
 $portable=Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Shadyport/Binaries/Win64/Shadyport.exe')
-$legacyTestZone=$Training -or $Action -eq 'Varanda'
+$legacyTestZone=$Training -or $Action -eq 'Balcony'
 if ($legacyTestZone) {
-    if ($Action -notin 'Varanda','Live','Solo' -or $Menu -or $Base -or $Wardrobe -or $CityServer) { throw 'Use Live -TestZone on its own.' }
+    if ($Action -notin 'Balcony','Live','Solo' -or $Menu -or $Base -or $Wardrobe -or $CityServer) { throw 'Use Live -TestZone on its own.' }
     if ($portable) { $Action='Solo' }
     else { $Action='Live'; $TestZone=$true; $FromSource=$false }
 }
@@ -277,6 +277,6 @@ switch ($Action) {
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Shadyport.ps1')
-        Copy-Item -LiteralPath (Join-Path $root 'Docs/Equipa.md') -Destination (Join-Path $dest 'Windows/Equipa.md')
+        Copy-Item -LiteralPath (Join-Path $root 'Docs/Team.md') -Destination (Join-Path $dest 'Windows/Team.md')
     }
 }

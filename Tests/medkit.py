@@ -1,4 +1,4 @@
-"""python Tools/Testar.py -n 1 -- Tests/medkit.py output/posto-test [--speed 850 --heavy --skin]"""
+"""python Tools/RunTest.py -n 1 -- Tests/medkit.py output/posto-test [--speed 850 --heavy --skin]"""
 import argparse
 import os
 from pathlib import Path
@@ -21,7 +21,7 @@ parser.add_argument('--mode', choices=['A', 'B', 'C'], default='C',
 args = parser.parse_args()
 out = args.folder.resolve()
 if not os.getenv('SHADYPORT_TESTAR') or not out.is_relative_to((root / 'output').resolve()):
-    parser.error('Usa Tools/Testar.py e uma pasta nova dentro de output/.')
+    parser.error('Usa Tools/RunTest.py e uma pasta nova dentro de output/.')
 out.mkdir(parents=True)
 exe = Path(os.getenv('UE_ROOT') or 'E:/EpicGames/UE_5.9') / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
 command = [str(exe), str(root / 'Shadyport.uproject'), '/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit',
@@ -29,7 +29,7 @@ command = [str(exe), str(root / 'Shadyport.uproject'), '/Game/Shadyport/Maps/Tes
            '-NoSteam', '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog',
            '-NoShadyportFicha', '-RenderOffscreen', '-windowed', '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384',
            '-UseFixedTimeStep', '-FPS=60', '-ResX=1280', '-ResY=720', '-ShadyportPoseMotionTest', '-PoseMedkit',
-           '-PoseDrawn', '-StreetPick', '-LocomocaoGASP', f'-StreetSex={args.sex}', f'-StreetBody={args.body}',
+           '-PoseDrawn', '-StreetPick', '-LocomotionGASP', f'-StreetSex={args.sex}', f'-StreetBody={args.body}',
            f'-MedkitSpeed={args.speed}', f'-PoseShots={out}', f'-abslog={out / "run.log"}', f'-UserDir={out / "user"}',
            f'-ExecCmds=Shadyport.Medkit {"ABC".index(args.mode)}']
 if args.heavy:
@@ -50,7 +50,7 @@ if [int(r[3]) for r in rows] != expected:
     sys.exit('Visibilidade dos adereços incorreta')
 failed = []
 if args.skin and not args.film:
-    for name in ('amplitudes', 'pele'):
+    for name in ('amplitudes', 'skin'):
         with (out / (name + '.log')).open('wb') as report:
             if subprocess.run([sys.executable, '-B', str(root / 'Tests' / (name + '.py')), str(out)],
                               stdout=report, stderr=subprocess.STDOUT).returncode:

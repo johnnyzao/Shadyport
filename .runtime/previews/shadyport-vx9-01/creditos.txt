@@ -11,11 +11,11 @@ Modelo
 Som
 - Disparo e disparo a vazio: ElevenLabs Sound Effects v3 (eleven_text_to_sound_v3), fluxo eEwJBswTZfH3Bq6oVRhO, gerados a 18/12/2026 com a conta ElevenLabs do jogador (2 tomadas por gesto, 32 créditos). Confirmar a licença comercial do plano antes de integrar.
   As propostas Direto, Cinema, Ferrolho, Abafado e Cobalto derivam dessas tomadas por DSP local. Prompts, medições e processamento em Assets/Equipamento/Armas/VX9/Audio/CREDITOS.md.
-- Recarga Direto: Direto 06, 07-mx7.wav (Docs/Identidade/SomArmas/FUGA-Recargas-Direto.zip), aprovado a 13/12/2026. Copiado byte a byte; o SHA-256 confere com o manifesto.
+- Recarga Direto: Direto 06, 07-mx7.wav (Docs/Identity/WeaponSounds/Reloads-Direct.zip), aprovado a 13/12/2026. Copiado byte a byte; o SHA-256 confere com o manifesto.
 - Recarga Cinema: Cinema/07-mx7.wav da seleção completa (FUGA-Recargas-Selecao.zip), sem alterações.
   As recargas Ferrolho, Abafado e Cobalto são variações por DSP do Direto 06, com as marcas f4 e f14 intactas.
 - Referência MX7 ✓: disparo Ferrolho aprovado da MX7 (preview shadyport-mx7-01, 18/12/2026).
-- Impactos: Estalo (Lambda0_wall/metal/glass/wood) e Polpa (Polpa_body/head). Créditos em Docs/Identidade/Impactos02/creditos.txt.
+- Impactos: Estalo (Lambda0_wall/metal/glass/wood) e Polpa (Polpa_body/head). Créditos em Docs/Identity/Impacts02/credits.txt.
   Pedra, Desconhecido, Chapa, Janela, Pneu, Farol e Proteção reaproveitam estes ficheiros a outra velocidade (provisório).
 
 Bibliotecas e fontes

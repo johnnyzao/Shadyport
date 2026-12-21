@@ -5,7 +5,7 @@ import numpy as np
 from scipy.signal import resample, butter, sosfilt
 import soundfile as sf
 root=Path(sys.argv[1])
-dest=Path(__file__).resolve().parents[2]/'Assets/Partilhados/Audio/Estudos'
+dest=Path(__file__).resolve().parents[2]/'Assets/Shared/Audio/Studies'
 dest.mkdir(exist_ok=True,parents=True)
 sr=48000
 def mix(name,duration,*parts):
@@ -28,15 +28,15 @@ def mix(name,duration,*parts):
     assert np.isfinite(out).all() and .3<max(abs(out))<.84
     sf.write(dest/(name+'.wav'),out,sr,subtype='PCM_16')
 for i in range(3):
-    mix('barro-corpo'+str(i),.18,('impactSoft_heavy_00'+str(i),1.16,0,.81),('impactWood_light_002',.89+i*.04,8,.35))
-    mix('vidro-corpo'+str(i),.16,('impactPunch_medium_00'+str(i),1.12,0,.72),('impactPlate_light_003',1.42+i*.04,4,.34))
-    mix('cais-corpo'+str(i),.16,('impactWood_medium_00'+str(i),1.17,0,.65),('impactSoft_medium_002',.83,6,.58))
-mix('barro-cabeca',.36,('impactWood_heavy_002',1.27,0,.75),('impactGlass_light_002',1.48,11,.5),('impactPlank_medium_002',1.45,47,.23))
-mix('barro-kill',.57,('impactPunch_heavy_003',.89,0,.75),('impactWood_light_004',1.2,57,.49),('impactPlate_medium_000',1.32,115,.32))
-mix('vidro-cabeca',.39,('impactPunch_medium_000',.96,0,.73),('impactGlass_medium_003',1.18,12,.49),('impactGlass_light_004',1.43,43,.27))
-mix('vidro-kill',.7,('impactSoft_heavy_002',.86,0,.83),('impactGlass_heavy_000',1.14,25,.49),('impactGlass_light_001',1.24,109,.42),('impactGlass_light_001',1.86,181,.21))
-mix('cais-cabeca',.38,('impactMetal_light_003',1.45,0,.63),('impactSoft_heavy_004',1,5,.65),('impactTin_medium_001',1.38,53,.28))
-mix('cais-kill',.72,('impactPlank_medium_001',.93,0,.82),('impactMetal_medium_002',1.17,48,.46),('impactBell_heavy_001',1.4,129,.29))
+    mix('clay-body'+str(i),.18,('impactSoft_heavy_00'+str(i),1.16,0,.81),('impactWood_light_002',.89+i*.04,8,.35))
+    mix('glass-body'+str(i),.16,('impactPunch_medium_00'+str(i),1.12,0,.72),('impactPlate_light_003',1.42+i*.04,4,.34))
+    mix('wharf-body'+str(i),.16,('impactWood_medium_00'+str(i),1.17,0,.65),('impactSoft_medium_002',.83,6,.58))
+mix('clay-head',.36,('impactWood_heavy_002',1.27,0,.75),('impactGlass_light_002',1.48,11,.5),('impactPlank_medium_002',1.45,47,.23))
+mix('clay-kill',.57,('impactPunch_heavy_003',.89,0,.75),('impactWood_light_004',1.2,57,.49),('impactPlate_medium_000',1.32,115,.32))
+mix('glass-head',.39,('impactPunch_medium_000',.96,0,.73),('impactGlass_medium_003',1.18,12,.49),('impactGlass_light_004',1.43,43,.27))
+mix('glass-kill',.7,('impactSoft_heavy_002',.86,0,.83),('impactGlass_heavy_000',1.14,25,.49),('impactGlass_light_001',1.24,109,.42),('impactGlass_light_001',1.86,181,.21))
+mix('wharf-head',.38,('impactMetal_light_003',1.45,0,.63),('impactSoft_heavy_004',1,5,.65),('impactTin_medium_001',1.38,53,.28))
+mix('wharf-kill',.72,('impactPlank_medium_001',.93,0,.82),('impactMetal_medium_002',1.17,48,.46),('impactBell_heavy_001',1.4,129,.29))
 mix('MenuMove',.13,('impactWood_light_004',1.45,0,.37),('click_002',.83,4,.42))
 mix('MenuConfirm',.28,('impactWood_medium_002',1.44,0,.62),('impactPlate_light_004',1.13,65,.4))
 mix('CaseBounce',.38,('impactSoft_heavy_004',.82,0,.78),('impactWood_medium_002',.92,16,.47),('impactMetal_light_004',.86,76,.22))

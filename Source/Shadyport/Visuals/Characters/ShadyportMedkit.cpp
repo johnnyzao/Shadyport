@@ -15,9 +15,9 @@
 namespace ShadyportMedkit
 {
 static TAutoConsoleVariable<int32> Variant(TEXT("Shadyport.Medkit"),2,
-    TEXT("0 original, 1 Costelas, 2 Ombro over locomotion. Does not change the replicated healing timer."));
+    TEXT("0 original, 1 Ribs, 2 Shoulder over locomotion. Does not change the replicated healing timer."));
 
-bool KitOmbro() { return Variant.GetValueOnAnyThread()==2; }
+bool KitShoulder() { return Variant.GetValueOnAnyThread()==2; }
 
 struct FClip
 {
@@ -77,19 +77,19 @@ static const FClip* GetClip()
     const int32 Pick=Variant.GetValueOnGameThread();
     if (Pick==1)
     {
-        static const FClip* Costelas=LoadOnce(TEXT("MedicKit.bin"),5.,0.,0.);
-        return Costelas;
+        static const FClip* Ribs=LoadOnce(TEXT("MedicKit.bin"),5.,0.,0.);
+        return Ribs;
     }
     if (Pick!=2) return nullptr;
-    static const FClip* Ombro=LoadOnce(TEXT("KitOmbro.bin"),5.,.18,.18);
-    return Ombro;
+    static const FClip* Shoulder=LoadOnce(TEXT("KitOmbro.bin"),5.,.18,.18);
+    return Shoulder;
 }
 
 static const FClip* PlateData()
 {
-    if (!ShadyportConsume::PlatePalma()) return nullptr;
-    static const FClip* Palma=LoadOnce(TEXT("PlacaPalma.bin"),2.,.18,.28);
-    return Palma;
+    if (!ShadyportConsume::PlatePalm()) return nullptr;
+    static const FClip* Palm=LoadOnce(TEXT("PlacaPalma.bin"),2.,.18,.28);
+    return Palm;
 }
 
 bool PlateClip() { return PlateData()!=nullptr; }

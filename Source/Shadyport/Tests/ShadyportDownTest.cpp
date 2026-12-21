@@ -231,7 +231,7 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
             R->HitRunner(P,MakeArrayView(&Body,1));
         }
         Check(P->Out() && R->KOs==Before+1,TEXT("finisher_eliminates"),State(*P));
-        PC->Wallet.Carry&=~(uint64(15)<<((ShadyportTrade::Syringe-ShadyportTrade::Escuta)*4));
+        PC->Wallet.Carry&=~(uint64(15)<<((ShadyportTrade::Syringe-ShadyportTrade::FirstStock)*4));
         if (auto* MS=B ? B->GetPlayerState<AShadyportPlayerState>() : nullptr) MS->Squad=0;
         Mate.Reset();
         Next(6);

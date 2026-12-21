@@ -6,14 +6,14 @@
 class APlayerController;
 
 // Player-editable key map shared by the match, the vehicles, the Doca 07,
-// the test track and the Definições screens of the main menu and the match.
+// the test track and the Settings screens of the main menu and the match.
 // Every key the match listens to lives here. Only the navigation inside an open
 // menu (arrows, Enter, Esc, Tab, mouse) is fixed, and it never blocks a binding.
 // Each line is one column of the Teclas page and holds ShadyportKeys::Rows actions.
 enum class EShadyportAction : uint8
 {
     Forward, Backward, Left, Right, Jump, Run, Crouch, Slide, Slow, Fire, Aim, Reload, Swap, Shoulder, Pendant,
-    Use, Inventory, Car, LookBack, Drop, Pass, Caldeira, Ping, PingSecond, Map, Scores, Report, Guide, Menu, FastMove,
+    Use, Inventory, Car, LookBack, Drop, Pass, Caldera, Ping, PingSecond, Map, Scores, Report, Guide, Menu, FastMove,
     Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10, NextItem, PreviousItem, CipherLeft, CipherUp, CipherRight,
     Sound, SensitivityDown, SensitivityUp, Practice, Garage, Flight, Admin, TestZoneCars, TestZoneShop, Trial1, Trial2, Trial3, Trial4, Leave, PushToTalk,
     Count

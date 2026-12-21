@@ -1,9 +1,9 @@
 #include "ShadyportFieldGrid.h"
 #include "Heists/TierTwo.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportTrade.h"
-#include "ShadyportCaldeira.h"
-static_assert(Caldeira::Count==7);
+#include "ShadyportCaldera.h"
+static_assert(Caldera::Count==7);
 
 namespace
 {
@@ -29,12 +29,12 @@ namespace
         {TEXT("Vest"),2,2,2},
         {TEXT("Vest"),3,2,2},
         {TEXT("Vest"),5,2,2},
-        {TEXT("Radio"),2,1,1},
-        {TEXT("Compass"),5,1,1},
-        {TEXT("Repair Kit"),2,2,1},
-        {TEXT("Canteen"),1,1,1},
         {TEXT(""),0,0,0},
-        {TEXT("Sardines"),1,1,1},
+        {TEXT(""),0,0,0},
+        {TEXT("Repair Kit"),2,2,1},
+        {TEXT(""),0,0,0},
+        {TEXT(""),0,0,0},
+        {TEXT(""),0,0,0},
         {TEXT("Medic kit"),2,2,1},
         {TEXT("Cocaine"),3,1,1},
         {TEXT("Armor plate"),1,1,1},
@@ -44,7 +44,7 @@ namespace
     static_assert(UE_ARRAY_COUNT(TradeTraits)==ShadyportTrade::Count);
     static_assert(ShadyportTrade::Count<=ShadyportFieldGrid::WeaponBase);
     static_assert(ShadyportFieldGrid::Cash<ShadyportFieldGrid::UtilityBase);
-    static_assert(ShadyportFieldGrid::UtilityBase+Caldeira::Count<=ShadyportFieldGrid::PouchBase);
+    static_assert(ShadyportFieldGrid::UtilityBase+Caldera::Count<=ShadyportFieldGrid::PouchBase);
     static_assert(ShadyportFieldGrid::Epic+ShadyportFieldGrid::PouchCount==ShadyportFieldGrid::RarityCount);
 
     constexpr const TCHAR* PouchDetails[]={
@@ -53,7 +53,7 @@ namespace
         TEXT("Keeps 6 slots of consumables when you die")
     };
     static_assert(UE_ARRAY_COUNT(PouchDetails)==ShadyportFieldGrid::PouchCount);
-    static_assert(ShadyportFieldGrid::WeaponBase+Estaleiro::Count<=ShadyportFieldGrid::Silk);
+    static_assert(ShadyportFieldGrid::WeaponBase+Shipyard::Count<=ShadyportFieldGrid::Silk);
 
     struct FAmmo
     {
@@ -70,12 +70,12 @@ namespace
         {TEXT("Shotgun Shells"),24}
     };
     static_assert(UE_ARRAY_COUNT(Ammunition)==ShadyportFieldGrid::AmmoCount);
-    static_assert(ShadyportFieldGrid::UtilityBase+Caldeira::Count<=ShadyportFieldGrid::AmmoBase);
+    static_assert(ShadyportFieldGrid::UtilityBase+Caldera::Count<=ShadyportFieldGrid::AmmoBase);
 
     FTraits Traits(uint8 Kind)
     {
         using namespace ShadyportFieldGrid;
-        if (const auto* V=BahiaHeists::FindValuable(Kind))
+        if (const auto* V=BayHeists::FindValuable(Kind))
             return {TEXT("Valuables"),uint8(V->Rarity),uint8(V->Width),uint8(V->Height)};
         if (Kind==133) return {TEXT("Valuables"),3,2,1};
         if (Kind==134) return {TEXT("Valuables"),4,3,2};
@@ -121,17 +121,17 @@ namespace
 
 uint8 ShadyportFieldGrid::AmmoOf(int32 Design)
 {
-    // Same order as Estaleiro::Designs.
+    // Same order as Shipyard::Designs.
     static constexpr EAmmo Calibres[]={RifleAmmo,PistolAmmo,ShotgunShells,SniperAmmo,RifleAmmo,SMGAmmo,ShotgunShells,SMGAmmo,PistolAmmo};
-    static_assert(UE_ARRAY_COUNT(Calibres)==Estaleiro::Count);
-    return Design>=0 && Design<Estaleiro::Count ? uint8(AmmoBase+Calibres[Design]) : 0;
+    static_assert(UE_ARRAY_COUNT(Calibres)==Shipyard::Count);
+    return Design>=0 && Design<Shipyard::Count ? uint8(AmmoBase+Calibres[Design]) : 0;
 }
 
 uint8 ShadyportFieldGrid::LowestRarity(int32 Design)
 {
-    if (Design<0 || Design>=Estaleiro::Count) return Common;
+    if (Design<0 || Design>=Shipyard::Count) return Common;
     // By weapon name so new designs need no entry here unless they are a sniper or a rifle.
-    const FString Name=Estaleiro::Designs[Design].Name;
+    const FString Name=Shipyard::Designs[Design].Name;
     if (Name==TEXT("AWX")) return Covert;
     if (Name==TEXT("KA-47") || Name==TEXT("MK4-A")) return Epic;
     return Common;
@@ -149,17 +149,17 @@ uint8 ShadyportFieldGrid::ClampRarity(int32 Design,uint8 Rarity)
 
 bool ShadyportFieldGrid::IsWeapon(uint8 Kind)
 {
-    return Kind>=WeaponBase && Kind<WeaponBase+Estaleiro::Count;
+    return Kind>=WeaponBase && Kind<WeaponBase+Shipyard::Count;
 }
 
 bool ShadyportFieldGrid::IsPistol(uint8 Kind)
 {
-    return IsWeapon(Kind) && Estaleiro::IsPistol(Kind-WeaponBase);
+    return IsWeapon(Kind) && Shipyard::IsPistol(Kind-WeaponBase);
 }
 
 bool ShadyportFieldGrid::IsVest(uint8 Kind)
 {
-    return Kind>=ShadyportTrade::Barra && Kind<=ShadyportTrade::Ribeira;
+    return Kind>=ShadyportTrade::Harbor && Kind<=ShadyportTrade::Riverside;
 }
 
 bool ShadyportFieldGrid::Valid(uint8 Kind)
@@ -172,10 +172,10 @@ ShadyportFieldGrid::FDefinition ShadyportFieldGrid::Describe(uint8 Kind)
     const FTraits Shape=Traits(Kind);
     if (!Shape.Width) return {};
 
-    if (IsUtility(Kind)) return {Caldeira::Label(Kind-UtilityBase),Shape.Detail,0,Shape.Rarity};
+    if (IsUtility(Kind)) return {Caldera::Label(Kind-UtilityBase),Shape.Detail,0,Shape.Rarity};
     if (IsAmmo(Kind)) return {Ammunition[Kind-AmmoBase].Name,Shape.Detail,0,Shape.Rarity};
     if (IsPouch(Kind)) return {TEXT("Pouch"),Shape.Detail,0,Shape.Rarity};
-    if (const auto* V=BahiaHeists::FindValuable(Kind))
+    if (const auto* V=BayHeists::FindValuable(Kind))
         return {UTF8_TO_TCHAR(V->Name),Shape.Detail,V->Credits,Shape.Rarity,Shape.Width,Shape.Height};
     FString Name;
     int32 Value=0;
@@ -187,7 +187,7 @@ ShadyportFieldGrid::FDefinition ShadyportFieldGrid::Describe(uint8 Kind)
     else if (IsWeapon(Kind))
     {
         const int32 Design=Kind-WeaponBase;
-        Name=Estaleiro::Designs[Design].Name;
+        Name=Shipyard::Designs[Design].Name;
     }
     else
     {
@@ -262,7 +262,7 @@ int32 ShadyportFieldGrid::Used(const TArray<FShadyportFieldItem>& Items)
 
 int32 ShadyportFieldGrid::StackLimit(uint8 Kind)
 {
-    if (IsUtility(Kind)) return Kind==UtilityBase+Caldeira::Shock ? 1 : 2;
+    if (IsUtility(Kind)) return Kind==UtilityBase+Caldera::Shock ? 1 : 2;
     if (Kind==Cash) return CashStack;
     if (Kind==100) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;
@@ -432,10 +432,10 @@ int32 ShadyportFieldGrid::HotbarSize(int32 Pack)
     using namespace ShadyportTrade;
     switch (Pack)
     {
-    case Bica: case Vazante: return 3;
-    case Giro: return 4;
-    case Mareta: return 5;
-    case Calafate: return 6;
+    case Duffel1: case Duffel2: return 3;
+    case Duffel3: return 4;
+    case Duffel4: return 5;
+    case Duffel5: return 6;
     default: return 2;
     }
 }
@@ -443,14 +443,14 @@ int32 ShadyportFieldGrid::HotbarSize(int32 Pack)
 bool ShadyportFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
 {
     using namespace ShadyportTrade;
-    if (Kind>=UtilityBase && Kind<UtilityBase+Caldeira::Count) return IsUtility(Kind) && Cell>=2 && Cell<=4;
+    if (Kind>=UtilityBase && Kind<UtilityBase+Caldera::Count) return IsUtility(Kind) && Cell>=2 && Cell<=4;
     switch (Cell)
     {
     // Slot 1 takes any weapon but a pistol; slot 2 takes pistols only.
     case 0: return IsWeapon(Kind) && !IsPistol(Kind);
     case 1: return IsPistol(Kind);
     case 2: case 3: return Kind!=Case && Kind!=Cash && !IsAmmo(Kind) && !IsPouch(Kind) && !IsWeapon(Kind);
-    case 5: return Kind==MedicKit || Kind==Conserva || Kind==Pills;
+    case 5: return Kind==MedicKit || Kind==Pills;
     default: return false;
     }
 }

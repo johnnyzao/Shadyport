@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {splitTruck} from './split_truck.mjs';
-const source='Assets/Veiculos/Modelos/Frota';
+const source='Assets/Vehicles/Models/Fleet';
 const destination=process.argv[2] || 'Content/Shadyport/Frota';
 const liners=JSON.parse(fs.readFileSync(path.join(source,'liners.json')));
 const engines=JSON.parse(fs.readFileSync(path.join(source,'bays.json')));

@@ -8,7 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StreamableManager.h"
 #include "ShadyportConnection.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportSfx.h"
 
 namespace
@@ -21,7 +21,7 @@ namespace
     constexpr float HalfWidth = .36f;
     constexpr float CoinRadius = 1.06f, GlyphO = .294f;
     constexpr float ChamberRadius = 1.28f;
-    // Letter centres exported by Tools/export_tambor.py.
+    // Letter centres exported by Tools/export_drum.py.
     constexpr float LetterAt[AShadyportIntro::Letters] = {-2.3746f, -1.79f, -1.1757f, -.5705f, .0182f, .6031f, 1.1749f, 1.7941f, 2.3626f};
     constexpr int32 ShotOrder[AShadyportIntro::Chambers] = {0, 1, 2, 3, 4, 5, 7, 8};
 
@@ -131,7 +131,7 @@ void AShadyportIntro::BeginPlay()
     if (Link->Arsenal.IsEmpty())
     {
         auto& Loader = UAssetManager::GetStreamableManager();
-        for (const auto& Design : Estaleiro::Designs) Link->Arsenal.Add(Loader.RequestAsyncLoad(FSoftObjectPath(Design.MeshPath())));
+        for (const auto& Design : Shipyard::Designs) Link->Arsenal.Add(Loader.RequestAsyncLoad(FSoftObjectPath(Design.MeshPath())));
         Link->Arsenal.Add(Loader.RequestAsyncLoad(TArray<FSoftObjectPath>{
             FSoftObjectPath(TEXT("/Game/Shadyport/Estaleiro/SM_TagFarol")), FSoftObjectPath(TEXT("/Game/Shadyport/Estaleiro/SM_TagMare"))}));
     }

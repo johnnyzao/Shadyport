@@ -15,7 +15,7 @@ namespace ShadyportCrosshair
     inline constexpr int32 MinSize=25,MaxSize=300,SizeStep=5;
 
     // Lengths are whole pixels at 1920 × 1080 and scale with the window.
-    // The defaults are the Shadyport identity (Docs/Identidade/Mira.md): the round dot
+    // The defaults are the Shadyport identity (Docs/Identity/Crosshair.md): the round dot
     // in normal play and the smaller square dot through the sight.
     struct FStyle
     {
@@ -25,7 +25,7 @@ namespace ShadyportCrosshair
         bool bCentreDot=false;
         bool bTee=false;
         bool bAllyWarning=false;
-        // Sight fields of the retired first-person view (Docs/Futuro/PrimeiraPessoa). Kept so shared codes still decode.
+        // Sight fields of the retired first-person view (Docs/Future/FirstPerson). Kept so shared codes still decode.
         bool bAimCross=false;
         int32 Length=8;            // arm length, or radius of the curved and square shapes
         int32 Thickness=2;

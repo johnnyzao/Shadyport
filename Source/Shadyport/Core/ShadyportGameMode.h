@@ -26,9 +26,9 @@ public:
     bool TradeAction(AShadyportCharacter* Player,bool Drop);
     int32 AllocateFieldItem() { return NextFieldItem++; }
     void SpawnFieldCaches();
-    void NoteBahiaConflict(FVector From,FVector To);
-    bool IsBahiaClear(FVector At,const APawn* Ignore) const;
-    TMap<int32,double> BahiaQuietUntil;
+    void NoteBayConflict(FVector From,FVector To);
+    bool IsBayClear(FVector At,const APawn* Ignore) const;
+    TMap<int32,double> BayQuietUntil;
     int32 NextFieldItem=1;
     void TradeStep();
     double RefillAt[2]{};
@@ -58,7 +58,7 @@ public:
     void JoinGuildSquad(class AShadyportPlayerState& PS,const FString& GuildSquad,const FString& Tag,const FString& Emblem);
     void Throw(AShadyportCharacter* Player,int32 ExpectedRevision);
 #if !UE_BUILD_SHIPPING
-    bool bVaranda=false;
+    bool bBalcony=false;
     int32 Trial=0;
     int32 MetalHits=0;
     void PrepareTrial(int32 Mode);

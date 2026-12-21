@@ -2,7 +2,6 @@
 #include "ShadyportPitting.h"
 #include "Algo/Count.h"
 #include "ShadyportCar.h"
-#include "ShadyportPlate.h"
 #include "ShadyportScenery.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -43,7 +42,7 @@ namespace ShadyportContact
         const auto* Actor=Hit.GetActor();
         if (Actor)
         {
-            if (Actor->ActorHasTag("Metal") || Actor->IsA<AShadyportPlate>() || Actor->IsA<AShadyportCar>()) return Metal;
+            if (Actor->ActorHasTag("Metal") || Actor->IsA<AShadyportCar>()) return Metal;
             if (Actor->ActorHasTag("Glass")) return Glass;
             if (Actor->ActorHasTag("Wood")) return Wood;
             if (AudioDetail && Actor->ActorHasTag("Brick")) return Brick;
@@ -90,7 +89,7 @@ namespace ShadyportContact
                     Kind=Material;
                 };
                 // Foz street kits share one palette material. The local +Y faces
-                // below follow the pane, bars and shutter in Tools/foz_pecas.py.
+                // below follow the pane, bars and shutter in Tools/foz_parts.py.
                 if (Window)
                 {
                     Face(FBox(FVector(-74,8.35,0),FVector(74,8.5,191)),Stone);

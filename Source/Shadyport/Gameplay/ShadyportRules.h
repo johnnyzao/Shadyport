@@ -53,7 +53,7 @@ namespace ShadyportRules
     }
 
     struct DamagePoint { double Metres, Head, Upper; };
-    // Head/upper knots in metres. See Docs/Identidade/Dano-Distancia.md for TTK thresholds.
+    // Head/upper knots in metres. See Docs/Identity/Damage-Distance.md for TTK thresholds.
     inline constexpr DamagePoint MK4ACurve[]={{50,32,26},{75,29,23},{100,26,21},{150,23,18}};
     inline constexpr DamagePoint PX9SCurve[]={{45,13.5,10}}; // Preserve the original unrounded damage at range.
     inline constexpr DamagePoint KA47Curve[]={{50,32,26},{75,30,24},{100,28,22},{150,25,19}};
@@ -94,7 +94,7 @@ namespace ShadyportRules
         static constexpr int Round(double damage) { return damage>0. ? int(damage+.5) : 0; }
     };
 
-    // Estaleiro design order. Player and bot use the same selected model.
+    // Shipyard design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
         {{35,30,22},40,150,18./30.,0,MK4ACurve,sizeof(MK4ACurve)/sizeof(DamagePoint)},    // MK4-A · automatic rifle
         {{16,12,9},18,45,10./12.,0,PX9SCurve,sizeof(PX9SCurve)/sizeof(DamagePoint)},    // PX9-S · pistol
@@ -246,17 +246,4 @@ namespace ShadyportRules
         }
     };
 
-    struct Plate
-    {
-        int Remaining = 3;
-        int ReadyAt = 0;
-
-        bool Hit(int now)
-        {
-            if (now < ReadyAt) return false;
-            if (Remaining == 0) Remaining = 3;
-            if (--Remaining == 0) ReadyAt = now + 1600;
-            return true;
-        }
-    };
 }

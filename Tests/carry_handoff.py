@@ -1,7 +1,7 @@
 """Check continuous KA-47 contact through N in a 60 Hz SwitchSkin dump.
 
 Run Tests/carry_fall.py --handoff --output output/<new folder> to capture.
-Use alongside pele.py, which checks penetration and the rest of the pose.
+Use alongside skin.py, which checks penetration and the rest of the pose.
 """
 import argparse
 import mmap

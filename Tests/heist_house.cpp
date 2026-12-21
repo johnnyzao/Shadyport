@@ -1,6 +1,6 @@
 #include "HouseRules.h"
 #include <cassert>
-using namespace BahiaHeists;
+using namespace BayHeists;
 int main(){
  HouseCycle h; h.HasSensor=true;
  h.Crime(1,10); h.Crime(2,20);

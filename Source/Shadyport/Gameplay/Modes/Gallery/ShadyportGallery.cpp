@@ -7,7 +7,7 @@
 #include "ShadyportPremiumStore.h"
 #include "../../../Commerce/ShadyportSCOutfits.h"
 #include "ShadyportIntro.h"
-#include "ShadyportFicha.h"
+#include "ShadyportBooking.h"
 #include "ShadyportConnection.h"
 #include "Engine/GameInstance.h"
 #include "Components/AudioComponent.h"
@@ -43,7 +43,7 @@ void AShadyportGallery::BeginPlay()
     Lens->GetCameraComponent()->bConstrainAspectRatio=false;
     SetViewTarget(Lens);
     Catalog();
-    ShadyportTambor::Warm();
+    ShadyportDrumMenu::Warm();
     ShadyportSfx::WarmMenu(GetWorld());
     MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/T_Baia.T_Baia"), nullptr, LOAD_NoWarn);
     NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/Tambor/T_Shadyport.T_Shadyport"), nullptr, LOAD_NoWarn);
@@ -65,12 +65,12 @@ void AShadyportGallery::BeginPlay()
         else MapResult(ShadyportWorldMap::EResult::EnterHome);
     }
 #if !UE_BUILD_SHIPPING
-    if (FParse::Param(FCommandLine::Get(),TEXT("BahiaMenuTest")))
+    if (FParse::Param(FCommandLine::Get(),TEXT("BayMenuTest")))
     {
-        FTimerHandle PlayBahia;
-        GetWorldTimerManager().SetTimer(PlayBahia,FTimerDelegate::CreateWeakLambda(this,[this](){
+        FTimerHandle PlayBay;
+        GetWorldTimerManager().SetTimer(PlayBay,FTimerDelegate::CreateWeakLambda(this,[this](){
             MenuRow=ShadyportMenu::Map;
-            UE_LOG(LogTemp,Display,TEXT("BAHIA_MENU row=%d"),MenuRow);
+            UE_LOG(LogTemp,Display,TEXT("BAY_MENU row=%d"),MenuRow);
             Action(EKeys::Enter);
             if (bMap)
             {
@@ -248,16 +248,16 @@ void AShadyportGallery::SwitchView(EGalleryView Next)
         const bool bAutoSkip=bMenuBootDone || GetWorld()->URL.HasOption(TEXT("WorldMap")) || GetWorld()->URL.HasOption(TEXT("SCBack")) || bBase ||
             FParse::Param(FCommandLine::Get(),TEXT("ShadyportBlockTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ||
-            FParse::Param(FCommandLine::Get(),TEXT("BahiaMenuTest")) ||
-            FParse::Param(FCommandLine::Get(),TEXT("MareProbe")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("BayMenuTest")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("TideProbe")) ||
             FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportSettingsProbe=")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportMenuProbe=")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportCrosshairProbe="));
         bMenuBootDone=bAutoSkip;
         // A profile's first entry passes through the custody room before the opening.
-        if (!bMenuBootDone && !Intro && !Ficha && FShadyportFicha::Wanted()) Ficha=MakeShared<FShadyportFicha>(this);
-        if (!Ficha) StartOpening();
+        if (!bMenuBootDone && !Intro && !Booking && FShadyportBooking::Wanted()) Booking=MakeShared<FShadyportBooking>(this);
+        if (!Booking) StartOpening();
     }
     else if (MenuAmbience)
     {
@@ -394,20 +394,20 @@ void AShadyportGallery::Action(FKey K)
 void AShadyportGallery::UpdateCamera(float Dt)
 {
     auto* Cam=Lens->GetCameraComponent();
-    if (Ficha)
+    if (Booking)
     {
-        Ficha->Tick(Dt);
-        if (Ficha->Finished())
+        Booking->Tick(Dt);
+        if (Booking->Finished())
         {
-            Ficha.Reset();
+            Booking.Reset();
             StartOpening();
 #if !UE_BUILD_SHIPPING
-            // The probe also shows the hand-over to the Tambor opening, then closes the game.
+            // The probe also shows the hand-over to the Drum menu opening, then closes the game.
             FString Folder;
             if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportFichaProbe="),Folder))
             {
                 FTimerHandle Shot,Quit;
-                GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([Folder]{ FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,TEXT("tambor.png")),true,false); }),1.5f,false);
+                GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([Folder]{ FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,TEXT("drum.png")),true,false); }),1.5f,false);
                 GetWorldTimerManager().SetTimer(Quit,FTimerDelegate::CreateLambda([]{ FPlatformMisc::RequestExit(false); }),3.f,false);
             }
 #endif

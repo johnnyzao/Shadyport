@@ -1,7 +1,7 @@
 #include "ShadyportWorldMap.h"
 #include "ShadyportPixels.h"
-#include "ShadyportBruma.h"
-#include "ShadyportTambor.h"
+#include "ShadyportHaze.h"
+#include "ShadyportDrumMenu.h"
 #include "Async/ParallelFor.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/Texture2D.h"
@@ -26,7 +26,7 @@ namespace
             TEXT("Two riverbanks, three bridges and narrow streets."), TEXT("Sell your loot at either dock."), TEXT("Enter Porto/Gaia")},
     };
 
-    // Ruído igual ao da preview (mapa.js): hash inteiro, ruído de valor 3D e fbm.
+    // Same noise as the preview (mapa.js): integer hash, 3D value noise and fbm.
     double Hash(int32 X, int32 Y, int32 Z)
     {
         uint32 H = (uint32(X) * 374761393u) ^ (uint32(Y) * 668265263u) ^ (uint32(Z) * 1274126177u);
@@ -70,7 +70,7 @@ namespace
     }
     uint8 Byte(double V) { return uint8(FMath::Clamp(FMath::RoundToInt(V), 0, 255)); }
 
-    // Distância (em píxeis da textura) à aresta da célula hexagonal mais próxima, como na grelha da preview.
+    // Distance (in texture pixels) to the edge of the nearest hexagonal cell, as in the preview grid.
     double HexEdge(double X, double Y)
     {
         constexpr double R = 18, Apothem = R * 0.8660254037844386, Step = 1.7320508075688772 * R;
@@ -99,7 +99,7 @@ namespace
         return Tex;
     }
 
-    // Vista: cobre o ecrã e não deixa ver fora da textura.
+    // View: covers the screen and never shows past the texture.
     double Cover(const FVector2D& View) { return FMath::Max(View.X / TW, View.Y / TH); }
     void Clamp(FMap& M)
     {
@@ -141,7 +141,7 @@ namespace
         return INDEX_NONE;
     }
 
-    // Controlos em coordenadas 1280×720
+    // Controls in 1280×720 coordinates
     struct FButton { float X, Y, W, H; };
     const FButton ViewButtons[4] = {{412, 652, 78, 36}, {494, 652, 70, 36}, {568, 652, 142, 36}, {714, 652, 120, 36}};
     const FButton ZoomOut = {1090, 652, 36, 36}, ZoomIn = {1166, 652, 36, 36};
@@ -233,7 +233,7 @@ void Build(UTexture2D*& Terrain, UTexture2D*& Fog)
         }
     });
     Fog = Upload(FW, FH, MoveTemp(Mist));
-    UE_LOG(LogTemp, Display, TEXT("SHADYPORT_MAPA build marina=%.3f home=%.3f twin=%.3f"), At(Places[Marina].U * TW, Places[Marina].V * TH),
+    UE_LOG(LogTemp, Display, TEXT("SHADYPORT_MAP build marina=%.3f home=%.3f twin=%.3f"), At(Places[Marina].U * TW, Places[Marina].V * TH),
         At(Places[Home].U * TW, Places[Home].V * TH), At(Places[Twin].U * TW, Places[Twin].V * TH));
 }
 
@@ -269,8 +269,8 @@ EResult Tick(FMap& M, float Dt)
 
 int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometry& G, FSlateWindowElementList& Out, int32 Layer)
 {
-    using namespace ShadyportBruma;
-    const FLinearColor Brass = ShadyportTambor::Gold;
+    using namespace ShadyportHaze;
+    const FLinearColor Brass = ShadyportDrumMenu::Gold;
     const FVector2D View = G.GetLocalSize();
     M.View = View;
     const float S = UiScale(View);
@@ -310,7 +310,7 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
         FSlateDrawElement::MakeBox(Out, ++Layer, Px(Corner.X + Drift, Corner.Y, TW * Scale, TH * Scale), &Brush, ESlateDrawEffect::None, FLinearColor::White);
     }
 
-    // Rota tracejada da base para a Baía
+    // Dashed route from the base to the Bay
     const FVector2D A = Project(M, Places[Home].U, Places[Home].V), B = Project(M, Places[Marina].U, Places[Marina].V);
     const FVector2D Mid((A.X + B.X) * .5, FMath::Min(A.Y, B.Y) - FMath::Abs(B.X - A.X) * .18);
     for (int32 K = 0; K < 40; K += 2)
@@ -328,15 +328,15 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
     for (int32 I = 0; I < PlaceCount; ++I)
     {
         const FVector2D C = Project(M, Places[I].U, Places[I].V);
-        const FLinearColor Tint = ShadyportTambor::Ink;
+        const FLinearColor Tint = ShadyportDrumMenu::Ink;
         const bool Sel = M.Focus == I, Hov = M.Hover == I;
         const double R = (Sel ? 24 : Hov ? 21 : 18) * S;
         const double Pulse = FMath::Fmod(M.Time * .8 + I * .5, 1.);
         Disc(C, R * (1 + Pulse * 1.5), FLinearColor::Transparent, Brass.CopyWithNewOpacity(float((1 - Pulse) * .7)), 2 * S);
         if (Sel)
         {
-            // O destino escolhido fica no centro do tambor.
-            const ShadyportTambor::FPen Pen(G, Out, Layer, S, nullptr);
+            // The chosen destination sits at the centre of the drum.
+            const ShadyportDrumMenu::FPen Pen(G, Out, Layer, S, nullptr);
             const FVector2D At = (C - View * .5) / S + FVector2D(640, 360);
             Pen.Wheel(FVector2f(At), 62, float(M.Time * .35 + 2.6 * (1 - FMath::Pow(1 - M.TweenT, 3.))), 255, 1, 0, false);
         }
@@ -345,7 +345,7 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
         Disc(C, R * .84, RGB(0xFFD04A));
         if (I == Marina)
         {
-            // Farol: torre, lanterna e telhado
+            // Lighthouse: tower, lantern and roof
             const double F = R * .8;
             Fill(C.X - F * .24, C.Y - F * .20, F * .48, F * .85, Tint);
             Fill(C.X - F * .34, C.Y - F * .48, F * .68, F * .2, Tint);
@@ -385,13 +385,13 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
         Paper.Label(L.X, L.Y + 14, 13, Places[I].Sub, Brass, 0, false, true);
     }
 
-    const ShadyportTambor::FPen P(G, Out, Layer, S, nullptr);
-    // Título e instruções
+    const ShadyportDrumMenu::FPen P(G, Out, Layer, S, nullptr);
+    // Title and instructions
     const FVector2D Extent = View * .5 / S - FVector2D(640, 360);
     P.Shade(-Extent.X, -Extent.Y, 1280 + Extent.X * 2, 190 + Extent.Y, RGB(0x060D18, .7f), RGB(0x060D18, 0));
     P.Shade(-Extent.X, 600, 1280 + Extent.X * 2, 120 + Extent.Y, RGB(0x060D18, 0), RGB(0x060D18, .7f));
     P.Heading(TEXT("Map"), float(M.Time * .12), 1);
-    constexpr ShadyportTambor::FHint Hints[] = {{TEXT("Drag"), TEXT("Pan")}, {TEXT("Wheel"), TEXT("Zoom")}, {TEXT("Esc"), TEXT("Back")}};
+    constexpr ShadyportDrumMenu::FHint Hints[] = {{TEXT("Drag"), TEXT("Pan")}, {TEXT("Wheel"), TEXT("Zoom")}, {TEXT("Esc"), TEXT("Back")}};
     P.Hints(76, 670, Hints);
 
     // Vistas: Mundo, Marina, A minha base, Porto/Gaia
@@ -409,7 +409,7 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
     P.Label(1146, ZoomIn.Y + 18, 13, FString::Printf(TEXT("%d%%"), FMath::RoundToInt32(M.Zoom * 100)), Fog, 0, true);
     P.Label(ZoomIn.X + 18, ZoomIn.Y + 18, 20, TEXT("+"), Ivory, 0, true);
 
-    // Cartão do destino escolhido
+    // Card of the chosen destination
     if (M.Focus != INDEX_NONE && M.Entering == INDEX_NONE)
     {
         const FPlace& Place = Places[M.Focus];
@@ -421,18 +421,18 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
         P.Note(912, 356, 14, Place.Line1, Fog, 270);
         P.Note(912, 378, 14, Place.Line2, Fog, 270);
         P.Round(CardButton.X, CardButton.Y, CardButton.W, CardButton.H);
-        P.Label(CardButton.X + 24, CardButton.Y + 22, 20, ShadyportType::Upper(ShadyportText::Show(Place.Cta)), ShadyportTambor::Ink, CardButton.W - 80);
+        P.Label(CardButton.X + 24, CardButton.Y + 22, 20, ShadyportType::Upper(ShadyportText::Show(Place.Cta)), ShadyportDrumMenu::Ink, CardButton.W - 80);
     }
 
-    // Véu de entrada
+    // Entry veil
     if (M.Entering != INDEX_NONE)
     {
-        // O cano fecha-se sobre o destino.
-        const float Close = float(FMath::Clamp(M.TweenT / .82, 0., 1.)), Veil = ShadyportTambor::Part(float(M.TweenT), .8f, .95f);
+        // The barrel closes over the destination.
+        const float Close = float(FMath::Clamp(M.TweenT / .82, 0., 1.)), Veil = ShadyportDrumMenu::Part(float(M.TweenT), .8f, .95f);
         const FVector2D At = (Project(M, Places[M.Entering].U, Places[M.Entering].V) - View * .5) / S + FVector2D(640, 360);
         if (Close < 1) P.Barrel(FVector2f(At), 1300 * FMath::Square(1 - Close));
-        else Fill(0, 0, View.X, View.Y, ShadyportTambor::Deep);
-        if (M.TweenT < .16) P.Flash(FVector2f(At), float(150 + 900 * M.TweenT), 1 - ShadyportTambor::Part(float(M.TweenT), .06f, .16f));
+        else Fill(0, 0, View.X, View.Y, ShadyportDrumMenu::Deep);
+        if (M.TweenT < .16) P.Flash(FVector2f(At), float(150 + 900 * M.TweenT), 1 - ShadyportDrumMenu::Part(float(M.TweenT), .06f, .16f));
         P.Title(640, 350, 40, M.Entering == Marina ? TEXT("Entering the Marina") : M.Entering == Twin ? TEXT("Entering Porto/Gaia") : TEXT("Entering base"), Ivory.CopyWithNewOpacity(Veil), 0, true);
     }
     Out.PopClip();

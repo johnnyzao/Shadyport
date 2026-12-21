@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 OUT = (ROOT / "output").resolve()
-RUA = ROOT / "Assets/Personagens/Modelos/Rua"
+RUA = ROOT / "Assets/Characters/Models/Street"
 
 
 def images(folder):

@@ -4,7 +4,7 @@
 class USkeletalMesh;
 struct FReferenceSkeleton;
 
-// The approved Caído study (Cotovelos), recorded by Tools/Atelier/BakeCaido.cjs into
+// The approved Downed study (Elbows), recorded by Tools/Atelier/BakeDowned.cjs into
 // Content/Shadyport/Motion/Caido/*.bin at 60 Hz and played at the study's own speed.
 // The two-body actions carry the patient (Caido) and the helper (Ajuda); the helper is recorded in
 // its own frame and stands at HelperPlace from the patient, as in the study.
@@ -12,8 +12,8 @@ namespace ShadyportDownClip
 {
     enum class EClip : uint8
     {
-        Queda, Caido, Frente, Tras, Esquerda, Direita, Syringe, Erguer,
-        ReviverCaido, ReviverAjuda, LevantarCaido, LevantarAjuda, SyringeGASP, Num
+        Fall, Downed, Forward, Backward, Left, Right, Syringe, Rise,
+        RevivePatient, ReviveHelper, HelpedRise, HelpRise, SyringeGASP, Num
     };
 
     EClip SyringeClip();

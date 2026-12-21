@@ -79,9 +79,6 @@ public:
     int32 Reserve() const;
     double Clock() const;
     bool Sliding() const;
-    int32 Cleared = 0;
-    int32 Chain = 0;
-    double LastClear = -10;
     float Aim = 0;
     // What opens a dynamic crosshair: the movement spread and the time since the last local shot.
     FVector ShotOrigin() const { return GetActorLocation()+FVector(0,0,LowEyeHeight()); }
@@ -180,7 +177,7 @@ public:
     friend struct FShadyportScopeTest;
     friend struct FShadyportPoseMotionTest;
     friend struct FShadyportConsumeTest;
-    // Caldeira. Slot zero leaves the previous loadout in the player's hands.
+    // Caldera. Slot zero leaves the previous loadout in the player's hands.
     UPROPERTY(Replicated) uint8 Utility = 0;
     TWeakObjectPtr<AShadyportCharacter> FlashSource;
     // Server only, while knocked: the last opponent to knock or finish this runner.
@@ -291,12 +288,12 @@ private:
     UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Models;
 
     UPROPERTY() TArray<TObjectPtr<USoundBase>> ModelSounds;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloShots;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> EstaloReloads;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> SnapShots;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> SnapReloads;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> EmptyReloads;
 
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> PolpaReloads;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> PolpaImpacts;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> PulpReloads;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> PulpImpacts;
     TWeakObjectPtr<UAudioComponent> ReloadAudio;
     FTimerHandle ReloadAudioStart;
     double ReloadAudioUntil=0;
@@ -312,7 +309,6 @@ private:
     int32 LastConsumeTake[8]={};
     UPROPERTY() TObjectPtr<USoundBase> HurtCue;
     UPROPERTY() TObjectPtr<USoundBase> Ping;
-    UPROPERTY() TObjectPtr<USoundBase> Chime;
     double NextAttempt = 0;
     ShadyportFps::FVerticalRecoil VerticalRecoil;
     double NextAutoReload = 0;
@@ -440,5 +436,4 @@ private:
     void ServerAttempt_Implementation();
     // Third>0 shoots from the shoulder lens (players), 0 from the eyes (bots and server-side attempts).
     void ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side=1.f,uint16 Seen=0);
-    UFUNCTION(Client, Reliable) void ClientFeedback(bool bCleared);
 };

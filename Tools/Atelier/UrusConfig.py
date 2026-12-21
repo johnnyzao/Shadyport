@@ -1,6 +1,6 @@
 """Original Urus, UE centimetres from the ground, forward +X, driver -Y."""
 from pathlib import Path
-ROOT=Path('Assets/Veiculos/Urus')
+ROOT=Path('Assets/Vehicles/Urus')
 CACHE=Path('output/urus-fase2')
 LENGTH, WIDTH, HEIGHT=511.2,201.6,163.8
 AXLES=(146.1,-154.2)

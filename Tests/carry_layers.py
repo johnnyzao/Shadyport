@@ -1,7 +1,7 @@
 """Compare carry_testzone.py isolation --control (A) with isolation (B).
 Each run explicitly equips MK4-A and PX9-S in subdirectories 0 and 1.
 Older captures with both weapons in one run.log and skin.bin are accepted.
-This checks activation and isolation only. Run pele.py and amplitudes.py separately.
+This checks activation and isolation only. Run skin.py and amplitudes.py separately.
 """
 import argparse
 import struct

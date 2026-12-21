@@ -1,7 +1,7 @@
 """Import the in-play hotbar art with UnrealEditor-Cmd -run=pythonscript.
 
 Assets/Interface/HUD/Hotbar holds the transparent weapon cutouts (T_Hotbar_<Weapon>.png, cut from
-Assets/Equipamento/Armas/Icones2D/recortes) and the white silhouettes of the empty dedicated slots
+Assets/Equipment/Weapons/Icons2D/cutouts) and the white silhouettes of the empty dedicated slots
 (T_Hotbar_Ghost_Rifle/Pistol/Grenade/Heal). They land in /Game/Shadyport/Art/HUD/Hotbar.
 """
 

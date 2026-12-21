@@ -3,7 +3,7 @@
 
 class USkeletalMesh;
 
-// "Levantar sozinho" of the approved Caído study (Cotovelos), recorded by Tools/Atelier/BakeErguer.cjs
+// Self-rise of the approved Downed study (Elbows), recorded by Tools/Atelier/BakeLift.cjs
 // into Content/Shadyport/Motion/Erguer.bin. The run-over lies in its first frame and stands up with it.
 namespace ShadyportRiseClip
 {

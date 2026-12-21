@@ -1,7 +1,7 @@
 """Run in Blender. Weld the dense shell before reduction, keeping corner UVs."""
 import bpy
 from pathlib import Path
-root=Path('Assets/Veiculos/Urus').resolve()
+root=Path('Assets/Vehicles/Urus').resolve()
 out=Path('output/urus-fase2').resolve()
 out.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)

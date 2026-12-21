@@ -4,11 +4,10 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
-#include "ShadyportPlate.h"
 #include "ShadyportGameMode.h"
 #include "ShadyportCharacter.h"
 #include "GameFramework/HUD.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportConnection.h"
 #include "ShadyportRunnerAppearance.h"
 #include "ShadyportSettings.h"
@@ -593,8 +592,8 @@ namespace ShadyportWalkthrough
         }
     }
 
-    void TickVaranda(AShadyportCharacter& Runner);
-    void BuildVarandaPlatform(UWorld& World);
+    void TickBalcony(AShadyportCharacter& Runner);
+    void BuildBalconyPlatform(UWorld& World);
 
     static const FVector TestZoneRoad=FShadyportBlock::Origin+FVector(0,8175,0);
     static AShadyportCar* PutTestCar(UWorld& World,const FVector& Location)
@@ -706,7 +705,7 @@ namespace ShadyportWalkthrough
         if (Age>.45) Key(EKeys::LeftMouseButton,true);
         if (Age>.9)
         {
-            const FString Name=FString::Printf(TEXT("%s-%s.png"),Rig.Name,bAim ? TEXT("Mira") : TEXT("Anca"));
+            const FString Name=FString::Printf(TEXT("%s-%s.png"),Rig.Name,bAim ? TEXT("Aim") : TEXT("Hip"));
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,true,false);
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CAMERA_STUDY %s aim=%.2f fov=%.1f boom=%s"),*Name,A,Fov,*(Location-Eye).ToCompactString());
             Key(EKeys::LeftMouseButton,false);
@@ -940,9 +939,9 @@ namespace ShadyportWalkthrough
         };
         const TCHAR* Args=FCommandLine::Get();
         const bool bTestZoneTest=bSettingsTest || FParse::Param(Args,TEXT("ShadyportCoast")) ||
-            FParse::Param(Args,TEXT("ShadyportDrift")) || FParse::Param(Args,TEXT("ShadyportRange")) ||
+            FParse::Param(Args,TEXT("ShadyportDrift")) ||
             FParse::Param(Args,TEXT("ShadyportDuel")) || FParse::Param(Args,TEXT("ShadyportPass")) ||
-            FParse::Param(Args,TEXT("ShadyportVaranda")) ||
+            FParse::Param(Args,TEXT("ShadyportBalcony")) ||
             (World->GetNetMode()==NM_Standalone && FParse::Param(Args,TEXT("ShadyportViewTest")));
         if (bTestZoneTest && !World->GetMapName().EndsWith(TEXT("TestZone"))) return Finish(false);
         if (Now - Start > 155) { Finish(false); return; }
@@ -990,7 +989,7 @@ namespace ShadyportWalkthrough
                 Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
-                Tap(EKeys::Tab); Tap(EKeys::PageUp); // Vídeo > HUD e câmara (no field of view row: everyone plays at 94°)
+                Tap(EKeys::Tab); Tap(EKeys::PageUp); // Video > HUD and camera (no field of view row: everyone plays at 94°)
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 if (Runner.PerspectiveOptions.ShoulderMode!=EShoulderMode::Left) return Finish(false);
                 Tap(EKeys::Right);
@@ -1032,7 +1031,7 @@ namespace ShadyportWalkthrough
                     !Saved.GetBool(Section,AutoReload,bAutoReloadSaved) || bAutoReloadSaved)
                     return Finish(false);
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SETTINGS input bloqueado, relógio ativo e preferências gravadas"));
-                Photo(TEXT("Definicoes.png"));
+                Photo(TEXT("Settings.png"));
                 Advance();
                 break;
             }
@@ -1069,7 +1068,7 @@ namespace ShadyportWalkthrough
                 if (SavedPerspective.ShoulderMode!=EShoulderMode::Left ||
                     !SavedPerspective.bAimToggle || ShadyportKeys::Get(EShadyportAction::Shoulder)!=EKeys::O)
                     return Finish(false);
-                Photo(TEXT("Controlos.png"));
+                Photo(TEXT("Controls.png"));
                 Advance();
                 break;
             }
@@ -1781,7 +1780,7 @@ namespace ShadyportWalkthrough
             {
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK drift angle=%.1f speed=%.1f"),Car->Slip,Car->Speed);
                 if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCapture")))
-                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Derrapagem.png"),false,false);
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Drift.png"),false,false);
                 Key(EKeys::A,false); Key(EKeys::SpaceBar,false); Next();
             }
             else if (Step==4 && CornerTest && Now-Changed>.2 && Now-Changed<1.2)
@@ -1877,7 +1876,7 @@ namespace ShadyportWalkthrough
                     Changed=Now;
                     return;
                 }
-                if (Motion && Step>Estaleiro::Count)
+                if (Motion && Step>Shipyard::Count)
                 {
                     // The replicated end of the final swap gives both processes a common clock.
                     auto* Actor=bObserver ? &Runner : Other;
@@ -1936,7 +1935,7 @@ namespace ShadyportWalkthrough
                         // Reload samples use fractions of the replicated cycle. Other times are relative to equip.
                         {.18,TEXT("Start"),TEXT("Reload")},{.50,TEXT("Middle"),TEXT("Reload")},
                         {.80,TEXT("End"),TEXT("Reload")},{5.32,TEXT("Return"),TEXT("Idle")}};
-                    const int32 I=Step-Estaleiro::Count-1;
+                    const int32 I=Step-Shipyard::Count-1;
                     if (I<UE_ARRAY_COUNT(Samples))
                     {
                         const auto& Sample=Samples[I];
@@ -2017,7 +2016,7 @@ namespace ShadyportWalkthrough
                     });
                     if (!Remote || !(*Remote)->GetStaticMesh() || (*Remote)->GetAttachParent()!=Other->GetMesh() ||
                         (*Remote)->GetAttachSocketName()!=TEXT("HandGrip_R") ||
-                        !(*Remote)->GetStaticMesh()->GetPathName().StartsWith(Estaleiro::Designs[Index].MeshPath()))
+                        !(*Remote)->GetStaticMesh()->GetPathName().StartsWith(Shipyard::Designs[Index].MeshPath()))
                         return Finish(false);
                     if (Equipped)
                     {
@@ -2032,7 +2031,7 @@ namespace ShadyportWalkthrough
                 Sent=false;
                 const auto Name=FString::Printf(TEXT("Remote-%d.png"),Index+1);
                 Photo(*Name);
-                if (!Motion && Step>Estaleiro::Count) Finish(true);
+                if (!Motion && Step>Shipyard::Count) Finish(true);
                 return;
             }
             if (Now-Changed>10) { Finish(false); return; }
@@ -2208,7 +2207,7 @@ namespace ShadyportWalkthrough
             }
             return;
         }
-        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportVaranda"))) return TickVaranda(Runner);
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportBalcony"))) return TickBalcony(Runner);
 
         const auto Key=[&](FKey Input,bool bDown)
         {
@@ -2223,66 +2222,6 @@ namespace ShadyportWalkthrough
             Changed=Now;
             ++Step;
         };
-        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportRange")))
-        {
-            static TWeakObjectPtr<AShadyportPlate> Plate;
-            static bool bFell=false, bReloaded=false;
-            if (Now-Changed>15) return Finish(false);
-            if (!Step)
-            {
-                if (!EquipTestZoneWeapon(Runner,0)) return Finish(false);
-                Runner.StartLife(TestZoneRoad+FVector(-1200,0,105),FRotator::ZeroRotator);
-                Plate=World->SpawnActor<AShadyportPlate>(TestZoneRoad+FVector(0,0,78),FRotator::ZeroRotator);
-                if (!Plate.IsValid()) return Finish(false);
-                Advance();
-            }
-            else if (Step==1 && Now-Changed>.4 && Plate.IsValid())
-            {
-                FMinimalViewInfo Camera;
-                Runner.CalcCamera(0,Camera);
-                PC->SetControlRotation((Plate->GetActorLocation()+FVector(0,0,65)-Camera.Location).Rotation());
-                Key(EKeys::RightMouseButton,true);
-                Advance();
-            }
-            else if (Step==2)
-            {
-                if (Plate.IsValid() && Plate->Segments()==0)
-                {
-                    if (Runner.Ammo()>=Runner.Capacity()) return Finish(false);
-                    Key(EKeys::LeftMouseButton,false);
-                    Key(EKeys::RightMouseButton,false);
-                    Key(EKeys::R,true);
-                    Advance();
-                }
-                else if (Runner.Aim>.98f) Key(EKeys::LeftMouseButton,true);
-            }
-            else if (Step==3 && Plate.IsValid())
-            {
-                Key(EKeys::R,false);
-                bReloaded|=Runner.ReloadUntil>Runner.Clock();
-                bFell|=Plate->Segments()==0 && Plate->TiltDegrees()>75;
-                if (bFell && bReloaded && Plate->Segments()==3 && Plate->TiltDegrees()<1 && Runner.Ammo()==Runner.Capacity())
-                {
-                    if (!EquipTestZoneWeapon(Runner,1)) return Finish(false);
-                    Key(EKeys::RightMouseButton,true);
-                    Advance();
-                }
-            }
-            else if (Step==4 && Runner.Aim>.98f && Runner.Ammo()==Runner.Capacity())
-            {
-                Key(EKeys::RightMouseButton,false);
-                Key(EKeys::LeftShift,true);
-                Key(EKeys::W,true);
-                Advance();
-            }
-            else if (Step==5 && P.X>-700)
-            {
-                Key(EKeys::LeftControl,true);
-                if (Runner.Sliding()) Finish(true);
-                else if (P.X>500) Finish(false);
-            }
-            return;
-        }
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportPass")))
         {
             static TWeakObjectPtr<AShadyportCar> Car;
@@ -2290,7 +2229,7 @@ namespace ShadyportWalkthrough
             if (!Mode || Now-Changed>18) return Finish(false);
             if (Step==0)
             {
-                BuildVarandaPlatform(*World);
+                BuildBalconyPlatform(*World);
                 Car=PutTestCar(*World,TestZoneRoad+FVector(2321,0,73));
                 if (!Car.IsValid()) return Finish(false);
                 Mode->PrepareTrial(1);

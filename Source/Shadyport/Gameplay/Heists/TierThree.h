@@ -2,7 +2,7 @@
 
 #include "TierTwo.h"
 
-namespace BahiaHeists
+namespace BayHeists
 {
     // The server records knowledge of the current code, never a physical item.
     inline constexpr int DispatchCodeKind = 109;

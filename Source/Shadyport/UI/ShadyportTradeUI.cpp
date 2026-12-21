@@ -11,7 +11,7 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportSfx.h"
 #include "ShadyportStore.h"
-#include "ShadyportTamborCanvas.h"
+#include "ShadyportDrumCanvas.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 
@@ -51,14 +51,14 @@ namespace
                 if (Runner && ShadyportRoles::CanRob(*Runner))
                 {
                     static const auto Tools=ShadyportShops::Catalogue(ShadyportShops::EShop::Legal).FilterByPredicate(
-                        [](const auto& Offer) { return Offer.Kind==BahiaHeists::PickKind ||
-                            Offer.Kind==BahiaHeists::CrowbarKind || Offer.Kind==BahiaHeists::DrillKind; });
+                        [](const auto& Offer) { return Offer.Kind==BayHeists::PickKind ||
+                            Offer.Kind==BayHeists::CrowbarKind || Offer.Kind==BayHeists::DrillKind; });
                     for (const auto& Offer:Tools) Items.Add(Offer.Kind);
                 }
             }
         }
         else
-            for (int32 I=ShadyportTrade::Escuta;I<ShadyportTrade::Count;++I)
+            for (int32 I=ShadyportTrade::FirstStock;I<ShadyportTrade::Count;++I)
                 if (I!=ShadyportTrade::RepairKit && ShadyportTrade::Valid(I) && ShadyportTrade::Amount(User.Wallet.Carry,I)) Items.Add(I);
         return Items;
     }
@@ -66,13 +66,12 @@ namespace
     {
         using namespace ShadyportTrade;
         if (!Id) return TEXT("Close");
-        if (!User.bShop) return Id<=Norteiro ? TEXT("View") : TEXT("Use");
+        if (!User.bShop) return TEXT("Use");
         if (!Valid(Id)) return TEXT("Buy");
         const auto& Account=User.Wallet;
         if (Id==Account.Pack || Id==Account.Vest) return TEXT("Equipped");
         if (Account.Has(Id)) return TEXT("Equip");
         if (Amount(Account.Reserve,Id)) return TEXT("Collect");
-        if (Id<=Norteiro && Amount(Account.Carry,Id)) return TEXT("In cargo");
         return Wear(Id) ? TEXT("Buy and equip") : TEXT("Buy");
     }
 }
@@ -82,8 +81,8 @@ const TCHAR* ShadyportTrade::ItemName(int Id)
     static const TCHAR* const Names[]={
         TEXT("Pockets"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),
         TEXT(""),TEXT("Kevlar"),TEXT("Kevlar"),TEXT("Kevlar"),TEXT("Kevlar"),
-        TEXT("Comms"),TEXT("Pathfinder"),TEXT("Repair Kit"),TEXT("Spring"),TEXT(""),
-        TEXT("Tin"),TEXT("Medic kit"),TEXT("Cocaine"),TEXT("Armor plate"),TEXT("Revive Syringe"),TEXT("Painkillers")
+        TEXT(""),TEXT(""),TEXT("Repair Kit"),TEXT(""),TEXT(""),
+        TEXT(""),TEXT("Medic kit"),TEXT("Cocaine"),TEXT("Armor plate"),TEXT("Revive Syringe"),TEXT("Painkillers")
     };
     static_assert(UE_ARRAY_COUNT(Names)==Count);
     return Names[Valid(Id) ? Id : 0];
@@ -198,23 +197,17 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
         const auto* PS=Runner->GetPlayerState<AShadyportPlayerState>();
         const bool Thief=PS && PS->Profile==ShadyportCity::Thief;
         const FString Summary=FString::Printf(TEXT("%s   %d/%d"),ItemName(A.Pack),Used,A.Capacity());
-        const FBruma Scene{B};
+        const FHaze Scene{B};
         const float Right=W-73.f*FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)/B.Scale;
         Scene.Say(Summary,Right,124,15,Paper,235,2);
         if (G.Any()) Scene.Say(FString::Printf(TEXT("To sell   %d cr"),G.Value()),Right,146,15,Sand,234,2);
-        if (Amount(A.Carry,Norteiro))
-        {
-            const FVector Delta=ShadyportPort::Destination(User.GetWorld(),Here)-Here;
-            B.Icon(Pointer,CX-51,96,32,Delta.Rotation().Yaw-User.GetControlRotation().Yaw);
-            B.Label(FString::Printf(TEXT("Dock  %.0f m"),Delta.Size()/100),CX-28,96,16,Mint,124);
-        }
         FString Prompt;
         if (User.SaleStart>=0) return;
         if (ShadyportMaps::AtMarket(User.GetWorld(),Here)) Prompt=TEXT("Tide House   /   Buy equipment");
         else if (Thief && AShadyportConsignment::Nearby(Runner)) Prompt=TEXT("Pick up dropped goods");
         if (!Prompt.IsEmpty() && !User.Applying && !Notice && Runner->OnFootNow())
         {
-            FTambor{{B}}.Band(CX,H-150,620,54);
+            FDrum{{B}}.Band(CX,H-150,620,54);
             B.Label(Prompt,CX,H-123,17,Ivory,413,true);
         }
     }
@@ -226,8 +219,8 @@ void ShadyportTrade::Page(const AShadyportPlayerController& User,ShadyportStore:
     const auto G=User.Goods();
     const bool Shop=User.bShop;
     const auto Items=Rows(User);
-    const FLinearColor Tints[]={ShadyportBruma::RGB(0xA8BDD0),ShadyportBruma::RGB(0x85DCAC),ShadyportBruma::RGB(0x80C8FF),
-        ShadyportBruma::RGB(0xD9B3FC),ShadyportBruma::RGB(0xFFBB69)};
+    const FLinearColor Tints[]={ShadyportHaze::RGB(0xA8BDD0),ShadyportHaze::RGB(0x85DCAC),ShadyportHaze::RGB(0x80C8FF),
+        ShadyportHaze::RGB(0xD9B3FC),ShadyportHaze::RGB(0xFFBB69)};
     Out.Title=Shop ? TEXT("Tide House") : TEXT("Your cargo");
     Out.Corner=FString::Printf(TEXT("%d credits"),A.Credits);
     Out.Empty=TEXT("No personal items.");
@@ -260,12 +253,12 @@ void ShadyportTrade::Page(const AShadyportPlayerController& User,ShadyportStore:
         Card.Detail=Levels[Rarity[Id]];
         Card.Tint=Tints[Rarity[Id]];
         Card.Body=ShadyportText::Show(Info[Id]);
-        if (Id>=Barra && Id<=Ribeira) Card.Body+=TEXT(". ")+ShadyportText::Show(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"));
-        if (Id>=Escuta) Card.Body+=TEXT(". ")+ShadyportText::Show(FString::Printf(TEXT("%d slots per stack of %d   ·   Carrying %d"),Size[Id-Escuta],Stack(Id),Amount(A.Carry,Id)));
+        if (Id>=Harbor && Id<=Riverside) Card.Body+=TEXT(". ")+ShadyportText::Show(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"));
+        if (Id>=FirstStock) Card.Body+=TEXT(". ")+ShadyportText::Show(FString::Printf(TEXT("%d slots per stack of %d   ·   Carrying %d"),Size[Id-FirstStock],Stack(Id),Amount(A.Carry,Id)));
         if (!Shop) Card.Price=FString::Printf(TEXT("× %d"),Amount(A.Carry,Id));
         else if (!A.Has(Id) && !Amount(A.Reserve,Id)) Card.Price=FString::Printf(TEXT("%d cr"),Price[Id]);
         if (Shop) Card.Mark=Worn ? FString(TEXT("Equipped")) : A.Has(Id) ? FString(TEXT("Purchased")) : Amount(A.Reserve,Id) ?
-            FString::Printf(TEXT("Reserve × %d"),Amount(A.Reserve,Id)) : Id<=Norteiro && Amount(A.Carry,Id) ? FString(TEXT("In cargo")) : FString();
+            FString::Printf(TEXT("Reserve × %d"),Amount(A.Reserve,Id)) : FString();
     }
     Out.Action=[&User,Items](int32 I) { return Items.IsValidIndex(I) ? FString(Action(User,Items[I])) : FString(); };
     const int32 Chosen=Items.IsValidIndex(User.ShopRow) ? Items[User.ShopRow] : 0;

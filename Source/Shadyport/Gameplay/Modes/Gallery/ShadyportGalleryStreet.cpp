@@ -1,11 +1,11 @@
 #include "ShadyportGallery.h"
 #include "ShadyportFitting.h"
-#include "ShadyportBruma.h"
+#include "ShadyportHaze.h"
 #include "ShadyportStreet.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/Texture2D.h"
 
-// Page of the Vestuário: the street characters and everything that can be changed on them.
+// Page of the Wardrobe: the street characters and everything that can be changed on them.
 namespace StreetPage
 {
     using namespace ShadyportStreet;
@@ -116,7 +116,7 @@ void AShadyportGallery::FrameStreet()
     struct FFrame { double Lift,Zoom,Yaw,Pitch; };
     static constexpr FFrame Frames[Sections]={{.475,.812,17,3},{.475,.812,17,3},{.905,.2,12,1},{.925,.225,28,2},{.895,.19,14,1},{.912,.18,6,1},{.905,.195,10,1},{.70,.49,14,2},{.713,.48,12,2}};
     FFrame F=Frames[StreetSection];
-    if (StreetSection==Clothing && StreetPieces==StreetFitting::Onda) F=Frames[Faces];
+    if (StreetSection==Clothing && StreetPieces==StreetFitting::Wave) F=Frames[Faces];
     if (IsRaven(Street) && StreetSection==Tattoos) F=StreetArea==4 ? FFrame{.745,.314,-56,1} : Frames[Faces];
     else if (StreetSection==Tattoos)
     {
@@ -153,7 +153,7 @@ void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Piec
     }
     if (StreetHistory.Num()>=24) StreetHistory.RemoveAt(0);
     StreetHistory.Add(FStreetEdit{Street,StreetPieces});
-    const bool bReframe=StreetSection==StreetPage::Clothing && (StreetPieces==StreetFitting::Onda || Pieces==StreetFitting::Onda);
+    const bool bReframe=StreetSection==StreetPage::Clothing && (StreetPieces==StreetFitting::Wave || Pieces==StreetFitting::Wave);
     StreetPieces=Pieces;
     Street=Next;
     ShadyportStreet::Check(Street);
@@ -197,7 +197,7 @@ bool AShadyportGallery::StreetKey(FKey Key)
         if (StreetHistory.IsEmpty() || !StreetRig) return true;
         const auto Previous=StreetHistory.Pop();
         Street=Previous.Look;
-        const bool bReframe=StreetSection==Clothing && (StreetPieces==StreetFitting::Onda || Previous.Pieces==StreetFitting::Onda);
+        const bool bReframe=StreetSection==Clothing && (StreetPieces==StreetFitting::Wave || Previous.Pieces==StreetFitting::Wave);
         StreetPieces=Previous.Pieces;
         Status.Reset();
         ShadyportStreet::Apply(*StreetRig,Street);
@@ -230,7 +230,7 @@ bool AShadyportGallery::StreetKey(FKey Key)
         const int32 Step=Key==EKeys::Left ? -1 : 1, Field=Main[StreetSection];
         if (StreetSection==Clothing)
         {
-            const int32 CountFits=StreetFitting::HasOnda() ? 6 : 4;
+            const int32 CountFits=StreetFitting::HasWave() ? 6 : 4;
             WearStreet(Street,(StreetPieces+Step+CountFits)%CountFits);
             return true;
         }
@@ -254,7 +254,7 @@ bool AShadyportGallery::StreetKey(FKey Key)
 
 int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const
 {
-    using namespace ShadyportBruma;
+    using namespace ShadyportHaze;
     using namespace StreetPage;
     const auto Size=G.GetLocalSize();
     const FPaper D(G,Out,Layer,FMath::Max(.01f,float(FMath::Min(Size.X/1280.,Size.Y/720.))),nullptr);
@@ -334,11 +334,11 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
     }
     else if (Section==Clothing)
     {
-        const bool bOnda=StreetFitting::HasOnda();
-        const float Width=bOnda ? 94.f : 144.f;
+        const bool bWave=StreetFitting::HasWave();
+        const float Width=bWave ? 94.f : 144.f;
         Chip(Grid,Top,Width,TEXT("Jacket"),(P.StreetPieces&StreetFitting::Jacket)!=0);
         Chip(Grid+Width+8,Top,Width,TEXT("Mask"),(P.StreetPieces&StreetFitting::Mask)!=0);
-        if (bOnda) Chip(Grid+2*(Width+8),Top,Width,TEXT("Wave"),(P.StreetPieces&StreetFitting::Onda)!=0);
+        if (bWave) Chip(Grid+2*(Width+8),Top,Width,TEXT("Wave"),(P.StreetPieces&StreetFitting::Wave)!=0);
         for (int32 I=0;I<2;++I) Chip(Grid+I*152,Top+48,144,I ? (RavenAvailable() ? TEXT("Raven") : TEXT("Woman")) : TEXT("Man"),Sex==I);
         D.Label(Grid,Top+106,14,TEXT("Wardrobe only"),Fog,380);
     }
@@ -397,7 +397,7 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
 bool UShadyportGalleryUI::StreetClick(AShadyportGallery& P,FVector2D V)
 {
     using namespace StreetPage;
-    const auto Hit=[&](float X,float Y,float Wide,float Tall){return ShadyportBruma::In(V,X,Y,Wide,Tall);};
+    const auto Hit=[&](float X,float Y,float Wide,float Tall){return ShadyportHaze::In(V,X,Y,Wide,Tall);};
     const int32 Section=P.StreetSection,Sex=P.Street[ShadyportStreet::Sex];
     if (Hit(20,30,169,45)) { P.Action(EKeys::Escape); return true; }
     if (Hit(27,624,174,44)) { P.Action(EKeys::Enter); return true; }
@@ -428,9 +428,9 @@ bool UShadyportGalleryUI::StreetClick(AShadyportGallery& P,FVector2D V)
 
     if (Section==Clothing)
     {
-        const bool bOnda=StreetFitting::HasOnda();
-        const float Width=bOnda ? 94.f : 144.f;
-        for (int32 I=0;I<(bOnda ? 3 : 2);++I)
+        const bool bWave=StreetFitting::HasWave();
+        const float Width=bWave ? 94.f : 144.f;
+        for (int32 I=0;I<(bWave ? 3 : 2);++I)
         {
             if (!Hit(Grid+I*(Width+8),Top,Width,28)) continue;
             const int32 Bit=1<<I;

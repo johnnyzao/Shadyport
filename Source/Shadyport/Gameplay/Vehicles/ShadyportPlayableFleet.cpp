@@ -34,19 +34,19 @@ namespace
         Section(-148,143,82,17,95), Section(138,193,75,17,81), Section(-186,-143,76,17,99),
         Section(-161,53,67,86,127), Section(-148,18,60,124,142)
     };
-    const FShadyportCarShape Cais[]={
+    const FShadyportCarShape WharfShape[]={
         Section(-235,184,94,12,105), Section(178,262,85,12,130), Section(-256,-229,89,13,195),
         Section(-244,102,90,100,182), Section(-240,83,78,176,204)
     };
-    const FShadyportCarShape Trovao[]={
+    const FShadyportCarShape ThunderShape[]={
         Section(-348,349,149,36,154), Section(337,392,112,46,164), Section(-381,-338,115,46,167),
         Section(-351,325,139,145,204), Section(-159,143,108,197,269)
     };
-    const FShadyportCarShape Vertice[]={
+    const FShadyportCarShape ApexShape[]={
         Section(-222,218,114,19,104), Section(213,261,106,20,94), Section(-260,-217,107,20,114),
         Section(-219,112,92,98,146), Section(-179,64,84,140,175)
     };
-    const FShadyportCarShape Regente[]={
+    const FShadyportCarShape RegentShape[]={
         Section(-221,219,104,17,100), Section(214,281,91,16,88), Section(-281,-216,94,17,104),
         Section(-183,105,87,98,134), Section(-140,47,75,129,156)
     };
@@ -62,25 +62,25 @@ namespace
         Section(-234,-155,94,16,85), Section(-155,145,98,13,80),
         Section(145,235,91,14,61), Section(-110,75,74,79,119)
     };
-    const FShadyportCarShape Vento[]={
+    const FShadyportCarShape WindShape[]={
         Section(-123,-56,11.5,12,71), Section(-77,61,27.6,16,105),
         Section(34,92,34.5,67,136), Section(55,122,10.4,12,71)
     };
-    const FShadyportCarShape Faisca[]={
+    const FShadyportCarShape SparkShape[]={
         Section(-118,-52,11.5,12,71), Section(-75,58,25.3,16,99),
         Section(32,90,33.4,63,124), Section(52,117,10.4,12,71)
     };
     const FVariant Variants[]={
         {}, // Retired ID
         {TEXT("bica"),TEXT("Bica"),TEXT("foam"),ShadyportDriving::VehicleClass::Compact,162.70,Bica},
-        {TEXT("cais"),TEXT("Wharf"),TEXT("foam"),ShadyportDriving::VehicleClass::Van,231.80,Cais},
-        {TEXT("trovao"),TEXT("Thunder"),TEXT("slate"),ShadyportDriving::VehicleClass::OffRoad,357.35,Trovao},
-        {TEXT("vertice"),TEXT("Apex"),TEXT("amber"),ShadyportDriving::VehicleClass::SportSUV,236.312,Vertice},
-        {TEXT("regente"),TEXT("Regent"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSedan,256.,Regente},
+        {TEXT("cais"),TEXT("Wharf"),TEXT("foam"),ShadyportDriving::VehicleClass::Van,231.80,WharfShape},
+        {TEXT("trovao"),TEXT("Thunder"),TEXT("slate"),ShadyportDriving::VehicleClass::OffRoad,357.35,ThunderShape},
+        {TEXT("vertice"),TEXT("Apex"),TEXT("amber"),ShadyportDriving::VehicleClass::SportSUV,236.312,ApexShape},
+        {TEXT("regente"),TEXT("Regent"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSedan,256.,RegentShape},
         {TEXT("mare"),TEXT("Tidal GT"),TEXT("sea"),ShadyportDriving::VehicleClass::Supercar,218.,Tidal},
         {TEXT("lambo"),TEXT("Lambo"),TEXT("foam"),ShadyportDriving::VehicleClass::Supercar,235.,Lambo},
-        {TEXT("vento"),TEXT("Wind RS"),TEXT("foam"),ShadyportDriving::VehicleClass::TouringBike,90.,Vento},
-        {TEXT("faisca"),TEXT("Spark 600"),TEXT("slate"),ShadyportDriving::VehicleClass::StreetBike,86.,Faisca},
+        {TEXT("vento"),TEXT("Wind RS"),TEXT("foam"),ShadyportDriving::VehicleClass::TouringBike,90.,WindShape},
+        {TEXT("faisca"),TEXT("Spark 600"),TEXT("slate"),ShadyportDriving::VehicleClass::StreetBike,86.,SparkShape},
         {TEXT("urus"),TEXT("Urus"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSUV,235.,Urus},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==AShadyportCar::LastGarageCar+1);

@@ -4,7 +4,7 @@
 #include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
 
-// The baked Bahia level has separate overlapping boxes for each road span.
+// The baked Bay level has separate overlapping boxes for each road span.
 // Resolve their shared junction heights on both server and clients. Coordinates
 // are centreline nodes in world metres from Tools/foz_marina.py, independent of
 // the order of the instances in the cooked level.
@@ -231,6 +231,6 @@ namespace ShadyportRoads
             for (const FTransform& Ramp:Ramps) Mesh->AddInstance(Ramp,true);
             if (Dirty || Ramps.Num()) Mesh->MarkRenderStateDirty();
         }
-        UE_LOG(LogTemp,Display,TEXT("BAHIA joined road spans=%d"),Changed);
+        UE_LOG(LogTemp,Display,TEXT("BAY joined road spans=%d"),Changed);
     }
 }

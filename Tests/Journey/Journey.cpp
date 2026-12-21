@@ -8,7 +8,7 @@
 #include "ShadyportShops.h"
 #include "ShadyportTravel.h"
 #include "ShadyportTradeRules.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include <cstdio>
 #include <fstream>
 #include <map>
@@ -55,7 +55,7 @@ void Profile()
     entry.TableCash=2659;
 #endif
     entry.Stash.Add(Make(2,T::Pills,0));
-    entry.Pack.Add(Make(3,T::Conserva,0));
+    entry.Pack.Add(Make(3,T::Pills,0));
     auto now=entry;
     // The visit snapshot cannot clear private house state or replay the arrival.
     now.Stash.Reset();
@@ -74,7 +74,7 @@ void Profile()
               Make(9,UtilityBase,4),Make(10,T::Syringe,5)};
     now.Pack[0].bPersonal=true;
     now.Equipment.Add(Make(11,WeaponBase,0));
-    now.Equipment.Add(Make(12,T::Barra,2));
+    now.Equipment.Add(Make(12,T::Harbor,2));
     for(auto end:{EEnd::Death,EEnd::Quit,EEnd::Arrest,EEnd::Dock,EEnd::Failure})
     {
         const auto result=Settle(entry,now,end);
@@ -95,34 +95,34 @@ void Profile()
         if(end==EEnd::Arrest)
         {
             CHECK(result.Pack.Num()==1 && Units(result.Pack,T::Plate)==3);
-            CHECK(result.Equipment.Num()==2 && Units(result.Equipment,T::Barra)==1 &&
+            CHECK(result.Equipment.Num()==2 && Units(result.Equipment,T::Harbor)==1 &&
                   Units(result.Equipment,PouchBase+1)==1);
         }
     }
-    now.Equipment[2]=Make(12,T::Ribeira,2);
-    CHECK(Units(Settle(entry,now,EEnd::Arrest).Equipment,T::Ribeira)==0);
+    now.Equipment[2]=Make(12,T::Riverside,2);
+    CHECK(Units(Settle(entry,now,EEnd::Arrest).Equipment,T::Riverside)==0);
     now.Pack={Make(13,T::RepairKit,0),Make(14,AmmoBase,2,50)};
     auto dock=Settle(entry,now,EEnd::Dock);
     CHECK(dock.Pack==now.Pack && dock.Equipment==now.Equipment);
     now.Pack.Add(Make(15,Cash,4,753));
     now.Pack.Add(Make(16,Watch,5));
     CHECK(Settle(entry,now,EEnd::Dock).Pack==dock.Pack);
-    now.Equipment.Add(Make(17,T::Calafate,4));
+    now.Equipment.Add(Make(17,T::Duffel5,4));
     now.Pack={Make(18,T::MedicKit,6,2),Make(19,T::Plate,8),Make(20,T::Pills,9)};
     auto pockets=Settle(entry,now,EEnd::Arrest);
     CHECK(pockets.Pack.Num()==1 && Units(pockets.Pack,T::MedicKit)==2 && pockets.Pack[0].Cell==0);
-    CHECK(!Units(pockets.Equipment,T::Calafate));
-    now.Equipment.back()=Make(17,T::Giro,4);
+    CHECK(!Units(pockets.Equipment,T::Duffel5));
+    now.Equipment.back()=Make(17,T::Duffel3,4);
     CHECK(Settle(entry,now,EEnd::Arrest).Pack==now.Pack);
-    CHECK(Units(Settle(entry,now,EEnd::Arrest).Equipment,T::Giro)==1);
+    CHECK(Units(Settle(entry,now,EEnd::Arrest).Equipment,T::Duffel3)==1);
 }
 
 void Shops()
 {
     using enum EShop;
     constexpr int normal[]={0,1200,5000,9000,15000,40000,4000,7500,10000,15000,40000,
-                            2700,12000,750,50,0,125,350,180,180,25000,150};
-    constexpr uint8 grades[]={0,1,1,2,3,5,1,1,2,3,5,2,5,2,1,0,1,2,3,1,5,1};
+                            0,0,750,0,0,0,350,180,180,25000,150};
+    constexpr uint8 grades[]={0,1,1,2,3,5,1,1,2,3,5,0,0,2,0,0,0,2,3,1,5,1};
     static_assert(std::size(normal)==T::Count && std::size(grades)==T::Count);
     const std::map<FString,std::vector<int>> weapons={
         {"PX9-S",{1500,3000,6000,12000,24000}},{"Desert Hawk",{2000,4000,8000,16000,32000}},
@@ -146,16 +146,16 @@ void Shops()
             expected+=int(cost>0);
         };
         bool legal=shop==Legal;
-        for(int i=0;i<Estaleiro::Count;++i)
+        for(int i=0;i<Shipyard::Count;++i)
         {
-            auto& costs=weapons.at(Estaleiro::Designs[i].Name);
+            auto& costs=weapons.at(Shipyard::Designs[i].Name);
             for(uint8 r=Uncommon;r<=Legendary;++r)
             {
                 CHECK(AllowsRarity(i,r)==(costs[r-Uncommon]>0));
                 check(uint8(WeaponBase+i),r,legal==(r<=Rare)?costs[r-Uncommon]:0);
             }
         }
-        for(uint8 k=T::Bica;k<T::Count;++k)
+        for(uint8 k=T::Duffel1;k<T::Count;++k)
         {
             uint8 r=grades[k];
             int price=normal[k];
@@ -163,7 +163,7 @@ void Shops()
             if(T::Wear(k)) price=legal==(r<=Rare)?price:0;
             else if(k==T::Plate || k==T::MedicKit || k==T::RepairKit || k==T::Pills)
                 price=legal?price:price*70/100;
-            else if(legal==(k==T::Cocaine || k==T::Syringe || k==T::Norteiro)) price=0;
+            else if(legal==(k==T::Cocaine || k==T::Syringe)) price=0;
             check(k,r,price);
         }
         for(uint8 k=AmmoBase;k<AmmoBase+AmmoCount;++k) check(k,Uncommon,legal?200:0);
@@ -195,7 +195,7 @@ void Shops()
     p.Credits=349;
     CHECK(Buy(p,Legal,kit)==EResult::NoCredits && p.Credits==349 && p.Pack.IsEmpty());
     p.Credits=350;
-    for(int i=0;i<Capacity;++i) p.Pack.Add(Make(i+2,T::Conserva,i));
+    for(int i=0;i<Capacity;++i) p.Pack.Add(Make(i+2,T::Pills,i));
     auto full=p.Pack;
     CHECK(Buy(p,Legal,kit)==EResult::NoSpace && p.Credits==350 && p.Pack==full);
     p.Pack.Reset();
@@ -260,7 +260,7 @@ void Pouches()
 {
     for(uint8 k=0;k<PouchBase+PouchCount;++k)
     {
-        bool basic=k==T::Pills || k==T::Plate || k==T::Fonte || k==T::Conserva || IsAmmo(k);
+        bool basic=k==T::Pills || k==T::Plate || IsAmmo(k);
         bool blue=k==T::MedicKit || k==T::RepairKit;
         CHECK(FitsPouch(k)==(basic || blue || k==T::Cocaine || k==T::Syringe));
         if(basic || blue) CHECK(Describe(k).Rarity==(basic?Uncommon:Rare));
@@ -340,7 +340,7 @@ void Codec()
     p.Pack.Add(Make(2,AmmoBase,7,33));
     p.Equipment.Add(Make(3,WeaponBase+4,0));
     p.Equipment.back().Loaded=17;
-    p.Equipment.Add(Make(4,T::Turno,2));
+    p.Equipment.Add(Make(4,T::Shift,2));
     p.Equipment.back().StoredArmor=42;
     p.Pouch.Add(Make(5,T::Cocaine,3,10));
     p.Stash.Add(Make(6,T::Pills,59,5));
@@ -376,7 +376,7 @@ void Codec()
     corrupt.bHouse=false;
     reject(Encode(corrupt));
     corrupt=p;
-    corrupt.Stash[0]=Make(6,T::Barra,24);
+    corrupt.Stash[0]=Make(6,T::Harbor,24);
     reject(Encode(corrupt));
     corrupt=p;
     corrupt.Equipment[1].Loaded=31;
@@ -406,20 +406,20 @@ void Storage()
     p.Shortcuts={0,0,2};
     CHECK(!Transfer(p,2,true));
     p.bHouse=true;
-    for(int i=0;i<29;++i) p.Stash.Add(Make(3+i,T::Conserva,i));
+    for(int i=0;i<29;++i) p.Stash.Add(Make(3+i,T::Pills,i));
     CHECK(Transfer(p,2,true) && p.Stash.back().Cell==30 && p.Shortcuts[2]==0);
     CHECK(!Transfer(p,2,true) && Transfer(p,2,false) && !Transfer(p,2,false));
-    for(int i=29;i<60;++i) p.Stash.Add(Make(3+i,T::Conserva,i));
+    for(int i=29;i<60;++i) p.Stash.Add(Make(3+i,T::Pills,i));
     auto full=p.Stash;
     CHECK(!Transfer(p,2,true) && p.Stash==full && Units(p.Pack,T::MedicKit)==1);
     CHECK(Buy(p,EShop::BlackMarket,{T::MedicKit,Rare,1,245},true)==EResult::NoSpace);
     CHECK(p.Credits==10000 && p.Stash==full);
-    for(int i=0;i<Estaleiro::Count;++i)
+    for(int i=0;i<Shipyard::Count;++i)
     {
         const std::map<FString,int> calibres={{"PX9-S",PistolAmmo},{"Desert Hawk",PistolAmmo},
             {"MX7",SMGAmmo},{"VX-9",SMGAmmo},{"KA-47",RifleAmmo},{"MK4-A",RifleAmmo},
             {"R-880",ShotgunShells},{"GR-12",ShotgunShells},{"AWX",SniperAmmo}};
-        CHECK(AmmoOf(i)==AmmoBase+calibres.at(Estaleiro::Designs[i].Name));
+        CHECK(AmmoOf(i)==AmmoBase+calibres.at(Shipyard::Designs[i].Name));
         int size=ShadyportFps::Magazine(i);
         CHECK(ShadyportFps::ReloadAmount(size,size,9)==0);
         CHECK(ShadyportFps::ReloadAmount(size-1,size,9)==1);

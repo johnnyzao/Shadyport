@@ -24,7 +24,7 @@ namespace
 
     FString Path(int32 Piece,int32 Sex)
     {
-        if (Piece==Onda)
+        if (Piece==Wave)
             return FString::Printf(TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/Onda/SK_Onda_%s"),Sex ? TEXT("F") : TEXT("M"));
         return FString::Printf(TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/SK_%s_%s"),
             Piece==Jacket ? TEXT("Jacket") : TEXT("Mask"),Sex ? TEXT("F") : TEXT("M"));
@@ -32,13 +32,13 @@ namespace
 
     FString RavenPath(int32 Piece)
     {
-        const TCHAR* Name=Piece==Jacket ? TEXT("Jacket") : Piece==Onda ? TEXT("Onda") : TEXT("Mask");
+        const TCHAR* Name=Piece==Jacket ? TEXT("Jacket") : Piece==Wave ? TEXT("Onda") : TEXT("Mask");
         return FString::Printf(TEXT("/FitLab/SK_%s_Raven"),Name);
     }
 
     TArray<FSample> LoadDriver(int32 Sex,bool bVariants=false)
     {
-        const FString File=FPaths::ProjectDir()/TEXT("Assets/Personagens/Modelos/Rua/fbx/Clothing")/
+        const FString File=FPaths::ProjectDir()/TEXT("Assets/Characters/Models/Street/fbx/Clothing")/
             (FString(Sex ? TEXT("F") : TEXT("M"))+(bVariants ? TEXT("variants.json") : TEXT("driver.json")));
         FString Text;
         TSharedPtr<FJsonObject> Root;
@@ -84,17 +84,17 @@ namespace
     }
 }
 
-bool HasOnda()
+bool HasWave()
 {
-    static const bool Ready=FPackageName::DoesPackageExist(Path(Onda,0)) && FPackageName::DoesPackageExist(Path(Onda,1));
+    static const bool Ready=FPackageName::DoesPackageExist(Path(Wave,0)) && FPackageName::DoesPackageExist(Path(Wave,1));
     return Ready;
 }
 
 bool RavenInstalled()
 {
-    static const bool Ready=ShadyportStreet::RavenAvailable() && Installed() && HasOnda() &&
+    static const bool Ready=ShadyportStreet::RavenAvailable() && Installed() && HasWave() &&
         FPackageName::DoesPackageExist(RavenPath(Jacket)) && FPackageName::DoesPackageExist(RavenPath(Mask)) &&
-        FPackageName::DoesPackageExist(RavenPath(Onda));
+        FPackageName::DoesPackageExist(RavenPath(Wave));
     return Ready;
 }
 
@@ -115,7 +115,7 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
     const int32 S=Look[Sex];
     const bool bRaven=S==1 && RavenAvailable();
     if (bRaven && !RavenInstalled()) Pieces=0;
-    for (const int32 Piece : {Jacket,(Pieces&Onda) ? Onda : Mask})
+    for (const int32 Piece : {Jacket,(Pieces&Wave) ? Wave : Mask})
     {
         const FName Tag=Piece==Jacket ? TEXT("RuaJacket") : TEXT("RuaMask");
         auto* Part=Find(Rig,Tag);
@@ -144,7 +144,7 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
             // Match the approved fitting materials until the texture pass replaces them.
             const FLinearColor Colors[]={{.04f,.04f,.055f},{.012f,.012f,.017f},{.08f,.105f,.15f},
                 {.14f,.155f,.20f},{.026f,.028f,.034f}};
-            auto* Base=Piece==Onda ? nullptr : LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/M_RuaFit.M_RuaFit"));
+            auto* Base=Piece==Wave ? nullptr : LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Pessoas/Rua/Clothing/M_RuaFit.M_RuaFit"));
             for (int32 I=0;Base && I<Part->GetNumMaterials();++I)
                 if (auto* Mat=Part->CreateDynamicMaterialInstance(I,Base))
                     Mat->SetVectorParameterValue(TEXT("Color"),Colors[Piece==Jacket ? 2 : I%5]);

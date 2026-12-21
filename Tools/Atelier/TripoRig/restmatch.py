@@ -3,7 +3,7 @@ from mathutils import Matrix
 OUT=sys.argv[sys.argv.index('--')+1]
 a=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]; m=[o for o in bpy.data.objects if o.type=='MESH'][0]
 b4=set(bpy.data.objects)
-bpy.ops.import_scene.fbx(filepath='C:/Users/guiga/Projects/Shadyport/Assets/Personagens/Modelos/Rua/fbx/SK_Rua_F.fbx')
+bpy.ops.import_scene.fbx(filepath='C:/Users/guiga/Projects/Shadyport/Assets/Characters/Models/Street/fbx/SK_Rua_F.fbx')
 ref=[o for o in bpy.data.objects if o not in b4 and o.type=='ARMATURE'][0]
 def rot(M): return M.to_quaternion().to_matrix().to_4x4()
 Wref={b.name:rot(ref.matrix_world@b.matrix_local) for b in ref.data.bones}

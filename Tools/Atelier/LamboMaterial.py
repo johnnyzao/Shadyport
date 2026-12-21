@@ -1,7 +1,7 @@
 """Import the Tripo maps into a single lit surface material."""
 import unreal as u
 from pathlib import Path
-src=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))/'Assets/Veiculos/Lambo'
+src=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))/'Assets/Vehicles/Lambo'
 assets=u.EditorAssetLibrary
 tools=u.AssetToolsHelpers.get_asset_tools()
 mel=u.MaterialEditingLibrary

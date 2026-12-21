@@ -3,11 +3,11 @@
 
 namespace StreetFitting
 {
-    constexpr int32 Jacket=1, Mask=2, Both=Jacket|Mask, Onda=4, FaceSlot=Mask|Onda;
-    bool HasOnda();
+    constexpr int32 Jacket=1, Mask=2, Both=Jacket|Mask, Wave=4, FaceSlot=Mask|Wave;
+    bool HasWave();
     constexpr int32 Normalize(int32 Pieces)
     {
-        return (Pieces&Jacket) | ((Pieces&Onda) ? Onda : (Pieces&Mask));
+        return (Pieces&Jacket) | ((Pieces&Wave) ? Wave : (Pieces&Mask));
     }
     bool Installed();
     bool RavenInstalled();

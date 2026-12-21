@@ -7,7 +7,7 @@
 class FSlateWindowElementList;
 struct FGeometry;
 
-// The Mira page of Definições. Same 1280 × 720 menu space as ShadyportSettingsPanel.
+// The Crosshair page of Settings. Same 1280 × 720 menu space as ShadyportSettingsPanel.
 namespace ShadyportCrosshairPage
 {
     enum class EAnswer : uint8 { None, Moved, Changed, Slid, Exit };

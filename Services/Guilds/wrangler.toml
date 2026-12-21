@@ -1,5 +1,5 @@
 # Not deployed yet. Before deploying: create the D1 database, fill in database_id and set the secret
-# SIGNING_KEY (Ed25519 private JWK) with `wrangler secret put SIGNING_KEY`. See Docs/Guildas.md.
+# SIGNING_KEY (Ed25519 private JWK) with `wrangler secret put SIGNING_KEY`. See Docs/Guilds.md.
 name = "shadyport-guilds"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"

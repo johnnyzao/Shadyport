@@ -24,7 +24,7 @@ Shadyport is a third-person multiplayer crime-and-pursuit game for Windows, buil
 | 🚓 **Police** | Patrol, follow up reports and arrest suspects on foot. | 450 credits for each arrest. |
 | 📦 **Civilian** | Carry packages from the bank to the dock and report suspects. | 300 credits for each delivery. |
 
-Loot stays at risk until you sell it: you can stash it in a trunk, drop it, or lose it on arrest. Gear bought at the **Tide House** stays yours even after you are eliminated. See the [economy guide](Docs/Economia.md) for every price and rule.
+Loot stays at risk until you sell it: you can stash it in a trunk, drop it, or lose it on arrest. Gear bought at the **Tide House** stays yours even after you are eliminated. See the [economy guide](Docs/Economy.md) for every price and rule.
 
 ### The Bay
 
@@ -103,7 +103,7 @@ git lfs pull
 
 `Check` lists the tools it found. `Build` compiles the editor module and, on the first run, creates the `NS_Ricochet` effect from your engine's Niagara plugin. `Live -Menu` opens the game menu.
 
-To add a **Play Shadyport** shortcut to the project folder, run `.\Tools\Atalhos.ps1`.
+To add a **Play Shadyport** shortcut to the project folder, run `.\Tools\Shortcuts.ps1`.
 
 <details>
 <summary>If something fails</summary>
@@ -121,7 +121,7 @@ Enter **TESTZONE** and press **F4** to play together. Every player must run the 
 1. One player chooses **Create room** and shares the address shown on screen.
 2. The other players enter that address on the same page and choose **Join room**.
 
-To play across different networks, use a private mesh such as Tailscale. Rooms have no password, so do not expose UDP port `7777` to the public internet. See the [network guide](Docs/Equipa.md#testzone) for details.
+To play across different networks, use a private mesh such as Tailscale. Rooms have no password, so do not expose UDP port `7777` to the public internet. See the [network guide](Docs/Team.md#testzone) for details.
 
 To run the Bay as a local dedicated server on your own PC:
 
@@ -138,7 +138,7 @@ To run the optional local guild service (Node 24, no external dependencies):
 node Services/Guilds/local/server.mjs
 ```
 
-See the [guilds guide](Docs/Guildas.md) for private-network hosting (`--host 0.0.0.0`) and client flags.
+See the [guilds guide](Docs/Guilds.md) for private-network hosting (`--host 0.0.0.0`) and client flags.
 
 ## Controls
 
@@ -211,7 +211,7 @@ Every suite except `Rules` requires a packaged build. Tests run locally with aud
 
 ### Contributing
 
-Work goes directly to `main`. Pull before starting and run `.\Tools\Shadyport.ps1 Test -Suite Rules` before pushing. Unreal maps and assets are binary and cannot be merged, so coordinate before editing shared assets. Player-facing strings are written in English, with European Portuguese translations in [`ShadyportPortuguese.inl`](Source/Shadyport/Core/ShadyportPortuguese.inl) (validated with `python Tests/idiomas.py`).
+Work goes directly to `main`. Pull before starting and run `.\Tools\Shadyport.ps1 Test -Suite Rules` before pushing. Unreal maps and assets are binary and cannot be merged, so coordinate before editing shared assets. Player-facing strings are written in English, with European Portuguese translations in [`ShadyportPortuguese.inl`](Source/Shadyport/Core/ShadyportPortuguese.inl) (validated with `python Tests/languages.py`).
 
 ## Current limits
 
@@ -226,17 +226,17 @@ Project guides are written in European Portuguese.
 
 | Guide | Topic |
 | --- | --- |
-| [Project guide](Docs/Organizacao-FUGA.md) | Folders, shortcuts and Blender setup |
-| [The base and the city maps](Docs/BaiaAberta.md) | Roles, garage, inventory and server rules |
-| [Economy](Docs/Economia.md) | Loot, shop, vests and backpacks |
-| [Damage by zone](Docs/DanoPorZona.md) | Weapon profiles, head/torso/leg multipliers and range |
-| [Vehicles](Docs/Identidade/Veiculos.md) | Arcade handling, tire bursts, seats, trunks and repairs |
-| [Camera](Docs/Identidade/Camera.md) | Third-person shoulder camera and Crag scope |
-| [Movement](Docs/Locomocao.md) | Crouching and sliding |
-| [Guilds and squads](Docs/Guildas.md) | Guild service, emblems, invites and presence |
-| [The Cellar](Docs/Plantacao.md) | Offline planting, workbenches and upgrades |
-| [Visual style](Docs/Identidade/Baia-em-jogo.md) | World look, materials and palette |
-| [Installer and releases](Docs/Instalador.md) | Packaging and releasing builds to alpha testers |
+| [Project guide](Docs/Organization.md) | Folders, shortcuts and Blender setup |
+| [The base and the city maps](Docs/OpenBay.md) | Roles, garage, inventory and server rules |
+| [Economy](Docs/Economy.md) | Loot, shop, vests and backpacks |
+| [Damage by zone](Docs/DamageByZone.md) | Weapon profiles, head/torso/leg multipliers and range |
+| [Vehicles](Docs/Identity/Vehicles.md) | Arcade handling, tire bursts, seats, trunks and repairs |
+| [Camera](Docs/Identity/Camera.md) | Third-person shoulder camera and Crag scope |
+| [Movement](Docs/Locomotion.md) | Crouching and sliding |
+| [Guilds and squads](Docs/Guilds.md) | Guild service, emblems, invites and presence |
+| [The Cellar](Docs/Plantation.md) | Offline planting, workbenches and upgrades |
+| [Visual style](Docs/Identity/Bay-in-game.md) | World look, materials and palette |
+| [Installer and releases](Docs/Installer.md) | Packaging and releasing builds to alpha testers |
 
 ## Credits and licenses
 

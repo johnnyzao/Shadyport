@@ -1,6 +1,6 @@
 # Medkit
 
-O gesto do jogo é o **Ombro** (`Shadyport.Medkit 2`, `Content/Shadyport/Motion/KitOmbro.bin`), com o [banco de som PlacaKit](../../Partilhados/Audio/PlacaKit/README.md) e a [transição de arma de referência](../../../Docs/Regras/Animacao.md#transição-obrigatória-entre-a-arma-e-a-animação). O resto desta página descreve o estudo anterior.
+O gesto do jogo é o **Ombro** (`Shadyport.Medkit 2`, `Content/Shadyport/Motion/KitOmbro.bin`), com o [banco de som PlacaKit](../../Shared/Audio/PlateKit/README.md) e a [transição de arma de referência](../../../Docs/Rules/Animation.md#transição-obrigatória-entre-a-arma-e-a-animação). O resto desta página descreve o estudo anterior.
 
 ## 01 Costelas
 
@@ -33,4 +33,4 @@ Usa uma pasta nova por execução. O ensaio força o relógio na TestZone para c
 
 Os ficheiros Recorte09 originais iniciam a abertura aos 0,220 s. A tampa começa a rodar aos 0,730 s na cura normal e aos 0,803 s na longa. O primeiro som de tratamento precede a saída da gaze. Falta um som dedicado ao rasgão e a primeira pressão nas costelas ocorre em silêncio aos 2,610 ou 2,871 s. O encaixe final coincide com o som de fecho.
 
-As fontes e os procedimentos de reprodução estão em [Movimento](Movimento/README.md) e [Aderecos](Aderecos/README.md).
+As fontes e os procedimentos de reprodução estão em [Movimento](Motion/README.md) e [Aderecos](Props/README.md).

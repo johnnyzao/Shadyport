@@ -48,7 +48,7 @@ private:
     UFUNCTION() void ApplyState();
     void Publish(uint8 Next);
 
-    BahiaHeists::BankVault Vault;
+    BayHeists::BankVault Vault;
     UPROPERTY(ReplicatedUsing=ApplyVault) uint8 VaultPhase=0;
     UPROPERTY(Replicated) double DrillClock=0;
     UPROPERTY() TObjectPtr<UPointLightComponent> DrillLight;

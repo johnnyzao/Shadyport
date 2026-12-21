@@ -14,7 +14,7 @@
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportContact.h"
 #include "ShadyportShot.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "Components/CapsuleComponent.h"
@@ -239,7 +239,7 @@ struct FShadyportDamageTest
                 int32 VanHits=0;
                 while (Car->Running() && VanHits<20) { Strike(false,85); ++VanHits; }
                 Ok &= VanHits==(Top<=85 ? 12 : 14) && !Car->Running();
-                UE_LOG(LogTemp,Display,TEXT("FLEET_WALL Cais kmh=85 hits=%d hp=%d"),VanHits,Car->Integrity);
+                UE_LOG(LogTemp,Display,TEXT("FLEET_WALL Wharf kmh=85 hits=%d hp=%d"),VanHits,Car->Integrity);
             }
             for (int32 K=0;K<UE_ARRAY_COUNT(Speeds);++K)
             {
@@ -454,7 +454,7 @@ struct FShadyportDamageTest
             for (int Bot=0;Bot<2;++Bot)
             for (int Profile=0;Profile<9;++Profile)
             {
-                Source->bCompact=Estaleiro::IsPistol(Profile);
+                Source->bCompact=Shipyard::IsPistol(Profile);
                 Source->PrimaryDesign=Source->bCompact ? 0 : Profile;
                 Source->SidearmDesign=Source->bCompact ? Profile : 1;
                 Source->BotNumber=Bot;

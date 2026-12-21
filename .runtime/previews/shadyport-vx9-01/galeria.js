@@ -235,7 +235,7 @@ $('estado').innerHTML=[
  'Recarga: Direto 06 <code>07-mx7.wav</code> (Direto, byte a byte) e Cinema da seleção; as outras três são variações por DSP com as marcas f4 e f14 no mesmo sítio.',
  'Anatomia (verificador em browser): mira e pronto sem penetração da direita, mas a mão direita ainda não fecha no punho. A recarga com a mão esquerda falha os limites. <b>Pendente para Animação</b>.',
  'Impactos: Estalo e Polpa aprovados; Pedra, Desconhecido, Chapa, Janela, Pneu, Farol e Proteção são provisórios.',
- 'Ver <a href="creditos.txt">créditos</a> e o <a href="../../../Assets/Equipamento/Armas/VX9/HANDOFF.md">HANDOFF</a>.'
+ 'Ver <a href="creditos.txt">créditos</a> e o <a href="../../../Assets/Equipment/Weapons/VX9/HANDOFF.md">HANDOFF</a>.'
 ].map(x=>'<li>'+x+'</li>').join('')
 function updateHash(){history.replaceState(null,'','#'+ITEMS[index].id+(ITEMS[index].actions?'/'+act.id+'/'+prop.id+'/'+contact[0]:''))}
 window.onkeydown=e=>{

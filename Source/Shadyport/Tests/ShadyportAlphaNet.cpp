@@ -7,7 +7,7 @@
 #include "ShadyportCar.h"
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportGallery.h"
 #include "ShadyportGameState.h"
@@ -169,7 +169,7 @@ FString FShadyportAlphaNet::Fault(const AShadyportPlayerController& PC,const ASh
     if (Weapons==2 && PC.FieldOwnsDesign(4) && PC.FieldOwnsDesign(1) && Count.FindRef(ShadyportTrade::Plate)==Plates && Keys==4 && PC.FieldShortcuts.Num()==6 &&
         Count.FindRef(ShadyportTrade::MedicKit)==ShadyportAlpha::Kits &&
         Count.FindRef(ShadyportTrade::Syringe)==ShadyportAlpha::Syringes && Count.FindRef(ShadyportTrade::Cocaine)==ShadyportAlpha::Cocaines &&
-        Count.FindRef(ShadyportTrade::RepairKit)==ShadyportAlpha::RepairKits && Count.FindRef(ShadyportTrade::Vigia)==1 && Runner.PlateVest==ShadyportTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
+        Count.FindRef(ShadyportTrade::RepairKit)==ShadyportAlpha::RepairKits && Count.FindRef(ShadyportTrade::Lookout)==1 && Runner.PlateVest==ShadyportTrade::Lookout && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
     return FString::Printf(TEXT("kit weapons=%d plates=%d kits=%d syringes=%d cocaine=%d repair=%d vest=%d keys=%d"),Weapons,
         Count.FindRef(ShadyportTrade::Plate),Count.FindRef(ShadyportTrade::MedicKit),Count.FindRef(ShadyportTrade::Syringe),Count.FindRef(ShadyportTrade::Cocaine),Count.FindRef(ShadyportTrade::RepairKit),Runner.PlateVest,Keys);
 }
@@ -343,7 +343,7 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
         if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         if (!Visits)
         {
-            // The admin of a tester: a car from the TestZone desk, a bag from the inventory and flight, all through the server.
+            // The admin of a tester: a car from the TestZone desk, an object from the inventory and flight, all through the server.
             static double Asked=0;
             const FVector Bay=FShadyportBlock::Origin+FVector(-2300,-1320+660*2,73);
             int32 Cars=0,Props=0;
@@ -354,11 +354,11 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
                 if (!PC.AdminMode()) { Finish(TEXT("guest without admin")); return; }
                 Asked=Runner.Clock();
                 PC.ServerTestZoneCar(1);
-                PC.ServerAdminItem(FShadyportAdminMenu::BuiltInProp,0,FString(),TEXT("Bag"),false);
+                PC.ServerAdminItem(FShadyportAdminMenu::AssetMesh,0,TEXT("/Game/Shadyport/Equipamento/SM_Macaco.SM_Macaco"),TEXT("Repair kit"),false);
                 if (!PC.ToggleAdminFlight(Runner)) { Finish(TEXT("flight did not start")); return; }
                 return;
             }
-            // The flight must hold from the first moment, not only when the car and the bag arrive.
+            // The flight must hold from the first moment, not only when the car and the object arrive.
             if (!Runner.GetCharacterMovement()->IsFlying()) { Finish(TEXT("server corrected the flight")); return; }
             if (Runner.Clock()<Asked+1. || ((!Cars || !Props) && Runner.Clock()<Asked+6.)) return;
             if (!Cars || !Props) { Finish(FString::Printf(TEXT("admin requests cars=%d props=%d"),Cars,Props)); return; }

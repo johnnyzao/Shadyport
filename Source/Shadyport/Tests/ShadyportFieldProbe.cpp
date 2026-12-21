@@ -15,11 +15,11 @@
 #include "ShadyportCasings.h"
 #include "ShadyportCar.h"
 #include "Engine/Texture2D.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "ShadyportConnection.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportFieldCache.h"
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportGameMode.h"
@@ -180,7 +180,7 @@ namespace
     void State(AShadyportPlayerController& PC,AShadyportCharacter& Runner,int32 Seq,bool bOk)
     {
         const FView View=PC.FieldView();
-        const FItem* Candidate=Named(View.Pack,Estaleiro::Designs[2].Name);
+        const FItem* Candidate=Named(View.Pack,Shipyard::Designs[2].Name);
         const FItem* Primary=View.Equipment.FindByPredicate([](const FItem& Item){return Item.Cell==0;});
         const FItem* Grenade=View.Pack.FindByPredicate([](const FItem& Item){return Item.UtilityIndex==0;});
         const FItem* GrenadeOut=View.External.FindByPredicate([](const FItem& Item){return Item.UtilityIndex==0;});
@@ -204,7 +204,7 @@ namespace
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d pills=%d pills_cell=%d ")
             TEXT("hp=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
-            TEXT("cocaine=%d water=%d meals=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d"),
+            TEXT("cocaine=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
             FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.Sliding()),int32(Runner.bIsCrouched),
@@ -218,7 +218,7 @@ namespace
             int32(Runner.HP),int32(Runner.Armor),PC.Applying,int32(Runner.Consuming),Props,
             FMath::RoundToInt(Runner.Aim*100.f),
             ShadyportTrade::Amount(PC.Wallet.Carry,SupplyKind),Id(Supply),At(Supply),
-            int32(PC.CocaineUntil>Runner.Clock()),int32(PC.bWaterUsed),PC.Meals,TestCar.IsValid() ? int32(TestCar->Integrity) : -1,
+            int32(PC.CocaineUntil>Runner.Clock()),TestCar.IsValid() ? int32(TestCar->Integrity) : -1,
             Id(Grenade),At(Grenade),Id(GrenadeOut),At(GrenadeOut),Id(Hot5),
             Runner.Reserve(),Runner.Capacity(),int32(Runner.ReloadUntil>Runner.Clock()));
     }
@@ -238,7 +238,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     const FString& Verb=Parts[1];
     if (World->GetNetMode()!=NM_Standalone)
     {
-        if (!Controller.IsLocalController() || !FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")) ||
+        if (!Controller.IsLocalController() || !FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")) ||
             !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         FString BindAddress;
         if (World->GetNetMode()==NM_ListenServer)
@@ -288,13 +288,13 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     {
         using namespace ShadyportTrade;
         const int32 Kind=FCString::Atoi(*Parts[2]);
-        if (Kind>=RepairKit && Kind<Count && Controller.FieldReady())
+        if (Kind>=RepairKit && Valid(Kind) && Controller.FieldReady())
         {
             SupplyKind=Kind;
-            Controller.Wallet.Owned|=(1<<Calafate)|(1<<Barra);
-            Controller.Wallet.Pack=Calafate;
+            Controller.Wallet.Owned|=(1<<Duffel5)|(1<<Harbor);
+            Controller.Wallet.Pack=Duffel5;
             Controller.Wallet.Carry=Unit(Kind);
-            Controller.UpdateMarketVest(*Runner,Barra,true);
+            Controller.UpdateMarketVest(*Runner,Harbor,true);
             Controller.FieldTick(*Runner);
             bOk=Controller.Wallet.Check();
         }
@@ -320,8 +320,8 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         };
         if (Box && Controller.FieldReady())
         {
-            Controller.Wallet.Owned|=1<<Calafate;
-            Controller.Wallet.Pack=Calafate;
+            Controller.Wallet.Owned|=1<<Duffel5;
+            Controller.Wallet.Pack=Duffel5;
             Controller.Wallet.Carry=Unit(Plate)*7+Unit(Syringe)*2+Unit(Cocaine)*10;
             Controller.FieldTick(*Runner);
             const int32 Ticket=FShadyportFieldProbeAccess::NextRequest(Controller);
@@ -456,7 +456,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         auto* Game=World->GetAuthGameMode<AShadyportGameMode>();
         auto& FieldPack=FShadyportFieldProbeAccess::Pack(Controller);
         const auto Next=[Game]{return Game->AllocateFieldItem();};
-        if (Design>=0 && Design<Estaleiro::Count)
+        if (Design>=0 && Design<Shipyard::Count)
         {
             FieldPack.RemoveAll([](const FShadyportFieldItem& Item){return IsAmmo(Item.Kind);});
             Runner->ReloadUntil=Runner->EquipUntil=0;
@@ -524,7 +524,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     }
     else if (Verb==TEXT("fieldbox") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {
-        // Keep the transfer test independent of the retired Bahia balcony coordinates.
+        // Keep the transfer test independent of the retired Bay balcony coordinates.
         for (TActorIterator<AShadyportFieldCache> It(Runner->GetWorld());It;++It)
         {
             if (!It->ActorHasTag(TEXT("FieldTestHouse"))) continue;
@@ -670,10 +670,10 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         FShadyportFieldProbeAccess::Equipment(Controller).RemoveAll([](const FShadyportFieldItem& Item){return IsPouch(Item.Kind);});
         bOk=Controller.GrantFieldPouch(FCString::Atoi(*Parts[2]));
         // The fixture grants two personal supplies. Use a valid posted capacity.
-        Controller.Wallet.Pack=ShadyportTrade::Calafate;
-        Controller.Wallet.Owned|=1<<ShadyportTrade::Calafate;
+        Controller.Wallet.Pack=ShadyportTrade::Duffel5;
+        Controller.Wallet.Owned|=1<<ShadyportTrade::Duffel5;
         // The next sync of the backpack places them in cells 1 and 2.
-        Controller.Wallet.Carry=ShadyportTrade::Unit(ShadyportTrade::Conserva)+ShadyportTrade::Unit(ShadyportTrade::MedicKit);
+        Controller.Wallet.Carry=ShadyportTrade::Unit(ShadyportTrade::Pills)+ShadyportTrade::Unit(ShadyportTrade::MedicKit);
     }
     else if (Verb==TEXT("pouchcount") && Parts.Num()==4)
         bOk=Controller.FieldPouchSpaces()==FCString::Atoi(*Parts[2]) &&
@@ -750,7 +750,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         // Only consumables go in, whatever their footprint.
         Pouch.Reset();
         Pack.Reset();
-        const int32 Refused[]={PouchBase+1,Watch,Silk,Cash,UtilityBase,WeaponBase+4,ShadyportTrade::Escuta,ShadyportTrade::Norteiro,ShadyportTrade::Barra};
+        const int32 Refused[]={PouchBase+1,Watch,Silk,Cash,UtilityBase,WeaponBase+4,ShadyportTrade::Harbor};
         for (const int32 Kind : Refused)
         {
             Pack.Reset();
@@ -763,13 +763,13 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         Controller.GrantFieldPouch(2);
         Move(IdOf(Pack,PouchBase+2),EZone::Equipment);
         Check(TEXT("gold capacity"),Controller.FieldPouchSpaces()==6);
-        const int32 Accepted[]={ShadyportTrade::RepairKit,ShadyportTrade::Fonte,ShadyportTrade::Conserva,MedicKit,ShadyportTrade::Cocaine,Plate,Syringe,Pills,
+        const int32 Accepted[]={ShadyportTrade::RepairKit,MedicKit,ShadyportTrade::Cocaine,Plate,Syringe,Pills,
             AmmoBase,AmmoBase+1,AmmoBase+2,AmmoBase+3,AmmoBase+4};
         for (const int32 Kind : Accepted)
         {
             Pack.Reset();
             Pouch.Reset();
-            Give(Pouch,Kind==ShadyportTrade::Fonte ? ShadyportTrade::Conserva : ShadyportTrade::Fonte,1);
+            Give(Pouch,Kind==ShadyportTrade::Pills ? ShadyportTrade::Cocaine : ShadyportTrade::Pills,1);
             Pouch[0].Cell=2;
             Give(Pack,uint8(Kind),1);
             Move(IdOf(Pack,Kind),EZone::Pouch,0);
@@ -806,8 +806,8 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         // Keys 3 to 6 need a backpack of the player: the wallet drops one that was not bought.
         const int32 WornPack=Controller.Wallet.Pack;
         const auto OwnedBefore=Controller.Wallet.Owned;
-        Controller.Wallet.Owned|=1<<ShadyportTrade::Calafate;
-        Controller.Wallet.Pack=ShadyportTrade::Calafate;
+        Controller.Wallet.Owned|=1<<ShadyportTrade::Duffel5;
+        Controller.Wallet.Pack=ShadyportTrade::Duffel5;
         Own(ShadyportTrade::Unit(Pills)*6);
         const int32 Boxed=IdOf(Pack,Pills);
         const auto Bound=[&]{ return Controller.FieldView().Hotbar.ContainsByPredicate([Boxed](const FItem& Item){return Item.Id==Boxed;}); };
@@ -997,6 +997,25 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         TestCar=AShadyportCar::Near(Runner);
         if (TestCar.IsValid()) { TestCar->Integrity=45; bOk=true; }
     }
+    else if (Verb==TEXT("backward") && Runner->Utility && !Runner->PreparingThrow())
+    {
+        Runner->SetActorRotation(FRotator(0.,Controller.GetControlRotation().Yaw+180.,0.));
+        bOk=FVector::DotProduct(Runner->GetActorForwardVector(),Controller.GetControlRotation().Vector())<0.;
+    }
+    else if (Verb==TEXT("turnaim") && Runner->PreparingThrow())
+    {
+        Controller.SetControlRotation(Controller.GetControlRotation()+FRotator(0.,120.,0.));
+        bOk=true;
+    }
+    else if (Verb==TEXT("held"))
+    {
+        const auto* Mesh=Runner->GetMesh();
+        const FVector Delta=Mesh->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation()-
+            Mesh->GetSocketTransform(TEXT("upperarm_r"),RTS_Component).GetLocation();
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_THROW pull=%.2f wrist=%s"),Runner->ThrowPull,*Delta.ToString());
+        bOk=FMath::Abs(FRotator::NormalizeAxis(Runner->GetActorRotation().Yaw-Controller.GetControlRotation().Yaw))<1. &&
+            Runner->PreparingThrow() && Runner->ThrowPull>.95f && Delta.Y< -10. && Delta.Z>10.;
+    }
     else if (Verb==TEXT("grenadekit") && Parts.Num()==3 && Controller.FieldReady())
     {
         using namespace ShadyportFieldGrid;
@@ -1005,10 +1024,10 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         const bool bTestZone=Parts[2]==TEXT("testzone");
         const auto Offers=Catalogue(EShop::BlackMarket);
         bOk=true;
-        for (const auto Type:Caldeira::Active)
+        for (const auto Type:Caldera::Active)
         {
             const uint8 Kind=UtilityBase+Type;
-            const int32 Limit=Type==Caldeira::Shock ? 1 : 2;
+            const int32 Limit=Type==Caldera::Shock ? 1 : 2;
             bOk&=StackLimit(Kind)==Limit && Units(Pack,Kind)==(bTestZone ? Limit : 0);
             const auto* Offer=Offers.FindByPredicate([Kind](const FOffer& O){ return O.Kind==Kind; });
             if (!Offer) { bOk=false; break; }
@@ -1036,7 +1055,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     {
         const auto View=Controller.FieldView();
         bOk=View.Hotbar.ContainsByPredicate([](const FItem& Item)
-            { return Item.UtilityIndex==Caldeira::Mist && Item.Count==1 && Item.Wait==0; });
+            { return Item.UtilityIndex==Caldera::Mist && Item.Count==1 && Item.Wait==0; });
     }
     else if (Verb==TEXT("idle")) bOk=Runner->Utility!=0 && !Runner->PreparingThrow();
     else if (Verb==TEXT("thrown")) bOk=!Runner->Utility && !Runner->PreparingThrow() && Runner->ThrowAt>=0;
@@ -1047,7 +1066,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         const auto Initial=Controller.FieldView();
         for (const auto& Card:Initial.Pack)
             if (Card.UtilityIndex!=INDEX_NONE) Ids.Add(Card.Id);
-        if (Ids.Num()==UE_ARRAY_COUNT(Caldeira::Active))
+        if (Ids.Num()==UE_ARRAY_COUNT(Caldera::Active))
         {
             auto Bind=[&]()
             {
@@ -1057,26 +1076,26 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             };
             using namespace ShadyportFieldGrid;
             using namespace ShadyportTrade;
-            bOk=HotbarSize(Empty)==2 && HotbarSize(Bica)==3 && HotbarSize(Vazante)==3 &&
-                HotbarSize(Giro)==4 && HotbarSize(Mareta)==5 && HotbarSize(Calafate)==6;
+            bOk=HotbarSize(Empty)==2 && HotbarSize(Duffel1)==3 && HotbarSize(Duffel2)==3 &&
+                HotbarSize(Duffel3)==4 && HotbarSize(Duffel4)==5 && HotbarSize(Duffel5)==6;
             // Slot 1: any weapon but a pistol. Slot 2: pistols (PX9-S) only.
             bOk&=AcceptsShortcut(0,WeaponBase) && !AcceptsShortcut(0,WeaponBase+1) &&
                 AcceptsShortcut(1,WeaponBase+1) && !AcceptsShortcut(1,WeaponBase) && IsPistol(WeaponBase+1) &&
                 !IsPistol(WeaponBase) && FreeShortcut({0,0,0,0,0,0},WeaponBase+1)==1 && !AcceptsShortcut(1,Pills) &&
                 AcceptsShortcut(4,UtilityBase) && !AcceptsShortcut(4,Plate) &&
-                AcceptsShortcut(5,MedicKit) && AcceptsShortcut(5,Conserva) &&
+                AcceptsShortcut(5,MedicKit) &&
                 AcceptsShortcut(5,ShadyportTrade::Pills) &&
                 !AcceptsShortcut(5,UtilityBase) && !AcceptsShortcut(5,Plate);
             const TArray<FShadyportFieldItem> Pack={{1,UtilityBase},{2,Plate}};
             const TArray<int32> Keys={0,0,2,0,1,0};
             bOk&=!CanBindShortcut(Keys,Pack,{},Pack[0],2) && CanBindShortcut(Keys,Pack,{},Pack[0],3);
-            for (const auto Retired : {Caldeira::Fire,Caldeira::Flare,Caldeira::Decoy})
+            for (const auto Retired : {Caldera::Fire,Caldera::Flare,Caldera::Decoy})
             {
                 const uint8 K=UtilityBase+Retired;
                 bOk&=!IsUtility(K) && !ShadyportFieldGrid::Valid(K) && FreeShortcut(Keys,K)==INDEX_NONE;
             }
-            const TArray<FShadyportFieldItem> GasItems={{3,UtilityBase+Caldeira::Gas}};
-            for (const int32 Backpack : {int32(Mareta),int32(Calafate)})
+            const TArray<FShadyportFieldItem> GasItems={{3,UtilityBase+Caldera::Gas}};
+            for (const int32 Backpack : {int32(Duffel4),int32(Duffel5)})
             {
                 TArray<int32> Slots;
                 Slots.Init(0,HotbarSize(Backpack));
@@ -1093,8 +1112,8 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     }
     else if (Verb==TEXT("largepack") && Parts.Num()==2 && Controller.FieldReady())
     {
-        Controller.Wallet.Owned|=1<<ShadyportTrade::Calafate;
-        Controller.Wallet.Pack=ShadyportTrade::Calafate;
+        Controller.Wallet.Owned|=1<<ShadyportTrade::Duffel5;
+        Controller.Wallet.Pack=ShadyportTrade::Duffel5;
         Controller.FieldTick(*Runner);
         bOk=Controller.FieldView().SlotCount==6;
     }
@@ -1102,7 +1121,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     {
         const int32 Ticket=FShadyportFieldProbeAccess::NextRequest(Controller);
         Controller.ServerFieldAccess(Ticket,uint8(EMode::Player),nullptr);
-        Controller.UpdateMarketVest(*Runner,ShadyportTrade::Barra,true);
+        Controller.UpdateMarketVest(*Runner,ShadyportTrade::Harbor,true);
         const auto View=Controller.FieldView();
         const auto* Vest=View.Equipment.FindByPredicate([](const FItem& Entry){return Entry.Cell==2;});
         if (Vest && Runner->ApplyArmorPlate())
@@ -1112,7 +1131,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             Controller.ServerFieldMove(Ticket,Vest->Id,uint8(EZone::Pack),INDEX_NONE);
             const bool Removed=Runner->Armor==0 && !Runner->PlateVest;
             Controller.ServerFieldMove(Ticket,Vest->Id,uint8(EZone::Equipment),2);
-            bOk=Removed && Remaining>0 && Runner->Armor==Remaining && Runner->PlateVest==ShadyportTrade::Barra &&
+            bOk=Removed && Remaining>0 && Runner->Armor==Remaining && Runner->PlateVest==ShadyportTrade::Harbor &&
                 Controller.FieldView().Equipment.ContainsByPredicate([Vest](const FItem& Entry){return Entry.Id==Vest->Id;});
         }
         UE_LOG(LogTemp,Display,TEXT("FIELD_VEST ticket=%d open=%d vest=%d armor=%d result=%d"),Ticket,int32(Controller.FieldOpen()),int32(Vest!=nullptr),Runner->Armor,int32(bOk));

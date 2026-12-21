@@ -65,7 +65,7 @@ for item in ("medickit", "pills", "syringe"):
     (HERE / "cutouts").mkdir(exist_ok=True)
     cutout.save(HERE / "cutouts" / f"{item}.png")
     # The grid and the hotbar draw T_Field_<trade id> over their own slot background.
-    tile(item, obj, 256).save(PROJECT / "Assets/Interface/Inventario" / f"T_Field_{FIELD[item]}.png")
+    tile(item, obj, 256).save(PROJECT / "Assets/Interface/Inventory" / f"T_Field_{FIELD[item]}.png")
     print(item, cutout.size)
 
 # Apply the unique Legendary treatment after updating the cutout.

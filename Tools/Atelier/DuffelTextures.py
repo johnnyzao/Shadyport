@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, binary_dilation
 
-HERE = Path(__file__).resolve().parents[2] / 'Assets/Equipamento/Mochilas/Duffel'
+HERE = Path(__file__).resolve().parents[2] / 'Assets/Equipment/Backpacks/Duffel'
 raw = (HERE / 'Original.glb').read_bytes()
 n = struct.unpack('<I', raw[12:16])[0]
 doc, blob = json.loads(raw[20:20 + n]), raw[28 + n:]

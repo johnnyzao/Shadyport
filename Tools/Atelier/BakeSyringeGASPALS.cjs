@@ -19,7 +19,7 @@ async function run(){
   const page=await browser.newPage();
   const files=new Map();
   for(const name of ['three.module.min.js','three.core.min.js','loaders/GLTFLoader.js','utils/BufferGeometryUtils.js','Ladrao.glb'])files.set('/'+name,path.join(shared,name));
-  for(const name of ['pose.js','ladrao.json','hinge.json','base.bin','Rua_M.glb'])files.set('/'+name,path.join(source,name));
+  for(const name of ['pose.js','thief.json','hinge.json','base.bin','Street_M.glb'])files.set('/'+name,path.join(source,name));
   files.set('/syringe.bin',path.join(clips,'syringe.bin'));
   await page.route('**/*',route=>{
    const u=new URL(route.request().url());

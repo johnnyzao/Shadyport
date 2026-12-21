@@ -78,7 +78,7 @@ struct Visit
     World GS;
     Officer PS;
     Body Runner;
-    BahiaHeists::PoliceShift Shift;
+    BayHeists::PoliceShift Shift;
     void ClientStatement(int Snapshot,int Job,int Value)
     {
         assert(Job==-2 && Value==-SalaryPay && Snapshot==Wallet.Credits);

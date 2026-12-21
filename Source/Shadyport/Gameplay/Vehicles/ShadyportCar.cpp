@@ -50,9 +50,9 @@ namespace
     }
 }
 
-// Bahia batches its drivable decks separately from buildings and retaining
+// Bay batches its drivable decks separately from buildings and retaining
 // walls. Only these boxes can supply a road plane at a vertical slab end.
-static bool BahiaDeck(const FHitResult& Hit,FTransform* Transform=nullptr)
+static bool BayDeck(const FHitResult& Hit,FTransform* Transform=nullptr)
 {
     const auto* Pieces=Cast<UInstancedStaticMeshComponent>(Hit.GetComponent());
     if (!Pieces || !Hit.GetActor() || !Hit.GetActor()->ActorHasTag(TEXT("FozWorld"))) return false;
@@ -396,7 +396,7 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
     // before the axle. Resolve only shallow upward contacts, preserving
     // the whole horizontal sweep against walls and other road users.
     FTransform Deck;
-    const bool OnDeck=BahiaDeck(Hit,&Deck);
+    const bool OnDeck=BayDeck(Hit,&Deck);
     if (OnDeck)
     {
         const FVector Up=Deck.GetRotation().GetUpVector();
@@ -418,7 +418,7 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
                     if (bAirborne) VerticalSpeed=0;
                     return To+Offset;
                 }
-                if (Across.Normal.Z<.82 && !BahiaDeck(Across)) break;
+                if (Across.Normal.Z<.82 && !BayDeck(Across)) break;
             }
             ContactShape=Saved;
         }
@@ -628,7 +628,7 @@ void AShadyportCar::Tick(float Dt)
             const FVector From=GetActorLocation();
             const FVector Travel=FRotator(0,Face.Yaw+Slip,0).Vector();
             FVector To=From+(Travel*Speed+ContactVelocity)*Step;
-            // The pedestrian crossing limit belongs to the old arena. Bahia has roads beyond it.
+            // The pedestrian crossing limit belongs to the old arena. Bay has roads beyond it.
             FHitResult Ground;
             FCollisionQueryParams Query(SCENE_QUERY_STAT(Drive),false,this);
             // People are never road: the car rolls on over someone lying flat.
@@ -677,7 +677,7 @@ void AShadyportCar::Tick(float Dt)
                     FHitResult Road;
                     if (!GetWorld()->LineTraceSingleByChannel(Road,Probe+FVector(0,0,275),
                         Probe-FVector(0,0,275),ECC_WorldStatic,Query) ||
-                        (Road.ImpactNormal.Z<.9 && (Road.ImpactNormal.Z<.82 || !BahiaDeck(Road))) || Cast<APawn>(Road.GetActor()) ||
+                        (Road.ImpactNormal.Z<.9 && (Road.ImpactNormal.Z<.82 || !BayDeck(Road))) || Cast<APawn>(Road.GetActor()) ||
                         Cast<AShadyportCar>(Road.GetActor())) continue;
                     P.Z=Road.ImpactPoint.Z-Ground.ImpactPoint.Z;
                     // Reject raised horizontal obstacles, even at a kerb.
@@ -742,7 +742,7 @@ void AShadyportCar::Tick(float Dt)
                 // At a crest the road falls away faster than the wheels can follow.
                 FVector SurfaceNormal=Ground.ImpactNormal;
                 FTransform RoadSpan;
-                if (SurfaceNormal.Z<.82 && BahiaDeck(Ground,&RoadSpan))
+                if (SurfaceNormal.Z<.82 && BayDeck(Ground,&RoadSpan))
                     SurfaceNormal=RoadSpan.GetRotation().GetUpVector();
                 const double SurfaceRate=-SurfaceNormal.Dot(Travel*Speed+ContactVelocity)/
                     FMath::Max(.5,double(SurfaceNormal.Z));
@@ -898,8 +898,8 @@ void AShadyportCar::Tick(float Dt)
     if (SnapChassis) Smooth=GetActorLocation();
     Smooth=FMath::VInterpTo(Smooth,GetActorLocation(),Dt,20);
     SmoothYaw+=FRotator::NormalizeAxis(GetActorRotation().Yaw-SmoothYaw)*FMath::Min(1.f,Dt*18);
-    const bool bMala=bOpen || (GS && (GS->bFlying || GS->Cargo==this));
-    const bool Precise=bMala || HasAuthority();
+    const bool bTrunk=bOpen || (GS && (GS->bFlying || GS->Cargo==this));
+    const bool Precise=bTrunk || HasAuthority();
     // Interpolate the server sample time with the same weight as the visible
     // cabin. Between packets the last received transform remains the target.
     const uint16 StepMs=uint16(ChassisStamp-PreviousChassisStamp);
@@ -914,12 +914,12 @@ void AShadyportCar::Tick(float Dt)
     BodyAngle.Pitch+=TyrePitch+SuspensionTilt.X;
     BodyAngle.Roll+=TyreRoll+SuspensionTilt.Y;
     UpdateLean(Dt);
-    if (!bMala || IsMotorcycle())
+    if (!bTrunk || IsMotorcycle())
     {
         if (!IsMotorcycle()) BodyAngle.Pitch+=LeanPitch;
         BodyAngle.Roll+=LeanRoll;
     }
-    if (!bMala && ImpactAge<.42f)
+    if (!bTrunk && ImpactAge<.42f)
     {
         const FVector Local=FRotator(0,BodyAngle.Yaw,0).UnrotateVector(ImpactDirection);
         const float Rock=ImpactStrength*FMath::Exp(-10.f*ImpactAge)*FMath::Sin(25.f*ImpactAge);
@@ -1020,7 +1020,7 @@ void AShadyportCar::Tick(float Dt)
         {
             if (Layer->IsPlaying())
             {
-                UE_LOG(LogTemp,Verbose,TEXT("Rebite stop %s"),*GetNameSafe(Layer->GetSound()));
+                UE_LOG(LogTemp,Verbose,TEXT("Rivet stop %s"),*GetNameSafe(Layer->GetSound()));
                 Layer->Stop();
             }
             return;
@@ -1031,7 +1031,7 @@ void AShadyportCar::Tick(float Dt)
         {
             if (Echo>0.f) SendMotorEcho(Layer,Echo);
             Layer->Play();
-            UE_LOG(LogTemp,Verbose,TEXT("Rebite start %s playing=%d gain=%.3f pitch=%.3f"),
+            UE_LOG(LogTemp,Verbose,TEXT("Rivet start %s playing=%d gain=%.3f pitch=%.3f"),
                 *GetNameSafe(Layer->GetSound()),int32(Layer->IsPlaying()),Gain*Falloff,Pitch);
         }
     };
@@ -1291,7 +1291,7 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
     Ride=nullptr;
 #if !UE_BUILD_SHIPPING
     if (!bForce && Car->Driver==this && GetNetMode()==NM_Standalone &&
-        Car->FleetIndex()==1 && FParse::Param(FCommandLine::Get(),TEXT("BicaSaida")))
+        Car->FleetIndex()==1 && FParse::Param(FCommandLine::Get(),TEXT("BicaExit")))
     {
         struct FExitTrace
         {

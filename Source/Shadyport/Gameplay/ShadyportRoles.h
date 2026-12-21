@@ -27,7 +27,7 @@ namespace ShadyportRoles
     bool CanUseWeapons(const AShadyportCharacter& Runner);
     bool CanRob(const AShadyportCharacter& Runner);
     bool Masked(const AShadyportPlayerState& State);
-    // Server. False when the runner is police, already masked or outside Bahia.
+    // Server. False when the runner is police, already masked or outside the Bay.
     bool PutMask(AShadyportCharacter& Runner);
     // Server. A player hurt or knocked out another one. Takes reputation when the victim is a civilian.
     void Harmed(AShadyportCharacter& Attacker,AShadyportCharacter& Victim,bool bKilled);

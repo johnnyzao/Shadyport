@@ -1,8 +1,8 @@
-"""Bahia listen host. Run with Tools/Testar.py -n 1 -- python -B Tests/heist_tide_house.py --development."""
+"""Bahia listen host. Run with Tools/RunTest.py -n 1 -- python -B Tests/heist_tide_house.py --development."""
 from pathlib import Path
 import tempfile
 
-from economia import state as trade_state
+from economy import state as trade_state
 from heist_tier_one import HOST, bay, h, probe
 
 

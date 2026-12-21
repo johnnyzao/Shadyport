@@ -27,7 +27,7 @@ struct FShadyportSCProbe
     static void Run(APlayerController& PC)
     {
         FString Path;
-        if (!FParse::Param(FCommandLine::Get(),TEXT("MareProbe")) ||
+        if (!FParse::Param(FCommandLine::Get(),TEXT("TideProbe")) ||
             !FParse::Value(FCommandLine::Get(),TEXT("SCProfile="),Path) ||
             !FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(Path),FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("output")))) return;
         const FString Dir=FPaths::GetPath(Path);

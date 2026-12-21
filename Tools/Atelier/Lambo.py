@@ -1,7 +1,7 @@
 """Build the Lambo FVC panels from the Blender LOD0 export. Units in cm."""
 import numpy as np,struct,json,sys
 from pathlib import Path
-root=Path('Assets/Veiculos/Lambo')
+root=Path('Assets/Vehicles/Lambo')
 f=(root/'LamboLOD0.glb').open('rb')
 f.seek(12)
 j=json.loads(f.read(struct.unpack('<II',f.read(8))[0]))

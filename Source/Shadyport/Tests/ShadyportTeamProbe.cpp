@@ -9,7 +9,7 @@
 #include "ShadyportGameState.h"
 #include "ShadyportGameMode.h"
 #include "ShadyportCharacter.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportCity.h"
 #include "ShadyportMaps.h"
 #include "ShadyportAuthoring.h"
@@ -250,7 +250,7 @@ void AShadyportPlayerController::Probe()
                     GT->Pits.Num()==3 && GT->Integrity==98 && GT->CriticalCount()==1 && !GT->Crumple && !GT->SideFolds;
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PANELS %s marks=%d"),Pass ? TEXT("PASS") : TEXT("FAIL"),GT ? GT->Pits.Num() : -1);
             }
-            if (Verb==TEXT("kit") && FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+            if (Verb==TEXT("kit") && FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
             {
                 if (Arg.StartsWith(TEXT("reset")) && HasAuthority())
                 {
@@ -283,7 +283,7 @@ void AShadyportPlayerController::Probe()
                 {
                     auto* Runner=CastChecked<AShadyportCharacter>(GetPawn());
                     int32 Type=INDEX_NONE, Distance=0;
-                    if (FParse::Value(*Arg,TEXT("type="),Type) && Caldeira::IsActive(Type) &&
+                    if (FParse::Value(*Arg,TEXT("type="),Type) && Caldera::IsActive(Type) &&
                         FParse::Value(*Arg,TEXT("cm="),Distance) && Distance>=0 && Distance<=2000)
                     {
                         FActorSpawnParameters Params;
@@ -335,7 +335,7 @@ void AShadyportPlayerController::Probe()
                     FActorSpawnParameters Params;
                     Params.Instigator=Runner;
                     auto* Mist=World->SpawnActor<AShadyportCloud>(Runner->GetActorLocation()-FVector(0,0,90),FRotator::ZeroRotator,Params);
-                    Mist->Launch(*Runner,Caldeira::Mist,FVector::ZeroVector);
+                    Mist->Launch(*Runner,Caldera::Mist,FVector::ZeroVector);
                     Mist->Origin=Mist->GetActorLocation();
                     Mist->ActiveAt=Mist->Clock();
                 }
@@ -501,7 +501,7 @@ void AShadyportPlayerController::Probe()
                     *Arg,int32(Own),int32(Car && Car->Driver==Runner),Car ? Car->Speed : 0.f,
                     Location.X,Location.Y,Car ? Car->FleetName() : TEXT("none"));
             }
-            // The respawn camera follows the randomly selected Bahia entry.
+            // The respawn camera follows the randomly selected Bay entry.
             if (Verb==TEXT("face") && Arg==TEXT("quay"))
                 SetControlRotation((GS->Pier-GetPawn()->GetActorLocation()).Rotation());
             if (Verb==TEXT("walk")) Key(EKeys::W,Arg==TEXT("on"));
@@ -510,7 +510,7 @@ void AShadyportPlayerController::Probe()
         if (Verb==TEXT("car")) Key(EKeys::F,Arg==TEXT("on"));
         if (Verb==TEXT("tab")) Key(EKeys::Tab,Arg==TEXT("on"));
         if (Verb==TEXT("map") && MapOpen()!=(Arg==TEXT("on"))) { Key(EKeys::M,true); Key(EKeys::M,false); }
-        if (Verb==TEXT("bruma") && FParse::Param(FCommandLine::Get(),TEXT("ShadyportHUDProbe")))
+        if (Verb==TEXT("haze") && FParse::Param(FCommandLine::Get(),TEXT("ShadyportHUDProbe")))
         {
             const auto Tap=[&](FKey K){ Key(K,true); Key(K,false); };
             if (Arg==TEXT("testzone") && AdminMode() && GS->Block && GS->Block->Shop.bLab)
@@ -682,7 +682,7 @@ void AShadyportPlayerController::Probe()
     if (GS->bCity)
     {
         const auto* P=CastChecked<AShadyportCharacter>(GetPawn());
-        if (FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+        if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
         {
             int32 Mask=0,InAir=0,Cut=0,Blast=0;
             double MistAge=-1;
@@ -693,7 +693,7 @@ void AShadyportPlayerController::Probe()
                 if (It->ActiveAt<0) {++InAir;continue;}
                 Point=It->Origin;
                 Mask|=1<<It->Kind;
-                if (It->Kind==Caldeira::Mist) MistAge=It->Clock()-It->ActiveAt;
+                if (It->Kind==Caldera::Mist) MistAge=It->Clock()-It->ActiveAt;
                 if (It->ShotAt>0)Cut++;
                 if (It->BlastAt>0)Blast++;
             }
@@ -703,10 +703,10 @@ void AShadyportPlayerController::Probe()
                 for (int32 I=1;I<=3;++I)
                     if (const auto* Bot=D->Agents[I].Pawn.Get())
                         Detail+=FString::Printf(TEXT(" n%d=%d/%d/%d/%d/%d"),I,Bot->HP,int(Bot->Out()),int(Bot->BlindUntil>Now),
-                            int(Bot->LuredUntil>Now),int(Caldeira::CanSee(*Bot,P->GetActorLocation())));
+                            int(Bot->LuredUntil>Now),int(Caldera::CanSee(*Bot,P->GetActorLocation())));
             UE_LOG(LogTemp,Display,TEXT("KIT slot=%d hp=%d out=%d blind=%d gas=%d fire=%d cloud=%d air=%d cut=%d blast=%d fog=%d x=%.0f y=%.0f z=%.0f yaw=%.0f pitch=%.0f%s"),
                 int(P->Utility),P->HP,int(P->Out()),int(P->BlindUntil>Now),int(P->GasUntil>Now),int(P->BurnUntil>Now),Mask,InAir,Cut,Blast,
-                int(Caldeira::Obscured(World,Eye,Eye)),Point.X,Point.Y,Point.Z,GetControlRotation().Yaw,GetControlRotation().Pitch,*Detail);
+                int(Caldera::Obscured(World,Eye,Eye)),Point.X,Point.Y,Point.Z,GetControlRotation().Yaw,GetControlRotation().Pitch,*Detail);
         }
         if (const auto* D=GS->Block.Get())
         {

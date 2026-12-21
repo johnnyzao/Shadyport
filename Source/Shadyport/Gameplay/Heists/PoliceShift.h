@@ -4,7 +4,7 @@
 #include "../ShadyportRoles.h"
 #include <cmath>
 
-namespace BahiaHeists
+namespace BayHeists
 {
     // One instance per server controller and visit. Call even on skipped TradeStep
     // frames so a new pawn or a pending vault operation cannot bridge a gap.

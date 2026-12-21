@@ -1,4 +1,4 @@
-"""Bahia A/B. Run via python Tools/Testar.py -n 2 -- python -B Tests/heist_perf.py --development --port 18474
+"""Bahia A/B. Run via python Tools/RunTest.py -n 2 -- python -B Tests/heist_perf.py --development --port 18474
 
 A = legacy cache spawn, B = current heists, same Development module and map.
 One NullRHI listen server (police) and one rendered remote thief. The route
@@ -29,7 +29,7 @@ ORDER = ("AB", "BA", "AB")
 COMMON = ("-game", "-HeistPerf", "-multiprocess", "-NoSaveConfig", "-NoAssetRegistryCacheWrite",
           "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",
           "-NoAnalytics", "-NoCrashDialog", "-NoLogTimes", "-forcelogflush", "-FixedSeed",
-          "-BahiaEntry=3", "-windowed", "-ResX=1280", "-ResY=720",
+          "-BayEntry=3", "-windowed", "-ResX=1280", "-ResY=720",
           "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
           "-ini:Engine:[SystemSettings]:r.ScreenPercentage=40",
           "-ini:Engine:[SystemSettings]:r.ShadowQuality=0",
@@ -378,7 +378,7 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         self_test()
     elif "--development" in sys.argv:
-        import baia_aberta as bay
+        import open_bay as bay
         benchmark()
     else:
         print(__doc__)

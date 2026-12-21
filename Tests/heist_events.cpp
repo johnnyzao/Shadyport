@@ -9,8 +9,8 @@
 #error This test requires assertions
 #endif
 
-namespace E=BahiaHeists::Events;
-namespace H=BahiaHeists;
+namespace E=BayHeists::Events;
+namespace H=BayHeists;
 
 static void Rotation()
 {

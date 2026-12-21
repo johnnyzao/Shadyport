@@ -9,7 +9,7 @@ async function render() {
   try {
     const page = await browser.newPage()
     await page.setContent('<canvas id="effects"></canvas>')
-    for (const script of ['mare.js', 'series.js']) {
+    for (const script of ['tide.js', 'series.js']) {
       await page.addScriptTag({ path: path.join(assets, 'Source', script) })
     }
 

@@ -104,7 +104,7 @@ void AShadyportGallery::MenuProbe(const FString& Folder)
     }),.05f,true);
 }
 
-// -ShadyportSettingsProbe=<path>: opens Definições from the menu row, binds a side button and
+// -ShadyportSettingsProbe=<path>: opens Settings from the menu row, binds a side button and
 // the wheel, rejects a gamepad key, swaps two actions, captures both states and restores the defaults. The probe never
 // writes the player's key map (automated switches use the default map).
 void AShadyportGallery::SettingsProbe(const FString& Path)
@@ -127,7 +127,7 @@ void AShadyportGallery::SettingsProbe(const FString& Path)
         }},
         {2.7f,[Path](AShadyportGallery& G){
             G.Action(EKeys::Tab);
-            FScreenshotRequest::RequestScreenshot(Path+TEXT(".controlos.png"),true,false);
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".controls.png"),true,false);
         }},
         {2.85f,[Path](AShadyportGallery& G){
             G.Action(EKeys::Tab);
@@ -200,7 +200,7 @@ void AShadyportGallery::SettingsProbe(const FString& Path)
             if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MENU_KEYS forward=%s backward=%s capture=%d"),
                 *ShadyportKeys::Get(EShadyportAction::Forward).ToString(),*ShadyportKeys::Get(EShadyportAction::Backward).ToString(),int32(G.SettingsPanel.Keys.bCapture));
-            FScreenshotRequest::RequestScreenshot(Path+TEXT(".troca.png"),true,false);
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".swap.png"),true,false);
         }},
         {4.6f,[](AShadyportGallery& G){
             G.SettingsPanel.Keys.ResetAll();
@@ -230,7 +230,7 @@ void AShadyportGallery::SettingsProbe(const FString& Path)
 }
 
 // -ShadyportDisplayProbe=<path>: changes the resolution and the window mode with the real rows of
-// Vídeo and logs the window after each step. Needs a visible window and its own -UserDir.
+// Video and logs the window after each step. Needs a visible window and its own -UserDir.
 // Rows are set directly because the pointer may hover another one after the window changes.
 void AShadyportGallery::DisplayProbe(const FString& Path)
 {

@@ -2,7 +2,7 @@
 
 blender -b --factory-startup --python-exit-code 1 -P Tools/Atelier/Duffel.py -- <pasta com SK_Rua_M.fbx e SK_Rua_F.fbx>
 
-Escreve em Assets/Equipamento/Mochilas/Duffel: Duffel.blend, SM_Duffel.fbx (saco), SM_Duffel_Display.fbx
+Escreve em Assets/Equipment/Backpacks/Duffel: Duffel.blend, SM_Duffel.fbx (saco), SM_Duffel_Display.fbx
 (saco com a correia montada, para a loja), SK_Duffel_Strap_M/F.fbx (correia com pesos e uma forma por corpo),
 Duffel.glb e Duffel.json (posição do saco em cada corpo e eixo dos dois mosquetões).
 
@@ -16,7 +16,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-HERE = Path(__file__).resolve().parents[2] / 'Assets/Equipamento/Mochilas/Duffel'
+HERE = Path(__file__).resolve().parents[2] / 'Assets/Equipment/Backpacks/Duffel'
 BODIES = Path(sys.argv[sys.argv.index('--') + 1]).resolve()
 SCALE = .62                # 1 unidade do Tripo = 62 cm: 48 cm de saco na horizontal
 GAP = .006                 # folga entre o saco e as costas

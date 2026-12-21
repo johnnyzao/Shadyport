@@ -3,12 +3,12 @@
 #include "Heists/Security/HeistSecurity.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
-#include "ShadyportPlate.h"
 #include "ShadyportGameMode.h"
 #include "ShadyportImpactRules.h"
 #include "ShadyportDownRules.h"
 #include "ShadyportSfx.h"
 #include "ShadyportTradeRules.h"
+#include "ShadyportShipyard.h"
 
 void AShadyportCharacter::Landed(const FHitResult& Hit)
 {
@@ -58,9 +58,8 @@ bool AShadyportCharacter::ApplyArmorPlate()
 #include "ShadyportBlockShop.h"
 #include "ShadyportBlock.h"
 #include "ShadyportAccessories.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportCity.h"
-#include "ShadyportEstaleiro.h"
 #include "ShadyportCar.h"
 #include "ShadyportContact.h"
 #include "ShadyportShoulderCover.h"
@@ -153,7 +152,7 @@ void AShadyportCharacter::BeginPlay()
     // Deferred TestZone bots enter the map before their first StartLife.
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateTest")))
     {
-        SetPlateVest(ShadyportTrade::Barra,true);
+        SetPlateVest(ShadyportTrade::Harbor,true);
         Armor=ShadyportRules::PlateCapacity(PlateVest);
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PLATE_TEST spawn bot=%d armor=%d"),int32(BotNumber),Armor);
     }
@@ -175,7 +174,7 @@ void AShadyportCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 #if !UE_BUILD_SHIPPING
     if ((FParse::Param(FCommandLine::Get(),TEXT("ShadyportHitDistanceProbe")) ||
          FParse::Param(FCommandLine::Get(),TEXT("ShadyportRimProbe")) ||
-         FParse::Param(FCommandLine::Get(),TEXT("ShadyportRecorteTest"))) &&
+         FParse::Param(FCommandLine::Get(),TEXT("ShadyportSliceTest"))) &&
         GetNetMode()==NM_Standalone)
         ShadyportSfx::ApplyStoredMaster(GetWorld());
     // The development build binds our guide/trial keys to renderer debug modes.
@@ -430,7 +429,7 @@ void AShadyportCharacter::ReleaseFire()
                 LocalCastDeadline=FMath::Max(Now+ThrowForward,LocalPullStarted+ThrowWindup);
             }
 #if !UE_BUILD_SHIPPING
-            if (FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+            if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
                 UE_LOG(LogTemp,Display,TEXT("GrenadeInput release"));
 #endif
             ServerCast(Utility);
@@ -630,7 +629,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (IsLocallyControlled() && HasAuthority() && PC && !PC->SettingsOpen())
     {
         auto* GM=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
-        if (GM && GM->bVaranda)
+        if (GM && GM->bBalcony)
         {
             if (ShadyportKeys::Pressed(PC,EShadyportAction::Trial1)) GM->PrepareTrial(1);
             if (ShadyportKeys::Pressed(PC,EShadyportAction::Trial2)) GM->PrepareTrial(2);
@@ -657,7 +656,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         if (Downed())
         {
             // Knocked: the mouse orbits the camera freely around the body. The body turns only
-            // towards the crawl (the four Caído crawl clips cover what is left), never with the view.
+            // towards the crawl (the four Downed crawl clips cover what is left), never with the view.
             if (!IsBot() && (HasAuthority() || IsLocallyControlled()))
             {
                 auto* Move=GetCharacterMovement();
@@ -728,7 +727,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
             {
                 if (ShadyportKeys::Pressed(PC,EShadyportAction::Slot1)) ServerDesign(PrimaryDesign,true);
                 else if (ShadyportKeys::Pressed(PC,EShadyportAction::Slot2)) ServerDesign(SidearmDesign,true);
-                for(int32 I=2;I<Estaleiro::Count;++I)
+                for(int32 I=2;I<Shipyard::Count;++I)
                     if (ShadyportKeys::Pressed(PC,ShadyportKeys::Slot(I))) ServerDesign(uint8(I),true);
             }
         }
@@ -823,7 +822,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         {
             BurstLeft=0;
             // Local feedback only: one click per press, so a held trigger does not rattle.
-            if (const TCHAR* Dry=Estaleiro::Designs[DesignIndex()].Dry; FreshPress && Dry && ShadyportSfx::CanPlay(GetWorld()))
+            if (const TCHAR* Dry=Shipyard::Designs[DesignIndex()].Dry; FreshPress && Dry && ShadyportSfx::CanPlay(GetWorld()))
                 if (auto* Cue=LoadObject<USoundWave>(nullptr,Dry,nullptr,LOAD_NoWarn))
                 {
                     ShadyportSfx::Route(Cue);
@@ -924,9 +923,9 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
             ShadyportPerspective::Scoped(DesignIndex(),ShoulderAim));
     }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
-    static_assert(UE_ARRAY_COUNT(ShadyportRules::Designs)==Estaleiro::Count);
-    static_assert(UE_ARRAY_COUNT(ShadyportFps::Patterns)==Estaleiro::Count);
-    static_assert(UE_ARRAY_COUNT(ShadyportFps::Climb)==Estaleiro::Count,
+    static_assert(UE_ARRAY_COUNT(ShadyportRules::Designs)==Shipyard::Count);
+    static_assert(UE_ARRAY_COUNT(ShadyportFps::Patterns)==Shipyard::Count);
+    static_assert(UE_ARRAY_COUNT(ShadyportFps::Climb)==Shipyard::Count,
         "Add a vertical recoil profile for each new Estaleiro firearm.");
     static_assert([]() constexpr
     {
@@ -938,7 +937,7 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
         }
         return true;
     }(), "New firearms require positive vertical recoil.");
-    static_assert(UE_ARRAY_COUNT(ShadyportFps::Magazines)==Estaleiro::Count);
+    static_assert(UE_ARRAY_COUNT(ShadyportFps::Magazines)==Shipyard::Count);
     struct FContacts
     {
         AShadyportCharacter* Runner;
@@ -996,7 +995,7 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
             continue;
         }
         Ends.Emplace(Contact);
-        Caldeira::Cut(GetWorld(),Start,Contact);
+        Caldera::Cut(GetWorld(),Start,Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
         if (auto* SiteSecurity=Cast<AHeistSecurity>(Surface)) SiteSecurity->Shot(*this,Hit);
@@ -1039,11 +1038,6 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
         Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("ShadyportGenerated") || Surface->ActorHasTag("ShadyportBlockScene")),
             Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Rubber,
             Vehicle && Vehicle->IsAudioLamp(Address));
-        if (auto* Plate = Cast<AShadyportPlate>(Surface))
-        {
-            bool bCleared=false;
-            if (!IsBot() && Plate->RegisterHit(bCleared)) ClientFeedback(bCleared);
-        }
     }
     if (Visual) return Seen;
     if (ShadyportRewind::Testing())
@@ -1057,24 +1051,8 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
         if (ShadyportRewind::Testing()) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REWIND_TEST loss=%d"),Before-Group.Runner->HP);
     }
     if (auto* CityMode=GetWorld()->GetAuthGameMode<AShadyportGameMode>())
-        for (const auto& End:Ends) CityMode->NoteBahiaConflict(GetActorLocation(),End);
+        for (const auto& End:Ends) CityMode->NoteBayConflict(GetActorLocation(),End);
     RemotePulse(Ends);
     return 0;
 }
 
-void AShadyportCharacter::ClientFeedback_Implementation(bool bCleared)
-{
-    Feedback.ArmorRemaining=false;
-    bLastCleared=bCleared;
-    bHeadMarker=false;
-    if (bCleared)
-    {
-        ++Cleared;
-        Chain=Clock()-LastClear<3 ? Chain+1 : 1;
-        LastClear=Clock();
-    }
-    MarkerSeconds=bCleared ? .25f : .14f;
-    USoundBase* Cue=bCleared ? Chime.Get() : Ping.Get();
-    if (bConfirmSound && Cue) UGameplayStatics::PlaySound2D(this,Cue,.35f,
-        bCleared ? 1.f+.045f*FMath::Min(Chain-1,5) : 1.f);
-}

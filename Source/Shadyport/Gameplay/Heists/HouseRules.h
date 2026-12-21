@@ -2,7 +2,7 @@
 
 #include "HeistContracts.h"
 
-namespace BahiaHeists
+namespace BayHeists
 {
     inline constexpr Site HouseSpec{1, 1, 1200, 600, "Small House"};
     inline constexpr int PickKind = 100;

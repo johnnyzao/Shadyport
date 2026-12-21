@@ -25,7 +25,7 @@ class AgentChecks(unittest.TestCase):
         chosen, unknown = QA.affected(["Source/Shadyport/Gameplay/Vehicles/ShadyportCar.cpp",
                                        "Source/Shadyport/UI/ShadyportInventory.cpp"])
         self.assertFalse(unknown)
-        self.assertTrue({"drift", "fleet", "network", "idiomas", "settings"} <= set(chosen))
+        self.assertTrue({"drift", "fleet", "network", "languages", "settings"} <= set(chosen))
         self.assertNotIn("vehicles", Context.areas("Assets/FilingCabinet/model.fbx"))
         for _, names in Context.AREAS.values():
             self.assertTrue(set(names.split()) <= QA.CHECKS.keys())
@@ -41,12 +41,12 @@ class AgentChecks(unittest.TestCase):
         self.assertEqual(QA.classify(0, ok + "\nSHADYPORT_TEST FAIL", solo), "FAIL")
         self.assertEqual(QA.classify(0, "SHADYPORT_TEST SKIP", solo), "SKIP")
         self.assertEqual(QA.classify(1, "Traceback (most recent call last)", solo), "ERROR")
-        self.assertEqual(QA.execute("pele", self.folder)["status"], "INCOMPLETE")
+        self.assertEqual(QA.execute("skin", self.folder)["status"], "INCOMPLETE")
         self.assertEqual(QA.execute("duel", self.folder, offline=True)["status"], "SKIP")
 
     def test_queue_and_report(self):
         def fake(cmd, **kwargs):
-            self.assertEqual(cmd[2:7], ["Tools/Testar.py", "-n", "2", "--", "Tests/Walkthrough.ps1"])
+            self.assertEqual(cmd[2:7], ["Tools/RunTest.py", "-n", "2", "--", "Tests/Walkthrough.ps1"])
             kwargs["stdout"].write(b"SHADYPORT_TEST FAIL\n")
             return 1
         with patch.object(subprocess, "call", fake), patch.object(QA, "module_status", return_value="available"):
@@ -71,7 +71,7 @@ class AgentChecks(unittest.TestCase):
             data += struct.pack("<5f", 1, x, 0, 0, len(names))
             data += struct.pack("<12f", 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0) * len(names)
             (self.folder / "skin.bin").write_bytes(data)
-            run = subprocess.run([sys.executable, "-B", ROOT / "Tests/pele.py", self.folder, *args],
+            run = subprocess.run([sys.executable, "-B", ROOT / "Tests/skin.py", self.folder, *args],
                                  capture_output=True)
             self.assertEqual(run.returncode, expected, run.stderr + run.stdout)
             self.assertIn(b"SHADYPORT_TEST", run.stdout)

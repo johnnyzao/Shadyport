@@ -32,7 +32,7 @@ Modelos GLB e imagens de rotação do Estaleiro 07, FUGA, sem alterações de ma
 Manequim, movimentos de recarga e superfícies captados na Doca 07 em Unreal
 Engine 5.9 a 960 × 540, 24 fps. O visor usa o quadro final de cada zona como
 fundo fixo. A câmara, o HUD e a iluminação do ambiente estão gravados na imagem.
-O banco de contexto inclui os efeitos de Estalo em Docs/Identidade/Impactos02.
+O banco de contexto inclui os efeitos de Estalo em Docs/Identity/Impacts02.
 A ficha de origem em fontes-impactos.txt documenta as licenças de foley CC0
 e inclui também referências do estudo anterior. O guia reproduzir.txt identifica
 os recursos em uso e os ficheiros de captura. Os recursos da Epic continuam

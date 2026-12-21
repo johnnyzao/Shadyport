@@ -14,16 +14,16 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportDamageNet.h"
 #endif
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportCity.h"
-#include "ShadyportBahia.h"
+#include "ShadyportBay.h"
 #include "ShadyportTrade.h"
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportFieldCache.h"
 #include "Heists/HeistCatalog.h"
 #include "ShadyportRoles.h"
 #include "ShadyportBlock.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportCar.h"
 #include "ShadyportConnection.h"
 #include "ShadyportAdminMenu.h"
@@ -36,7 +36,7 @@
 #include "ShadyportContact.h"
 #include "ShadyportShoulderCover.h"
 #include "ShadyportStore.h"
-#include "ShadyportTamborCanvas.h"
+#include "ShadyportDrumCanvas.h"
 #include "ShadyportNametags.h"
 #include "ShadyportKillFeed.h"
 #include "ShadyportDownRules.h"
@@ -119,7 +119,7 @@ namespace
         if (!ShadyportTrade::Valid(Id)) return nullptr;
         if (!Icons[Id].IsValid())
             Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
-                Id>=ShadyportTrade::Barra && Id<=ShadyportTrade::Ribeira ? TEXT("/Game/Shadyport/Equipamento/Colete/T_Vest.T_Vest") :
+                Id>=ShadyportTrade::Harbor && Id<=ShadyportTrade::Riverside ? TEXT("/Game/Shadyport/Equipamento/Colete/T_Vest.T_Vest") :
                 Id==ShadyportTrade::Pills ? TEXT("/Game/Shadyport/Equipment/Pills/Icons2D/T_Supply_Painkillers.T_Supply_Painkillers") :
                 Id==ShadyportTrade::MedicKit ? TEXT("/Game/Shadyport/Equipment/MedicKit/Icons2D/T_Supply_MedicKit.T_Supply_MedicKit") :
                 Id==ShadyportTrade::RepairKit ? TEXT("/Game/Shadyport/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
@@ -232,17 +232,17 @@ namespace
 void AShadyportHUD::BeginPlay()
 {
     Super::BeginPlay();
-    BrumaPoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaPoints.BrumaPoints"));
+    HazePoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaPoints.BrumaPoints"));
     Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/Barro.Barro"));
     const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
     Chart=LoadObject<UTexture2D>(nullptr,State && State->bCity && !State->Block ?
         ShadyportMaps::Chart(GetWorld()).Texture : TEXT("/Game/Shadyport/Art/Barro/HUD/CartaBruma.CartaBruma"));
-    BrumaIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaIcons.BrumaIcons"));
+    HazeIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Barro/HUD/BrumaIcons.BrumaIcons"));
 }
 
 struct FShadyportSocialCanvas
 {
-    const ShadyportHUDCanvas::FBruma& B;
+    const ShadyportHUDCanvas::FHaze& B;
     APlayerController& PC;
     const AShadyportGameState& GS;
     float W,H;
@@ -323,7 +323,7 @@ void AShadyportHUD::DrawHUD()
     const float X=W*.5f,Y=H*.5f;
     const float CX=Width*.5f,CY=Height*.5f;
     const FLinearColor ReticleShadow(.008f,.016f,.038f,.85f),ReticleLight(.94f,.96f,1);
-    const FClay Board{{*this,*Canvas,Scale},Relief.Get(),BrumaIcons.Get()};
+    const FClay Board{{*this,*Canvas,Scale},Relief.Get(),HazeIcons.Get()};
     const double Now=P->Clock();
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
@@ -360,7 +360,7 @@ void AShadyportHUD::DrawHUD()
     else if (!P->Out() && PC->PlayerCameraManager)
     {
         const FVector Eye=PC->PlayerCameraManager->GetCameraLocation();
-        if (Caldeira::Obscured(World,Eye,Eye))
+        if (Caldera::Obscured(World,Eye,Eye))
         {
             const float Fog=.38f+.03f*FMath::Sin(float(Now)*2.1f);
             DrawRect(FLinearColor(Fog,Fog+.06f,Fog+.1f),0,0,W,H);
@@ -370,28 +370,28 @@ void AShadyportHUD::DrawHUD()
     if (!bFlashed && !bMenu && !P->Out() && (Now<P->BurnUntil || Now<P->GasUntil))
     {
         const bool Hot=Now<P->BurnUntil;
-        const FLinearColor Tint=Caldeira::Color(Hot?Caldeira::Fire:Caldeira::Gas);
+        const FLinearColor Tint=Caldera::Color(Hot?Caldera::Fire:Caldera::Gas);
         DrawRect(Tint.CopyWithNewOpacity(.13f),0,0,W,H);
-        FTambor{{Board}}.Band(CX,Height-151,300,35);
+        FDrum{{Board}}.Band(CX,Height-151,300,35);
         Board.Label(Hot?TEXT("Burning"):TEXT("Gas"),CX,Height-134,17,Tint,120,true);
     }
     DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
     if (bFlashed && !bMenu && Menu && Menu->FieldOpen())
         ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bMenu || !Menu) return;
-    const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
+    const FHaze HazeBoard{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,HazeIcons.Get()}};
     const bool bMap=Menu->MapOpen();
     if (!bFlashed && !bMap && P->ScopeView()) DrawScope(*Canvas,ShadyportPerspective::ScopeBlend(P->Aim));
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
-    if (!bFlashed && !bInSmoke && !bMap) ShadyportNametags::Draw(Bruma,*PC,*P);
+    if (!bFlashed && !bInSmoke && !bMap) ShadyportNametags::Draw(HazeBoard,*PC,*P);
     // A flash can outlast the entire feed entry. Only the feed sits above the occlusion layer.
-    if (!bMap && !Menu->Trading() && !Menu->FieldOpen()) DrawKillFeed(Bruma,GS->Kills,World->GetTimeSeconds());
+    if (!bMap && !Menu->Trading() && !Menu->FieldOpen()) DrawKillFeed(HazeBoard,GS->Kills,World->GetTimeSeconds());
     if (bFlashed) return;
     ON_SCOPE_EXIT
     {
         if (!bMap && !Menu->Trading() && !Menu->FieldOpen())
             if (auto* Social=GetGameInstance()->GetSubsystem<UShadyportGuild>())
-                Social->DrawSocial({Bruma,*PC,*GS,W/FMath::Min(W/1600.f,H/900.f),H/FMath::Min(W/1600.f,H/900.f)});
+                Social->DrawSocial({HazeBoard,*PC,*GS,W/FMath::Min(W/1600.f,H/900.f),H/FMath::Min(W/1600.f,H/900.f)});
     };
     const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr;
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
@@ -402,7 +402,7 @@ void AShadyportHUD::DrawHUD()
     const auto Offer=[&](const FString& What)
     {
         if (bUsing || bTaking || Menu->SaleStart>=0) return;
-        FTambor{{Board}}.Band(CX,CY+46,400,36);
+        FDrum{{Board}}.Band(CX,CY+46,400,36);
         Board.Label(What,CX,CY+64,17,Ivory,230,true);
     };
     const auto DrawNotice=[&](float Top)
@@ -415,14 +415,14 @@ void AShadyportHUD::DrawHUD()
             Link->Notice.Reset();
             return;
         }
-        FTambor{{Board}}.Band(CX,Top,900,65,.86f);
+        FDrum{{Board}}.Band(CX,Top,900,65,.86f);
         Board.Text(Link->Notice,CX,Top+7,Coral,1.17f,565,true);
         Board.Text(TEXT("Quit the game and reconnect with Join."),CX,Top+37,Ivory,.94f,565,true);
     };
     DrawNotice(100);
     if (P->Out() && !bMap)
     {
-        FTambor{{Board}}.Band(CX,CY+60,560,86,.82f);
+        FDrum{{Board}}.Band(CX,CY+60,560,86,.82f);
         Board.Title(TEXT("Down"),CX-60,CY+84,30,Coral,120);
         Board.Text(FString::Printf(TEXT("Back in %d s"),FMath::Max(0,FMath::CeilToInt(float(P->ReturnAt-Now)))),
             CX,CY+108,Ivory,1.06f,260,true);
@@ -456,7 +456,7 @@ void AShadyportHUD::DrawHUD()
         {
             // Knock health, then how to get up.
             const bool bInjecting=P->Consuming==ShadyportTrade::Syringe;
-            FTambor{{Board}}.Band(CX,CY+60,560,96,.82f);
+            FDrum{{Board}}.Band(CX,CY+60,560,96,.82f);
             Board.Title(TEXT("Knocked"),CX,CY+82,30,Coral,240,true);
             Board.Bar(CX-200,CY+104,400,8,FMath::Clamp(P->DownHP*.01f,0.f,1.f),Coral);
             Board.Text(P->Rescuer ? TEXT("A squad mate is reviving you") : bInjecting ? TEXT("Keep clear of fire until the syringe is in") :
@@ -499,7 +499,7 @@ void AShadyportHUD::DrawHUD()
             }
             if (Nearest)
             {
-                FTambor{{Board}}.Band(CX,CY+46,400,36);
+                FDrum{{Board}}.Band(CX,CY+46,400,36);
                 Board.Label(FString::Printf(TEXT("Hold %s to revive"),*UseKey),CX,CY+64,17,Ivory,360,true);
                 if (Nearest->RescueEnd>Now)
                     ShadyportOrbit::Draw(Board,CX,Height*5.f/6.f,
@@ -648,7 +648,7 @@ void AShadyportHUD::DrawHUD()
                 }
                 return;
             }
-            UTexture2D* Sheet=BrumaPoints.Get();
+            UTexture2D* Sheet=HazePoints.Get();
             if (!Sheet) return;
             const FLinearColor Tint=BlueDigit ? FLinearColor(.018f,.64f,1.f,Alpha) : FLinearColor(1,1,1,Alpha);
             DrawTexture(Sheet,X+(DX-Side*.5f)*Unit,Y+(DY-Side*.5f)*Unit,Side*Unit,Side*Unit,
@@ -660,10 +660,10 @@ void AShadyportHUD::DrawHUD()
     }
     if (GS->Block && GS->Block->Shop.bLab)
     {
-        const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("TESTZONE"),TEXT("Free practice"),EBrumaIcon::None};
+        const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("TESTZONE"),TEXT("Free practice"),EHazeIcon::None};
         if (!bMap)
         {
-            DrawBruma(Bruma,nullptr,*P,*Menu,*GS,Target);
+            DrawHaze(HazeBoard,nullptr,*P,*Menu,*GS,Target);
             if (Menu->FieldReady()) ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
             if (Menu->FieldOpen()) return;
             if (Menu->FieldNearbyBoot(*P)) Offer(TEXT("Open trunk"));
@@ -692,7 +692,7 @@ void AShadyportHUD::DrawHUD()
         const bool Alert=User->ReportUntil>0;
         FVector Goal=ShadyportMaps::Vault(GetWorld());
         FString Task,Detail;
-        EBrumaIcon GoalIcon=EBrumaIcon::None;
+        EHazeIcon GoalIcon=EHazeIcon::None;
         if (Job==Police)
         {
             if (Alert) Goal=User->Report;
@@ -708,14 +708,14 @@ void AShadyportHUD::DrawHUD()
         else if (bOwn || bTransport)
         {
             Goal=ShadyportPort::Destination(GetWorld(),P->GetActorLocation());
-            GoalIcon=EBrumaIcon::Luggage;
+            GoalIcon=EHazeIcon::Luggage;
             Task=bTransport ? TEXT("Park at the dock") : TEXT("Deliver to the dock");
             Detail=bTransport ? TEXT("Take the bag and continue on foot") : TEXT("Unloading Dock");
         }
         else if (User->Goods().Value()+User->FieldLootValue()>0 && !User->bCard)
         {
             Goal=ShadyportPort::Destination(GetWorld(),P->GetActorLocation());
-            GoalIcon=EBrumaIcon::Luggage;
+            GoalIcon=EHazeIcon::Luggage;
             Task=TEXT("Sell the loot at the dock");
             Detail=TEXT("Loading Dock");
         }
@@ -728,8 +728,8 @@ void AShadyportHUD::DrawHUD()
         }
         const FVector Delta=Goal-P->GetActorLocation();
         const FObjective Target{Goal,ShadyportType::Upper(ShadyportCity::Name(Job)),Task,Detail,GoalIcon};
-        if (bMap) { DrawChart(Bruma,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
-        DrawBruma(Bruma,Chart.Get(),*P,*Menu,*GS,Target);
+        if (bMap) { DrawChart(HazeBoard,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
+        DrawHaze(HazeBoard,Chart.Get(),*P,*Menu,*GS,Target);
         if (!User->FieldOpen()) ShadyportTrade::Draw(Board,*User,P,Width,Height);
         if (User->FieldReady())
         {
@@ -742,7 +742,7 @@ void AShadyportHUD::DrawHUD()
                         static_cast<AShadyportFieldCache::EKind>(Cache->Kind))));
                 else if (ShadyportRoles::CanRob(*P))
                 {
-                    const auto Spec=BahiaHeists::ContainerAt(Cache->HeistSite,Cache->FurnitureIndex);
+                    const auto Spec=BayHeists::ContainerAt(Cache->HeistSite,Cache->FurnitureIndex);
                     const FString Label=ShadyportText::Show(Cache->Title);
                     if (Cache->FurnitureState) Offer(FString::Printf(TEXT("Open %s"),*Label));
                     else if (Cache->OpeningUntil>0)
@@ -766,17 +766,17 @@ void AShadyportHUD::DrawHUD()
                 const auto* Suspect=It->GetPlayerState<AShadyportPlayerState>();
                 if (!Suspect || !Suspect->bWanted || !It->OnFootNow()) continue;
                 const double Range=FVector::Dist(It->GetActorLocation(),P->GetActorLocation());
-                if (Range>2500 || !PC->LineOfSightTo(*It,P->GetPawnViewLocation()) || !Caldeira::CanSee(*P,It->GetActorLocation())) continue;
+                if (Range>2500 || !PC->LineOfSightTo(*It,P->GetPawnViewLocation()) || !Caldera::CanSee(*P,It->GetActorLocation())) continue;
                 FVector2D Pixel;
                 if (!PC->ProjectWorldLocationToScreen(It->GetActorLocation()+FVector(0,0,124),Pixel)) continue;
                 const float PX=Pixel.X/Scale,PY=Pixel.Y/Scale;
-                FTambor{{Board}}.Band(PX,PY-15,190,30,.8f);
+                FDrum{{Board}}.Band(PX,PY-15,190,30,.8f);
                 Board.Label(Job==Civil ? TEXT("Report") : Range<=210 ? TEXT("Arrest") : TEXT("Suspect"),PX,PY,16,Coral,118,true);
             }
         }
         if (Job==Thief && User->Cipher && GS->bLocked && Delta.Size()<=Reach && !bDriving)
         {
-            FTambor{{Board}}.Band(CX,CY+64,640,121,.82f);
+            FDrum{{Board}}.Band(CX,CY+64,640,121,.82f);
             Board.Note(TEXT("Decode from right to left"),CX,CY+90,17,Ivory,366,true);
             const TCHAR* Symbols[]={TEXT(""),TEXT("LEFT"),TEXT("UP"),TEXT("RIGHT")};
             for (int32 I=0;I<3;++I)
@@ -788,12 +788,12 @@ void AShadyportHUD::DrawHUD()
         }
         if (World->GetTimeSeconds()<User->MessageUntil)
         {
-            FTambor{{Board}}.Band(CX,Height-150,700,56);
+            FDrum{{Board}}.Band(CX,Height-150,700,56);
             Board.Note(User->CityMessage,CX,Height-122,17,Ivory,408,true);
         }
         if (User->AdminMode())
         {
-            const FTambor Strip{{Board}};
+            const FDrum Strip{{Board}};
             Strip.Fade(0,Height-118,300,36,.72f,0,true);
             Strip.Round(24,Height-106,27,12);
             Strip.Say(TEXT("ADMIN"),59,Height-100,15,Paper);

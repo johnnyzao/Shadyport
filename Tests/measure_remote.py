@@ -10,7 +10,7 @@ from measure_range import read_mix
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from Assets.Armas.Estaleiro.Audio.Lambda import studio
+from Assets.Weapons.Shipyard.Audio.Lambda import studio
 
 
 def match_takes(mix, hz):

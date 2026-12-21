@@ -14,7 +14,7 @@ import uuid
 
 from Context import AREAS, ROOT, areas, changes
 from Doctor import binaries, version, module_status, PACKAGE
-from Testar import command
+from RunTest import command
 
 
 @dataclass(frozen=True)
@@ -26,22 +26,22 @@ class Check:
 
 CHECKS = {
     "qa": Check("qa_tools.py", r"^OK$"),
-    "idiomas": Check("idiomas.py", r"^PASS \d+ texts, 0 problems"),
+    "languages": Check("languages.py", r"^PASS \d+ texts, 0 problems"),
     "rules": Check("check.ps1", r"C\+\+ rules OK"),
-    "queues": Check("filas.py", "hook PASS"),
+    "queues": Check("queues.py", "hook PASS"),
     "bulk": Check("Bulk.py", "Bulk checks passed"),
-    "buildqueue": Check("Compilar.ps1", "Build queue checks passed"),
+    "buildqueue": Check("BuildQueue.ps1", "Build queue checks passed"),
     "mcp": Check("Mcp.ps1", "SHADYPORT_TEST PASS MCP"),
     "guard": Check("QueueGuard.ps1", "SHADYPORT_TEST PASS queue guard"),
-    "pele": Check("pele.py", "SHADYPORT_TEST PASS pele"),
+    "skin": Check("skin.py", "SHADYPORT_TEST PASS skin"),
     "amplitudes": Check("amplitudes.py", "SHADYPORT_TEST PASS amplitudes"),
     "gallery": Check("Gallery.ps1", "GALLERY_TEST PASS", 1),
 }
 for name, scenario in {
-    "testzone": "Pass", "range": "Range", "drift": "Drift", "coast": "Coast",
+    "testzone": "Pass", "drift": "Drift", "coast": "Coast",
     "settings": "Settings", "shoulder": "ShoulderTest -Render -NoCapture",
     "locomotion": "LocomotionTest -Render -NoCapture", "duel": "Duel -Pair",
-    "fleet": "FleetNet -Pair -Render -NoCapture", "network": "Varanda -Pair -LagMs 40",
+    "fleet": "FleetNet -Pair -Render -NoCapture", "network": "Balcony -Pair -LagMs 40",
 }.items():
     CHECKS[name] = Check("Walkthrough.ps1 -Scenario " + scenario, "SHADYPORT_TEST PASS",
                          2 if "-Pair" in scenario else 1)
@@ -60,7 +60,7 @@ def affected(paths):
             matches.update(("rules", "testzone", "network"))
             unknown.append(path)
         if path.lower().startswith("source/"):
-            matches.add("idiomas")
+            matches.add("languages")
         for name in sorted(matches):
             selected.setdefault(name, []).append(path)
     return selected, unknown
@@ -92,11 +92,11 @@ def classify(code, log, check):
 def execute(name, folder, capture=None, offline=False, releases=(), package=False):
     check = CHECKS[name]
     args = ("Tests/" + check.script).split()
-    if name in ("pele", "amplitudes"):
+    if name in ("skin", "amplitudes"):
         if not capture or not all((capture / f).is_file() for f in ("skin.bin", "skin_topology.txt")):
             return dict(test=name, status="INCOMPLETE", reason="--capture needs skin.bin and skin_topology.txt")
         args.append(str(capture))
-        if name == "pele":
+        if name == "skin":
             for interval in releases:
                 args.extend(["--release", interval])
     if check.slots:
@@ -107,8 +107,8 @@ def execute(name, folder, capture=None, offline=False, releases=(), package=Fals
         else:
             state = module_status()
             if state != "available":
-                return dict(test=name, status="ERROR", reason=state + " (check Doctor.py and Bulk.py estado)")
-        args = ["Tools/Testar.py", "-n", str(check.slots), "--", *args]
+                return dict(test=name, status="ERROR", reason=state + " (check Doctor.py and Bulk.py status)")
+        args = ["Tools/RunTest.py", "-n", str(check.slots), "--", *args]
     cmd = command(args)
     start = time.monotonic()
     path = folder / (name + ".log")

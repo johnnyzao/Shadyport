@@ -231,7 +231,7 @@ struct FShadyportRunOverDrive
 };
 
 // Shadyport.TestRunOverShots <folder>: flattens the local player where it stands and captures the fall,
-// the ground and the "Levantar sozinho" stand-up from two sides. Logs head, hands and feet above the floor.
+// the ground and the Self-rise stand-up from two sides. Logs head, hands and feet above the floor.
 struct FShadyportRunOverShots
 {
     static void Run(const TArray<FString>& Args,UWorld* World)
@@ -274,7 +274,7 @@ struct FShadyportRunOverShots
             const FVector Eye=bProfile ? Floor-Right*260.+FVector(0,0,70) : Floor+Fwd*220.-Right*160.+FVector(0,0,120);
             C->SetActorLocationAndRotation(Eye,(Floor+FVector(0,0,45)-Eye).Rotation());
             P->SetViewTarget(C);
-            const FString Name=FString::Printf(TEXT("%02d_%s_%.2f"),Shot,bProfile ? TEXT("perfil") : TEXT("frente"),At[Shot]);
+            const FString Name=FString::Printf(TEXT("%02d_%s_%.2f"),Shot,bProfile ? TEXT("profile") : TEXT("front"),At[Shot]);
             if (!Folder.IsEmpty()) FScreenshotRequest::RequestScreenshot(Folder/Name+TEXT(".png"),false,false);
             auto Z=[&](const TCHAR* Bone){ return M->GetMesh()->GetBoneLocation(Bone).Z-Floor.Z; };
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RUNOVER_SHOTS %s since=%.2f tumble=%d head=%.1f handL=%.1f handR=%.1f footL=%.1f footR=%.1f kneeL=%.1f kneeR=%.1f ballL=%.1f ballR=%.1f pelvis=%.1f"),

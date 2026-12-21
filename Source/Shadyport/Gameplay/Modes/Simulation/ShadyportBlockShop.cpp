@@ -7,10 +7,10 @@
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportBlock.h"
 #include "ShadyportAlpha.h"
-#include "ShadyportBrumaCanvas.h"
+#include "ShadyportHazeCanvas.h"
 #include "ShadyportCity.h"
 #include "ShadyportConnection.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
@@ -22,7 +22,7 @@
 
 namespace ShadyportDockStore
 {
-    constexpr int32 ShopItemCount=Estaleiro::Count;
+    constexpr int32 ShopItemCount=Shipyard::Count;
     constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900,1050,850};
     static_assert(ShopItemCount==9 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
     // One full stack of each calibre, in the order of ShadyportFieldGrid::EAmmo.
@@ -33,19 +33,19 @@ namespace ShadyportDockStore
     FString Users(int32 Ammo)
     {
         FString Text;
-        for (int32 I=0;I<Estaleiro::Count;++I)
-            if (ShadyportFieldGrid::AmmoOf(I)==ShadyportFieldGrid::AmmoBase+Ammo) Text+=(Text.IsEmpty() ? TEXT("") : TEXT("   ·   "))+FString(Estaleiro::Designs[I].Name);
+        for (int32 I=0;I<Shipyard::Count;++I)
+            if (ShadyportFieldGrid::AmmoOf(I)==ShadyportFieldGrid::AmmoBase+Ammo) Text+=(Text.IsEmpty() ? TEXT("") : TEXT("   ·   "))+FString(Shipyard::Designs[I].Name);
         return Text;
     }
     FString Digit(int32 I) { return ShadyportKeys::Name(ShadyportKeys::Slot(I)); }
     int32 Shortcut(const FKey& Key)
     {
         const int32 Slot=ShadyportKeys::SlotOf(Key);
-        return Slot<Estaleiro::Count ? Slot : INDEX_NONE;
+        return Slot<Shipyard::Count ? Slot : INDEX_NONE;
     }
     const TCHAR* ItemName(int32 Id)
     {
-        return Estaleiro::Designs[Id].Name;
+        return Shipyard::Designs[Id].Name;
     }
     ShadyportStore::FHit Press(const AShadyportPlayerController& PC,const FShadyportBlockShop& Shop)
     {
@@ -298,7 +298,7 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
         if (ShadyportKeys::Is(EShadyportAction::Use,Key) && Near(*P)) SetView(PC,EView::Shop);
         else if (bLab) return false;
         else if (ShadyportKeys::Is(EShadyportAction::Inventory,Key)) SetView(PC,EView::Inventory);
-        else if (P->Utility) return false; // Caldeira handles its own selection.
+        else if (P->Utility) return false; // Caldera handles its own selection.
         else if (Slot!=INDEX_NONE)
         {
             if (Slots.IsValidIndex(Slot))
@@ -306,7 +306,7 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
                 const int32 Id=Slots[Slot];
                 const bool bSame=Selected==Id;
                 Select(Id,*P);
-                if (Id<Estaleiro::Count && Id==P->DesignIndex())
+                if (Id<Shipyard::Count && Id==P->DesignIndex())
                     P->SelectDesign(uint8(Id),bSame);
             }
         }
@@ -449,7 +449,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
         const int32 Slot=Slots.IndexOfByKey(Id);
         Card.Photo=ShadyportStudio::Weapon(Id);
         Card.Name=ItemName(Id);
-        Card.Detail=FString(TEXT("Weapon   /   "))+Estaleiro::Designs[Id].Finish;
+        Card.Detail=FString(TEXT("Weapon   /   "))+Shipyard::Designs[Id].Finish;
         if (Buying) Card.Price=FString::Printf(TEXT("%d cr"),Prices[Id]);
         if (Slot!=INDEX_NONE && Held(Id)) Card.Mark=bLab ? TEXT("Equipped") : TEXT("In use");
         if (Slot!=INDEX_NONE && !bLab) Card.Corner=Digit(Slot);
@@ -462,7 +462,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
     Out.Hints.Add({bLab ? ShadyportKeys::Name(EShadyportAction::TestZoneShop) : FString(TEXT("Esc")),TEXT("Close")});
 }
 
-void FShadyportBlockShop::DrawGear(const ShadyportHUDCanvas::FBruma& B,const AShadyportCharacter& P) const
+void FShadyportBlockShop::DrawGear(const ShadyportHUDCanvas::FHaze& B,const AShadyportCharacter& P) const
 {
     using namespace ShadyportDockStore;
     using namespace ShadyportHUDCanvas;

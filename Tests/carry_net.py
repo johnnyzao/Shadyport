@@ -5,22 +5,22 @@ two pose channels instead of using the old low-carry wrist-height threshold.
 from pathlib import Path
 import datetime
 import sys
-from gesto_net import check_blends, events
+from gesture_net import check_blends, events
 
 
 def check(folder, enabled):
     server = (folder / 'server.log').read_text(errors='replace')
-    assert 'GESTONET placed' in server and 'Bringing World /Game/Shadyport/Maps/TestZone' in server
+    assert 'GESTURENET placed' in server and 'Bringing World /Game/Shadyport/Maps/TestZone' in server
     sequences = []
-    for peer, role in [('GestoA', 'owner'), ('GestoB', 'proxy')]:
+    for peer, role in [('GestureA', 'owner'), ('GestureB', 'proxy')]:
         log = (folder / (peer + '.log')).read_text(errors='replace')
         assert not any(e in log for e in ('Ensure condition failed', 'Fatal error', 'Network Failure'))
         assert ('CARRY_NET moving role=' + role in log) == enabled, role
         assert ('CarryLayers applied GASP' in log) == enabled, role
         rows = []
         for line in log.splitlines():
-            if 'GESTO_SAMPLE ' in line:
-                row = list(map(float, line.split('GESTO_SAMPLE ')[1].split()))
+            if 'GESTURE_SAMPLE ' in line:
+                row = list(map(float, line.split('GESTURE_SAMPLE ')[1].split()))
                 # Both local processes use the same OS clock. Game clocks start
                 # at different times and are adjusted independently by UE.
                 row[1] = datetime.datetime.strptime(line[1:24], '%Y.%m.%d-%H.%M.%S:%f').timestamp()

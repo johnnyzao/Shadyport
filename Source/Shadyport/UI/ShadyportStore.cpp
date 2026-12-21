@@ -10,11 +10,11 @@
 
 namespace ShadyportStore
 {
-    using namespace ShadyportTambor;
-    using ShadyportBruma::Ivory;
-    using ShadyportBruma::Fog;
-    using ShadyportBruma::RGB;
-    using ShadyportBruma::In;
+    using namespace ShadyportDrumMenu;
+    using ShadyportHaze::Ivory;
+    using ShadyportHaze::Fog;
+    using ShadyportHaze::RGB;
+    using ShadyportHaze::In;
 
     namespace
     {
@@ -356,7 +356,7 @@ namespace ShadyportStore
             Pen.Label(PanelX+PanelW*.5f,SecondY+SecondH*.5f-5,15,Page.Second,
                 (bLit ? Gold : Page.bSecondLive ? Ivory : Fog.CopyWithNewOpacity(.6f)).CopyWithNewOpacity(In2*(Page.bSecondLive ? 1.f : .6f)),PanelW-48,true);
         }
-        TArray<ShadyportTambor::FHint> Keys;
+        TArray<ShadyportDrumMenu::FHint> Keys;
         for (const auto& H:Page.Hints) Keys.Add({*H.Key,*H.Action});
         Pen.Hints(Left,684,Keys,false,In2);
         M.Shot.Paint(Pen);
@@ -406,7 +406,7 @@ int32 UShadyportStoreWidget::NativePaint(const FPaintArgs& Args,const FGeometry&
     const float Scale=FMath::Min(Size.X/1280.f,Size.Y/720.f);
     if (Scale<=0) return Layer;
     Out.PushClip(FSlateClippingZone(Geometry));
-    const ShadyportTambor::FPen Pen(Geometry,Out,Layer,Scale,nullptr);
+    const ShadyportDrumMenu::FPen Pen(Geometry,Out,Layer,Scale,nullptr);
     ShadyportStore::Paint(Page,ShadyportStore::Pointer(*PC),Pen);
     Out.PopClip();
     return Layer;

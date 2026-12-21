@@ -8,7 +8,7 @@ src=Path(sys.argv[sys.argv.index("--")+1])
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root / "Tools"))
 sys.dont_write_bytecode=True
-from baia import COLORS
+from bay import COLORS
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mats={}
 
@@ -28,8 +28,8 @@ def material(name):
     return mats[name]
 
 def finish(folder,name):
-    out=root / {"Garagem": "Assets/Veiculos/Modelos/Garagem",
-                "Guarda-roupa": "Assets/Vestuario/Modelos"}[folder]
+    out=root / {"Garagem": "Assets/Vehicles/Models/Garage",
+                "Guarda-roupa": "Assets/Wardrobe/Models"}[folder]
     out.mkdir(parents=True,exist_ok=True)
     path=out / (name+".glb")
     bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",export_animations=False)

@@ -8,7 +8,7 @@ class UStaticMeshComponent;
 // The same gesture drives the camera arms and the body seen by the shoulder view and other players.
 namespace ShadyportConsume
 {
-    enum class EGesture : uint8 { None, Plate, Drink, Eat, Kit, Repair, Vest, Inject, Snort };
+    enum class EGesture : uint8 { None, Plate, Eat, Kit, Repair, Vest, Inject, Snort };
 
     bool RepairGASP();
     FVector RepairShift(float Phase);

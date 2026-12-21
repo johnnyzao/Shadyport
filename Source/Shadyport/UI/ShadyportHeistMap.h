@@ -6,10 +6,10 @@ class AShadyportPlayerController;
 
 namespace ShadyportHUDCanvas
 {
-    struct FBruma;
+    struct FHaze;
     void ResetHeistMap(const AShadyportPlayerController& PC);
     bool ClickHeistMap(const FShadyportChart& Chart,const AShadyportCharacter& Player,
         AShadyportPlayerController& PC,float MouseX,float MouseY);
-    void DrawHeistMap(const FBruma& B,const FShadyportChart& Chart,
+    void DrawHeistMap(const FHaze& B,const FShadyportChart& Chart,
         const AShadyportCharacter& Player,const AShadyportPlayerController& PC);
 }

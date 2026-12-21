@@ -6,7 +6,7 @@
 #include "ShadyportGuild.generated.h"
 class FJsonObject;
 
-// Guilds and squads, kept by the guild service (Services/Guilds, Docs/Guildas.md).
+// Guilds and squads, kept by the guild service (Services/Guilds, Docs/Guilds.md).
 // The identity lives in Saved/Shadyport/Guild.json; its secret never leaves this file except over HTTP(S)
 // to the configured service, in the Authorization header.
 namespace ShadyportGuild

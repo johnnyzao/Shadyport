@@ -11,7 +11,7 @@ namespace ShadyportMedkit
     bool Apply(const USkeletalMesh& Mesh,TArrayView<FTransform> Pose,EAction Action,double Phase,double Speed);
     bool PlateClip();
     // Ombro, the default medkit. It puts the weapon away and draws it again, like Palma.
-    bool KitOmbro();
+    bool KitShoulder();
     // World transform of the plate's centre. Seated: it has left the hand and follows the chest.
     bool PlacePlate(const AShadyportCharacter& Owner,double Phase,FTransform& Centre,bool& Seated);
     bool Props(AShadyportCharacter& Owner,bool Active,double Phase);

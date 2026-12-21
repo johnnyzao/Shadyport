@@ -70,10 +70,10 @@ void FShadyportFreeArm::Tick(int32 M,double Target,double Dt,double Stride)
     Balance=Keep<1. ? FMath::Lerp(Balance,Damper,Alpha) : Raw;
     Focus=Raw+(Balance-Raw)*(1.-Keep);
 
-    const bool Fast=M==Gesto11::Sprint, Running=Fast || M==Gesto11::Run, Walking=M==Gesto11::Walk;
+    const bool Fast=M==Gesture11::Sprint, Running=Fast || M==Gesture11::Run, Walking=M==Gesture11::Walk;
     const double Period=Fast ? .51 : .6;
-    const double Cycle=Running ? Period : Walking ? 1.28 : M==Gesto11::Idle ? 1.4 :
-        M==Gesto11::Back ? 1.32 : M==Gesto11::Left || M==Gesto11::Right ? 1.12 : 2.;
+    const double Cycle=Running ? Period : Walking ? 1.28 : M==Gesture11::Idle ? 1.4 :
+        M==Gesture11::Back ? 1.32 : M==Gesture11::Left || M==Gesture11::Right ? 1.12 : 2.;
     // Normalized phase survives a mode change, including the outgoing stride.
     Phase=Stride>=0. ? FMath::Frac(Stride) : FMath::Frac(Phase+Dt/Cycle);
     Clock=FMath::Frac(Clock+Dt/Period);
@@ -91,7 +91,7 @@ void FShadyportFreeArm::Tick(int32 M,double Target,double Dt,double Stride)
     Soft=FMath::Clamp(Soft+(Fast ? Dt : -Dt)/.14,0.,1.);
     Run=FMath::Clamp(Run+(Running ? Dt : -Dt)/.265,0.,1.);
     Walk=FMath::Clamp(Walk+(Walking ? Dt : -Dt)/.265,0.,1.);
-    Flow=FMath::Lerp(Flow,M==Gesto11::Idle || M==Gesto11::Crouch ? 0. : 1.,1.-FMath::Exp(-15.*Dt));
+    Flow=FMath::Lerp(Flow,M==Gesture11::Idle || M==Gesture11::Crouch ? 0. : 1.,1.-FMath::Exp(-15.*Dt));
 }
 
 namespace

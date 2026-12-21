@@ -316,7 +316,7 @@ namespace ShadyportWalkthrough
             Camera->SetActorLocationAndRotation(Eye,(Look-Eye).Rotation());
             if (ShotAt==0) ShotAt=Now;
             if (Now-ShotAt<1.2) return;
-            const FString Name=FString::Printf(TEXT("Farois-%d-%s-%s-%s.png"),Trial,A->FleetName(),Shot==0 ? TEXT("frente") : TEXT("lado"),
+            const FString Name=FString::Printf(TEXT("Headlights-%d-%s-%s-%s.png"),Trial,A->FleetName(),Shot==0 ? TEXT("front") : TEXT("side"),
                 Client ? TEXT("cliente") : TEXT("anfitriao"));
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,false,false);
             ShotAt=0;

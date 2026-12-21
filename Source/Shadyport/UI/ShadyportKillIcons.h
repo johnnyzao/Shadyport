@@ -1,5 +1,5 @@
 #pragma once
-// Generated from the Estaleiro GLBs by Tools/kill_icons.cjs. Coordinates on a 55 x 22 HUD grid.
+// Generated from the Shipyard GLBs by Tools/kill_icons.cjs. Coordinates on a 55 x 22 HUD grid.
 namespace ShadyportKillIcons
 {
     struct FSpan { uint8 X,Y,W,H; };

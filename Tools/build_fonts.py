@@ -11,7 +11,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
-IN, OUT = ROOT / "Assets/Interface/Fontes", ROOT / "Content/Slate/Fonts"
+IN, OUT = ROOT / "Assets/Interface/Fonts", ROOT / "Content/Slate/Fonts"
 
 
 def build(source, target, stroke):

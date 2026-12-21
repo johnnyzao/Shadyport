@@ -75,7 +75,7 @@ def maco(p=None,s=.62):
         malha('t',[(-s/2,-s*.2245,z),(s/2,-s*.2245,z),(s/2,s*.2245,z),(-s/2,s*.2245,z)],[(0,1,2,3)],NOTA,r,uv=lambda c:(c.x/s+.5,c.y/(s*.449)+.5))
     caixa('f',(s*.2,s*.46,s*.215),FITA,r,b=.005);return r
 def arma(n,larg):
-    a=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=RAIZ+'Assets/Armas/Estaleiro/Modelos/%s.glb'%n);N=[o for o in bpy.data.objects if o not in a];bpy.context.view_layer.update()
+    a=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=RAIZ+'Assets/Weapons/Shipyard/Models/%s.glb'%n);N=[o for o in bpy.data.objects if o not in a];bpy.context.view_layer.update()
     P=[o.matrix_world@Vector(c) for o in N if o.type=='MESH' for c in o.bound_box];lo=Vector([min(p[k] for p in P) for k in range(3)]);hi=Vector([max(p[k] for p in P) for k in range(3)])
     r=vazio(n);e=vazio('e',r);k=larg/(hi.x-lo.x);e.scale=(k,)*3;e.location=-(lo+hi)/2*k
     for o in N:

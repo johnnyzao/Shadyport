@@ -45,7 +45,7 @@ namespace ShadyportRiderGrip
         if (!FParse::Value(FCommandLine::Get(),TEXT("RiderGripSource="),Source) ||
             !FFileHelper::LoadFileToArray(Bytes,*Source) || Bytes.Num()!=5041*sizeof(FSample))
         {
-            UE_LOG(LogTemp,Error,TEXT("RIDER_GRIP missing or invalid Firme bind-space samples"));
+            UE_LOG(LogTemp,Error,TEXT("RIDER_GRIP missing or invalid Firm bind-space samples"));
             return false;
         }
         TArray<FSample> Samples;
@@ -108,7 +108,7 @@ namespace ShadyportRiderGrip
                 Used.Add(Best);
                 if (P.X>0.f) ++Left; else ++Right;
             }
-            UE_LOG(LogTemp,Display,TEXT("RIDER_GRIP Firme LOD=%d left=%d right=%d matched=%d/%d maxBindErrorCm=%.7f"),
+            UE_LOG(LogTemp,Display,TEXT("RIDER_GRIP Firm LOD=%d left=%d right=%d matched=%d/%d maxBindErrorCm=%.7f"),
                 LOD,Left,Right,Used.Num(),Samples.Num(),FMath::Sqrt(MaxErrorSq));
             if (LOD==0 && (Used.Num()<Samples.Num()*.99 || !Left || !Right)) return false;
             if (!Mesh->CommitMeshDescription(LOD)) return false;

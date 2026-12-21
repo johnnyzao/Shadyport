@@ -4,7 +4,7 @@
 
 namespace ShadyportFps
 {
-    // Degrees after each shot at full climb, in Estaleiro design order.
+    // Degrees after each shot at full climb, in Shipyard design order.
     inline constexpr double Climb[]={.32,.35,1.10,0,.26,.18,1.45,.20,.70};
 
     struct FVerticalRecoil

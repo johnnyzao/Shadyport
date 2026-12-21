@@ -1,5 +1,5 @@
 ﻿#include "ShadyportPremiumStore.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportConnection.h"
 
 #include "../Commerce/ShadyportLocalCommerce.h"
@@ -8,8 +8,8 @@
 #include "Engine/Texture2D.h"
 #include "ShadyportSCView.h"
 #include "ShadyportSfx.h"
-#include "ShadyportTambor.h"
-#include "ShadyportMare.h"
+#include "ShadyportDrumMenu.h"
+#include "ShadyportTide.h"
 #include "GameFramework/PlayerController.h"
 #include "Widgets/Layout/SBox.h"
 
@@ -58,11 +58,11 @@ void UShadyportPremiumStore::BeginStore(int32 InitialPage)
     bPriorCursor = PC->bShowMouseCursor;
     PC->bShowMouseCursor = true;
     SetIsFocusable(true);
-    ShadyportTambor::Warm();
+    ShadyportDrumMenu::Warm();
     Bay = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Shadyport/Art/Menu/T_Baia.T_Baia"));
     for (int32 I = 0; I < ShadyportSC::CosmeticCount; ++I)
     {
-        const TCHAR* Name = Estaleiro::IdForName(ShadyportSC::Products()[I].Weapon);
+        const TCHAR* Name = Shipyard::IdForName(ShadyportSC::Products()[I].Weapon);
         const FString Path = FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/T_Hotbar_%s.T_Hotbar_%s"), Name, Name);
         Icons.Add(LoadObject<UTexture2D>(nullptr, *Path));
     }
@@ -170,7 +170,7 @@ void UShadyportPremiumStore::Activate(EAction Action, int32 Index)
     case EAction::Previous:
     case EAction::Next:
         Item = (Item + CosmeticCount + (Action == EAction::Next ? 1 : -1)) % CosmeticCount;
-        Spin += Action == EAction::Next ? ShadyportTambor::Notch : -ShadyportTambor::Notch;
+        Spin += Action == EAction::Next ? ShadyportDrumMenu::Notch : -ShadyportDrumMenu::Notch;
         break;
     case EAction::Buy:
     case EAction::Gift:
@@ -317,7 +317,7 @@ int32 UShadyportPremiumStore::Hit(FVector2D Pos) const
     for (int32 I = Targets.Num() - 1; I >= 0; --I)
     {
         const auto& T = Targets[I];
-        if (ShadyportBruma::In(Pos,T.X,T.Y,T.W,T.H)) return I;
+        if (ShadyportHaze::In(Pos,T.X,T.Y,T.W,T.H)) return I;
     }
     return INDEX_NONE;
 }
@@ -375,7 +375,7 @@ FReply UShadyportPremiumStore::NativeOnMouseButtonDown(const FGeometry& G, const
             if (T.Action == EAction::Confirm) { CancelHold(); Held = EKeys::LeftMouseButton; }
             else Activate(T.Action,T.Index);
         }
-        else if (Dialog == EDialog::Inspect && ShadyportBruma::In(Pointer,80,138,1120,430)) bDragging = true;
+        else if (Dialog == EDialog::Inspect && ShadyportHaze::In(Pointer,80,138,1120,430)) bDragging = true;
         if (bDragging || Held.IsValid()) return FReply::Handled().CaptureMouse(TakeWidget());
     }
     return FReply::Handled();
@@ -452,11 +452,11 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
 {
     using namespace ShadyportSC;
     using namespace ShadyportPremiumStore;
-    using ShadyportBruma::RGB;
-    using ShadyportBruma::Fog;
-    using ShadyportBruma::Ivory;
-    using ShadyportTambor::Gold;
-    using ShadyportTambor::Deep;
+    using ShadyportHaze::RGB;
+    using ShadyportHaze::Fog;
+    using ShadyportHaze::Ivory;
+    using ShadyportDrumMenu::Gold;
+    using ShadyportDrumMenu::Deep;
     using ShadyportText::Show;
 
     Layer = Super::NativePaint(Args,G,Cull,Out,Layer,Style,bEnabled);
@@ -465,7 +465,7 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
     const auto& Product = Catalog[Item];
     const auto Ledger = Wallet.History();
     const float S = StoreScale(G);
-    ShadyportTambor::FPen P(G,Out,Layer,S,nullptr);
+    ShadyportDrumMenu::FPen P(G,Out,Layer,S,nullptr);
     const FVector2f Size = FVector2f(G.GetLocalSize()) / S;
     const auto Night = RGB(0x0C1726);
     const auto LineColor = RGB(0x536479,.58f);
@@ -507,7 +507,7 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
     {
         if (Dialog != EDialog::None && !bModalLayer) return false;
         const int32 N = Targets.Add(FTarget{X,Y,W,H,Action,Index});
-        return bKeyboard ? N == FocusIndex : ShadyportBruma::In(Pointer,X,Y,W,H);
+        return bKeyboard ? N == FocusIndex : ShadyportHaze::In(Pointer,X,Y,W,H);
     };
     const auto Button = [&](float X,float Y,float W,float H,const FString& Name,EAction Action,int32 Index = 0,bool bPrimary = false)
     {
@@ -558,8 +558,8 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
     P.Brass({1052,32},11);
     P.Box(0,674,1280,46,Deep);
     P.Note(50,697,15,TEXT("Simulation only. No charges."),Gold,345);
-    if (Wallet.HasPending()) P.Label(460,697,16,TEXT("Payment pending"),ShadyportBruma::Coral,260);
-    static const ShadyportTambor::FHint Keys[] = {{TEXT("Tab"),TEXT("Select")},{TEXT("Enter"),TEXT("Select")}};
+    if (Wallet.HasPending()) P.Label(460,697,16,TEXT("Payment pending"),ShadyportHaze::Coral,260);
+    static const ShadyportDrumMenu::FHint Keys[] = {{TEXT("Tab"),TEXT("Select")},{TEXT("Enter"),TEXT("Select")}};
     P.Hints(1064,697,Keys,true);
     Button(1080,680,150,34,TEXT("Close"),EAction::Back);
     if (Page == 0)
@@ -711,23 +711,23 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
         }
     }
 
-    static ShadyportMare::FEntrance Entrance;
-    const float MareEntry=Entrance.Update(int32(Dialog));
+    static ShadyportTide::FEntrance Entrance;
+    const float TideEntry=Entrance.Update(int32(Dialog));
     if (Dialog == EDialog::None) return Layer;
     bModalLayer = true;
-    const bool bMare=Dialog==EDialog::Confirm || Dialog==EDialog::DeleteSet || Dialog==EDialog::UpdateSet;
-    P.Box((1280-Size.X)*.5f,(720-Size.Y)*.5f,Size.X,Size.Y,bMare ? ShadyportMare::Dim : RGB(0x030916,.88f));
-    const auto MareBox=[&](float X,float Y,float W,float H,FLinearColor Color,float Radius)
+    const bool bTide=Dialog==EDialog::Confirm || Dialog==EDialog::DeleteSet || Dialog==EDialog::UpdateSet;
+    P.Box((1280-Size.X)*.5f,(720-Size.Y)*.5f,Size.X,Size.Y,bTide ? ShadyportTide::Dim : RGB(0x030916,.88f));
+    const auto TideBox=[&](float X,float Y,float W,float H,FLinearColor Color,float Radius)
     {
         P.Box(X,Y,W,H,Color,Radius);
     };
-    const auto MareText=[&](float X,float Y,float Px,const FString& Text,FLinearColor Color,bool bTitle)
+    const auto TideText=[&](float X,float Y,float Px,const FString& Text,FLinearColor Color,bool bTitle)
     {
         const FString Label=Show(Text).ToUpper();
         if (bTitle) P.Title(X,Y,Px,Label,Color,820,true,true);
         else P.Label(X,Y,Px,Label,Color,302,true,true);
     };
-    const auto MareAction=[&](const ShadyportMare::FLayout& Modal,const FString& Caption,bool bConfirm,EAction Action)
+    const auto TideAction=[&](const ShadyportTide::FLayout& Modal,const FString& Caption,bool bConfirm,EAction Action)
     {
         const auto B=Modal.Button(bConfirm);
         const bool bHot=Target(B.X,B.Y,B.W,B.H,Action,0);
@@ -735,7 +735,7 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
         {
             P.Label(X,Y,Px,Show(Text).ToUpper(),Color,B.W-14,true);
         };
-        ShadyportMare::Action(Modal,Caption,bConfirm,bHot,MareBox,ButtonText);
+        ShadyportTide::Action(Modal,Caption,bConfirm,bHot,TideBox,ButtonText);
     };
     if (Dialog == EDialog::Inspect)
     {
@@ -754,12 +754,12 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
     if (Dialog == EDialog::DeleteSet || Dialog == EDialog::UpdateSet)
     {
         const bool bDelete=Dialog==EDialog::DeleteSet;
-        auto Modal=ShadyportMare::Centered(1280,720);
-        Modal.Entry=MareEntry;
-        ShadyportMare::Heading(Modal,bDelete ? TEXT("Delete this set?") : TEXT("Replace this set with the equipped finishes?"),
-            EditSetName,bDelete,MareBox,MareText);
-        MareAction(Modal,TEXT("Cancel"),false,EAction::Back);
-        MareAction(Modal,bDelete ? TEXT("Delete") : TEXT("Save"),true,bDelete ? EAction::ConfirmDelete : EAction::ConfirmUpdate);
+        auto Modal=ShadyportTide::Centered(1280,720);
+        Modal.Entry=TideEntry;
+        ShadyportTide::Heading(Modal,bDelete ? TEXT("Delete this set?") : TEXT("Replace this set with the equipped finishes?"),
+            EditSetName,bDelete,TideBox,TideText);
+        TideAction(Modal,TEXT("Cancel"),false,EAction::Back);
+        TideAction(Modal,bDelete ? TEXT("Delete") : TEXT("Save"),true,bDelete ? EAction::ConfirmDelete : EAction::ConfirmUpdate);
         return Layer;
     }
     if (Dialog == EDialog::NameSet)
@@ -829,7 +829,7 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
         const int32 Delta = bLoading ? Quote : Order == EOrder::Refund ? Product.PriceSC :
             Item == ClubId ? 1000 : Item == FounderId ? 1500 : -Product.PriceSC;
         const FString Name = bLoading ? TEXT("+")+Credits(Quote) : Show(Product.Name);
-        const ShadyportMare::FLayout Modal{640,334,1,62,MareEntry};
+        const ShadyportTide::FLayout Modal{640,334,1,62,TideEntry};
         const TCHAR* Verb=bLoading ? TEXT("Add SC") : Order==EOrder::Gift ? TEXT("Gift") :
             Order==EOrder::Refund ? TEXT("Refund") : TEXT("Buy");
         if (!bLoading && Icons.IsValidIndex(Item) && Icons[Item])
@@ -837,10 +837,10 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
             UTexture2D* Icon=Icons[Item];
             const float K=FMath::Min(60.f/Icon->GetSizeX(),60.f/Icon->GetSizeY());
             const float W=Icon->GetSizeX()*K,H=Icon->GetSizeY()*K;
-            Texture(Icon,Modal.X-W*.5f,277-H*.5f+17*(1-MareEntry),W,H,FLinearColor::White.CopyWithNewOpacity(MareEntry));
+            Texture(Icon,Modal.X-W*.5f,277-H*.5f+17*(1-TideEntry),W,H,FLinearColor::White.CopyWithNewOpacity(TideEntry));
         }
         const FString PriceText=Cents ? Euros(Cents) : Credits(Product.PriceSC);
-        ShadyportMare::Heading(Modal,Verb,Name+TEXT("  ·  ")+PriceText,false,MareBox,MareText);
+        ShadyportTide::Heading(Modal,Verb,Name+TEXT("  ·  ")+PriceText,false,TideBox,TideText);
 
         FString Detail;
         if (bLoading) Detail=TEXT("Top-up only. Confirm the item separately.");
@@ -855,8 +855,8 @@ int32 UShadyportPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometr
         P.Label(640,385,21,Show(TEXT("Balance"))+TEXT("   ")+
             Credits(Wallet.Balance())+TEXT("    >    ")+Credits(Wallet.Balance()+Delta),Ivory,768,true);
         P.Note(640,408,16,TEXT("Simulation only. No charges."),Gold,640,true);
-        MareAction(Modal,TEXT("Back"),false,EAction::Back);
-        MareAction(Modal,Show(TEXT("Hold to confirm"))+TEXT("  /  1 s"),true,EAction::Confirm);
+        TideAction(Modal,TEXT("Back"),false,EAction::Back);
+        TideAction(Modal,Show(TEXT("Hold to confirm"))+TEXT("  /  1 s"),true,EAction::Confirm);
         if (HoldTime>0)
         {
             const auto B=Modal.Button(true);

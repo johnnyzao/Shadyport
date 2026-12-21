@@ -370,7 +370,7 @@ namespace ShadyportDriving
             car.CoastGripLead=.035f; // Radians earlier on a closed throttle.
             break;
         case VehicleClass::OffRoad:
-            // Trovão: both rear axles share the rear contact model. Keep the
+            // Thunder: both rear axles share the rear contact model. Keep the
             // mass-based turn-in and add lateral support beyond 0.15 rad.
             angle=.44f;
             car.RearLockGrip=.90f;

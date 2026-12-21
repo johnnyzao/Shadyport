@@ -6,7 +6,7 @@
 class APlayerController;
 class AShadyportCharacter;
 class AShadyportPlayerState;
-namespace ShadyportHUDCanvas { struct FBruma; }
+namespace ShadyportHUDCanvas { struct FHaze; }
 
 // Street stencil nametags over the other players (approved study: .runtime/previews/shadyport-nametags-02).
 // Without aim each visible player shows a dot: green for a friend, red for any enemy, in the Bay too.
@@ -20,7 +20,7 @@ namespace ShadyportNametags
         int32 Vision=Normal;
         FColor Friend=FColor(0xB8,0xF2,0x5A), Enemy=FColor(0xFF,0x3D,0x4D);
         bool bNames=true;
-        // The player's own guild until the guild service carries the emblem (Docs/Guildas.md).
+        // The player's own guild until the guild service carries the emblem (Docs/Guilds.md).
         bool bGuild=true;
         ShadyportGuildEmblem::FDesign Guild;
     };
@@ -32,7 +32,7 @@ namespace ShadyportNametags
     const TCHAR* VisionName(int32 Vision);
     extern const FColor FriendSwatches[4], EnemySwatches[4];
 
-    void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCharacter& Self);
+    void Draw(const ShadyportHUDCanvas::FHaze& B,APlayerController& PC,AShadyportCharacter& Self);
     // Player names: 3 to 10 letters, numbers, _ or - (the same rule as Services/Guilds validAlias).
     enum : int32 { MinName=3, MaxName=10 };
     FString CleanName(const FString& Wanted,int32 PlayerId);
@@ -44,7 +44,7 @@ namespace ShadyportNametags
     struct FFrame { TMap<const AShadyportCharacter*,float> Dots; const AShadyportCharacter* Named=nullptr; };
     extern FFrame LastFrame;
 
-    // Rows of Definições → General → Nametags and Guild emblem (ShadyportSettingsPanel).
+    // Rows of Settings → General → Nametags and Guild emblem (ShadyportSettingsPanel).
     inline bool Owns(EShadyportSetting S) { return S>=EShadyportSetting::NametagNames && S<EShadyportSetting::Count; }
     const TCHAR* Label(EShadyportSetting S);
     bool Enabled(EShadyportSetting S);

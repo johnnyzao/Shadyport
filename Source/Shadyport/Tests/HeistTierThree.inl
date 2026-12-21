@@ -11,7 +11,7 @@ if (Verb==TEXT("tier3") && !GS->Block && IsLocalController() &&
     const int32 Seq=FCString::Atoi(*Args[0]), Id=FCString::Atoi(*Args[2]);
     const FString& Op=Args[1];
     const int32 Site=FCString::Atoi(*Args[3]), Index=FCString::Atoi(*Args[4]);
-    if (Site<31 || Site>34 || Index<0 || Index>=8 || Index>=BahiaHeists::Containers(Site)) return;
+    if (Site<31 || Site>34 || Index<0 || Index>=8 || Index>=BayHeists::Containers(Site)) return;
 
     AShadyportHouse* Home=nullptr;
     for (TActorIterator<AShadyportHouse> It(World);It;++It)
@@ -65,7 +65,7 @@ if (Verb==TEXT("tier3") && !GS->Block && IsLocalController() &&
     const auto Frame=FShadyportAuthoring::Site(World,Site);
     const FVector Gate=IsDoor ? FTierThreeLayout::Door(Site,Index) : FVector::ZeroVector;
     const int32 Outward=Index==1 ? 1 : -1;
-    const int32 Tool=Site==31 ? BahiaHeists::MedicalPass : Site==34 ? BahiaHeists::PickKind : BahiaHeists::CrowbarKind;
+    const int32 Tool=Site==31 ? BayHeists::MedicalPass : Site==34 ? BayHeists::PickKind : BayHeists::CrowbarKind;
     bool Ok=Op==TEXT("read");
     if (Op==TEXT("lock") && Home->SiteStatus==2 && Home->CloseAt>0)
     {

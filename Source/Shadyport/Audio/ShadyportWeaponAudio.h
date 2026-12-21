@@ -4,12 +4,12 @@
 
 namespace ShadyportWeaponAudio
 {
-    inline constexpr const TCHAR* PolpaImpacts[][2]={
+    inline constexpr const TCHAR* PulpImpacts[][2]={
         {TEXT("Polpa_body_0"),TEXT("Polpa_body_1")},
         {TEXT("Polpa_head_0"),TEXT("Polpa_head_1")}
     };
 
-    inline constexpr const TCHAR* PolpaReloads[]={
+    inline constexpr const TCHAR* PulpReloads[]={
         TEXT("Polpa_reload0"),TEXT("Polpa_reload1"),TEXT("Polpa_reload2"),TEXT("Polpa_reload3"),
         TEXT("Polpa_reload4"),TEXT("Polpa_reload5"),TEXT("Polpa_reload6"),
         TEXT("Polpa_reload2_empty"),TEXT("Polpa_reload6_empty")

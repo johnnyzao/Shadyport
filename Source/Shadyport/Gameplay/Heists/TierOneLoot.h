@@ -3,7 +3,7 @@
 #include "HouseLoot.h"
 #include "TierOne.h"
 
-namespace BahiaHeists
+namespace BayHeists
 {
     // One call per stocked box. Fill decides vacancy once for the whole house.
     // Rand includes both endpoints. Put receives a complete stack, never a payout.
@@ -37,14 +37,17 @@ namespace BahiaHeists
             }
             else if (Box == 1)
             {
-                Put(Rand(0, 1) ? ShadyportTrade::Conserva : ShadyportTrade::Fonte, 1);
-                if (Rand(0, 1)) Put(Silk, 1);
+                bool bAny = false;
+                if (Rand(0, 1)) { Put(Silk, 1); bAny = true; }
                 // Tools are accessible before the locked box, including at the pump.
                 if (Rand(1, 3) == 1)
                 {
                     if (Store) Put(PickKind, Rand(1, 3));
                     else Put(CrowbarKind, 1);
+                    bAny = true;
                 }
+                // The canteen and the tin left the game. The box still never opens empty, and painkillers add no credit value.
+                if (!bAny) Put(ShadyportTrade::Pills, 1);
             }
             else if (Store)
             {

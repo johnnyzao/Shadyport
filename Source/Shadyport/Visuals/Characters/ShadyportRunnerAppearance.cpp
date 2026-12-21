@@ -38,7 +38,7 @@ namespace
         {
             if (!Allowed() || FPlatformTime::Seconds()<NextRead) return;
             NextRead=FPlatformTime::Seconds()+.55;
-            const FString Path=FPaths::ProjectDir()/TEXT("Assets/Personagens/Atelier.ini");
+            const FString Path=FPaths::ProjectDir()/TEXT("Assets/Characters/Atelier.ini");
             const auto Timestamp=IFileManager::Get().GetTimeStamp(*Path);
             if (Last==Timestamp) return;
             FConfigFile Data;

@@ -14,7 +14,7 @@ namespace ShadyportStudio
     // What to photograph. The same subject gives the same picture on every page.
     struct FSubject
     {
-        enum EKind : uint8 { None, Mesh, Car, Bag, Safe, Plate, Cash, Ammo, Pouch, Card };
+        enum EKind : uint8 { None, Mesh, Car, Cash, Ammo, Pouch, Card };
         EKind Kind=None;
         FString Path;      // Mesh and Card
         int32 Index=0;     // Car portraits use the stable garage ID plus one.

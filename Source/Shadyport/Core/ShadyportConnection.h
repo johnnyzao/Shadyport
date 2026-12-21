@@ -67,7 +67,7 @@ public:
     UPROPERTY(Replicated) int32 Cipher=0;
     UPROPERTY(Replicated) int32 Decoded=0;
     UPROPERTY(Replicated) FVector Report=FVector::ZeroVector;
-    BahiaHeists::PoliceShift Shift;
+    BayHeists::PoliceShift Shift;
     UPROPERTY(Replicated) double ReportUntil=0;
     double NextReport=0;
     double NextAction=0;
@@ -93,9 +93,8 @@ public:
     UPROPERTY(Replicated) double CocaineUntil=0;
     // Server world time of the next allowed dose. Replicated so the hotbar can count it down.
     UPROPERTY(Replicated) double CocaineReady=0;
-    double NextTrade=0, NextHeal=0;
-    int32 Meals=0, HealthAtUse=0,ArmorAtUse=0;
-    bool bWaterUsed=false;
+    double NextTrade=0;
+    int32 HealthAtUse=0,ArmorAtUse=0;
     bool bHoldingSyringe=false;
     void BeginSyringeHold(AShadyportCharacter& Runner);
     void EndSyringeHold(AShadyportCharacter& Runner);
@@ -212,7 +211,7 @@ public:
     int32 SettingsSelection() const { return SettingsPanel.Row; }
     const ShadyportSettingsPanel::FPanel& Settings() const { return SettingsPanel; }
     ShadyportSettings::FValues MatchPrefs() const;
-    // Position in the 1280 × 720 menu space of the shared Definições panel.
+    // Position in the 1280 × 720 menu space of the shared Settings panel.
     bool SettingsMouse(FVector2D& MenuPosition) const;
     void SettingsPoint(FVector2D MenuPosition,bool bClick);
     void SettingsRelease();

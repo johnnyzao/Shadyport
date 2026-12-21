@@ -1,9 +1,9 @@
 #pragma once
-#include "ShadyportBrumaCanvas.h"
+#include "ShadyportHazeCanvas.h"
 
 namespace ShadyportHUDCanvas
 {
-    inline void SpeakerIcon(const FBruma& B,float X,float Y,FLinearColor Ice)
+    inline void SpeakerIcon(const FHaze& B,float X,float Y,FLinearColor Ice)
     {
         B.Panel(X,Y-3,6,6,Ice,1);
         for (int I=0;I<6;++I) B.Box(X+5+I,Y-3-I,1.1f,6+2*I,Ice);

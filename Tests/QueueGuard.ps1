@@ -12,9 +12,9 @@ try {
     $env:SHADYPORT_TESTAR=$null
     & (Join-Path $PSScriptRoot 'Walkthrough.ps1') -Pair -Scenario Duel -Executable 'C:\Game path\Game.exe'
     & (Join-Path $PSScriptRoot 'Gallery.ps1') -Fps 30
-    if ($state.calls.Count -ne 2 -or $state.calls[0] -notlike '*Testar.py|-n|2|--|*Walkthrough.ps1*' -or
+    if ($state.calls.Count -ne 2 -or $state.calls[0] -notlike '*RunTest.py|-n|2|--|*Walkthrough.ps1*' -or
         $state.calls[0] -notlike '*|-Pair*' -or $state.calls[0] -notlike '*|-Executable|C:\Game path\Game.exe*' -or
-        $state.calls[1] -notlike '*Testar.py|-n|1|--|*Gallery.ps1|-Fps|30') { throw ($state.calls -join ',') }
+        $state.calls[1] -notlike '*RunTest.py|-n|1|--|*Gallery.ps1|-Fps|30') { throw ($state.calls -join ',') }
 
     . (Join-Path $PSScriptRoot 'Queued.ps1')
     $env:SHADYPORT_QA_DIR=$work.FullName

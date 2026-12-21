@@ -12,13 +12,12 @@
 #include "ShadyportGuildEmblem.h"
 #include "ShadyportDownRules.h"
 #include "EngineUtils.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportCar.h"
 #include "ShadyportConnection.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportFieldGrid.h"
 #include "ShadyportPlayerState.h"
-#include "ShadyportPlate.h"
 #include "ShadyportGameMode.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportSfx.h"
@@ -78,15 +77,13 @@ namespace
         {
         case FShadyportAdminMenu::LocalEconomy:
             return Entry.Index>=Skin ? Card(Entry.AssetPath) : FSubject{};
-        case FShadyportAdminMenu::CaldeiraUtility: return Utility(Entry.Index);
+        case FShadyportAdminMenu::CalderaUtility: return Utility(Entry.Index);
         case FShadyportAdminMenu::TradeItem: return ShadyportStudio::Gear(Entry.Index);
         case FShadyportAdminMenu::DrivableCar: return Car(Entry.Index);
         case FShadyportAdminMenu::CashStack: return Cash(Entry.Index);
         case FShadyportAdminMenu::AmmoStack: return Ammo(Entry.Index);
         case FShadyportAdminMenu::PouchItem: return Pouch(ShadyportFieldGrid::Epic + Entry.Index);
         case FShadyportAdminMenu::CarOption: return Card(TEXT("/Game/Shadyport/Art/HUD/Seats/T_Seat_Wheel.T_Seat_Wheel"));
-        case FShadyportAdminMenu::BuiltInProp:
-            return {Entry.Index == 0 ? FSubject::Bag : Entry.Index == 1 ? FSubject::Safe : FSubject::Plate};
         default: return Mesh(Entry.AssetPath);
         }
     }
@@ -205,30 +202,29 @@ void FShadyportAdminMenu::RefreshCatalog()
     Items.Reset();
     bObjectsReady = false;
 
-    // 1. Weapons (Estaleiro) — automatically reflects every registered design, once per rarity it can have,
+    // 1. Weapons (Shipyard) — automatically reflects every registered design, once per rarity it can have,
     //    best first. Index packs the design in the low byte and the rarity above it (see WeaponOf/RarityOf).
     static const TCHAR* const Rarities[] = {TEXT("Common"), TEXT("Uncommon"), TEXT("Rare"), TEXT("Epic"), TEXT("Covert"), TEXT("Legendary")};
     static_assert(UE_ARRAY_COUNT(Rarities) == ShadyportFieldGrid::RarityCount);
-    for (int32 I = 0; I < Estaleiro::Count; ++I)
+    for (int32 I = 0; I < Shipyard::Count; ++I)
     {
-        const auto& D = Estaleiro::Designs[I];
+        const auto& D = Shipyard::Designs[I];
         for (int32 R = ShadyportFieldGrid::Legendary; R >= ShadyportFieldGrid::LowestRarity(I); --R)
             Items.Add({D.Name, FString::Printf(TEXT("Weapon · %s · %s"), Rarities[R], D.Finish), D.MeshPath(), Weapons, WeaponDesign, I | (R << 8)});
     }
 
-    // 2. Utilities (Caldeira) — automatically reflects every registered utility.
-    for (const int32 I : Caldeira::Active)
+    // 2. Utilities (Caldera) — automatically reflects every registered utility.
+    for (const int32 I : Caldera::Active)
     {
-        Items.Add({Caldeira::Label(I), TEXT("Caldera · Equip with no cooldown"), {}, Utilities, CaldeiraUtility, I});
+        Items.Add({Caldera::Label(I), TEXT("Caldera · Equip with no cooldown"), {}, Utilities, CalderaUtility, I});
     }
 
     // 3. Gear & Shop items (ShadyportTrade) — automatically reflects every registered pack, vest, utility and consumable.
-    for (int32 Id = ShadyportTrade::Bica; Id < ShadyportTrade::Count; ++Id)
+    for (int32 Id = ShadyportTrade::Duffel1; Id < ShadyportTrade::Count; ++Id)
     {
         if (!ShadyportTrade::Valid(Id)) continue;
-        const TCHAR* KindLabel = Id <= ShadyportTrade::Calafate ? TEXT("Backpack") :
-            Id <= ShadyportTrade::Ribeira ? TEXT("Vest") :
-            Id <= ShadyportTrade::Norteiro ? TEXT("Utility") : TEXT("Consumable");
+        const TCHAR* KindLabel = Id <= ShadyportTrade::Duffel5 ? TEXT("Backpack") :
+            Id <= ShadyportTrade::Riverside ? TEXT("Vest") : TEXT("Consumable");
         // The shop and the field inventory call the same item by different names: the card shows both.
         // Bags and Kevlar share a name across levels. Show the rarity.
         const auto Def = ShadyportFieldGrid::Describe(uint8(Id));
@@ -264,10 +260,7 @@ void FShadyportAdminMenu::RefreshCatalog()
         Items.Add({AShadyportCar::FleetName(Variant), TEXT("Drivable · Garage"), {}, Vehicles, DrivableCar, Variant+1});
     Items.Add({TEXT("Armored tires"), TEXT("Nearest car · Fit or remove"), {}, Vehicles, CarOption, 0});
 
-    // 5. Built-in props + auto-discovered /Game/Shadyport meshes from AssetRegistry.
-    Items.Add({TEXT("Bag"), TEXT("Game object"), {}, Objects, BuiltInProp, 0});
-    Items.Add({TEXT("Safe"), TEXT("Game object"), {}, Objects, BuiltInProp, 1});
-    Items.Add({TEXT("Practice plate"), TEXT("Interactive target"), {}, Objects, BuiltInProp, 2});
+    // 5. Objects: auto-discovered /Game/Shadyport meshes from AssetRegistry.
 
     // 6. Tests — knockdown and squads, with the TestZone bots.
     Items.Add({TEXT("Squad bot"), TEXT("TestZone · Join your squad or leave it"), {}, Testing, TestAction, 0});
@@ -283,7 +276,7 @@ void FShadyportAdminMenu::RefreshCatalog()
     for (const auto& Product:ShadyportSC::Products())
     {
         if (Product.Id>=ShadyportSC::CosmeticCount) break;
-        const FString Icon=FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Estaleiro::IdForName(Product.Weapon));
+        const FString Icon=FString::Printf(TEXT("/Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
     ShadyportHeistAdmin::Append(Items);
@@ -390,7 +383,7 @@ AActor* FShadyportAdminMenu::SpawnMeshInFront(AShadyportPlayerController& PC, AS
     }
     const FVector At = SpawnPointInFront(Runner, 220.f, 0.f);
     const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 180.f, 0.f);
-    auto* Actor = AShadyportAdminProp::Create(*PC.GetWorld(), At, Facing, Path, AShadyportAdminProp::Asset);
+    auto* Actor = AShadyportAdminProp::Create(*PC.GetWorld(), At, Facing, Path);
     if (!Actor) return nullptr;
     Spawned.Add(Actor);
     Status = FString::Printf(TEXT("Spawned: %s"), *Label);
@@ -486,7 +479,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
     {
         const int32 Design = Entry.Index & 0xff;
         const int32 Rarity = Entry.Index >> 8;
-        if (Design >= Estaleiro::Count) return;
+        if (Design >= Shipyard::Count) return;
         if (bForceWorldSpawn)
         {
             SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
@@ -517,7 +510,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
             {
                 if (Runner.Utility) Runner.ServerUtility(0);
                 Runner.bHolstered = false;
-                Runner.bCompact = Estaleiro::IsPistol(Design);
+                Runner.bCompact = Shipyard::IsPistol(Design);
                 (Runner.bCompact ? Runner.SidearmDesign : Runner.PrimaryDesign) = uint8(Design);
             }
             if (Shop)
@@ -533,7 +526,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         break;
     }
 
-    case CaldeiraUtility:
+    case CalderaUtility:
         if (PC.FieldReady() && !PC.CanSelectUtility(uint8(Entry.Index+1)) &&
             !PC.GrantHeistItem(uint8(ShadyportFieldGrid::UtilityBase+Entry.Index)))
         {
@@ -555,7 +548,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         if (ShadyportTrade::Wear(Entry.Index))
         {
             Kit.Owned |= 1 << Entry.Index;
-            if (Entry.Index <= ShadyportTrade::Calafate) Kit.Pack = Entry.Index;
+            if (Entry.Index <= ShadyportTrade::Duffel5) Kit.Pack = Entry.Index;
             else
             {
                 Kit.Vest = Entry.Index;
@@ -567,7 +560,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         else
         {
             const int32 Have = ShadyportTrade::Amount(Kit.Carry, Entry.Index);
-            const int32 MaxStack = Entry.Index <= ShadyportTrade::Norteiro ? 1 : ShadyportTrade::MaxLoad;
+            const int32 MaxStack = ShadyportTrade::MaxLoad;
             auto Next = Kit;
             if (Have < MaxStack) Next.Carry += ShadyportTrade::Unit(Entry.Index);
             if (Have >= MaxStack)
@@ -654,30 +647,6 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         }
         else ShadyportHeistAdmin::Apply(*this, PC, Runner, Entry.Index, SpawnPointInFront);
         break;
-
-    case BuiltInProp:
-    {
-        const FVector At = SpawnPointInFront(Runner, 240.f, 0.f);
-        const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 180.f, 0.f);
-        if (Entry.Index == 2)
-        {
-            if (auto* Plate = World->SpawnActor<AShadyportPlate>(At + FVector(0, 0, 77.f), Facing))
-            {
-                Spawned.Add(Plate);
-                Status = TEXT("Spawned: Practice plate");
-            }
-        }
-        else
-        {
-            if (auto* Actor = AShadyportAdminProp::Create(*World, At, Facing, FString(),
-                Entry.Index == 0 ? AShadyportAdminProp::Bag : AShadyportAdminProp::Safe))
-            {
-                Spawned.Add(Actor);
-                Status = FString::Printf(TEXT("Spawned: %s"), *Entry.Name);
-            }
-        }
-        break;
-    }
 
     case AssetMesh:
         SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);

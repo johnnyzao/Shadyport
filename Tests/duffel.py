@@ -2,7 +2,7 @@
 
 python Tests/duffel.py run <pasta> [--project <uproject>] [--bodies 0:0 1:4 ...] [--control] [--slides] [--shots]
     Abre a TestZone sem desenhar, uma instância por corpo (no máximo 3 ao mesmo tempo), com a locomoção GASP e as
-    camadas do porte B. --control usa o porte A com o Gesto 11. Lançar com: python Tools/Testar.py -n 3 -- python ...
+    camadas do porte B. --control usa o porte A com o Gesto 11. Lançar com: python Tools/RunTest.py -n 3 -- python ...
 python Tests/duffel.py check <pasta>
     Mede tudo e falha acima de 1,2 cm.
 
@@ -27,7 +27,7 @@ def run(args):
         while queue and len(live) < 3:
             body = queue.pop(0); sex, shape = body.split(':')
             folder = args.folder.resolve() / body.replace(':', '_'); folder.mkdir(parents=True)
-            style = [] if args.control else ['-CarryLayers', '-LocomocaoGASP']
+            style = [] if args.control else ['-CarryLayers', '-LocomotionGASP']
             if args.slides: style += ['-PoseSlides']
             # Com --shots desenha e fotografa quatro vistas por ação em vez de gravar a pele.
             size = ['-ResX=720', '-ResY=900', f'-PoseShots={folder}'] if args.shots else ['-ResX=320', '-ResY=180', '-ExecCmds=ShowFlag.Rendering 0', f'-PoseSkin={folder}', '-PoseDrawn']

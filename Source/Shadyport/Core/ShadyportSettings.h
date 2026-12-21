@@ -72,7 +72,7 @@ namespace ShadyportSettings
 
     struct FPerspectiveOptions
     {
-        // On foot the camera is always third person (first person retired 18 Dec 2026, Docs/Futuro/PrimeiraPessoa).
+        // On foot the camera is always third person (first person retired 18 Dec 2026, Docs/Future/FirstPerson).
         bool bAimToggle=false;
         void Load();
         EShoulderMode ShoulderMode=EShoulderMode::Right;

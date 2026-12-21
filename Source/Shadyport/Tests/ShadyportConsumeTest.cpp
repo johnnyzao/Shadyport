@@ -14,7 +14,7 @@
 // Exercise the replicated animation state independently of stock and market access.
 struct FShadyportConsumeTest
 {
-    // Passive record for Tests/placas_rede.py: what this machine shows of the thief during a real use.
+    // Passive record for Tests/plates_network.py: what this machine shows of the thief during a real use.
     static void Watch(AShadyportCharacter& R)
     {
         const auto* Member=R.GetPlayerState<AShadyportPlayerState>();
@@ -50,20 +50,20 @@ struct FShadyportConsumeTest
         static const bool bWatch=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateWatch"));
         if (bWatch) { Watch(R); return; }
         using namespace ShadyportTrade;
-        static constexpr int Items[]={Plate,Cocaine,Fonte,Conserva,MedicKit,RepairKit,Barra,Bica};
+        static constexpr int Items[]={Plate,Cocaine,Pills,MedicKit,RepairKit,Harbor,Duffel1};
         constexpr int N=UE_ARRAY_COUNT(Items);
         static int Seen=0, Last=-1, Released=0;
         static bool RemoteSeated=false;
         static bool Passed=true, Done=false;
         if (Done || R.IsBot()) return;
-        // Standalone audio regression, used with -ShadyportConsumeTest -ShadyportRecorteTest.
-        if (R.GetNetMode()==NM_Standalone && R.IsLocallyControlled() && FParse::Param(FCommandLine::Get(),TEXT("ShadyportRecorteTest")))
+        // Standalone audio regression, used with -ShadyportConsumeTest -ShadyportSliceTest.
+        if (R.GetNetMode()==NM_Standalone && R.IsLocallyControlled() && FParse::Param(FCommandLine::Get(),TEXT("ShadyportSliceTest")))
         {
             struct FUse { int Id; double Duration, Active; };
             static constexpr FUse Uses[]={
-                {Cocaine,3.2,3.2},{Fonte,1.,1.},{Conserva,2.,2.},
-                {MedicKit,5.,2.2},{RepairKit,6.,6.},{Plate,2.,2.},{Barra,2.,2.},
-                {Conserva,2.5,2.5},{MedicKit,5.,5.},{Fonte,1.,1.},{Fonte,1.,1.}
+                {Cocaine,3.2,3.2},{Pills,2.,2.},
+                {MedicKit,5.,2.2},{RepairKit,6.,6.},{Plate,2.,2.},{Harbor,2.,2.},
+                {Pills,2.5,2.5},{MedicKit,5.,5.}
             };
             static const double Origin=R.Clock()+1.5;
             static int32 Checked=0;
@@ -84,7 +84,7 @@ struct FShadyportConsumeTest
                         Passed&=Ok;
                         ++Checked;
                         Last=Use.Id;
-                        UE_LOG(LogTemp,Display,TEXT("RECORTE use=%d duration=%.1f voice=%d group=%d"),Use.Id,Use.Duration,Ok,R.AudioUseGroup);
+                        UE_LOG(LogTemp,Display,TEXT("SLICE use=%d duration=%.1f voice=%d group=%d"),Use.Id,Use.Duration,Ok,R.AudioUseGroup);
                     }
                     return;
                 }
@@ -98,7 +98,7 @@ struct FShadyportConsumeTest
                 At+=Use.Active+.35;
             }
             Done=true;
-            UE_LOG(LogTemp,Display,TEXT("RECORTE %s checked=%d"),Passed && Checked==UE_ARRAY_COUNT(Uses) ? TEXT("PASS") : TEXT("FAIL"),Checked);
+            UE_LOG(LogTemp,Display,TEXT("SLICE %s checked=%d"),Passed && Checked==UE_ARRAY_COUNT(Uses) ? TEXT("PASS") : TEXT("FAIL"),Checked);
             if (FParse::Param(FCommandLine::Get(),TEXT("ConsumeExit"))) FPlatformMisc::RequestExit(false);
             return;
         }

@@ -8,7 +8,7 @@ struct FReferenceSkeleton;
 // No body part enters another (AGENTS.md, anatomy rule): the arms are kept outside the visible body's own
 // trunk, hips and thighs, measured on that body's skin, with 1.2 cm of skin contact. An arm that would
 // sink into the body is raised outwards from the shoulder, the hand and whatever it holds with it.
-// Tests/pele.py checks the same rule on the deformed skin, frame by frame.
+// Tests/skin.py checks the same rule on the deformed skin, frame by frame.
 struct FShadyportSkinClearance
 {
     // Pose: component space of the leader skeleton, in the body's own frame. Weight 0..1 per arm (left, right).

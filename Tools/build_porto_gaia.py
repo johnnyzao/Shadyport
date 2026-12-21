@@ -1,4 +1,4 @@
-"""Monta Porto/Gaia, ou a Marina com -Cidade=Marina, a partir de Assets/Mapas/<cidade>/planta.json.
+"""Monta Porto/Gaia, ou a Marina com -Cidade=Marina, a partir de Assets/Maps/<cidade>/plan.json.
 
 Corre num editor separado com -ExecutePythonScript. Reescreve o nível inteiro.
 """
@@ -14,25 +14,25 @@ import unreal as ue
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Tools"))
-from foz_mundo import bloquear, iluminar
-from foz_vida import alcance
+from foz_world import block, illuminate
+from foz_life import reach
 
-CIDADE = "Marina" if "-cidade=marina" in ue.SystemLibrary.get_command_line().lower() else "PortoGaia"
-MAP = "/Game/Shadyport/Maps/" + CIDADE
-ART = f"/Game/Shadyport/Art/{CIDADE}/"
-BARRO = "/Game/Shadyport/Art/Barro/"
+CITY = "Marina" if "-cidade=marina" in ue.SystemLibrary.get_command_line().lower() else "PortoGaia"
+MAP = "/Game/Shadyport/Maps/" + CITY
+ART = f"/Game/Shadyport/Art/{CITY}/"
+CLAY = "/Game/Shadyport/Art/Barro/"
 CELL = 160  # metros por grupo de instâncias, para o motor esconder o que fica fora da vista
-CHAO, BECO, RUA, PASSEIO = 3.97, 4.0, 4.02, 4.14
-PLANTA = json.loads((ROOT / "Assets/Mapas" / CIDADE / "planta.json").read_text(encoding="utf-8"))
-CORES = PLANTA["cores"]
+GROUND, ALLEY, STREET, SIDEWALK = 3.97, 4.0, 4.02, 4.14
+PLAN = json.loads((ROOT / "Assets/Maps" / CITY / "plan.json").read_text(encoding="utf-8"))
+COLORS = PLAN["cores"]
 
 assets = ue.EditorAssetLibrary
 levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
-listas = ue.GeometryScript_PolygonList
+listings = ue.GeometryScript_PolygonList
 
 
-def carregar(path):
+def load(path):
     asset = assets.load_asset(path)
     if not asset:
         raise RuntimeError("Falta " + path)
@@ -50,9 +50,9 @@ def spawn(cls, label, x=0, y=0, z=0, pitch=0, yaw=0, extra=()):
 
 
 # ------------------------------------------------------------------ chão contínuo
-def simples(pontos):
+def simple(points):
     return ue.GeometryScript_SimplePolygon.conv_array_of_vector2d_to_geometry_script_simple_polygon(
-        [ue.Vector2D(x*100, y*100) for x, y in pontos])
+        [ue.Vector2D(x*100, y*100) for x, y in points])
 
 
 def positivo(p):
@@ -60,25 +60,25 @@ def positivo(p):
     return p if area > 0 else p[::-1]
 
 
-def uniao(poligonos):
-    return listas.polygons_union(listas.create_polygon_list_from_simple_polygons([simples(positivo(p)) for p in poligonos]))
+def union(polygons):
+    return listings.polygons_union(listings.create_polygon_list_from_simple_polygons([simple(positivo(p)) for p in polygons]))
 
 
-def faixa(pontos, largura):
+def band(points, width):
     """Retângulo por troço e um círculo em cada vértice."""
-    r, saida = largura/2, []
-    for a, b in zip(pontos, pontos[1:]):
+    r, exit = width/2, []
+    for a, b in zip(points, points[1:]):
         c = dist(a, b)
         if c < .01:
             continue
         nx, ny = -(b[1]-a[1])/c*r, (b[0]-a[0])/c*r
-        saida.append([(a[0]+nx, a[1]+ny), (a[0]-nx, a[1]-ny), (b[0]-nx, b[1]-ny), (b[0]+nx, b[1]+ny)])
-    for x, y in pontos:
-        saida.append([(x+r*cos(k*pi/12), y+r*sin(k*pi/12)) for k in range(24)])
-    return saida
+        exit.append([(a[0]+nx, a[1]+ny), (a[0]-nx, a[1]-ny), (b[0]-nx, b[1]-ny), (b[0]+nx, b[1]+ny)])
+    for x, y in points:
+        exit.append([(x+r*cos(k*pi/12), y+r*sin(k*pi/12)) for k in range(24)])
+    return exit
 
 
-def triangulo(buf, a, b, c, n):
+def triangle(buf, a, b, c, n):
     """O Unreal vê a face cujo -(b-a)x(c-a) aponta para quem olha."""
     u, v = [q-p for p, q in zip(a, b)], [q-p for p, q in zip(a, c)]
     k = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
@@ -87,76 +87,76 @@ def triangulo(buf, a, b, c, n):
     buf.extend((a, b, c))
 
 
-def juntar(malha, vertices):
+def merge(mesh, vertices):
     if not vertices:
         return
     buf = ue.GeometryScriptSimpleMeshBuffers()
     buf.vertices = [ue.Vector(x*100, y*100, z*100) for x, y, z in vertices]
     buf.triangles = [ue.IntVector(i, i+1, i+2) for i in range(0, len(vertices), 3)]
     buf.uv0 = [ue.Vector2D(x/4, y/4) for x, y, _ in vertices]
-    malha.append_buffers_to_mesh(buf)
+    mesh.append_buffers_to_mesh(buf)
 
 
-def guardar(nome, malha, cor, solido):
-    path = ART + "SM_" + nome
-    malha.set_per_face_normals()
+def save(name, mesh, color, solid_block):
+    path = ART + "SM_" + name
+    mesh.set_per_face_normals()
     if assets.does_asset_exist(path):
         surface = assets.load_asset(path)
         _, result = ue.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(
-            malha, surface, ue.GeometryScriptCopyMeshToAssetOptions(), ue.GeometryScriptMeshWriteLOD())
+            mesh, surface, ue.GeometryScriptCopyMeshToAssetOptions(), ue.GeometryScriptMeshWriteLOD())
     else:
         opts = ue.GeometryScriptCreateNewStaticMeshAssetOptions()
         opts.enable_collision = False
-        surface, result = ue.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(malha, path, opts)
+        surface, result = ue.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(mesh, path, opts)
     if not surface or result != ue.GeometryScriptOutcomePins.SUCCESS:
         raise RuntimeError("Falhou " + path)
-    surface.set_material(0, carregar(BARRO + "M_" + cor))
-    if solido:
+    surface.set_material(0, load(CLAY + "M_" + color))
+    if solid_block:
         surface.get_editor_property("body_setup").set_editor_property(
             "collision_trace_flag", ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     if not assets.save_loaded_asset(surface, only_if_is_dirty=False):
         raise RuntimeError("Não guardou " + path)
-    a = spawn(ue.StaticMeshActor, nome)
+    a = spawn(ue.StaticMeshActor, name)
     a.static_mesh_component.set_static_mesh(surface)
-    if solido:
-        bloquear(a, a.static_mesh_component)
+    if solid_block:
+        block(a, a.static_mesh_component)
     else:
         a.set_actor_enable_collision(False)
         a.static_mesh_component.set_cast_shadow(False)
-    ue.log(f"PG_MALHA {nome} triangulos={malha.get_triangle_count()}")
+    ue.log(f"PG_MALHA {name} triangulos={mesh.get_triangle_count()}")
 
 
-def triangular(lista, topo):
+def triangular(listing, top):
     """Malha da tampa, ou None se a triangulação encontrar arestas cruzadas."""
-    malha = ue.DynamicMesh()
+    mesh = ue.DynamicMesh()
     res = ue.GeometryScript_Primitives.append_polygon_list_triangulation(
-        malha, ue.GeometryScriptPrimitiveOptions(), ue.Transform(location=ue.Vector(0, 0, topo*100)),
-        lista, ue.GeometryScriptPolygonsTriangulationOptions())
-    erro = isinstance(res, tuple) and any(r is True for r in res)
-    return None if erro or malha.get_triangle_count() < 2 else malha
+        mesh, ue.GeometryScriptPrimitiveOptions(), ue.Transform(location=ue.Vector(0, 0, top*100)),
+        listing, ue.GeometryScriptPolygonsTriangulationOptions())
+    error = isinstance(res, tuple) and any(r is True for r in res)
+    return None if error or mesh.get_triangle_count() < 2 else mesh
 
 
-def superficie(nome, lista, topo, cor, base=None):
+def skin(name, listing, top, color, base=None):
     """Tampa da lista de polígonos e, com base, o lancil à volta."""
-    malha = triangular(lista, topo)
-    if not malha:
+    mesh = triangular(listing, top)
+    if not mesh:
         # Arestas quase coincidentes nos cruzamentos: fecha e abre 3 cm e volta a tentar.
         opts = ue.GeometryScriptPolygonOffsetOptions()
         opts.join_type = ue.GeometryScriptPolyOffsetJoinType.MITER
-        for passo in (listas.polygons_morphology_close, listas.polygons_morphology_open):
-            res = passo(lista, opts, 3)
-            lista = next(r for r in (res if isinstance(res, tuple) else (res,)) if not isinstance(r, bool))
-        malha = triangular(lista, topo)
-        ue.log(f"PG_LIMPO {nome} {bool(malha)}")
-    if not malha:
-        raise RuntimeError("Triangulação de " + nome)
+        for step in (listings.polygons_morphology_close, listings.polygons_morphology_open):
+            res = step(listing, opts, 3)
+            listing = next(r for r in (res if isinstance(res, tuple) else (res,)) if not isinstance(r, bool))
+        mesh = triangular(listing, top)
+        ue.log(f"PG_LIMPO {name} {bool(mesh)}")
+    if not mesh:
+        raise RuntimeError("Triangulação de " + name)
     if base is not None:
-        lados = []
-        for i in range(listas.get_polygon_count(lista)):
-            furos = listas.get_polygon_hole_count(lista, i)
-            furos = next(int(f) for f in (furos if isinstance(furos, tuple) else (furos,)) if not isinstance(f, bool))
-            for h in range(-1, furos):
-                res = listas.get_polygon_vertices(lista, i, h)
+        sides = []
+        for i in range(listings.get_polygon_count(listing)):
+            holes = listings.get_polygon_hole_count(listing, i)
+            holes = next(int(f) for f in (holes if isinstance(holes, tuple) else (holes,)) if not isinstance(f, bool))
+            for h in range(-1, holes):
+                res = listings.get_polygon_vertices(listing, i, h)
                 vs = next(list(r) for r in (res if isinstance(res, tuple) else (res,)) if not isinstance(r, bool))
                 vs = [(v.x/100, v.y/100) for v in vs]
                 area = sum(a[0]*b[1]-b[0]*a[1] for a, b in zip(vs, vs[1:]+vs[:1]))
@@ -164,64 +164,64 @@ def superficie(nome, lista, topo, cor, base=None):
                 k = 1 if (area > 0) == (h < 0) else -1
                 for a, b in zip(vs, vs[1:]+vs[:1]):
                     n = ((b[1]-a[1])*k, -(b[0]-a[0])*k, 0)
-                    p, q = (*a, topo), (*b, topo)
+                    p, q = (*a, top), (*b, top)
                     r, s = (*a, base), (*b, base)
-                    triangulo(lados, p, q, r, n)
-                    triangulo(lados, q, s, r, n)
-        juntar(malha, lados)
-    guardar(nome, malha, cor, True)
+                    triangle(sides, p, q, r, n)
+                    triangle(sides, q, s, r, n)
+        merge(mesh, sides)
+    save(name, mesh, color, True)
 
 
-def solo():
-    terra = uniao([t["pontos"] for t in PLANTA["terra"]])
-    for t in PLANTA["terra"]:
-        superficie("Chao_" + "".join(c for c in t["zona"] if c.isascii() and c.isalnum()),
-                   uniao([t["pontos"]]), CHAO, t["cor"], -5)
-    ruas = uniao([p for r in PLANTA["ruas"] for p in faixa(r["pontos"], r["largura"])])
-    cortes = uniao([p for c in PLANTA["cortes"] for p in faixa(c, 13.6)])
-    largo = uniao([p for r in PLANTA["ruas"] if r["passeio"] for p in faixa(r["pontos"], r["largura"]+2*r["passeio"])])
-    passeios = listas.polygons_intersection(listas.polygons_difference(listas.polygons_difference(largo, ruas), cortes), terra)
-    superficie("Ruas", ruas, RUA, "shale", CHAO-.4)
-    superficie("Passeios", passeios, PASSEIO, "pearl", CHAO-.1)
-    superficie("Becos", listas.polygons_difference(uniao([p for b in PLANTA["becos"] for p in faixa(b, 3.2)]), largo), BECO, "sand")
-    for nome, cor in (("Horizonte_longe", "far"), ("Horizonte_monte", "hill"), ("Horizonte_pinhal", "pine")):
-        vs = PLANTA["horizonte"][cor]
+def soil():
+    terra = union([t["pontos"] for t in PLAN["terra"]])
+    for t in PLAN["terra"]:
+        skin("Chao_" + "".join(c for c in t["zona"] if c.isascii() and c.isalnum()),
+                   union([t["pontos"]]), GROUND, t["cor"], -5)
+    streets = union([p for r in PLAN["ruas"] for p in band(r["pontos"], r["largura"])])
+    cuts = union([p for c in PLAN["cortes"] for p in band(c, 13.6)])
+    wide = union([p for r in PLAN["ruas"] if r["passeio"] for p in band(r["pontos"], r["largura"]+2*r["passeio"])])
+    sidewalks = listings.polygons_intersection(listings.polygons_difference(listings.polygons_difference(wide, streets), cuts), terra)
+    skin("Ruas", streets, STREET, "shale", GROUND-.4)
+    skin("Passeios", sidewalks, SIDEWALK, "pearl", GROUND-.1)
+    skin("Becos", listings.polygons_difference(union([p for b in PLAN["becos"] for p in band(b, 3.2)]), wide), ALLEY, "sand")
+    for name, color in (("Horizonte_longe", "far"), ("Horizonte_monte", "hill"), ("Horizonte_pinhal", "pine")):
+        vs = PLAN["horizonte"][color]
         tri = [tuple(vs[k:k+3]) for k in range(0, len(vs), 3)]
-        malha = ue.DynamicMesh()
-        juntar(malha, [p for k in range(0, len(tri), 3) for p in (*tri[k:k+3], *tri[k:k+3][::-1])])
-        guardar(nome, malha, cor, False)
+        mesh = ue.DynamicMesh()
+        merge(mesh, [p for k in range(0, len(tri), 3) for p in (*tri[k:k+3], *tri[k:k+3][::-1])])
+        save(name, mesh, color, False)
 
 
 # ------------------------------------------------------------------ volumes e fachadas
-def transformacao(x, y, z, w, d, h, yaw, pitch=0, roll=0):
+def transform(x, y, z, w, d, h, yaw, pitch=0, roll=0):
     return ue.Transform(location=ue.Vector(100*x, 100*y, 100*z),
                         rotation=ue.Rotator(pitch=pitch, yaw=yaw, roll=roll), scale=ue.Vector(w, d, h))
 
 
-def grupo(nome, malha, material, trans, *, solido=False, alcance_m=0, sombra=True, extra=()):
-    a = spawn(ue.ShadyportScenery, nome, extra=extra)
+def group(name, mesh, material, trans, *, solid_block=False, reach_m=0, shadow=True, extra=()):
+    a = spawn(ue.ShadyportScenery, name, extra=extra)
     c = a.get_editor_property("pieces")
-    c.set_static_mesh(malha)
+    c.set_static_mesh(mesh)
     c.set_material(0, material)
-    if solido:
-        bloquear(a, c)
-    if alcance_m:
-        c.set_cull_distances(int(alcance_m*85), int(alcance_m*100))
-    c.set_cast_shadow(sombra)
+    if solid_block:
+        block(a, c)
+    if reach_m:
+        c.set_cull_distances(int(reach_m*85), int(reach_m*100))
+    c.set_cast_shadow(shadow)
     c.add_instances(trans, False, False, False)
     if c.get_instance_count() != len(trans):
-        raise RuntimeError(nome)
+        raise RuntimeError(name)
 
 
 def volumes():
-    cubo, cilindro, esfera = (carregar("/Engine/BasicShapes/" + n) for n in ("Cube", "Cylinder", "Sphere"))
-    junco, seixo = carregar(BARRO + "SM_Reed"), carregar(BARRO + "SM_Pebble")
-    mats = {c: carregar(BARRO + "M_" + c) for c in CORES if assets.does_asset_exist(BARRO + "M_" + c)}
-    grupos, total, fora = defaultdict(list), 0, 0
-    for forma, cor, solida, x, y, z, w, d, h, yaw, pitch, roll, eti in PLANTA["pecas"]:
-        cor = CORES[cor]
-        if eti in ("vidro", "toldo", "porta") or eti == "via" and cor != "ivory":
-            fora += 1  # trocado pelos módulos de fachada e pelo chão contínuo
+    cube, cylinder, sphere = (load("/Engine/BasicShapes/" + n) for n in ("Cube", "Cylinder", "Sphere"))
+    reed, pebble = load(CLAY + "SM_Reed"), load(CLAY + "SM_Pebble")
+    mats = {c: load(CLAY + "M_" + c) for c in COLORS if assets.does_asset_exist(CLAY + "M_" + c)}
+    groups, total, outside = defaultdict(list), 0, 0
+    for shape, color, filled, x, y, z, w, d, h, yaw, pitch, roll, eti in PLAN["pecas"]:
+        color = COLORS[color]
+        if eti in ("vidro", "toldo", "porta") or eti == "via" and color != "ivory":
+            outside += 1  # trocado pelos módulos de fachada e pelo chão contínuo
             continue
         if eti == "via":
             z -= .19
@@ -229,34 +229,34 @@ def volumes():
             z -= .17
         elif eti == "Empena":
             z -= .28  # os degraus da empena ficam dentro da telha em vez de a furar
-        miudo = not solida and max(w, d, h) < 4.5
-        grupos[forma, cor, bool(solida), miudo, floor(x/CELL), floor(y/CELL)].append(
-            transformacao(x, y, z, w, d, h, yaw, pitch, roll))
+        small = not filled and max(w, d, h) < 4.5
+        groups[shape, color, bool(filled), small, floor(x/CELL), floor(y/CELL)].append(
+            transform(x, y, z, w, d, h, yaw, pitch, roll))
         total += 1
-    for (forma, cor, solida, miudo, i, j), trans in grupos.items():
-        grande = max(max(t.scale3d.x, t.scale3d.y) for t in trans)
-        malha = cubo if forma == 0 else (cilindro if solida or grande > 14 else junco) if forma == 1 else seixo if grande < 36 else esfera
-        extra = {"bark": ["Wood"], "garage": ["Metal"], "ink": ["Metal"], "petrol": ["Metal"]}.get(cor, [])
-        grupo(f"{('Caixa', 'Cilindro', 'Copa')[forma]} {cor} {'solido' if solida else 'miudo' if miudo else 'leve'} {i} {j}",
-              malha, mats[cor], trans, solido=solida, alcance_m=230 if miudo else 0, sombra=not miudo and cor != "wave", extra=extra)
-    if total+fora != len(PLANTA["pecas"]):
+    for (shape, color, filled, small, i, j), trans in groups.items():
+        large = max(max(t.scale3d.x, t.scale3d.y) for t in trans)
+        mesh = cube if shape == 0 else (cylinder if filled or large > 14 else reed) if shape == 1 else pebble if large < 36 else sphere
+        extra = {"bark": ["Wood"], "garage": ["Metal"], "ink": ["Metal"], "petrol": ["Metal"]}.get(color, [])
+        group(f"{('Caixa', 'Cilindro', 'Copa')[shape]} {color} {'solido' if filled else 'miudo' if small else 'leve'} {i} {j}",
+              mesh, mats[color], trans, solid_block=filled, reach_m=230 if small else 0, shadow=not small and color != "wave", extra=extra)
+    if total+outside != len(PLAN["pecas"]):
         raise RuntimeError("Peças perdidas")
 
     kits = defaultdict(list)
-    for nome, x, y, z, w, d, h, yaw in PLANTA["kits"]+postes():
-        kits[nome, floor(x/CELL), floor(y/CELL)].append(transformacao(x, y, z, w, d, h, yaw))
-    for (nome, i, j), trans in kits.items():
-        grupo(f"Foz {nome} {i} {j}", carregar("/Game/Shadyport/Art/Foz/SM_Rua_" + nome), carregar("/Game/Shadyport/Art/Foz/M_Rua"),
-              trans, alcance_m=alcance(nome), sombra=nome in ("Telha", "Barro", "Paragem"))
-    grupo("Mar", cubo, mats["wave"], [transformacao(0, 500, -2.7, 25000, 25000, 2, 0)], sombra=False)
-    ue.log(f"PG_VOLUMES pecas={total} trocadas={fora} grupos={len(grupos)} modulos={sum(map(len, kits.values()))} gruposModulos={len(kits)}")
+    for name, x, y, z, w, d, h, yaw in PLAN["kits"]+posts():
+        kits[name, floor(x/CELL), floor(y/CELL)].append(transform(x, y, z, w, d, h, yaw))
+    for (name, i, j), trans in kits.items():
+        group(f"Foz {name} {i} {j}", load("/Game/Shadyport/Art/Foz/SM_Rua_" + name), load("/Game/Shadyport/Art/Foz/M_Rua"),
+              trans, reach_m=reach(name), shadow=name in ("Telha", "Barro", "Paragem"))
+    group("Mar", cube, mats["wave"], [transform(0, 500, -2.7, 25000, 25000, 2, 0)], shadow=False)
+    ue.log(f"PG_VOLUMES pecas={total} trocadas={outside} grupos={len(groups)} modulos={sum(map(len, kits.values()))} gruposModulos={len(kits)}")
 
 
-def postes():
+def posts():
     """Candeeiro de 30 em 30 metros, alternando o lado, longe dos cruzamentos."""
-    def afastado(x, y, propria):
-        for r in PLANTA["ruas"]:
-            if r is propria:
+    def apart(x, y, own):
+        for r in PLAN["ruas"]:
+            if r is own:
                 continue
             for a, b in zip(r["pontos"], r["pontos"][1:]):
                 dx, dy = b[0]-a[0], b[1]-a[1]
@@ -264,40 +264,40 @@ def postes():
                 if hypot(x-a[0]-t*dx, y-a[1]-t*dy) < r["largura"]/2+r["passeio"]+1:
                     return False
         return True
-    saida = []
-    for r in PLANTA["ruas"]:
+    exit = []
+    for r in PLAN["ruas"]:
         if not r["passeio"] or r["nome"] == "Estrada da ilha":
             continue
-        resto, lado = 12., 1
+        rest, side = 12., 1
         for a, b in zip(r["pontos"], r["pontos"][1:]):
             c = dist(a, b)
-            while resto < c:
-                t = resto/c
-                nx, ny = -(b[1]-a[1])/c*lado, (b[0]-a[0])/c*lado
+            while rest < c:
+                t = rest/c
+                nx, ny = -(b[1]-a[1])/c*side, (b[0]-a[0])/c*side
                 m = r["largura"]/2+.55
                 x, y = a[0]+(b[0]-a[0])*t+nx*m, a[1]+(b[1]-a[1])*t+ny*m
-                if afastado(x, y, r):
-                    saida.append(["Poste", x, y, PASSEIO, 1, 1, 1, degrees(atan2(-ny, -nx))-90])
-                resto += 30
-                lado = -lado
-            resto -= c
-    return saida
+                if apart(x, y, r):
+                    exit.append(["Poste", x, y, SIDEWALK, 1, 1, 1, degrees(atan2(-ny, -nx))-90])
+                rest += 30
+                side = -side
+            rest -= c
+    return exit
 
 
-def marcadores():
-    tipos = {"entrada": "PGEntrada", "caixa": "PGCaixa", "assalto": "PGAssalto", "balcao": "PGBalcao"}
-    for p in PLANTA["pontos"]:
-        spawn(ue.TargetPoint, p["nome"], p["x"], p["y"], PASSEIO, extra=[tipos[p["t"]]] + (["PGNovo"] if p["novo"] else []))
+def markers():
+    kinds = {"entrada": "PGEntrada", "caixa": "PGCaixa", "assalto": "PGAssalto", "balcao": "PGBalcao"}
+    for p in PLAN["pontos"]:
+        spawn(ue.TargetPoint, p["nome"], p["x"], p["y"], SIDEWALK, extra=[kinds[p["t"]]] + (["PGNovo"] if p["novo"] else []))
         if p["t"] == "entrada":
-            spawn(ue.PlayerStart, "Início " + p["nome"], p["x"], p["y"], PASSEIO+1.05)
+            spawn(ue.PlayerStart, "Início " + p["nome"], p["x"], p["y"], SIDEWALK+1.05)
 
 
-def construir():
+def build():
     if assets.does_asset_exist(MAP):
         if not levels.load_level(MAP):
             raise RuntimeError("Não abriu " + MAP)
-        antigos = [a for a in actors.get_all_level_actors() if a.actor_has_tag("ShadyportGenerated")]
-        if not antigos or not actors.destroy_actors(antigos):
+        old = [a for a in actors.get_all_level_actors() if a.actor_has_tag("ShadyportGenerated")]
+        if not old or not actors.destroy_actors(old):
             raise RuntimeError("Não limpou o mapa gerado")
     elif not levels.new_level(MAP):
         raise RuntimeError("Não criou " + MAP)
@@ -305,10 +305,10 @@ def construir():
     if not world.get_path_name().startswith(MAP):
         raise RuntimeError("Mapa errado: " + world.get_path_name())
     world.get_world_settings().set_editor_property("default_game_mode", ue.ShadyportGameMode.static_class())
-    solo()
+    soil()
     volumes()
-    marcadores()
-    iluminar(lambda cls, label, x=0, y=0, z=0, pitch=0, yaw=0: spawn(cls, label, x, y, z, pitch, yaw))
+    markers()
+    illuminate(lambda cls, label, x=0, y=0, z=0, pitch=0, yaw=0: spawn(cls, label, x, y, z, pitch, yaw))
     actors.select_nothing()
     if not levels.save_current_level():
         raise RuntimeError("Não guardou o mapa")
@@ -316,7 +316,7 @@ def construir():
 
 
 try:
-    construir()
+    build()
 except Exception:
     ue.log_error("PG_FALHOU\n" + traceback.format_exc())
     raise

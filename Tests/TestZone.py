@@ -3,9 +3,9 @@ import math
 import re
 import tempfile
 import time
-import baia_aberta as b
-from loja_doca09 import key, state, send
-from simulacao import check
+import open_bay as b
+from dock09_shop import key, state, send
+from simulation import check
 
 # Same posts as FShadyportBlock::Spawn, in bot order.
 POSTS = [(7900, y) for y in (-740, 0, 740, -1480, 1480)] + \

@@ -39,9 +39,9 @@ try {
             if ($ArgumentList -contains '-NoMutex') { throw 'ShadyportEditor requires the UnrealBuildTool mutex.' }
             if ($ArgumentList -notcontains '-WaitMutex') { $ArgumentList+='-WaitMutex' }
             $bulk=Join-Path $PSScriptRoot 'Bulk.py'
-            & python $bulk inicio --root $root --pid $PID
-            if ($LASTEXITCODE) { throw 'Bulk: build deferred. Check Tools/Bulk.py estado.' }
-            $bulkResult='falha'
+            & python $bulk start --root $root --pid $PID
+            if ($LASTEXITCODE) { throw 'Bulk: build deferred. Check Tools/Bulk.py status.' }
+            $bulkResult='failure'
             $pending=Join-Path $root 'Intermediate/ShadyportEditor.pending'
             [void][IO.Directory]::CreateDirectory((Split-Path -Parent $pending))
             for ($attempt=1; $attempt -le 2; $attempt++) {
@@ -66,7 +66,7 @@ try {
                     if ($ArgumentList -notcontains '-NoUBTMakefiles') { $ArgumentList+='-NoUBTMakefiles' }
                 }
             }
-            $bulkResult='sucesso'
+            $bulkResult='success'
             return
         }
         $dll=& $check

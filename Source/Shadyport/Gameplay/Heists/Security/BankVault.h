@@ -2,7 +2,7 @@
 
 #include "../TierFour.h"
 
-namespace BahiaHeists
+namespace BayHeists
 {
     struct TierFourEntry
     {

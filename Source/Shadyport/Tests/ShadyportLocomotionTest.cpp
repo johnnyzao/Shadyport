@@ -176,11 +176,11 @@ namespace ShadyportWalkthrough
                 MinSole=FMath::Min3(MinSole,Shoe[0],Shoe[1]);
                 if (bSide) MaxSole=FMath::Max3(MaxSole,Shoe[0],Shoe[1]);
                 // The approved frontal slides on the knees. Both toes lift off the floor.
-                // Compare the sole heights to Gesto 11 at the rendered frame instead.
+                // Compare the sole heights to Gesture 11 at the rendered frame instead.
                 if (bFront)
                 {
                     const auto& Player=CastChecked<UShadyportBodyMesh>(Skin)->Motion;
-                    if (Player.Clip()!=Gesto11::FrontSlide) return Finish(false);
+                    if (Player.Clip()!=Gesture11::FrontSlide) return Finish(false);
                     const double Frame=Player.Seconds()*60.;
                     if (Frame>=28. && Frame<=38.)
                     {
@@ -309,11 +309,11 @@ namespace ShadyportWalkthrough
                     Photo(Name);
                 }
             };
-            if (Step==5 && Speed>=650.) Checkpoint(1,.54,TEXT("Locomocao-09-Corrida.png"));
-            if (Step==6) Checkpoint(2,.065,TEXT("Locomocao-10-Entrada.png"));
-            if (Step==7) Checkpoint(3,.32,TEXT("Locomocao-11-Saida.png"));
-            if (Step==17) Checkpoint(7,.65,TEXT("Locomocao-15-Recuo.png"));
-            if (Step==18) Checkpoint(8,.65,TEXT("Locomocao-16-Lado.png"));
+            if (Step==5 && Speed>=650.) Checkpoint(1,.54,TEXT("Locomotion-09-Run.png"));
+            if (Step==6) Checkpoint(2,.065,TEXT("Locomotion-10-Entry.png"));
+            if (Step==7) Checkpoint(3,.32,TEXT("Locomotion-11-Exit.png"));
+            if (Step==17) Checkpoint(7,.65,TEXT("Locomotion-15-Backpedal.png"));
+            if (Step==18) Checkpoint(8,.65,TEXT("Locomotion-16-Strafe.png"));
             static ACameraActor* Profile=nullptr;
             static int32 LastPhoto=0;
             const bool bSupportView=(Step==4 || Step==7) && Age>.06 && Age<.31;
@@ -334,7 +334,7 @@ namespace ShadyportWalkthrough
                 if (bSupportView && Age>.19 && LastPhoto!=Step)
                 {
                     LastPhoto=Step;
-                    Photo(Step==4 ? TEXT("Locomocao-06-Anca.png") : TEXT("Locomocao-07-Joelhos.png"));
+                    Photo(Step==4 ? TEXT("Locomotion-06-Hip.png") : TEXT("Locomotion-07-Knees.png"));
                 }
             }
             else if (Profile && PC.GetViewTarget()==Profile) PC.SetViewTarget(&Runner);
@@ -368,7 +368,7 @@ namespace ShadyportWalkthrough
         }
         case 1:
             if (!Runner.GetCharacterMovement()->IsMovingOnGround() || Age<.25) return;
-            Photo(TEXT("Locomocao-01-EmPe.png"));
+            Photo(TEXT("Locomotion-01-Standing.png"));
             Key(EKeys::A,true);
             Key(EKeys::LeftShift,true);
             return Next();
@@ -388,7 +388,7 @@ namespace ShadyportWalkthrough
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LOCOMOTION left_slide distance=%.2f hip=%.2f"),Entry.Y-Position.Y,Hip);
                 if (Hip<10. || Hip>30.) return Finish(false);
             }
-            Photo(TEXT("Locomocao-02-Lateral.png"));
+            Photo(TEXT("Locomotion-02-Side.png"));
             Key(EKeys::A,false);
             Key(EKeys::LeftShift,false);
             Key(EKeys::LeftControl,false);
@@ -408,7 +408,7 @@ namespace ShadyportWalkthrough
         case 6:
             if (!Runner.Sliding() || Age<.16) return;
             if (Position.X-Entry.X<45.) return Finish(false);
-            Photo(TEXT("Locomocao-03-Frontal.png"));
+            Photo(TEXT("Locomotion-03-Front.png"));
             Key(EKeys::W,false);
             Key(EKeys::LeftShift,false);
             Key(EKeys::LeftControl,false);
@@ -497,7 +497,7 @@ namespace ShadyportWalkthrough
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LOCOMOTION right_slide distance=%.2f hip=%.2f"),Position.Y-Entry.Y,Hip);
                 if (Hip<10. || Hip>30.) return Finish(false);
             }
-            Photo(TEXT("Locomocao-17-Direita.png"));
+            Photo(TEXT("Locomotion-17-Right.png"));
             Key(EKeys::D,false);
             Key(EKeys::LeftShift,false);
             Key(EKeys::LeftControl,false);
@@ -555,19 +555,19 @@ namespace ShadyportWalkthrough
             return;
         case 29:
             if (Age<.8) return;
-            if (CastChecked<UShadyportBodyMesh>(Runner.GetMesh())->Motion.Clip()!=Gesto11::Run) return Finish(false);
+            if (CastChecked<UShadyportBodyMesh>(Runner.GetMesh())->Motion.Clip()!=Gesture11::Run) return Finish(false);
             Key(EKeys::SpaceBar,true);
             return Next();
         case 30:
             if (Age<.25) return;
             Key(EKeys::SpaceBar,false);
             if (!Runner.GetCharacterMovement()->IsFalling() ||
-                CastChecked<UShadyportBodyMesh>(Runner.GetMesh())->Motion.Clip()!=Gesto11::RunningJump) return Finish(false);
-            Photo(TEXT("Locomocao-18-Salto.png"));
+                CastChecked<UShadyportBodyMesh>(Runner.GetMesh())->Motion.Clip()!=Gesture11::RunningJump) return Finish(false);
+            Photo(TEXT("Locomotion-18-Jump.png"));
             return Next();
         case 31:
             if (!Runner.GetCharacterMovement()->IsMovingOnGround() || Age<1.85) return;
-            if (CastChecked<UShadyportBodyMesh>(Runner.GetMesh())->Motion.Clip()!=Gesto11::Run) return Finish(false);
+            if (CastChecked<UShadyportBodyMesh>(Runner.GetMesh())->Motion.Clip()!=Gesture11::Run) return Finish(false);
             Key(EKeys::W,false);
             Key(EKeys::S,true);
             return Next();
@@ -575,7 +575,7 @@ namespace ShadyportWalkthrough
             if (Age<.85) return;
             Key(EKeys::S,false);
             // Outside the sights the body turns to its path, so a reversal ends running forwards.
-            return Finish(CastChecked<UShadyportBodyMesh>(Runner.GetMesh())->Motion.Clip()==Gesto11::Run);
+            return Finish(CastChecked<UShadyportBodyMesh>(Runner.GetMesh())->Motion.Clip()==Gesture11::Run);
         }
     }
 }

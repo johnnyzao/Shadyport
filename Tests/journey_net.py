@@ -1,12 +1,12 @@
 """Two processes, death, recovery, dock, restart, abandoned visit and test kit.
 
-Run from the root with python Tools/Testar.py -n 2 -- Tests/journey_net.py --development
+Run from the root with python Tools/RunTest.py -n 2 -- Tests/journey_net.py --development
 """
 from pathlib import Path
 import tempfile
 
-import baia_aberta as bay
-from economia import state
+import open_bay as bay
+from economy import state
 from journey_profile import Item, path, read, seed
 
 

@@ -5,4 +5,4 @@ here=Path(__file__).resolve().parent
 s=runpy.run_path(str(Path.cwd()/'Assets/Equipment/Ammo/Icons2D/build_cards.py'))
 obj=s['preparar_objeto'](Image.open(here/'ArmorPlate.png').convert('RGBA'))
 s['quadrado_transparente'](obj,256).save(sys.argv[1])
-s['compor_sombra'](obj).resize((512,512),Image.Resampling.LANCZOS).convert('RGB').save(here/'Sombra512.png')
+s['compor_sombra'](obj).resize((512,512),Image.Resampling.LANCZOS).convert('RGB').save(here/'Shadow512.png')

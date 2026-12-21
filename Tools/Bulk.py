@@ -52,7 +52,7 @@ def update(root, key, action, task='', owner='', now=None):
         if not key:
             raise ValueError('Indica --sessao com um identificador estavel.')
         if action in ('inicio', 'live', 'verificar'):
-            # inicio runs under Compilar.ps1's per-copy mutex. A previous native
+            # inicio runs under Build.ps1's per-copy mutex. A previous native
             # owner cannot still hold it. Live Coding has its own explicit end.
             if active and (action != 'inicio' or active[0].startswith('live:')):
                 raise ValueError('Compilacao em curso.')
@@ -102,12 +102,16 @@ def update(root, key, action, task='', owner='', now=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices='estado preview editar pronto live inicio verificar sucesso falha validado sair'.split())
+    # English verbs since the rename. The stored states keep their Portuguese values: running sessions share the database.
+    verbs = {'status': 'estado', 'edit': 'editar', 'ready': 'pronto', 'start': 'inicio', 'check': 'verificar',
+             'success': 'sucesso', 'failure': 'falha', 'validated': 'validado', 'leave': 'sair'}
+    parser.add_argument('action', choices=[*verbs, 'preview', 'live', *verbs.values()])
     parser.add_argument('task', nargs='?', default='')
     parser.add_argument('--sessao', default=os.getenv('CODEX_THREAD_ID') or os.getenv('SHADYPORT_SESSION'))
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--pid', type=int)
     args = parser.parse_args()
+    args.action = verbs.get(args.action, args.action)
     key = args.sessao or (f'ps:{args.pid}' if args.pid else '')
     try:
         raise SystemExit(update(args.root, key, args.action, args.task,

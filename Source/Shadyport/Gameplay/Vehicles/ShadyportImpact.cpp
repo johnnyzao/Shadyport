@@ -1,6 +1,6 @@
 #include "ShadyportGameState.h"
 #include "ShadyportRewind.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "Components/StaticMeshComponent.h"
 #include "ShadyportContact.h"
 #include "Engine/StaticMesh.h"
@@ -29,7 +29,7 @@ void AShadyportGameState::PrepareEffects()
         return Part;
     };
     ShadyportContact::Prepare(GetWorld());
-    for (const auto& Design:Estaleiro::Designs)
+    for (const auto& Design:Shipyard::Designs)
         TrailPaint.Add(LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Palette/M_%s"),Design.Trail)));
     auto* Glow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Palette/M_light"));
     for (int32 N=0;N<UE_ARRAY_COUNT(TrailState);++N) Trails.Add(Make(Glow));

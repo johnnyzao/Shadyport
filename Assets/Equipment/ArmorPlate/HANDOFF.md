@@ -4,12 +4,12 @@ Conceito do jogador e modelo V3 aprovado em 20 de dezembro de 2026. A Carvão fi
 
 ## Fontes
 - ArmorPlate.blend com mapas empacotados e ArmorPlate.glb autónomo. Blender 4.5.15. 93 768 triângulos, largura 19,8 cm e altura com fita de cerca de 25,3 cm. O jogo centra a caixa e ajusta a altura para 25 cm. Colisão simples UBX. Nanite ativo.
-- Conceito do jogador em referencia.png. Trama e máscaras próprias. Base de nylon VibeTextureDesigner, revisão cd2ed2f5855dc8ad30f9e803f1d6fb8758ac8a28. Para regenerar, copiar esta pasta para uma pasta de trabalho vazia. Correr paint.py com NumPy e OpenCV e depois blender -b -P build.py nessa cópia. O GLB guarda normal OpenGL, invertida uma vez na importação. RM linear com rugosidade em G e metal em B. As duas linhas são geometria com cor e rugosidade constantes.
-- Icones2D/ArmorPlate.png é o recorte ilustrado gerado a partir da frente aprovada. Na raiz correr python Assets/Equipment/ArmorPlate/Icons2D/gerar.py Assets/Interface/Inventario/T_Field_19.png para gerar o inventário e o cartão Sombra.
-- Exportar na raiz com blender -b -P Assets/Equipment/ArmorPlate/exportar.py -- output/ArmorPlate01/ue. Importar com Tools/Testar.py -n 1 e UnrealEditor-Cmd -run=pythonscript apontado a importar.py em NullRHI. Acrescentar -ArmorPlateVerify para verificar sem gravar.
+- Conceito do jogador em reference.png. Trama e máscaras próprias. Base de nylon VibeTextureDesigner, revisão cd2ed2f5855dc8ad30f9e803f1d6fb8758ac8a28. Para regenerar, copiar esta pasta para uma pasta de trabalho vazia. Correr paint.py com NumPy e OpenCV e depois blender -b -P build.py nessa cópia. O GLB guarda normal OpenGL, invertida uma vez na importação. RM linear com rugosidade em G e metal em B. As duas linhas são geometria com cor e rugosidade constantes.
+- Icones2D/ArmorPlate.png é o recorte ilustrado gerado a partir da frente aprovada. Na raiz correr python Assets/Equipment/ArmorPlate/Icons2D/gerar.py Assets/Interface/Inventory/T_Field_19.png para gerar o inventário e o cartão Sombra.
+- Exportar na raiz com blender -b -P Assets/Equipment/ArmorPlate/export_plate.py -- output/ArmorPlate01/ue. Importar com Tools/Testar.py -n 1 e UnrealEditor-Cmd -run=pythonscript apontado a import_plate.py em NullRHI. Acrescentar -ArmorPlateVerify para verificar sem gravar.
 
 ## Validação
-Khronos GLB sem erros nem avisos. Testes no motor em Tests/armorplate.py e Tests/placas_rede.py, sempre através de Tools/Testar.py com 1 e 3 instâncias respetivamente.
+Khronos GLB sem erros nem avisos. Testes no motor em Tests/armorplate.py e Tests/plates_network.py, sempre através de Tools/Testar.py com 1 e 3 instâncias respetivamente.
 
 ### Resultado na raiz
 Unreal Development de 20 de dezembro de 2026. BASTILHA_IMPORT e BASTILHA_VERIFY passaram. Tests/armorplate.py passou na TestZone com inventário, atalho 3, malha em uso, consumo, 25 de proteção e cartão único no K. Capturas e logs em output/ArmorPlate01/use/. Idiomas passou com 1755 textos.

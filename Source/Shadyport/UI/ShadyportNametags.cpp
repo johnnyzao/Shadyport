@@ -1,14 +1,14 @@
 #include "ShadyportNametags.h"
 #include "ShadyportSpeaker.h"
 #include "ShadyportVoiceComponent.h"
-#include "ShadyportBrumaCanvas.h"
+#include "ShadyportHazeCanvas.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportPings.h"
 #include "ShadyportShot.h"
 #include "ShadyportText.h"
 #include "ShadyportGuild.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "Misc/ConfigCacheIni.h"
@@ -26,7 +26,7 @@ namespace
     const TCHAR* const Section=TEXT("Shadyport.Nametags");
     using FV=FVector2D;
 
-    // Reference size: 22 px in a 1920 window, in the 1600-wide Bruma units of the HUD.
+    // Reference size: 22 px in a 1920 window, in the 1600-wide Haze units of the HUD.
     constexpr float Unit=22.f*1600.f/1920.f;
     constexpr float In=.16f, Linger=.3f, Out=.2f, DotRange=5000.f;
     const FLinearColor Ink(FColor(0x06,0x0D,0x18));
@@ -45,7 +45,7 @@ namespace
     // Smooth back-out ease of the stamp, as cubic-bezier(.34,1.56,.64,1) in the study.
     float Back(float P) { const float Q=P-1; return 1+2.7f*Q*Q*Q+1.7f*Q*Q; }
 
-    void Fan(const ShadyportHUDCanvas::FBruma& B,FV Mid,const TArray<FV>& Rim,FLinearColor Inner,FLinearColor Outer)
+    void Fan(const ShadyportHUDCanvas::FHaze& B,FV Mid,const TArray<FV>& Rim,FLinearColor Inner,FLinearColor Outer)
     {
         if (Rim.Num()<3) return;
         FCanvasTriangleItem Item(Mid,Rim[0],Rim[1],GWhiteTexture);
@@ -62,7 +62,7 @@ namespace
         B.Canvas.DrawItem(Item);
     }
     // Ellipse in HUD units.
-    void Disc(const ShadyportHUDCanvas::FBruma& B,FV At,float RX,float RY,FLinearColor Inner,FLinearColor Outer,int32 Sides=24)
+    void Disc(const ShadyportHUDCanvas::FHaze& B,FV At,float RX,float RY,FLinearColor Inner,FLinearColor Outer,int32 Sides=24)
     {
         TArray<FV> Rim;
         for (int32 I=0;I<Sides;++I)
@@ -73,7 +73,7 @@ namespace
         Fan(B,At*B.Scale,Rim,Inner,Outer);
     }
 
-    float Measure(const ShadyportHUDCanvas::FBruma& B,const FString& Source,float Pixels,ShadyportType::EFace Face)
+    float Measure(const ShadyportHUDCanvas::FHaze& B,const FString& Source,float Pixels,ShadyportType::EFace Face)
     {
         if (Source.IsEmpty() || !B.Canvas.Canvas) return 0;
         const FString Value=ShadyportText::Show(Source);
@@ -99,7 +99,7 @@ namespace
         auto* PS=Self.GetPlayerState<AShadyportPlayerState>();
         if (!PS || (Now<NextSend && Now>NextSend-5)) return;
         // The guild of the service wins; its emblem falls back to the local design when it has none.
-        // Without one, the guild chosen in Definições shows (tests and solo play).
+        // Without one, the guild chosen in Settings shows (tests and solo play).
         const FPrefs& Own=Prefs();
         ShadyportGuildEmblem::FDesign Design=Own.Guild;
         bool bOn=Own.bGuild;
@@ -410,7 +410,7 @@ FLinearColor Swatch(EShadyportSetting S)
     return FLinearColor(S==EShadyportSetting::FriendColor ? Prefs().Friend : Prefs().Enemy);
 }
 
-void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCharacter& Self)
+void Draw(const ShadyportHUDCanvas::FHaze& B,APlayerController& PC,AShadyportCharacter& Self)
 {
     UWorld* World=Self.GetWorld();
     if (!World || !B.Canvas.Canvas) return;
@@ -440,7 +440,7 @@ void Draw(const ShadyportHUDCanvas::FBruma& B,APlayerController& PC,AShadyportCh
     const auto Visible=[&](AShadyportCharacter& Other,const FVector& Head)
     {
         return !bBlind && PC.LineOfSightTo(&Other,Eye)
-            && !(Caldeira::Obscured(World,Eye,Head) && Caldeira::Obscured(World,Eye,Other.GetActorLocation()));
+            && !(Caldera::Obscured(World,Eye,Head) && Caldera::Obscured(World,Eye,Other.GetActorLocation()));
     };
     const auto HeadOf=[](const AShadyportCharacter& Other)
     {

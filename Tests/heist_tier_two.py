@@ -1,10 +1,10 @@
-"""Solo Bahia. python Tools/Testar.py -n 1 -- python -B Tests/heist_tier_two.py --development --port 18467"""
+"""Solo Bahia. python Tools/RunTest.py -n 1 -- python -B Tests/heist_tier_two.py --development --port 18467"""
 import re
 import tempfile
 import time
 from pathlib import Path
 
-import baia_aberta as bay
+import open_bay as bay
 import heist_network as h
 
 h.bay = bay

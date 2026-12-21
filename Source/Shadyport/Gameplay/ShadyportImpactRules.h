@@ -28,10 +28,10 @@ namespace ShadyportImpact
     {
         // Any car moving into the person faster than a crawl flattens them. Slower, they hold it like a wall.
         constexpr double KnockAt = 5. / .036;   // cm/s
-        // Flat at once, a moment on the ground, then the study's "Levantar sozinho": out of action for 4.2 s.
+        // Flat at once, a moment on the ground, then the study's Self-rise: out of action for 4.2 s.
         constexpr double FallSeconds = .1;
         constexpr double GroundSeconds = .3;
-        constexpr double RiseSeconds = 1.6;   // Erguer.bin, "Levantar sozinho" of the Caído study
+        constexpr double RiseSeconds = 1.6;   // Erguer.bin, Self-rise of the Downed study
         constexpr double OutSeconds = FallSeconds + GroundSeconds + RiseSeconds;
         // A car slower than this (cm/s) has stopped on top of someone: they move out by its nearest
         // side, nose or tail included. A faster car only moves them aside, never along its path.

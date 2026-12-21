@@ -13,15 +13,15 @@ namespace ShadyportFieldInventoryUI
 
     // Loot card of a weapon design at a rarity (ShadyportFieldGrid::ERarity), loaded by the design's English
     // name: /Game/Shadyport/Art/Barro/HUD/Inventario/Armas/T_Weapon_<Id>_<Rarity>. A design added to
-    // Estaleiro::Designs (Desert Hawk, VX-9) shows its card as soon as its textures are imported; until then the
-    // inventory draws the plain fallback. Generator: Assets/Equipamento/Armas/Icones2D/gerar_cartoes.py.
+    // Shipyard::Designs (Desert Hawk, VX-9) shows its card as soon as its textures are imported; until then the
+    // inventory draws the plain fallback. Generator: Assets/Equipment/Weapons/Icons2D/build_weapon_cards.py.
     class UTexture2D* WeaponCard(int32 Design,uint8 Rarity);
     // Transparent cutout of a weapon design for the closed hotbar: /Game/Shadyport/Art/HUD/Hotbar/T_Hotbar_<Id>,
     // imported by Tools/import_hotbar_icons.py from Assets/Interface/HUD/Hotbar.
     class UTexture2D* HotbarCutout(int32 Design);
 
     // Picture of a cash stack by its value: /Game/Shadyport/Art/Barro/HUD/Inventario/Dinheiro/T_Cash_5k, 10k, 25k or 50k,
-    // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventario/Dinheiro.
+    // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventory/Cash.
     class UTexture2D* CashPicture(int32 Count);
 
     // Picture of a calibre (ShadyportFieldGrid::EAmmo): /Game/Shadyport/Equipment/Ammo/Icons2D/T_Ammo_<Name>, a
@@ -32,7 +32,7 @@ namespace ShadyportFieldInventoryUI
     class UTexture2D* AmmoPicture(int32 Ammo,bool bCard=false);
 
     // The pouch: /Game/Shadyport/Art/Barro/HUD/Inventario/Pouch/T_Pouch, a cutout for the tiles, or T_Pouch_<Rarity>, its
-    // card for the administrator menu. Imported by Tools/import_pouch_pictures.py from Assets/Equipamento/Pouch/Icones2D.
+    // card for the administrator menu. Imported by Tools/import_pouch_pictures.py from Assets/Equipment/Pouch/Icons2D.
     class UTexture2D* PouchPicture(int32 CardRarity=INDEX_NONE);
 
     struct FItem
@@ -50,7 +50,7 @@ namespace ShadyportFieldInventoryUI
         bool bPistol=false;
         FShadyportAmmoCard Ammo{};
         int32 UtilityIndex=INDEX_NONE;
-        // Seconds until this item can be used again (cocaine doses). Zero hides the countdown.
+        // Seconds until the next cocaine dose. Zero hides the countdown.
         float Wait=0;
         // Vests only: protection left, 0 to 100. -1 for anything else.
         int32 Armor=-1;

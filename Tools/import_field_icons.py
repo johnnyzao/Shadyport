@@ -1,7 +1,7 @@
 """Import the approved field inventory icons with UnrealEditor-Cmd -run=pythonscript.
 
-Also imports the weapon loot cards (Assets/Interface/Inventario/Armas/T_Weapon_<Name>_<Rarity>.png, made by
-Assets/Equipamento/Armas/Icones2D/gerar_cartoes.py) into /Game/Shadyport/Art/Barro/HUD/Inventario/Armas.
+Also imports the weapon loot cards (Assets/Interface/Inventory/Weapons/T_Weapon_<Name>_<Rarity>.png, made by
+Assets/Equipment/Weapons/Icons2D/build_weapon_cards.py) into /Game/Shadyport/Art/Barro/HUD/Inventario/Armas.
 Set only_icon = 'T_Weapon_MK4A_5' (or any stem) to import a single texture, or the environment
 variable SHADYPORT_FIELD_ICONS=Armas to import only the weapon cards.
 """
@@ -11,11 +11,11 @@ from pathlib import Path
 
 import unreal as ue
 
-source = Path(__file__).resolve().parents[1] / 'Assets/Interface/Inventario'
+source = Path(__file__).resolve().parents[1] / 'Assets/Interface/Inventory'
 destination = '/Game/Shadyport/Art/Barro/HUD/Inventario'
 icons = [(icon, destination) for icon in
          sorted(source.glob('T_Field_*.png'), key=lambda icon: int(icon.stem.rsplit('_', 1)[1]))]
-icons += [(icon, destination + '/Armas') for icon in sorted((source / 'Armas').glob('T_Weapon_*.png'))]
+icons += [(icon, destination + '/Armas') for icon in sorted((source / 'Weapons').glob('T_Weapon_*.png'))]
 if 'only_icon' in globals():
     icons = [(icon, folder) for icon, folder in icons if icon.stem == only_icon]
 if os.environ.get('SHADYPORT_FIELD_ICONS') == 'Armas':

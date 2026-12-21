@@ -1,8 +1,8 @@
 #include "ShadyportDamageNet.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
@@ -266,11 +266,11 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                 Params.Instigator=&Runner;
                 int32 Type=0;
                 if (FParse::Value(FCommandLine::Get(),TEXT("TestUtility="),Type) &&
-                    (Type==Caldeira::Shock || Type==Caldeira::Fire || Type==Caldeira::Gas))
+                    (Type==Caldera::Shock || Type==Caldera::Fire || Type==Caldera::Gas))
                 {
                     Fired=true;
                     Other->Armor=0;
-                    Other->HP=Type==Caldeira::Shock ? 100 : Type==Caldeira::Fire ? 18 : 8;
+                    Other->HP=Type==Caldera::Shock ? 100 : Type==Caldera::Fire ? 18 : 8;
                     Other->ForceNetUpdate();
                     auto* Grenade=World->SpawnActor<AShadyportCloud>(Base+FVector(1590,0,-30),FRotator::ZeroRotator,Params);
                     Grenade->Launch(Runner,uint8(Type),FVector(0,0,-World->GetGravityZ()*.78));
@@ -278,11 +278,11 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                     return;
                 }
                 auto* Mist=World->SpawnActor<AShadyportCloud>(Base+FVector(850,0,-40),FRotator::ZeroRotator,Params);
-                Mist->Launch(Runner,Caldeira::Mist,FVector::ZeroVector);
+                Mist->Launch(Runner,Caldera::Mist,FVector::ZeroVector);
                 Mist->Origin=Mist->GetActorLocation();
                 Mist->ActiveAt=Mist->Clock();
                 auto* Flash=World->SpawnActor<AShadyportCloud>(Base+FVector(130,0,40),FRotator::ZeroRotator,Params);
-                Flash->Launch(Runner,Caldeira::Light,FVector(0,0,-World->GetGravityZ()*.78));
+                Flash->Launch(Runner,Caldera::Light,FVector(0,0,-World->GetGravityZ()*.78));
                 ReadyAt=World->GetTimeSeconds()+2.1;
                 return;
             }
@@ -293,10 +293,10 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             const FVector Points[]={Other->GetActorLocation()+FVector(0,0,70)};
             int32 TestWeapon=0;
             FParse::Value(FCommandLine::Get(),TEXT("KillWeapon="),TestWeapon);
-            TestWeapon=FMath::Clamp(TestWeapon,0,Estaleiro::Count-1);
+            TestWeapon=FMath::Clamp(TestWeapon,0,Shipyard::Count-1);
             const auto OldPrimary=Runner.PrimaryDesign;
             const bool OldCompact=Runner.bCompact;
-            Runner.bCompact=Estaleiro::IsPistol(TestWeapon);
+            Runner.bCompact=Shipyard::IsPistol(TestWeapon);
             Runner.PrimaryDesign=Runner.bCompact ? 0 : TestWeapon;
             if (Runner.bCompact) Runner.SidearmDesign=TestWeapon;
             Runner.HitRunner(Other,MakeArrayView(Points),1);
@@ -318,7 +318,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         static double Ready=0;
         static TWeakObjectPtr<ACameraActor> Camera;
         if (Model>AShadyportCar::LastGarageCar) return;
-        // Independent expected inventory. Cais has no rear window, Vértice has two quarter panes.
+        // Independent expected inventory. Wharf has no rear window, Apex has two quarter panes.
         constexpr uint8 Inventory[]={15,63,13,63,255,63,15,15,0,0,255};
         static_assert(UE_ARRAY_COUNT(Inventory)==AShadyportCar::LastGarageCar+1);
         const uint8 TargetMask=AllPanes ? Inventory[Model] : (Front ? 1 : 4);
@@ -551,7 +551,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
                 return;
             }
             Target->Armor=Vest;
-            Runner.bCompact=Estaleiro::IsPistol(C.Model);
+            Runner.bCompact=Shipyard::IsPistol(C.Model);
             Runner.PrimaryDesign=Runner.bCompact ? 0 : C.Model;
             if (Runner.bCompact) Runner.SidearmDesign=C.Model;
             Runner.Charge=Runner.SpareCharge=Runner.Capacity();

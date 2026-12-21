@@ -24,11 +24,11 @@ namespace
     };
 
     template<SIZE_T E,SIZE_T I,SIZE_T L,SIZE_T S,SIZE_T B,SIZE_T Q,SIZE_T P>
-    FCity Make(const ShadyportBahia::FEntry (&Entries)[E],const int32 (&Ids)[I],const ShadyportBahia::FEntry (&Loot)[L],
+    FCity Make(const ShadyportBay::FEntry (&Entries)[E],const int32 (&Ids)[I],const ShadyportBay::FEntry (&Loot)[L],
         const FCitySite (&Sites)[S],const FCitySite (&Shops)[B],const FCitySite (&Quays)[Q],const FCitySite (&Parking)[P])
     {
-        static_assert(E==ShadyportBahia::Count && I==ShadyportBahia::Count && B==Q);
-        static_assert(L==ShadyportBahia::LootCount && P==UE_ARRAY_COUNT(BahiaHeists::Events::Parking));
+        static_assert(E==ShadyportBay::Count && I==ShadyportBay::Count && B==Q);
+        static_assert(L==ShadyportBay::LootCount && P==UE_ARRAY_COUNT(BayHeists::Events::Parking));
         return {{Entries,Loot,Ids},Sites,Shops,Quays,Parking};
     }
 
@@ -95,9 +95,9 @@ int32 ShadyportMaps::FEntries::Nearest(const FVector& P) const
     return Best;
 }
 
-const ShadyportBahia::FEntry& ShadyportMaps::FEntries::NearestLoot(const FVector& P) const
+const ShadyportBay::FEntry& ShadyportMaps::FEntries::NearestLoot(const FVector& P) const
 {
-    const ShadyportBahia::FEntry* Best=&LootSites[0];
+    const ShadyportBay::FEntry* Best=&LootSites[0];
     for (const auto& Entry:LootSites)
         if (FVector::DistSquared(P,Entry.Loot())<FVector::DistSquared(P,Best->Loot())) Best=&Entry;
     return *Best;
@@ -113,8 +113,8 @@ const ShadyportMaps::FEntries& ShadyportMaps::Entries(const UWorld* World)
 bool ShadyportMaps::HasSite(const UWorld* World,int32 Site)
 {
     const auto* Plan=City(World);
-    return !Plan || (Site>=BahiaHeists::Events::FirstCrate &&
-        Site<BahiaHeists::Events::FirstCrate+BahiaHeists::Events::Crates) || Plan->Find(Site);
+    return !Plan || (Site>=BayHeists::Events::FirstCrate &&
+        Site<BayHeists::Events::FirstCrate+BayHeists::Events::Crates) || Plan->Find(Site);
 }
 
 FTransform ShadyportMaps::Site(const UWorld* World,int32 Site,const FVector& Floor)
@@ -190,7 +190,7 @@ FVector ShadyportMaps::Vault(const UWorld* World)
 FTransform ShadyportMaps::Parking(const UWorld* World,int32 Stop)
 {
     if (const auto* Plan=City(World)) return Pose(Plan->Parking[Stop]);
-    const auto& P=BahiaHeists::Events::Parking[Stop];
+    const auto& P=BayHeists::Events::Parking[Stop];
     return FTransform(FVector(P.X,P.Y,P.Z));
 }
 
@@ -198,27 +198,27 @@ const TCHAR* ShadyportMaps::ParkingName(const UWorld* World,int32 Stop)
 {
     static const TCHAR* Stops[]={TEXT("Gas Station 1"),TEXT("Dock Warehouse"),TEXT("Pawn Shop"),
         TEXT("Hospital"),TEXT("Electronics Store")};
-    static_assert(UE_ARRAY_COUNT(Stops)==UE_ARRAY_COUNT(BahiaHeists::Events::Parking));
+    static_assert(UE_ARRAY_COUNT(Stops)==UE_ARRAY_COUNT(BayHeists::Events::Parking));
     if (IsMarina(World) && Stop==0) return TEXT("Gas Station 2");
     return IsTwin(World) && Stop==4 ? TEXT("Jewelry Store") : Stops[Stop];
 }
 
 int32 ShadyportMaps::BlackoutSite(const UWorld* World,int32 Zone)
 {
-    const int32 Site=BahiaHeists::Events::ZoneSites[Zone];
+    const int32 Site=BayHeists::Events::ZoneSites[Zone];
     return Site==34 && IsTwin(World) ? 36 : Site;
 }
 
 const TCHAR* ShadyportMaps::BlackoutName(const UWorld* World,int32 Zone)
 {
     static const TCHAR* Zones[]={TEXT("Jewelry Store"),TEXT("Hospital"),TEXT("Marina Yacht")};
-    static_assert(UE_ARRAY_COUNT(Zones)==UE_ARRAY_COUNT(BahiaHeists::Events::ZoneSites));
+    static_assert(UE_ARRAY_COUNT(Zones)==UE_ARRAY_COUNT(BayHeists::Events::ZoneSites));
     return IsTwin(World) && Zone==2 ? TEXT("Bay Bank") : Zones[Zone];
 }
 
 bool ShadyportMaps::Offers(const UWorld* World,int32 Mission)
 {
-    return Mission!=BahiaHeists::Missions::CaptainsSafe || HasSite(World,34);
+    return Mission!=BayHeists::Missions::CaptainsSafe || HasSite(World,34);
 }
 
 const ShadyportMaps::FChart& ShadyportMaps::Chart(const UWorld* World)

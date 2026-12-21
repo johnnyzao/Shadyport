@@ -1,6 +1,6 @@
 """Import the colete pictures with UnrealEditor-Cmd -run=pythonscript.
 
-From Assets/Equipamento/Colete/Icones2D (made by gerar_cartoes.py), at 256x256:
+From Assets/Equipment/Vest/Icons2D (made by build_cards.py), at 256x256:
   recortes/quadrado -> T_Vest           transparent cutout, for the inventory tiles, which paint their own box
   cartoes/sombra    -> T_Vest_<Rarity>  card in the rarity colour (1 Uncommon, 2 Rare, 3 Epic, 5 Legendary), for the administrator menu
 Both land in /Game/Shadyport/Equipamento/Colete.
@@ -10,11 +10,11 @@ from pathlib import Path
 
 import unreal as ue
 
-source = Path(__file__).resolve().parents[1] / 'Assets/Equipamento/Colete/Icones2D'
+source = Path(__file__).resolve().parents[1] / 'Assets/Equipment/Vest/Icons2D'
 destination = '/Game/Shadyport/Equipamento/Colete'
-icons = [(source / 'recortes/quadrado/colete_q256.png', 'T_Vest')]
-icons += [(source / f'cartoes/sombra/colete_{key}_q256.png', f'T_Vest_{rarity}')
-          for rarity, key in ((1, 'incomum'), (2, 'rara'), (3, 'epica'), (5, 'lendaria'))]
+icons = [(source / 'cutouts/square/vest_q256.png', 'T_Vest')]
+icons += [(source / f'cards/shadow/vest_{key}_q256.png', f'T_Vest_{rarity}')
+          for rarity, key in ((1, 'uncommon'), (2, 'rare'), (3, 'epic'), (5, 'legendary'))]
 assert all(icon.is_file() for icon, _ in icons), f'Vest pictures missing in {source}'
 
 tasks = []

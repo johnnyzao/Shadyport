@@ -5,7 +5,7 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportDownRules.h"
 #include "Animation/AnimSequence.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportCity.h"
 #include "ShadyportSfx.h"
 #include "TimerManager.h"
@@ -99,7 +99,7 @@ void AShadyportCharacter::RecordKill(const AShadyportCharacter& Victim,const FSh
     auto* GS=Victim.GetWorld()->GetGameState<AShadyportGameState>();
     if (!Victim.HasAuthority() || !GS || !Killer || Killer==&Victim) return;
     // A reliable, damage-free notification also covers bleed-out and squad wipes.
-    // Only the credited player receives the badge and Cofre.
+    // Only the credited player receives the badge and the kill cue.
     if (!Killer->IsBot()) Killer->ConfirmOpponent(true,Credit.bHead,0,0,false);
     const auto NameOf=[](const AShadyportCharacter& Runner)->FString
     {
@@ -178,7 +178,7 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
         if (!Left)
         {
             if (!bPracticeTarget) ++KOs;
-            Other->DownCredit=KillCredit(*Other,Event.Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
+            Other->DownCredit=KillCredit(*Other,Event.Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
             GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(Other);
         }
         Other->ForceNetUpdate();
@@ -196,7 +196,7 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
     {
-        const auto Credit=KillCredit(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
+        const auto Credit=KillCredit(*Other,Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
         GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Fall(Other);
         if (Other->Out())
         {
@@ -224,7 +224,7 @@ void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,i
         bLastCleared=true;
         MarkerSeconds=.25f;
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillNet")))
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_COFRE count=%d atlas=%d"),Feedback.Count,int32(Feedback.Sheet()!=nullptr));
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KILL_CUE count=%d atlas=%d"),Feedback.Count,int32(Feedback.Sheet()!=nullptr));
         if (bConfirmSound && IsLocallyControlled()) Feedback.Announce(this);
         return;
     }
@@ -286,13 +286,13 @@ void AShadyportCharacter::StartLife(FVector Where,FRotator Facing)
     // Every target in TestZone returns with a full vest.
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab)
     {
-        SetPlateVest(ShadyportTrade::Barra,true);
+        SetPlateVest(ShadyportTrade::Harbor,true);
         Armor=ShadyportRules::PlateCapacity(PlateVest);
     }
 #if !UE_BUILD_SHIPPING
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateTest")))
     {
-        SetPlateVest(ShadyportTrade::Barra,true);
+        SetPlateVest(ShadyportTrade::Harbor,true);
         Armor=ShadyportRules::PlateCapacity(PlateVest);
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PLATE_TEST bot armor=%d"),Armor);
     }

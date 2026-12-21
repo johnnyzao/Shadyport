@@ -6,7 +6,7 @@ static void CheckArmReference(TArrayView<FTransform> Pose,const FReferenceSkelet
     if (Checked) return;
     Checked=true;
     FString Path;
-    if (!FParse::Value(FCommandLine::Get(),TEXT("Gesto11ArmReference="),Path)) return;
+    if (!FParse::Value(FCommandLine::Get(),TEXT("Gesture11ArmReference="),Path)) return;
     TArray<FString> Rows;
     FFileHelper::LoadFileToStringArray(Rows,*Path);
     const FName Names[]={TEXT("clavicle_l"),TEXT("upperarm_l"),TEXT("lowerarm_l"),TEXT("hand_l"),TEXT("index_01_l")};

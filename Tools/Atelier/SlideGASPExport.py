@@ -3,7 +3,7 @@
 Run on the GASP project, never on Shadyport:
   UnrealEditor-Cmd.exe <GameAnimationSample.uproject> -run=pythonscript -script=<this file>
       -NullRHI -NoSound -unattended -nop4 -NoLiveCoding -nosplash -NoAnalytics
-with SHADYPORT_SLIDE_OUT naming the JSON to write. Same layout as SaltoGASPExport.py: the UEFN
+with SHADYPORT_SLIDE_OUT naming the JSON to write. Same layout as JumpGASPExport.py: the UEFN
 mannequin's reference pose and, at 60 Hz, the local transforms of root and the Gesto 11 tracks.
 The root keeps its motion, so the bake can measure the slide's speed and direction.
 """

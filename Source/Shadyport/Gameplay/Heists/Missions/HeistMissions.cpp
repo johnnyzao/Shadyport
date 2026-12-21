@@ -21,9 +21,9 @@
 #include "MissionRules.h"
 #include <vector>
 
-namespace Jobs=BahiaHeists::Missions;
+namespace Jobs=BayHeists::Missions;
 
-namespace BahiaHeists::Missions
+namespace BayHeists::Missions
 {
     constexpr int ShoppingKinds[]={67,100,64};
     constexpr int ShoppingSlot(int Kind)
@@ -186,8 +186,8 @@ struct FHeistMissionReservation : Jobs::Reservation
 namespace
 {
     static_assert(ShadyportCity::Thief==0 && ShadyportCity::Police==1 && ShadyportCity::Civil==2);
-    static_assert(BahiaHeists::SiteCount>=37 && BahiaHeists::SiteCount<=63);
-    static_assert(Jobs::ShoppingSlot(ShadyportFieldGrid::Cash)==0 && Jobs::ShoppingSlot(BahiaHeists::PickKind)==1 &&
+    static_assert(BayHeists::SiteCount>=37 && BayHeists::SiteCount<=63);
+    static_assert(Jobs::ShoppingSlot(ShadyportFieldGrid::Cash)==0 && Jobs::ShoppingSlot(BayHeists::PickKind)==1 &&
         Jobs::ShoppingSlot(ShadyportFieldGrid::Silk)==2);
 
     // Controllers are replaced on reconnect. Keep deadlines in this server world only.
@@ -292,13 +292,13 @@ struct FHeistMissionRun
     struct FMember
     {
         TWeakObjectPtr<UHeistMissions> Board;
-        BahiaHeists::Reward Reward;
+        BayHeists::Reward Reward;
         bool bMedicines=false;
         bool bStock=false, bLastDisplay=false, bMountedDrill=false;
         int32 Seized=0;
     };
     TArray<TSharedPtr<FHeistMissionReservation>> Reservations;
-    uint64 Cycles[BahiaHeists::SiteCount]={};
+    uint64 Cycles[BayHeists::SiteCount]={};
     TMap<int32,Jobs::StockEntry> Sources;
     Jobs::Provenance Loot;
     TArray<FMember> Members;
@@ -308,7 +308,7 @@ struct FHeistMissionRun
     Jobs::Route Route;
     Jobs::Response Response;
     unsigned long long Fresh=0;
-    TWeakObjectPtr<AShadyportHouse> Sites[BahiaHeists::SiteCount];
+    TWeakObjectPtr<AShadyportHouse> Sites[BayHeists::SiteCount];
     TArray<TWeakObjectPtr<AShadyportFieldCache>> Boxes;
     Jobs::List Stock;
     int32 InitialUnits[6]={};
@@ -327,7 +327,7 @@ struct FHeistMissionRun
 
     AShadyportFieldCache* Fixture(int32 Id,int32 Index) const
     {
-        if (Id<0 || Id>=BahiaHeists::SiteCount || !Sites[Id].IsValid()) return nullptr;
+        if (Id<0 || Id>=BayHeists::SiteCount || !Sites[Id].IsValid()) return nullptr;
         for (const auto& Weak : Boxes)
             if (auto* Box=Weak.Get(); Box && Box->HeistSite==Id && Box->FurnitureIndex==Index &&
                 Box->GetOwner()==Sites[Id].Get()) return Box;
@@ -483,7 +483,7 @@ struct FHeistMissionRun
         unsigned long long Available=0;
         for (int32 I=0;I<6;++I)
             if (Sites[I].IsValid() && Units[I]>0 && (Task==Jobs::FirstNight ||
-                (Containers[I]==BahiaHeists::BoxCount(I) && Units[I]>=InitialUnits[I]))) Available|=Jobs::Bit(I);
+                (Containers[I]==BayHeists::BoxCount(I) && Units[I]>=InitialUnits[I]))) Available|=Jobs::Bit(I);
         return Available;
     }
 
@@ -498,7 +498,7 @@ struct FHeistMissionRun
         for (TActorIterator<AShadyportHouse> It(World);It;++It)
         {
             const int32 Id=It->SiteId;
-            if (Id<0 || Id>=BahiaHeists::SiteCount || It->SitePoint.IsZero()) continue;
+            if (Id<0 || Id>=BayHeists::SiteCount || It->SitePoint.IsZero()) continue;
             Sites[Id]=*It;
             Cycles[Id]=It->LootCycle;
             if (Id<6) HousesPresent|=Jobs::Bit(Id);
@@ -513,7 +513,7 @@ struct FHeistMissionRun
         for (TActorIterator<AShadyportFieldCache> It(World);It;++It)
         {
             const int32 Id=It->HeistSite;
-            if (Id<0 || Id>=BahiaHeists::SiteCount || !(Fresh & Jobs::Bit(Id)) || It->GetOwner()!=Sites[Id].Get()) continue;
+            if (Id<0 || Id>=BayHeists::SiteCount || !(Fresh & Jobs::Bit(Id)) || It->GetOwner()!=Sites[Id].Get()) continue;
             if (Task!=Jobs::ShoppingList && Task<Jobs::SmashAndRun && Id>=6) continue;
             Boxes.Add(*It);
             if (Task>=Jobs::SmashAndRun) continue;
@@ -803,8 +803,8 @@ void UHeistMissions::Finish(const TCHAR* Failure)
 
     // Both access passes are single physical rewards. Claim one for the crew,
     // trying the finisher first. Do not lose the pass or pay twice on a full pack.
-    const uint8 Pass=Ending->Task==Jobs::NightShift ? BahiaHeists::PolicePass :
-        Ending->Task==Jobs::InsideJob ? BahiaHeists::BankPass : 0;
+    const uint8 Pass=Ending->Task==Jobs::NightShift ? BayHeists::PolicePass :
+        Ending->Task==Jobs::InsideJob ? BayHeists::BankPass : 0;
     UHeistMissions* Recipient=nullptr;
     if (!Failure && Pass && Qualified.Num())
     {
@@ -874,7 +874,7 @@ void UHeistMissions::MoveUnits(int32 FromId,int32 ToId,int32 Count)
 void UHeistMissions::Record(int32 SiteId,int32 Kind,int32 Count,int32 Value,int32 ItemId,int32 IntoId)
 {
     if (!Run || Run->bFinished || Run->bAwaitingCard || !Eligible() || Count<=0 || Kind<=0 || Kind>255 ||
-        SiteId<0 || SiteId>=BahiaHeists::SiteCount || ItemId<=0 || IntoId<=0 || !(Run->Fresh & Jobs::Bit(SiteId))) return;
+        SiteId<0 || SiteId>=BayHeists::SiteCount || ItemId<=0 || IntoId<=0 || !(Run->Fresh & Jobs::Bit(SiteId))) return;
     const auto* Home=Run->Sites[SiteId].Get();
     const auto* Body=Cast<AShadyportCharacter>(Controller()->GetPawn());
     if (!Home || !Body || !Body->OnFootNow() || !ShadyportRoles::CanRob(*Body) || !Run->Find(this)) return;
@@ -925,7 +925,7 @@ void UHeistMissions::Sale(int32 Value)
 
 void UHeistMissions::Alarm(int32 SiteId)
 {
-    if (!Run || Run->bFinished || !Eligible() || SiteId<0 || SiteId>=BahiaHeists::SiteCount) return;
+    if (!Run || Run->bFinished || !Eligible() || SiteId<0 || SiteId>=BayHeists::SiteCount) return;
     const auto* Home=Run->Sites[SiteId].Get();
     if (!Home || Home->SiteStatus!=2) return;
     if (Run->Task==Jobs::AlarmResponse && Run->Response.Start(SiteId,Now())) Update();
@@ -1051,7 +1051,7 @@ void UHeistMissions::Update()
         for (const auto& Weak : Run->Boxes)
         {
             const auto* Box=Weak.Get();
-            if (!Box || Box->HeistSite<0 || Box->HeistSite>=BahiaHeists::SiteCount || !Run->Sites[Box->HeistSite].IsValid()) continue;
+            if (!Box || Box->HeistSite<0 || Box->HeistSite>=BayHeists::SiteCount || !Run->Sites[Box->HeistSite].IsValid()) continue;
             const auto* Site=Run->Sites[Box->HeistSite].Get();
             if (Site->LootCycle!=Run->Cycles[Box->HeistSite] || Box->GetOwner()!=Site) continue;
             for (const auto& Item : Box->Stock)
@@ -1074,7 +1074,7 @@ void UHeistMissions::Update()
             {
                 const auto* Site=Run->Sites[I].Get();
                 if (!Site || !(Run->Fresh & Jobs::Bit(I))) continue;
-                if (Site->Cycle.Alert.State==BahiaHeists::Alarm::Silent &&
+                if (Site->Cycle.Alert.State==BayHeists::Alarm::Silent &&
                     Site->Cycle.Alert.Offender==Controller()->GetPlayerState<AShadyportPlayerState>()->GetPlayerId())
                 {
                     Finish(TEXT("Mission failed. Alarm raised."));
@@ -1095,7 +1095,7 @@ void UHeistMissions::Update()
                 if (Box->Stock.IsEmpty()) ++Empty;
                 for (const auto& Item : Box->Stock) Remaining+=Item.Count;
             }
-        switch (Jobs::CheckHouse(Home->Cycle.AlarmRaised ? BahiaHeists::Alarm::Silent : Home->Cycle.Alert.State,BahiaHeists::BoxCount(Run->House),Boxes,Empty,
+        switch (Jobs::CheckHouse(Home->Cycle.AlarmRaised ? BayHeists::Alarm::Silent : Home->Cycle.Alert.State,BayHeists::BoxCount(Run->House),Boxes,Empty,
             Run->InitialUnits[Run->House],Run->ClearedUnits,Remaining))
         {
         case Jobs::QuietResult::Alarmed: Finish(TEXT("Mission failed. Alarm raised.")); return;
@@ -1116,7 +1116,7 @@ void UHeistMissions::Update()
         RespondBy=Run->Response.Deadline;
         Destination=Site->SitePoint;
         if (!Body->Downed() && Near(Here,Destination,Jobs::VisitCm)) { Finish(); return; }
-        Status=FString::Printf(TEXT("Reach the alarm at %s."),UTF8_TO_TCHAR(BahiaHeists::Location(Id).Name));
+        Status=FString::Printf(TEXT("Reach the alarm at %s."),UTF8_TO_TCHAR(BayHeists::Location(Id).Name));
         return;
     }
     case Jobs::SmashAndRun:
@@ -1303,7 +1303,7 @@ void UHeistMissions::Update()
         if (Run->Guard.Guard(Now(),Occupied)) { Finish(); return; }
         RespondBy=Run->Guard.Until;
         Status=FString::Printf(TEXT("Guard %s. Stay within 15 m for three minutes."),
-            UTF8_TO_TCHAR(BahiaHeists::Location(Run->House).Name));
+            UTF8_TO_TCHAR(BayHeists::Location(Run->House).Name));
         return;
     }
     case Jobs::BankParcel:

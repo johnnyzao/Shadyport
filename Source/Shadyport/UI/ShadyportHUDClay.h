@@ -10,20 +10,20 @@
 
 namespace ShadyportHUDCanvas
 {
-    // Same tile order as Tools/hud_barro.py. All dimensions below are reference canvas units.
+    // Same tile order as Tools/hud_clay.py. All dimensions below are reference canvas units.
     enum ReliefTile : int32
     {
         Petrol, Smoke, Porcelain, Terra, Jade, Recess, Cobalt, Ochre,
         Luggage, Lighthouse, WestLife, EastLife, Compass, Pointer, Motor, Azulejo,
         Ferry, Mixer, WestMedal, EastMedal, WestPip, EastPip, WhitePip, EmptyPip, SeaPip
     };
-    // Row-major order in the 4 × 2 BrumaIcons texture.
-    enum class EBrumaIcon : uint8 { Luggage, Car, Ferry, Lighthouse, Compass, None };
+    // Row-major order in the 4 × 2 HazeIcons texture.
+    enum class EHazeIcon : uint8 { Luggage, Car, Ferry, Lighthouse, Compass, None };
 
     struct FClay : FBoard
     {
         UTexture2D* Atlas;
-        UTexture2D* BrumaAtlas=nullptr;
+        UTexture2D* HazeAtlas=nullptr;
 
         void DrawAtlasTile(UTexture2D* Texture,float X,float Y,float W,float H,
             float U,float V,float UW,float VH,float Angle) const
@@ -42,16 +42,16 @@ namespace ShadyportHUDCanvas
                 FLinearColor::White,BLEND_Translucent,1,false,Angle,FVector2D(.5,.5));
         }
 
-        bool BrumaIcon(EBrumaIcon Icon,float X,float Y,float Size,bool bBacked=false,float Angle=0) const
+        bool HazeIcon(EHazeIcon Icon,float X,float Y,float Size,bool bBacked=false,float Angle=0) const
         {
-            if (!BrumaAtlas || Icon==EBrumaIcon::None || Size<=0) return false;
+            if (!HazeAtlas || Icon==EHazeIcon::None || Size<=0) return false;
             if (bBacked)
             {
                 const float Plate=Size+4;
                 Panel(X-Plate*.5f,Y-Plate*.5f,Plate,Plate,Paint(0x0C1726,.94f),Plate*.22f);
             }
             const int32 Cell=static_cast<int32>(Icon);
-            DrawAtlasTile(BrumaAtlas,X-Size*.5f,Y-Size*.5f,Size,Size,
+            DrawAtlasTile(HazeAtlas,X-Size*.5f,Y-Size*.5f,Size,Size,
                 (Cell%4)*.25f,(Cell/4)*.5f,.25f,.5f,Angle);
             return true;
         }

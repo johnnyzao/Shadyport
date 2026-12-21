@@ -25,12 +25,12 @@
 #include "ShadyportSkinSample.h"
 #include "ShadyportTradeRules.h"
 #include "ShadyportConsume.h"
-#include "ShadyportEstaleiro.h"
+#include "ShadyportShipyard.h"
 #include "ShadyportConnection.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 
 // -PoseSkin: the visible body's deformed skin (with its body morphs), every other frame, and the props it
-// carries (weapon, backpack), for the collision check of Tests/pele.py: no body part may enter another,
+// carries (weapon, backpack), for the collision check of Tests/skin.py: no body part may enter another,
 // the ground or what it carries, beyond 1.2 cm of skin contact.
 namespace ShadyportPoseSkin
 {
@@ -186,7 +186,7 @@ struct FShadyportPoseMotionTest
 
     // -PoseRepair: the 6 s car repair (agy's Clay Graph clip), forced on the local runner without a car.
     // Pass 0 films it in profile in third person and records, every frame, the hands relative to the
-    // shoulders (POSE_REPAIR) and, with -PoseSkin=<folder>, the skin for Tests/pele.py and Tests/amplitudes.py.
+    // shoulders (POSE_REPAIR) and, with -PoseSkin=<folder>, the skin for Tests/skin.py and Tests/amplitudes.py.
     // Pass 1 shows the same use from the player's shoulder camera. -PoseShots=<folder> takes the key frames of both passes.
     static void RepairTick(AShadyportCharacter& R)
     {
@@ -458,8 +458,8 @@ struct FShadyportPoseMotionTest
         static const bool Catalog=FParse::Param(FCommandLine::Get(),TEXT("PoseCatalog")) && FParse::Param(FCommandLine::Get(),TEXT("PoseLayerAB"));
         // -PoseWeapon=<design>: only that weapon, e.g. while fitting a new model to the hands.
         static int32 Only=INDEX_NONE;
-        static const bool bOnly=FParse::Value(FCommandLine::Get(),TEXT("PoseWeapon="),Only) && Only>=0 && Only<Estaleiro::Count;
-        const int32 Profiles=bOnly ? 1 : Catalog ? Estaleiro::Count+int32(UE_ARRAY_COUNT(Caldeira::Active)) : 2;
+        static const bool bOnly=FParse::Value(FCommandLine::Get(),TEXT("PoseWeapon="),Only) && Only>=0 && Only<Shipyard::Count;
+        const int32 Profiles=bOnly ? 1 : Catalog ? Shipyard::Count+int32(UE_ARRAY_COUNT(Caldera::Active)) : 2;
         const int32 Poses=UE_ARRAY_COUNT(Cases)*2*Profiles, Total=Poses+UE_ARRAY_COUNT(Flips);
         static const FVector Start(-14200,-11500,3598);
         static const TCHAR* const Joints[]={TEXT("pelvis"),TEXT("spine_05"),TEXT("clavicle_l"),TEXT("clavicle_r"),
@@ -556,7 +556,7 @@ struct FShadyportPoseMotionTest
         static const bool OverrideKit=FParse::Value(FCommandLine::Get(),TEXT("PoseKit="),Kit) && Kit>=0 && Kit<=3;
         const bool Flip=Step>=Poses;
         const int32 Profile=bOnly ? Only : Flip ? 0 : (Step/UE_ARRAY_COUNT(Cases))%Profiles;
-        const int32 Design=Profile<Estaleiro::Count ? Profile : 1;
+        const int32 Design=Profile<Shipyard::Count ? Profile : 1;
         if (Catalog || bOnly || FParse::Param(FCommandLine::Get(),TEXT("PoseBenchmark")))
         {
             // Use the TestZone's real equipment slot. Setting PrimaryDesign alone
@@ -573,7 +573,7 @@ struct FShadyportPoseMotionTest
             }
             if (Catalog)
             {
-                R.Utility=Profile<Estaleiro::Count ? 0 : Caldeira::Active[Profile-Estaleiro::Count]+1;
+                R.Utility=Profile<Shipyard::Count ? 0 : Caldera::Active[Profile-Shipyard::Count]+1;
                 if (auto* Identity=R.GetPlayerState<AShadyportPlayerState>()) Identity->MarketPack=Pack>0 ? Pack : 1+Profile%5;
                 R.Pendant=OverrideKit ? FMath::Max(0,Kit-1) : Profile%3;
                 R.AccessorySet=uint64(21*(OverrideKit ? Kit : 1+Profile%3))<<(6*Design);
@@ -624,8 +624,8 @@ struct FShadyportPoseMotionTest
             if (KeyStage==2 && Age>.95) { Warmed=true; Begin(); }
             return;
         }
-        const bool bDrawing=!Flip && ((bDraw && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=2) || (Transitions && InCase==0 && Profile<Estaleiro::Count));
-        // -PoseJumps: the body every frame, relative to the pelvis, for Tests/saltos.py to find any pose that
+        const bool bDrawing=!Flip && ((bDraw && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=2) || (Transitions && InCase==0 && Profile<Shipyard::Count));
+        // -PoseJumps: the body every frame, relative to the pelvis, for Tests/pose_jumps.py to find any pose that
         // snaps from one frame to the next, in every case and every transition.
         static const bool bJumps=FParse::Param(FCommandLine::Get(),TEXT("PoseJumps"));
         if ((bJumps || bDrawing) && Now-At>(Lead>0. ? .35 : .05))
@@ -642,7 +642,7 @@ struct FShadyportPoseMotionTest
                 Line+=FString::Printf(TEXT(" %s=%.2f,%.2f,%.2f"),Bone,P.X,P.Y,P.Z);
             }
             UE_LOG(LogTemp,Display,TEXT("POSE_JUMP %s%s d%d%s t=%.3f holstered=%d gesto=%d clip=%d ct=%.3f bl=%.3f%s"),Case.Name,bDrawing ? TEXT("_draw") : TEXT(""),Design,
-                Left ? TEXT("_left") : TEXT(""),Age,int32(R.bHolstered),Body->Gesto.Model,Body->Motion.Clip(),Body->Motion.ClipTime(),Body->Motion.BlendAge(),*Line);
+                Left ? TEXT("_left") : TEXT(""),Age,int32(R.bHolstered),Body->HandGesture.Model,Body->Motion.Clip(),Body->Motion.ClipTime(),Body->Motion.BlendAge(),*Line);
             // -PoseFilm=<case>: one picture a frame of that case (design 0, right shoulder), to look at a jump.
             static FString Film;
             static const bool bFilm=FParse::Value(FCommandLine::Get(),TEXT("PoseFilm="),Film);
@@ -664,12 +664,22 @@ struct FShadyportPoseMotionTest
         else if (R.DesignIndex()!=Design) R.SelectDesign(Design);
         // Uneven presses catch every phase of the stride. The first second settles the gait.
         const bool Second=Flip && Age>1. && FMath::Frac((Age-1.)/.46)<.5;
-        Drive(R,Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input);
+        static const bool TurnAtWall=FParse::Param(FCommandLine::Get(),TEXT("PoseTuckTurn")) &&
+            FParse::Param(FCommandLine::Get(),TEXT("PoseTuck")) && FParse::Param(FCommandLine::Get(),TEXT("PoseSway"));
+        if (TurnAtWall)
+        {
+            // Fixed view, short sideways steps and reversals beside the counter.
+            const double T=FMath::Fmod(FMath::Max(0.,Age-1.6),1.2);
+            const int32 Side=T<.16 ? A : T>=.60 && T<.76 ? D : 0;
+            Drive(R,Side | ((Index==8 || (Age>2.5 && Age<3.6)) ? Low : 0));
+        }
+        else Drive(R,Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input);
         // Feed the obstruction state into UpdateRig, keeping the TestZone clear for a full stride.
         static const bool TuckTest=FParse::Param(FCommandLine::Get(),TEXT("PoseTuck"));
         if (TuckTest)
         {
-            R.bTucked=Age>=1.05 && Age<1.85;
+            static const bool LongHold=FParse::Param(FCommandLine::Get(),TEXT("PoseSway"));
+            R.bTucked=Age>=1.05 && Age<(LongHold ? 5.65 : 1.85);
             if (Age>1.3 && Age<1.75 && (R.TuckBlend<.95f || !R.OuterProp ||
                 !R.OuterProp->IsVisible() || R.OuterProp->GetForwardVector().Z>-.45))
             {
@@ -741,7 +751,7 @@ struct FShadyportPoseMotionTest
                 UE_LOG(LogTemp,Display,TEXT("POSE_SWAY %s %d %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f"),Case.Name,Design,Age,
                     H.X,H.Y,H.Z,L.X,L.Y,L.Z,Rc.X,Rc.Y,Rc.Z);
             }
-            // -PoseSkin=<folder>: the skin for Tests/pele.py, without the screenshots of -PoseShots.
+            // -PoseSkin=<folder>: the skin for Tests/skin.py, without the screenshots of -PoseShots.
             static FString SkinFolder;
             static const bool bSkin=FParse::Value(FCommandLine::Get(),TEXT("PoseSkin="),SkinFolder);
             static const bool EveryFrame=FParse::Param(FCommandLine::Get(),TEXT("PoseEveryFrame"));
@@ -838,14 +848,15 @@ struct FShadyportPoseMotionTest
             if (Trial!=0) { Begin(); return; }
         }
         ++Step;
-        if (TuckTest)
+        if (TurnAtWall) Step=Step==1 ? 8 : Total;
+        else if (TuckTest)
         {
             if (Step%UE_ARRAY_COUNT(Cases)==4) Step+=4;
             if (Step%UE_ARRAY_COUNT(Cases)==10) ++Step;
             if (Step==Poses) Step=Total;
         }
         if (Transitions && Step%UE_ARRAY_COUNT(Cases)==6)
-            Step+=UE_ARRAY_COUNT(Cases)-(Profile<Estaleiro::Count ? 7 : 6);
+            Step+=UE_ARRAY_COUNT(Cases)-(Profile<Shipyard::Count ? 7 : 6);
         if (Transitions && Step==Poses) Step=Total;
         if (LayerAB && !Transitions && Step%UE_ARRAY_COUNT(Cases)==5)
         {

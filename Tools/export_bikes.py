@@ -16,9 +16,9 @@ def srgb(x):
 
 def fit_bin(body, slug):
     # Local centimetres on the tail deck, X towards the tank.
-    vento = slug == 'vento'
-    cx, height, slope, camber = (-84, 102.55, .20, .009) if vento else (-85, 102.7, .15, .002)
-    paint = 'BayE9EFF5' if vento else 'Bay1D2128'
+    wind = slug == 'vento'
+    cx, height, slope, camber = (-84, 102.55, .20, .009) if wind else (-85, 102.7, .15, .002)
+    paint = 'BayE9EFF5' if wind else 'Bay1D2128'
 
     def deck(x, y):
         return height - slope*x - camber*y*y
@@ -153,7 +153,7 @@ def split_saddle(parts, pivot):
 
 
 def convert(source, slug):
-    data = (ROOT / 'Assets/Veiculos/Modelos/Motas' / (source+'.glb')).read_bytes()
+    data = (ROOT / 'Assets/Vehicles/Models/Motorbikes' / (source+'.glb')).read_bytes()
     size = struct.unpack_from('<I', data, 12)[0]
     doc = json.loads(data[20:20+size])
 

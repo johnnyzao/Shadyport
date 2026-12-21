@@ -16,7 +16,7 @@ $cmd=Join-Path $ue Binaries/Win64/UnrealEditor-Cmd.exe
 $editor=Join-Path $ue Binaries/Win64/UnrealEditor.exe
 $flags=@('-multiprocess','-NoLiveCoding','-NoSteam','-NoAnalytics','-nosplash','-nop4','-ModelContextProtocolPort=18662')
 if($Acao -eq 'Compilar'){
-    & (Join-Path $PSScriptRoot '../Compilar.ps1') -Project $pr -Target CaldeiraEditor -EngineRoot $EngineRoot -Actions 3
+    & (Join-Path $PSScriptRoot '../Build.ps1') -Project $pr -Target CaldeiraEditor -EngineRoot $EngineRoot -Actions 3
     if($LASTEXITCODE){throw 'Falha ao compilar.'}
     return
 }
@@ -27,7 +27,7 @@ if($Acao -eq 'Jogar'){
 }
 $flags+=@('-unattended','-NoCrashDialog')
 if($Acao -eq 'Importar'){
-    & $cmd $pr -run=pythonscript "-script=$PSScriptRoot/importar.py" -nullrhi -NoSound @flags
+    & $cmd $pr -run=pythonscript "-script=$PSScriptRoot/import_assets.py" -nullrhi -NoSound @flags
     if($LASTEXITCODE){throw 'Falha a importar assets.'}
     return
 }
@@ -59,7 +59,7 @@ try{
         $last=if($study -eq 'Orbit'){6}else{8}
         $w=if($study -eq 'Orbit'){1080}else{1152}
         $h=if($study -eq 'Orbit'){1080}else{648}
-        $py=Start-Process python -WindowStyle Hidden -ArgumentList @(('"' + $PSScriptRoot + '/exportar.py"'),$study,('"'+$tmp+'"'),('"'+$Destino+'"'),0,$last) -PassThru
+        $py=Start-Process python -WindowStyle Hidden -ArgumentList @(('"' + $PSScriptRoot + '/export_captures.py"'),$study,('"'+$tmp+'"'),('"'+$Destino+'"'),0,$last) -PassThru
         & $cmd $pr @flags $exposure -NoSound "-Study=$study" "-OutDir=$tmp" "-Last=$last" "-ResX=$w" "-ResY=$h" "-abslog=$tmp/$study.log"
         $status=$LASTEXITCODE
         $py.WaitForExit()

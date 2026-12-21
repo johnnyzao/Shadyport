@@ -1,6 +1,6 @@
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportBlock.h"
 #include "ShadyportCar.h"
 #include "EngineUtils.h"
@@ -33,14 +33,14 @@ void AShadyportCharacter::Think(float Dt)
                 FHitResult Hit;
                 GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,68),It->GetActorLocation(),
                     ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(BotSight),false,this));
-                if (Hit.GetActor()==*It && Caldeira::CanSee(*this,It->GetActorLocation())) {Range=D; Closest=*It;}
+                if (Hit.GetActor()==*It && Caldera::CanSee(*this,It->GetActorLocation())) {Range=D; Closest=*It;}
             }
         }
         if (!Rival.IsValid() && Closest) BotFireAt=Now+.75;
         Rival=Closest;
     }
     if (Now<LuredUntil && !HasCase() && !Rival.IsValid()) Goal=LurePoint;
-    if (Rival.IsValid() && !Caldeira::CanSee(*this,Rival->GetActorLocation())) Rival.Reset();
+    if (Rival.IsValid() && !Caldera::CanSee(*this,Rival->GetActorLocation())) Rival.Reset();
     FVector Move=(Goal-P).GetSafeNormal2D();
     if (FVector::Dist2D(Goal,P)<42) Move=FVector::ZeroVector;
     const bool Fighting=Rival.IsValid() && Rival->OnFootNow() && !HasCase();

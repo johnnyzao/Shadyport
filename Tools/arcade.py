@@ -9,8 +9,8 @@ from math import pi, sin, cos
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root / "Tools"))
 sys.dont_write_bytecode=True
-from baia import COLORS
-out=root / "Assets/Armas/Estudos/Arcade"
+from bay import COLORS
+out=root / "Assets/Weapons/Studies/Arcade"
 out.mkdir(parents=True,exist_ok=True)
 scratch=Path(sys.argv[sys.argv.index("--")+1])
 bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -15,7 +15,7 @@ namespace ShadyportWearPack
 
 // The duffel bag: worn across the body, with its strap over the left shoulder and under the right arm.
 // The bag is fixed to one bone, like the ends of the strap, so the clips never leave it.
-// The strap is a skinned part with one shape per street body. Assets/Equipamento/Mochilas/Duffel.
+// The strap is a skinned part with one shape per street body. Assets/Equipment/Backpacks/Duffel.
 UCLASS()
 class UShadyportDuffelPart : public UStaticMeshComponent
 {

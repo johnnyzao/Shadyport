@@ -1,6 +1,6 @@
 # MedicKit · adereços da proposta 01
 
-O modelo de origem é [socorro.glb](../../Revisao-03/modelos/socorro.glb). O ficheiro medkit.blend contém as peças editáveis. O medkit.glb é a exportação usada na comparação do Estaleiro. A origem de Compress no blend está no tabuleiro e a do GLB está a zero para o visor a posicionar.
+O modelo de origem é [socorro.glb](../../Revision-03/models/socorro.glb). O ficheiro medkit.blend contém as peças editáveis. O medkit.glb é a exportação usada na comparação do Estaleiro. A origem de Compress no blend está no tabuleiro e a do GLB está a zero para o visor a posicionar.
 
 O exportador agrupa as peças por movimento e conserva os materiais lineares do Blender, com rugosidade de 0,56 para a caixa, faixas e botão, 0,80 para as borrachas e 0,92 para a gaze. As malhas são acessórios visuais, sem colisão física. O código do gesto controla a visibilidade. O kit já existe no jogo como MedicKit.
 

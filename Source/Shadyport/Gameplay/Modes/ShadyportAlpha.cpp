@@ -83,7 +83,7 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
 {
     if (!HasAuthority() || !ShadyportAlpha::Equips(GetWorld())) return;
     using namespace ShadyportTrade;
-    Applying=FieldApplying=Meals=0;
+    Applying=FieldApplying=0;
     Runner.Consuming=0;
     // A room fills the kit again for every life. Alone in the TestZone, what a death took stays lost until a restart.
     const bool bFill=!bFieldReady || ShadyportAlpha::Active(GetWorld());
@@ -91,13 +91,13 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
     // This wallet only exists in this session. The player's vault is neither read nor written.
     Wallet={};
     // Lookout: the two-plate vest, so a plate change happens early in every duel.
-    Wallet.Vest=Vigia;
+    Wallet.Vest=Lookout;
     // The travel backpack opens all six hotbar keys, so the kit's supplies have room next to the weapons.
-    Wallet.Pack=Calafate;
-    Wallet.Owned=1<<Vigia|1<<Calafate;
+    Wallet.Pack=Duffel5;
+    Wallet.Owned=1<<Lookout|1<<Duffel5;
     if (auto* Identity=GetPlayerState<AShadyportPlayerState>())
     {
-        Identity->MarketPack=uint8(Calafate);
+        Identity->MarketPack=uint8(Duffel5);
         Identity->ForceNetUpdate();
     }
     const TPair<int32,int32> Kit[]={{Plate,ShadyportAlpha::Plates},{MedicKit,ShadyportAlpha::Kits},
@@ -112,7 +112,7 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
     }
     // Weapons and shortcuts chosen by the player survive a knockout.
     if (!bFieldReady) BeginField(Runner);
-    UpdateMarketVest(Runner,Vigia,true);
+    UpdateMarketVest(Runner,Lookout,true);
     Runner.Armor=ShadyportRules::PlateCapacity(Runner.PlateVest);
     SyncFieldPack(Runner);
     // Bind the kit's supplies to their keys, but never move a shortcut the player chose.

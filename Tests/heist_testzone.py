@@ -1,4 +1,4 @@
-"""Legacy vault rules only. python Tools/Testar.py -n 1 -- python -B Tests/heist_testzone.py --development"""
+"""Legacy vault rules only. python Tools/RunTest.py -n 1 -- python -B Tests/heist_testzone.py --development"""
 import itertools
 import re
 import tempfile
@@ -38,7 +38,7 @@ def exercise(action, player, revision):
 
 
 def main():
-    import baia_aberta as bay
+    import open_bay as bay
 
     check(bay.args.development and not bay.args.executable and not bay.args.capture, "use --development")
     root = bay.OUTPUT / "loot-bahia" / "L57"

@@ -6,8 +6,8 @@ class AShadyportCharacter;
 class USkeletalMesh;
 struct FReferenceSkeleton;
 
-// Sampled in the order of the approved Gesto 11 gallery.
-namespace Gesto11
+// Sampled in the order of the approved Gesture 11 gallery.
+namespace Gesture11
 {
     enum EClip : int32
     {
@@ -43,7 +43,7 @@ struct FShadyportMotionPlayer
     double SlidePoseWeight() const
     {
         if (!bSlideStudy) return 0.;
-        if (Current>=Gesto11::FrontSlide && Current<=Gesto11::RightSlide) return 1.;
+        if (Current>=Gesture11::FrontSlide && Current<=Gesture11::RightSlide) return 1.;
         return bSlideExit ? 1.-FMath::SmoothStep(0.,.16,Blend) : 0.;
     }
     double BlendAge() const { return Blend; }

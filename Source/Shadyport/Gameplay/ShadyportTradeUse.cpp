@@ -33,7 +33,7 @@ namespace
     {
         // The syringe is the only supply a knocked runner can use, and only while knocked.
         if (Id==ShadyportTrade::Syringe) return P.Downed();
-        if (P.Ride && !P.Out() && Id>=ShadyportTrade::Fonte && Id<ShadyportTrade::Count) return true;
+        if (P.Ride && !P.Out() && Id>ShadyportTrade::RepairKit && Id<ShadyportTrade::Count) return true;
         return P.OnFootNow() && ShadyportTrade::CanContinueUse(Id,
             P.GetCharacterMovement()->IsMovingOnGround(),P.GetVelocity().Size2D());
     }
@@ -55,7 +55,7 @@ void AShadyportPlayerController::FinishOrder(int32 Id,bool Store)
         PS->MarketPack=uint8(Wallet.Pack);
         PS->ForceNetUpdate();
     }
-    if (Id>=Barra && Id<=Ribeira)
+    if (Id>=Harbor && Id<=Riverside)
         if (auto* Runner=Cast<AShadyportCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
     CityNotice(FString::Printf(TEXT("%s   /   %s"),ItemName(Id),Store ? TEXT("Stored in the shop") :
         Wear(Id) ? TEXT("Equipped") : TEXT("Added to cargo")));
@@ -75,9 +75,9 @@ void AShadyportPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32
     auto* P=Cast<AShadyportCharacter>(GetPawn());
     const double Now=GetWorld()->GetTimeSeconds();
     // Check the full RPC id before narrowing it to a field kind.
-    const bool bTool=Id==BahiaHeists::PickKind || Id==BahiaHeists::CrowbarKind || Id==BahiaHeists::DrillKind;
+    const bool bTool=Id==BayHeists::PickKind || Id==BayHeists::CrowbarKind || Id==BayHeists::DrillKind;
     if (!GS || !GS->bCity || GS->Block || !bHasBase || !P || P->Out() ||
-        (P->Ride && (!Use || Store || Id<Fonte || Id>=Count)) ||
+        (P->Ride && (!Use || Store || Id<=RepairKit || Id>=Count)) ||
         (!P->Ride && !(P->OnFootNow() || (Use && Id==Syringe && P->Downed()))) ||
         (!Valid(Id) && !bTool) || Applying || Now<NextTrade) return;
     if (bTool && (!HasAuthority() || Store || Use || ItemId || bVaultRejected || VaultSale || VaultPicks ||
@@ -107,7 +107,7 @@ void AShadyportPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32
         ClientStatement(Wallet.Encode(),-2,Cost);
         return;
     }
-    if (Id>=Barra && Id<=Ribeira && !Store)
+    if (Id>=Harbor && Id<=Riverside && !Store)
     {
         if (Wallet.Vest==Id) { CityNotice(TEXT("You are already wearing this vest")); return; }
         Kit Trial=Wallet;
@@ -169,17 +169,15 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
 {
     using namespace ShadyportTrade;
     const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
-    if (Id==Escuta) { CityNotice(TEXT("Group voice not available yet")); return; }
-    if (Id==Norteiro) { CityNotice(TEXT("Dock heading active")); return; }
     if (Id==Syringe && (!Runner.Downed() || Runner.Rescuer))
     {
         CityNotice(Runner.Downed() ? TEXT("A squad mate is reviving you") : TEXT("Use the syringe when knocked"));
         return;
     }
-    if (Id==MedicKit || Id==Conserva || Id==Pills)
+    if (Id==MedicKit || Id==Pills)
     {
         if (Runner.HP>=100) { CityNotice(TEXT("Health full")); return; }
-        if (Meals || (Id==Pills && Runner.RecoveringFromPainkillers()))
+        if (Id==Pills && Runner.RecoveringFromPainkillers())
         {
             CityNotice(TEXT("Recovery in progress"));
             return;
@@ -187,10 +185,6 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
     }
     // The shortcut already displays the remaining cooldown.
     if (Id==Cocaine && Now<CocaineReady) return;
-    if (Id==Fonte && (bWaterUsed || Now>=CocaineReady))
-    {
-        CityNotice(TEXT("Use the canteen once between doses")); return;
-    }
     if (Id==Plate && (!ShadyportRules::VestPlates(Runner.PlateVest) ||
         Runner.Armor>=ShadyportRules::PlateCapacity(Runner.PlateVest)))
     {
@@ -211,8 +205,8 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
         if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car")); return; }
     }
     double Seconds=Id==Syringe ? ShadyportDown::SyringeSeconds : Id==RepairKit ? 6. : Id==MedicKit ? 5. : Id==Plate ? ShadyportRules::PlateSeconds :
-        Id==Cocaine ? ShadyportTrade::CocaineSeconds : Id==Fonte ? 1. : 2.;
-    if (Id!=Plate && Id!=Syringe && !Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6) Seconds+=.5;
+        Id==Cocaine ? ShadyportTrade::CocaineSeconds : 2.;
+    if (Id!=Plate && Id!=Syringe && !Wear(Id) && Wallet.Pack==Duffel4 && Wallet.Used()+Goods().Load()>6) Seconds+=.5;
     bHoldingSyringe=false;
     Applying=Id;
     ApplyEnd=Now+Seconds;
@@ -278,18 +272,7 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     if (Runner->Consuming!=Applying) FinishGesture();
     const int32 Recovered=Runner->TickPainkillerRecovery(Now);
     // Keep health gained this tick from masking damage that would interrupt an action.
-    if (Meals || (Applying && Applying!=Syringe)) HealthAtUse+=Recovered;
-    if (Meals)
-    {
-        if (Runner->HP<HealthAtUse || Runner->Out() || Runner->HP>=100) Meals=0;
-        else if (Now>=NextHeal)
-        {
-            Runner->HP=FMath::Min(100,Runner->HP+5);
-            HealthAtUse=Runner->HP;
-            NextHeal+=2.;
-            --Meals;
-        }
-    }
+    if (Applying && Applying!=Syringe) HealthAtUse+=Recovered;
     if (!Applying) return;
     const auto* Car=RepairTarget.Get();
     const int32 Watched=Applying==Syringe ? Runner->DownHP : Runner->HP;
@@ -318,7 +301,7 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
         FieldApplying=0;
         return;
     }
-    if ((Id==Conserva || Id==MedicKit || Id==Pills) && Runner->HP>=100)
+    if ((Id==MedicKit || Id==Pills) && Runner->HP>=100)
     {
         FieldApplying=0;
         CityNotice(TEXT("Health full   /   Item kept")); return;
@@ -327,10 +310,8 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     {
     case MedicKit: Runner->HP=100; break;
     case Pills: Runner->StartPainkillerRecovery(Now); break;
-    case Conserva: Meals=6; NextHeal=Now+2; break;
-    case Cocaine: CocaineUntil=Now+ShadyportTrade::CocaineBoost; CocaineReady=Now+ShadyportTrade::CocaineWait; bWaterUsed=false; break;
+    case Cocaine: CocaineUntil=Now+ShadyportTrade::CocaineBoost; CocaineReady=Now+ShadyportTrade::CocaineWait; break;
     case Plate: if (!Runner->ApplyArmorPlate()) { FieldApplying=0; return; } break;
-    case Fonte: CocaineReady-=15.; bWaterUsed=true; break;
     case RepairKit: if (!RepairTarget->RepairInPlace()) return; break;
     case Syringe: if (!Runner->Downed()) { FieldApplying=0; return; } Runner->StandUp(ShadyportDown::SyringeHealth); break;
     default: return;

@@ -4,7 +4,7 @@
 #include "Heists/ShadyportHouse.h"
 #include "Heists/TierThreeLayout.h"
 #include "Heists/TierFourLayout.h"
-#include "ShadyportCaldeira.h"
+#include "ShadyportCaldera.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportCity.h"
 #include "ShadyportConnection.h"
@@ -199,22 +199,22 @@ void AHeistSecurity::Publish(uint8 Next)
 
 bool AHeistSecurity::GateReady() const
 {
-    return SiteId==36 && VaultPhase>=BahiaHeists::BankVault::GateOpen;
+    return SiteId==36 && VaultPhase>=BayHeists::BankVault::GateOpen;
 }
 
 bool AHeistSecurity::GoldReady() const
 {
-    return SiteId==36 && VaultPhase==BahiaHeists::BankVault::Open;
+    return SiteId==36 && VaultPhase==BayHeists::BankVault::Open;
 }
 
 bool AHeistSecurity::DrillJammed() const
 {
-    return SiteId==36 && VaultPhase==BahiaHeists::BankVault::Jammed;
+    return SiteId==36 && VaultPhase==BayHeists::BankVault::Jammed;
 }
 
 double AHeistSecurity::DrillProgress() const
 {
-    using FVault=BahiaHeists::BankVault;
+    using FVault=BayHeists::BankVault;
     if (GoldReady()) return FVault::Duration;
     if (DrillJammed()) return DrillClock;
     if (VaultPhase!=FVault::Drilling) return 0;
@@ -227,7 +227,7 @@ void AHeistSecurity::ApplyVault(uint8 OldPhase)
 {
     ApplyState();
     if (!DrillLight) return;
-    DrillLight->SetVisibility(VaultPhase>=BahiaHeists::BankVault::Drilling);
+    DrillLight->SetVisibility(VaultPhase>=BayHeists::BankVault::Drilling);
     DrillLight->SetLightColor(DrillJammed() ? FLinearColor::Red :
         GoldReady() ? FLinearColor::Green : FLinearColor(1.f,.48f,.05f));
     if (OldPhase==VaultPhase || (!DrillJammed() && !GoldReady()) || !ShadyportSfx::CanPlay(GetWorld())) return;
@@ -248,8 +248,8 @@ void AHeistSecurity::PublishVault()
     {
         // The HUD may show the ETA. Only the vault, never the ordinary timed
         // furniture path in House::Check, owns completion and jam handling.
-        Panel->OpeningUntil=Vault.State==BahiaHeists::BankVault::Drilling ?
-            Vault.Clock+BahiaHeists::BankVault::Duration : 0.;
+        Panel->OpeningUntil=Vault.State==BayHeists::BankVault::Drilling ?
+            Vault.Clock+BayHeists::BankVault::Duration : 0.;
         Panel->ForceNetUpdate();
     }
     ApplyVault(OldPhase);
@@ -308,7 +308,7 @@ bool AHeistSecurity::UseVault(AShadyportCharacter& Runner,int32 Index)
             NotifyCrew(TEXT("Wrong sequence   /   Start again from the right"));
             return true;
         }
-        if (Vault.State==BahiaHeists::BankVault::GateOpen)
+        if (Vault.State==BayHeists::BankVault::GateOpen)
         {
             PublishVault();
             NotifyCrew(TEXT("Gate open / Mount the drill"));
@@ -328,10 +328,10 @@ bool AHeistSecurity::UseVault(AShadyportCharacter& Runner,int32 Index)
         return true;
     }
     const double Now=GetWorld()->GetTimeSeconds();
-    if (Vault.State==BahiaHeists::BankVault::Drilling)
+    if (Vault.State==BayHeists::BankVault::Drilling)
     {
         PC->CityNotice(FString::Printf(TEXT("Drill running / %d s left"),
-            FMath::CeilToInt32(BahiaHeists::BankVault::Duration-DrillProgress())));
+            FMath::CeilToInt32(BayHeists::BankVault::Duration-DrillProgress())));
         return true;
     }
     const bool Restart=DrillJammed();
@@ -345,7 +345,7 @@ bool AHeistSecurity::UseVault(AShadyportCharacter& Runner,int32 Index)
 #if !UE_BUILD_SHIPPING
         if (FParse::Param(FCommandLine::Get(),TEXT("HeistTest"))) Stops=1;
 #endif
-        if (!Vault.Mount(Now,Stops,[PC](){return PC->SpendHeistTool(BahiaHeists::DrillKind);}))
+        if (!Vault.Mount(Now,Stops,[PC](){return PC->SpendHeistTool(BayHeists::DrillKind);}))
         {
             PC->CityNotice(TEXT("Drill required"));
             return true;
@@ -399,7 +399,7 @@ bool AHeistSecurity::Permitted(AShadyportCharacter& Runner) const
         return Admitted.Contains(&Runner) && Local.X> -400 && Local.X<800 && Local.Z>0 && Local.Z<300 &&
             Local.Y>SecurityDoor(31,2).Y-SecurityFloor(31).Y && Local.Y<590;
     }
-    return PC->FieldCarries(SiteId==34 ? BahiaHeists::PickKind : BahiaHeists::CrowbarKind);
+    return PC->FieldCarries(SiteId==34 ? BayHeists::PickKind : BayHeists::CrowbarKind);
 }
 
 bool AHeistSecurity::CanEnter(AShadyportCharacter& Runner,int32 Side) const
@@ -410,9 +410,9 @@ bool AHeistSecurity::CanEnter(AShadyportCharacter& Runner,int32 Side) const
     const auto* PC=Cast<AShadyportPlayerController>(Runner.GetController());
     if (SiteId>=35)
         return PC && ShadyportRoles::CanRob(Runner) &&
-            PC->FieldCarries(uint8(BahiaHeists::TierFourEntry::For(SiteId,Side).Pass));
+            PC->FieldCarries(uint8(BayHeists::TierFourEntry::For(SiteId,Side).Pass));
     if (SiteId!=31) return Permitted(Runner);
-    return PC && ShadyportRoles::CanRob(Runner) && PC->FieldCarries(BahiaHeists::MedicalPass);
+    return PC && ShadyportRoles::CanRob(Runner) && PC->FieldCarries(BayHeists::MedicalPass);
 }
 
 bool AHeistSecurity::Enter(AShadyportCharacter& Runner,int32 Side)
@@ -426,7 +426,7 @@ bool AHeistSecurity::Enter(AShadyportCharacter& Runner,int32 Side)
         if (Side>=2 || !ShadyportRoles::CanRob(Runner)) return true;
         const auto* PS=Runner.GetPlayerState<AShadyportPlayerState>();
         if (!Home || !PC || !PS || Runner.Downed() || !Runner.OnFootNow()) return false;
-        const auto Entry=BahiaHeists::TierFourEntry::For(SiteId,Side);
+        const auto Entry=BayHeists::TierFourEntry::For(SiteId,Side);
         if (Entry.Pass && !PC->SpendHeistTool(uint8(Entry.Pass))) return false;
         Admitted.Add(&Runner);
         auto& Alert=Home->Cycle.Alert;
@@ -434,12 +434,12 @@ bool AHeistSecurity::Enter(AShadyportCharacter& Runner,int32 Side)
         // A second entrant never resets the deadline or replaces the offender.
         const bool Fresh=Entry.Arm(Alert,GetWorld()->GetTimeSeconds(),PS->GetPlayerId());
         Home->Crime(Runner);
-        if (Fresh && Entry.Delay && Alert.State==BahiaHeists::Alarm::Pending)
+        if (Fresh && Entry.Delay && Alert.State==BayHeists::Alarm::Pending)
             PC->CityNotice(FString::Printf(TEXT("Bank alarm in %d s"),Entry.Delay));
         return true;
     }
     if (Side!=2) return true;
-    if (!Home || !PC || !PC->SpendHeistTool(BahiaHeists::MedicalPass)) return false;
+    if (!Home || !PC || !PC->SpendHeistTool(BayHeists::MedicalPass)) return false;
     Admitted.Add(&Runner);
     Home->Crime(Runner);
     return true;
@@ -543,7 +543,7 @@ void AHeistSecurity::Observe(AShadyportCharacter& Runner)
         Trace.AddIgnoredComponent(Cameras[I].Get());
         Trace.AddIgnoredComponent(Lenses[I].Get());
         if (GetWorld()->LineTraceTestByChannel(From,Target,ECC_Visibility,Trace) ||
-            Caldeira::Obscured(GetWorld(),From,Target)) continue;
+            Caldera::Obscured(GetWorld(),From,Target)) continue;
 
         if (SiteId==31)
             if (auto* Player=Cast<AShadyportPlayerController>(Runner.GetController()))

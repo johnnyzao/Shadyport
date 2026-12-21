@@ -25,7 +25,7 @@ class ProjectLayout(unittest.TestCase):
                 source = path.read_text(encoding="utf-8-sig")
                 if not re.search(r"UnrealEditor|Shadyport\.uproject|ShadyportEditor\b", source, re.I):
                     continue
-                if relative == "Tests/Compilar.ps1":
+                if relative == "Tests/BuildQueue.ps1":
                     # The queue fixture spawns PowerShell workers, never the editor.
                     source = source.replace("Start-Process powershell.exe ", "")
                 if relative == "Tools/Shadyport.ps1":
@@ -35,9 +35,9 @@ class ProjectLayout(unittest.TestCase):
                                     relative)
 
     def test_editable_assets(self):
-        for family in ("Armas/Estaleiro", "Granadas/Caldeira",
-                       "Personagens", "Veiculos", "Vestuario", "Equipamento",
-                       "Ambientes/Foz", "Interface", "Partilhados"):
+        for family in ("Weapons/Shipyard", "Grenades/Caldera",
+                       "Characters", "Vehicles", "Wardrobe", "Equipment",
+                       "Environments/Foz", "Interface", "Shared"):
             self.assertTrue((ASSETS / family).is_dir(), family)
         for name in ("PortoGaia", "Marina", "Menu", "TestZone"):
             self.assertTrue((ROOT / "Content/Shadyport/Maps" / f"{name}.umap").is_file(), name)
@@ -60,8 +60,8 @@ class ProjectLayout(unittest.TestCase):
         self.assertIn('TEXT("TestZone")', init)
         suite = (ROOT / "Tools/Test-Shadyport.ps1").read_text(encoding="utf-8-sig")
         scenarios = set(re.findall(r"-Scenario (\w+)", suite))
-        self.assertEqual(scenarios, {"Range", "Pass", "Settings", "Drift", "Coast",
-                                     "ViewTest", "Varanda", "Duel"})
+        self.assertEqual(scenarios, {"Pass", "Settings", "Drift", "Coast",
+                                     "ViewTest", "Balcony", "Duel"})
         self.assertIn("--solo", suite)
         self.assertEqual(suite.count("python -B $teams "), 2)
 
@@ -72,7 +72,9 @@ class ProjectLayout(unittest.TestCase):
                 for entry in set(SOURCE.findall(package.read_bytes())):
                     path = entry.decode("utf-8").replace("\\", "/")
                     parts = Path(path).parts
-                    self.assertFalse({"SourceArt", "SourceAudio", "Models"} & set(parts),
+                    # The retired root folders. Assets has its own Models folders.
+                    outside = parts[:parts.index("Assets")] if "Assets" in parts else parts
+                    self.assertFalse({"SourceArt", "SourceAudio", "Models"} & set(outside),
                                      (package, path))
                     if "Assets" not in parts:
                         continue  # Engine templates and banks generated outside Assets.

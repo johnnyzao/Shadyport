@@ -3,7 +3,7 @@
 #include "ShadyportGameState.h"
 #include "ShadyportGallery.h"
 #include "ShadyportText.h"
-#include "ShadyportFicha.h"
+#include "ShadyportBooking.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Dom/JsonObject.h"
@@ -251,7 +251,7 @@ bool UShadyportGuild::SocialTick(float)
         if (!bBusy && !bSigningIn && Now>=NextSignIn && !FParse::Param(FCommandLine::Get(),TEXT("unattended")))
         {
             NextSignIn=Now+120;
-            if (FShadyportFicha::StoredName().IsEmpty()) return true;
+            if (FShadyportBooking::StoredName().IsEmpty()) return true;
             bSigningIn=true;
             Send(TEXT("GET"),TEXT("/v1/health"),nullptr,[this](int32 Code,const auto&)
             {

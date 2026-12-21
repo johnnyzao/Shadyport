@@ -52,7 +52,7 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
             Car->Integrity=80;
             Car->ForceNetUpdate();
             Other->SetActorLocation(Base+FVector(420,-160,0),false,nullptr,ETeleportType::TeleportPhysics);
-            OwnerPC->Wallet.Pack=Giro;
+            OwnerPC->Wallet.Pack=Duffel3;
             OwnerPC->FieldShortcuts.SetNumZeroed(4);
             auto& Kit=OwnerPC->FieldPack.AddDefaulted_GetRef();
             Kit.Id=KitId;

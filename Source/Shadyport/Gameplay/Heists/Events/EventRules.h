@@ -1,6 +1,6 @@
 #pragma once
 
-namespace BahiaHeists::Events
+namespace BayHeists::Events
 {
     // Stable admin indices, also used by the replicated bulletin.
     enum Type { None=-1, ArmouredVan, Blackout, HotGoods, AuctionNight, Shipment, Count };

@@ -3,7 +3,7 @@
 #include "TierFour.h"
 #include "HeistCapacity.h"
 
-namespace BahiaHeists
+namespace BayHeists
 {
     constexpr int SiteCount=37;
     constexpr int Containers(int Id)

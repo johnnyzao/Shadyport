@@ -11,7 +11,7 @@ namespace
 {
     // Skin contact allowed by the rule, and a little room so the check never sits on the edge.
     constexpr double Contact=1.2, Room=.4;
-    // Capsules count at 80 % of the measured radius, as in Tests/pele.py.
+    // Capsules count at 80 % of the measured radius, as in Tests/skin.py.
     constexpr double Capsule=.8;
     // The crouch walk folds the chest over the arms: the free arm needs far more than 12 degrees.
     constexpr double MaxPush=28.;

@@ -8,7 +8,7 @@
 class FSlateWindowElementList;
 struct FGeometry;
 
-// The Definições screen shared by the main menu and the match (Esc).
+// The Settings screen shared by the main menu and the match (Esc).
 namespace ShadyportSettingsPanel
 {
     enum class EContext : uint8 { Menu, Match };
@@ -80,7 +80,7 @@ namespace ShadyportSettingsPanel
     inline float ChipLeft(float Left,bool Alt) { return Left+(Alt ? 398.f : 242.f); }
     inline constexpr float ChipWidth=150.f;
     inline float GeneralRowTop(int32 Row) { return GeneralTop+GeneralStep*Row; }
-    // Longer pages tighten the spacing so the last row clears "Sair para o menu".
+    // Longer pages tighten the spacing so the last row clears "Leave to menu".
     inline constexpr float TightStep=86,TightHeight=78,DenseStep=74,DenseHeight=68;
     inline float GeneralRowTop(int32 Row,int32 Rows) { return GeneralTop+(Rows>4 ? DenseStep : Rows>3 ? TightStep : GeneralStep)*Row; }
     inline float GeneralRowHeight(int32 Rows) { return Rows>4 ? DenseHeight : Rows>3 ? TightHeight : GeneralHeight; }
@@ -129,7 +129,7 @@ namespace ShadyportSettingsPanel
     {
         const FPanel& Panel;
         const ShadyportSettings::FValues& Prefs;
-        FString Status;        // top-right line: round clock or "Baía aberta" in the match
+        FString Status;        // top-right line: round clock or "The Bay open" in the match
         bool bVeil=false;      // the match draws over the live game
     };
 

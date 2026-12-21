@@ -1,4 +1,4 @@
-# python Tools/Testar.py -n 2 -- Tests/DuffelDrop.ps1
+# python Tools/RunTest.py -n 2 -- Tests/DuffelDrop.ps1
 param([int]$Port=18437,[string]$EngineRoot=$env:UE_ROOT)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot

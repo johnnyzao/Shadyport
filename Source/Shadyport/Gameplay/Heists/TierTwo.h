@@ -3,7 +3,7 @@
 #include "TierOne.h"
 #include "../ShadyportTradeRules.h"
 
-namespace BahiaHeists
+namespace BayHeists
 {
     inline constexpr int DrillKind = 106, PolicePass = 107, BankPass = 108;
 
@@ -16,7 +16,7 @@ namespace BahiaHeists
         int Credits, Width, Height, Rarity;
     };
 
-    // Mark translatable literals for Tests/idiomas.py while keeping plain char
+    // Mark translatable literals for Tests/languages.py while keeping plain char
     // names for both the standalone simulation and the server's UTF-8 conversion.
     constexpr const char* HEIST_TEXT(const char* English) { return English; }
 
