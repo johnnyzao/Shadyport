@@ -64,7 +64,8 @@ namespace ShadyportOrbit
         B.DrawLabel(Name,Left,Y-5*S,20*S,White,Width-(ShowTime ? 54*S : 0),0,ShadyportType::EFace::Label,0,Neutral);
         if (ShowTime)
         {
-            const float Seconds=FMath::Max(0.f,FMath::CeilToFloat(-Finish*10)/10);
+            // Rounding up a value just past the end gives negative zero, which prints as "-0.0".
+            const float Seconds=Finish<0 ? FMath::CeilToFloat(-Finish*10)/10 : 0.f;
             B.DrawLabel(FString::Printf(TEXT("%.1f s"),Seconds),Left+Width,Y-5*S,21*S,Color(Accent),52*S,2,ShadyportType::EFace::Label,0,Neutral);
         }
         B.Panel(Left-S,Y+11*S,Width+2*S,7*S,Neutral,4*S);
