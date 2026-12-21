@@ -1,3 +1,7 @@
+## Interface research
+
+Apply [shadyport-ui](../../skills/shadyport-ui/SKILL.md) automatically for UI work. Check approved local decisions first. For every open UI question, consult both Game UI Database and OpenGame GUI under the [Studio lookup](Estudio.md#referências-externas). This includes menus, inventory, HUD, maps, icons and transitions. Routine fixes and reuse of settled patterns need no external search.
+
 ## Interface dos menus
 
 - Usa a entrada e o [menu Tambor](../../Docs/Identidade/Menu.md) como referências visuais e sonoras. Os menus novos usam `ShadyportTambor` e `ShadyportSfx::Menu`. As Definições ocupam uma página inteira, com Geral, Vídeo, Controlos, Áudio, Teclas e Mira.

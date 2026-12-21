@@ -1,6 +1,6 @@
 ---
 name: shadyport-ui
-description: Consulta e reutiliza referências visuais e componentes Unreal do FUGA (Shadowport ou Shadyport) ao implementar, comparar ou verificar menus, definições, inventário, HUD, mapa e ícones do jogo para PC.
+description: Use for Shadyport menus, settings, inventory, HUD, maps, icons and UI transitions. Reuse approved local references and Unreal components. Automatically consult both Game UI Database and OpenGame GUI for unresolved UI decisions.
 ---
 
 # Interface do jogo
@@ -13,7 +13,12 @@ Executa `python scripts/catalogo.py inventario` a partir desta pasta. Sem argume
 
 Para exploração, mostra até três imagens existentes relevantes com a origem e explica que elemento reutilizarias de cada uma. Se a escolha já estiver documentada, segue-a. Para definir ou rever direção artística ou gerar ou atualizar previews, se o pedido vier do Codex, aplica primeiro a regra de autorização explícita e delegação ao Astra 6.3 do AGENTS.md do jogo. Em comparações autorizadas, mantém conteúdo, estado e resolução iguais nas cinco propostas e separa a versão anterior. Segue a base Estaleiro 07 e as regras de captura Unreal.
 
-Depois do catálogo, se faltar um padrão de navegação ou leitura, aplica a [consulta do Estúdio](../../Docs/Regras/Estudio.md#referências-externas). Usa Game UI Database para fluxos, Game Accessibility Guidelines para legibilidade e controlos ou Easings para transições.
+After the catalogue, automatically consult both libraries for every unresolved UI decision before proposing or implementing a solution. Follow the [Studio lookup](../../Docs/Regras/Estudio.md#referências-externas) and use only public search terms.
+
+1. Search [Game UI Database](https://www.gameuidatabase.com/) by screen type or comparable PC game. Inspect the relevant states and actions.
+2. Search [OpenGame GUI](https://opengame.io/gui) through the `opengame-gui` MCP with `search_screens` or `search_sets`. Use `get_screen` for details and `get_gameplay_video` when timing matters. Use the website if MCP is unavailable. Distinguish inspired examples from original game captures.
+
+Compare how each example handles the same player task. Link the examples and state what they informed. If either library is inaccessible or has no relevant match, report the gap and continue with the other and a suitable public alternative. Keep approved Shadyport decisions intact. Also use Game Accessibility Guidelines for legibility and controls or Easings for transitions when applicable.
 
 ## Aplicar e verificar
 
