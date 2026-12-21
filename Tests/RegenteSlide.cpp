@@ -49,7 +49,13 @@ int main()
     for(int km : {40,60,75,90,110,120})
     {
         auto a=Run(FleetProfile(VehicleClass::SportSedan,5),km,sign,hz);
-        auto b=Run(FleetProfile(VehicleClass::SportSUV,4),km,sign,hz);
+        // The Regent matches the original Apex, before its faster powered drift.
+        auto reference=FleetProfile(VehicleClass::SportSUV,4);
+        reference.PoweredResponse=1.f;
+        reference.SmoothAngle=.48f/(1.f+.8f*(reference.FrontShare-.5f));
+        auto b=Run(reference,km,sign,hz);
+        const auto apex=Run(FleetProfile(VehicleClass::SportSUV,4),km,sign,hz);
+        if(apex.peak!=b.peak || (km>=60 && apex.angle<b.angle+6.f)) ++failures;
         if(hz==120 && sign==1)
             std::printf("%d yaw %.1f/%.1f angle %.1f/%.1f drop %.2f/%.2f m %.2f/%.2f recovery %.2f/%.2f peak %.2f\n",
                 km,a.yaw,b.yaw,a.angle,b.angle,a.drop,b.drop,a.distance,b.distance,a.recovery,b.recovery,a.peak);

@@ -110,8 +110,8 @@ const TCHAR* AShadyportCar::FleetName(int32 Variant)
     return IsGarageCar(Variant) ? Variants[Variant].Label : TEXT("");
 }
 #if !UE_BUILD_SHIPPING
-static TAutoConsoleVariable<int32> FleetHandlingMode(TEXT("Shadyport.FleetHandling"),0,
-    TEXT("Standalone handling comparison: 0 previous, 1 fleet trial."));
+static TAutoConsoleVariable<int32> FleetHandlingMode(TEXT("Shadyport.FleetHandling"),2,
+    TEXT("Standalone handling comparison: 0 previous, 1 fleet trial, 2 integrated."));
 static TAutoConsoleVariable<int32> BicaDriftMode(TEXT("Shadyport.BicaDrift"),0,
     TEXT("Standalone Bica drift comparison: 0 approved, 1 experimental."));
 #endif
@@ -126,15 +126,17 @@ static ShadyportDriving::Tune GarageTune(int32 Variant,ENetMode Mode)
 #endif
     auto Tune=ShadyportDriving::FleetProfile(Model,Variant,Trial);
 #if !UE_BUILD_SHIPPING
-    if (Mode==NM_Standalone && FleetHandlingMode.GetValueOnGameThread()==1)
+    const int32 Handling=Mode==NM_Standalone ? FleetHandlingMode.GetValueOnGameThread() : 2;
+    if (Handling==1)
         return ShadyportDriving::FleetHandlingTrial(Tune,Variant);
     if (Variant==1 && Mode==NM_Standalone && BicaDriftMode.GetValueOnGameThread()==1)
     {
         Tune.ProgressiveDrift=true;
         Tune.DriftCarry=.38f;
     }
+    if (Handling==0) return Tune;
 #endif
-    return Tune;
+    return ShadyportDriving::IntegratedHandling(Tune,Variant);
 }
 
 ShadyportDriving::Tune AShadyportCar::DriveTune() const

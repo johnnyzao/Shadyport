@@ -1717,6 +1717,14 @@ namespace ShadyportWalkthrough
             static FRotator DriftView;
             const bool ExitTest=FParse::Param(FCommandLine::Get(),TEXT("ShadyportDriftExit"));
             const bool CornerTest=!ExitTest && FParse::Param(FCommandLine::Get(),TEXT("CornerSlip"));
+            const bool BendExit=CornerTest && FParse::Param(FCommandLine::Get(),TEXT("BendExit"));
+            int32 CurveModel=0;
+            const bool MeasureCurve=!ExitTest && !CornerTest &&
+                FParse::Value(FCommandLine::Get(),TEXT("CurveModel="),CurveModel);
+            const bool Drop=MeasureCurve && FParse::Param(FCommandLine::Get(),TEXT("CurveDrop"));
+            const bool PoweredSlide=MeasureCurve && FParse::Param(FCommandLine::Get(),TEXT("CurveDrift"));
+            const bool StageDriver=CornerTest || MeasureCurve;
+            static float InitialYaw=0,PeakSlip=0;
             if (Now-Changed>15 || (Step>1 && Step!=6 && !Car)) return Finish(false);
             if (Step==6)
             {
@@ -1741,8 +1749,12 @@ namespace ShadyportWalkthrough
                 const FVector StartOnRoad=TestZoneRoad+FVector(2094,0,73);
                 auto* Parked=PutTestCar(*World,StartOnRoad);
                 if (!Parked) return Finish(false);
-                if (CornerTest) Parked->SetOwner(PC);
-                Runner.StartLife(StartOnRoad+(CornerTest ? FVector(0,-220,25) : FVector(-300,0,32)),FRotator::ZeroRotator);
+                if (StageDriver)
+                {
+                    if (!Parked->SelectFleetCar(CornerTest ? (BendExit ? 5 : 6) : CurveModel)) return Finish(false);
+                    Parked->SetOwner(PC);
+                }
+                Runner.StartLife(StartOnRoad+(StageDriver ? FVector(0,-220,25) : FVector(-300,0,32)),FRotator::ZeroRotator);
                 PC->SetControlRotation(FRotator::ZeroRotator);
                 Next();
             }
@@ -1750,17 +1762,48 @@ namespace ShadyportWalkthrough
             {
                 Key(EKeys::F,false); Key(EKeys::W,true); Next();
             }
-            else if (Step==1 && CornerTest && Now-Changed>.35) Runner.ServerUseCar(FRotator::ZeroRotator);
+            else if (Step==1 && StageDriver && Now-Changed>.35) Runner.ServerUseCar(FRotator::ZeroRotator);
             else if (Step==1 && Now-Changed>.35 && !PC->IsInputKeyDown(EKeys::F)) Key(EKeys::F,true);
             else if (Step==2 && Car->Speed>(ExitTest ? 1650.f : 1350.f))
             {
                 if (ExitTest)
                     PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
                         FInputDeviceId::CreateFromInternalId(0),EKeys::MouseX,10000.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
-                if (CornerTest) Car->Speed=125.f/.036f;
+                if (CornerTest)
+                {
+                    if (Car->FleetIndex()!=(BendExit ? 5 : 6)) return Finish(false);
+                    Car->Speed=(BendExit ? 100.f : 125.f)/.036f;
+                }
+                if (MeasureCurve)
+                {
+                    if (Car->FleetIndex()!=CurveModel) return Finish(false);
+                    Car->Speed=95.f/.036f;
+                    InitialYaw=Car->GetActorRotation().Yaw;
+                    PeakSlip=0;
+                    if (Drop) Key(EKeys::W,false);
+                }
                 Key(EKeys::A,true);
-                if (!CornerTest) Key(EKeys::SpaceBar,true);
+                if (Drop || PoweredSlide || !StageDriver) Key(EKeys::SpaceBar,true);
                 Next();
+            }
+            else if (Step==3 && MeasureCurve)
+            {
+                PeakSlip=FMath::Max(PeakSlip,FMath::Abs(Car->Slip));
+                if (CurveModel==5 && !Drop && !PoweredSlide && Now-Changed>1./3. && !PC->IsInputKeyDown(EKeys::D))
+                {
+                    Key(EKeys::A,false);
+                    Key(EKeys::D,true);
+                }
+                if (Now-Changed<1.) return;
+                const float Path=FMath::Abs(FRotator::NormalizeAxis(Car->GetActorRotation().Yaw+Car->Slip-InitialYaw));
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK curve model=%d drop=%d drift=%d peak=%.1f path=%.1f kmh=%.1f"),
+                    CurveModel,int32(Drop),int32(PoweredSlide),PeakSlip,Path,Car->Speed*.036f);
+                if (Drop) return Finish(PeakSlip>25 && PeakSlip<42 && Car->Speed>=0);
+                if (PoweredSlide) return Finish(PeakSlip>27 && PeakSlip<42 && Car->Speed*.036f>65);
+                if (CurveModel==5) return Finish(PeakSlip<16 && Path>1);
+                if (CurveModel==6) return Finish(PeakSlip<20 && Car->Speed*.036f>82);
+                if (CurveModel==7) return Finish(Path>34);
+                return Finish(CurveModel==4 && Path>25 && Path<36);
             }
             else if (Step==3 && ExitTest && Car->Slip>36)
             {
@@ -1777,18 +1820,24 @@ namespace ShadyportWalkthrough
                 Key(EKeys::A,false); Key(EKeys::SpaceBar,false); Key(EKeys::W,false);
                 Changed=Now; Step=6;
             }
-            else if (Step==3 && !ExitTest && Car->Slip>21)
+            else if (Step==3 && !ExitTest && (BendExit ? Now-Changed>=1.5 : Car->Slip>21))
             {
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK drift angle=%.1f speed=%.1f"),Car->Slip,Car->Speed);
                 if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCapture")))
                     FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("Derrapagem.png"),false,false);
                 Key(EKeys::A,false); Key(EKeys::SpaceBar,false); Next();
             }
-            else if (Step==4 && CornerTest && Now-Changed>.2 && Now-Changed<1.2)
+            else if (Step==4 && CornerTest && Now-Changed>.65 && Now-Changed<1.2)
             {
                 if (!PC->IsInputKeyDown(EKeys::D))
                 {
                     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK before_counter slip=%.1f"),Car->Slip);
+                    if (BendExit)
+                    {
+                        if (FMath::Abs(Car->Slip)>3.f) return Finish(false);
+                        Step=7; // Regente at 100 km/h should settle without D.
+                        return;
+                    }
                     if (Car->Slip<15.f) return Finish(false);
                     Key(EKeys::D,true);
                 }

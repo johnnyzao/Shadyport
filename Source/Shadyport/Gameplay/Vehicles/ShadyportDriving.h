@@ -192,8 +192,12 @@ namespace ShadyportDriving
         // Static front share, centre height and body width (metres). Rear tandem is grouped.
         float FrontShare=.5f, CentreHeight=0.f, Width=2.14f, StockInertia=0.f;
         bool SmoothDrift=false;
+        bool Integrated=false;
         bool ProgressiveDrift=false;
         float RoadLimit=0.f;
+        float RearBreakaway=0.f;
+        float TurnIn=1.f, RoadScrub=1.f, PeakCornerG=1.15f, SlideOnset=0.f;
+        float PoweredResponse=1.f;
         float SmoothAngle=.51f, DriftCarry=0.f, DriftYawLimit=2.24f;
         float RearLockGrip=0.f, DriftEntryBoost=0.f, CoastGripLead=0.f;
         bool SingleTrack=false;
@@ -350,6 +354,9 @@ namespace ShadyportDriving
             car.Launch=spec.Launch;
             car.BrakeSizing=spec.BrakeSizing;
             car.Falloff=spec.Falloff;
+            // Extra rear grip loss under power at full lock, in garage order.
+            constexpr float breakaway[]={.025f,.04f,.14f,.235f,.12f,.10f,.025f,.14f};
+            car.RearBreakaway=breakaway[variant==10 ? 4 : variant];
         }
         car.SmoothDrift=true;
         // Longer wheelbases and heavier bodies take longer to load the rear.
@@ -379,7 +386,8 @@ namespace ShadyportDriving
             break;
         case VehicleClass::SportSUV:
             // Let the long wheelbase turn in before adding support at about 8 degrees.
-            angle=.48f;
+            angle=variant==4 ? .64f : .48f;
+            if (variant==4) car.PoweredResponse=1.65f;
             car.RearLockGrip=.98f;
             car.CoastGripLead=-.045f;
             break;
@@ -390,14 +398,40 @@ namespace ShadyportDriving
             car.RearLockGrip=.98f;
             car.CoastGripLead=-.10f;
             car.SustainedDriftAssist=.55f;
+            car.SlideOnset=22.f;
             break;
         case VehicleClass::Supercar:
-            if (variant==7) { angle=.46f; car.DriftCarry=.38f; car.DriftYawLimit=2.12f; }
-            else if (variant==6) angle=.49f;
+            if (variant==7)
+            {
+                angle=.46f; car.DriftCarry=.38f; car.DriftYawLimit=2.12f;
+                car.TurnIn=1.18f;
+                car.PeakCornerG=1.60f;
+            }
+            else if (variant==0 || variant==6)
+            {
+                angle=.62f;
+                car.PoweredResponse=1.45f;
+                car.RearLockGrip=.98f;
+                car.CoastGripLead=-.06f;
+                car.RoadScrub=.45f;
+                car.SlideOnset=21.f;
+            }
             break;
         default: break;
         }
         car.SmoothAngle=angle/(1.f+.8f*(car.FrontShare-.5f));
+        return car;
+    }
+
+    inline Tune IntegratedHandling(Tune car,int id)
+    {
+        if (id<1 || id>7) return car;
+        constexpr float limits[]={0.f,1.35f,1.45f,1.4f,1.28f,1.55f,1.75f,2.1f};
+        car.PeakCornerG=limits[id];
+        if (id==7) car.RearLockGrip=.98f;
+        car.Integrated=true;
+        car.ProgressiveDrift=true;
+        if (car.DriftCarry<.38f) car.DriftCarry=.38f;
         return car;
     }
 
@@ -422,7 +456,7 @@ namespace ShadyportDriving
     // Yaw rate in rad/s. It survives between steps, so the body keeps rotating in a slide.
     // Sway is the phase of the tail's wander on flat tyres. It stays put on sound ones.
     constexpr float MinDriftKmh=25.f;
-    struct Motion { float Spin=0, SwaySlow=0, SwayFast=0, Recovery=0, Scrub=0, Lean=0, LockIn=0, FastSlide=0; };
+    struct Motion { float Spin=0, SwaySlow=0, SwayFast=0, Recovery=0, Scrub=0, Lean=0, LockIn=0, FastSlide=0, CornerLoad=0; };
 
     // Returns the yaw of this step in degrees. speed and slip describe the velocity
     // against the chassis. Beyond a quarter turn the car travels backwards.
@@ -463,7 +497,7 @@ namespace ShadyportDriving
             const bool locked=handbrake && !lowBrake && !powered && throttle>=0;
             // Keep the entry intact. Ease tyre drag progressively only while driving through a slide.
             const float relief=powered ? tune.SustainedDriftAssist*throttle*Cap((motion.Scrub-1.f)*2.f,0.f,1.f) : 0.f;
-            const float response=tune.SlideResponse>0 ? tune.SlideResponse : 1.f;
+            const float response=tune.SlideResponse>0 ? tune.SlideResponse*(powered ? tune.PoweredResponse : 1.f) : 1.f;
             const float fast=tune.SlideResponse>0 ? Cap((v-21.f)/20.f,0.f,1.f) : 0.f;
             motion.LockIn=Approach(motion.LockIn,locked ? 1.f : 0.f,h*(tune.SmoothDrift && steering!=0 ? 3.5f*(response>1.f ? 1.f : response)*(1.f-.25f*fast) : 5.f));
             if (!powered) motion.Lean=0;
@@ -475,7 +509,7 @@ namespace ShadyportDriving
                 motion.FastSlide=entry>motion.FastSlide ? entry :
                     Approach(motion.FastSlide,0.f,h*(handbrake ? .08f : 2.f));
                 const float lateral=Cap((Abs(side)/v-.08f)/.32f,0.f,1.f);
-                const float scrub=motion.FastSlide*lateral*lateral*(powered ? .69f*(1.f-relief) : 1.65f);
+                const float scrub=motion.FastSlide*lateral*lateral*(powered ? .69f*(1.f-relief)/tune.PoweredResponse : 1.65f);
                 const float scale=1.f-h*scrub;
                 forward*=scale;
                 side*=scale;
@@ -497,14 +531,26 @@ namespace ShadyportDriving
             const bool road=tune.SlideResponse>0.f && !tune.SingleTrack && !handbrake &&
                 burden==0.f && recovery==0.f && forward>12.f && throttle>=0.f;
             const float fastRoad=road ? Cap((v-17.f)/11.f,0.f,1.f) : 0.f;
-            const float slide=(tune.RoadLimit>0 ? .25f : 1.f)*fastRoad*Cap((Abs(drift)-.12f)/.12f,0.f,1.f)*(.35f+.55f*throttle);
-            const float wanted=steering!=0 ? steering : Cap((.75f-.50f*recovery)*(1.f-slide)*drift/most,-1.f,1.f);
+            // Build rear tyre load through a sustained fast bend. A brief
+            // steering correction cannot charge it. Opposite lock unloads it.
+            const float speedRatio=v/(.01f*tune.ForwardSpeed);
+            const float loadTarget=road && tune.Integrated && steering*spin>=0.f ?
+                Cap((speedRatio-.82f)/.075f,0.f,1.f)*Cap((Abs(steering)-.65f)/.35f,0.f,1.f)*
+                Cap(steering*spin*v/Gravity,0.f,1.f)*throttle : 0.f;
+            if (!road || steering*spin<0.f || steering*drift>.05f) motion.CornerLoad=0.f;
+            else motion.CornerLoad=Approach(motion.CornerLoad,loadTarget,h*(loadTarget>motion.CornerLoad ? 1.65f : steering==0.f ? .30f : .14f));
+            const float loaded=Cap((motion.CornerLoad-.46f)/.32f,0.f,1.f)*Cap((speedRatio-.62f)/.14f,0.f,1.f);
+            const float releaseScale=tune.Integrated ? loaded : tune.RoadLimit>0 ? .25f : 1.f;
+            const float slide=releaseScale*fastRoad*Cap((Abs(drift)-.12f)/.12f,0.f,1.f)*(.35f+.55f*throttle);
+            const float freeSlide=tune.Integrated && road && steering==0.f ?
+                loaded*Cap((Abs(drift)-.10f)/.14f+.15f,0.f,1.f)*Cap((v-12.f)/2.f,0.f,1.f) : 0.f;
+            const float wanted=steering!=0 ? steering : Cap((.75f-.50f*recovery)*(1.f-slide)*(1.f-freeSlide*(.35f+.65f*throttle))*drift/most,-1.f,1.f);
             const float rackRate=wanted*rack<=0 ? 20.f :
-                (steering*drift<=0 && Abs(wanted)>Abs(rack) ? 15.f-(tune.RoadLimit>0 ? 5.f : 10.f)*fastRoad : 15.f);
+                (steering*drift<=0 && Abs(wanted)>Abs(rack) ? 15.f-(tune.RoadLimit>0 ? 5.f : tune.Integrated ? 7.f : 10.f)*fastRoad : 15.f);
             rack=Approach(rack,wanted,h*rackRate);
             // The dragging corner tugs the front wheels, less as the bend tightens with speed.
             const float tug=pull*Cap(v*.2f,0.f,1.f)*Angle(base*.36f,v>5.f ? v : 5.f);
-            const float wheel=rack*most+tug, c=Cos(wheel), s=Sin(wheel);
+            const float wheel=rack*most*(1.f+fastRoad*(tune.TurnIn-1.f))+tug, c=Cos(wheel), s=Sin(wheel);
             // Fade out low-speed cornering assistance near the car's speed ceiling.
             // Limit the change of travel direction, not the driver's opposite lock.
             const float roadTop=.01f*tune.ForwardSpeed;
@@ -513,7 +559,7 @@ namespace ShadyportDriving
                 burden==0.f && recovery==0.f && forward>0.f ?
                 Cap((v-start)/Cap(.90f*roadTop-start,3.f,12.f),0.f,1.f) : 0.f;
             const float loadLimit=fraction*fraction*(3.f-2.f*fraction);
-            const float maxSide=Gravity*((1.f-loadLimit)*CorneringAid*tune.Grip+loadLimit*(tune.RoadLimit>0 ? tune.RoadLimit : 1.15f));
+            const float maxSide=Gravity*((1.f-loadLimit)*CorneringAid*tune.Grip+loadLimit*(tune.RoadLimit>0 ? tune.RoadLimit : tune.PeakCornerG));
 
             const float loss=Cap(heightRatio*Cap(Abs(spin)*v/Gravity,0.f,1.8f)*.19f,0.f,.26f);
             // Sustained rear slip builds drag. A quick steering reversal keeps it,
@@ -644,9 +690,23 @@ namespace ShadyportDriving
                 const float onset=Cap(.0065f*tune.ForwardSpeed,12.f,17.f);
                 const float pace=Cap((forward-onset)/(.8f*onset),0.f,1.f);
                 const float counter=Cap(rack*drift/.16f,0.f,1.f);
-                const float lingering=.065f*slide*(1.f-counter);
-                const float entry=.13f*pace*overload;
-                rearSide*=1.f-(entry>lingering ? entry : lingering);
+                const float lingering=.065f*slide*(1.f-counter)+freeSlide*(.02f+.16f*throttle);
+                // Only load the rear when steering into the turn. Preserve small
+                // corrections, opposite lock and the standalone comparison profile.
+                const float hardTurn=Cap((Abs(rack)-.4f)/.6f,0.f,1.f);
+                const float cornerLoad=Cap(rack*spin*v/Gravity,0.f,1.f);
+                const float breakawayLoss=tune.RoadLimit>0.f ? 0.f :
+                    (tune.RearBreakaway+.09f*Cap((Abs(drift)-.20f)/.24f,0.f,1.f))*loadLimit*hardTurn*cornerLoad*throttle;
+                const float entry=.13f*pace*overload+breakawayLoss;
+                const float relative=speedRatio;
+                const float speedLoad=tune.Integrated ? Cap((relative-(tune.SlideOnset>0.f ? .68f : .57f))/.28f,0.f,1.f) :
+                    tune.SlideOnset>0.f ? Cap((v-tune.SlideOnset)/9.f,0.f,1.f) : 1.f;
+                // Once the rear tyres slide, they need less speed to sustain slip
+                // than to break traction. Unload progressively as the car slows.
+                const float sustained=freeSlide*Cap((relative-.54f)/.17f,0.f,1.f)*
+                    Cap((.55f-Abs(drift))/.13f,0.f,1.f)*(.08f+(.30f+.16f*Cap((17.f-v)/3.f,0.f,1.f))*throttle);
+                const float entryLoss=speedLoad*(entry>lingering ? entry : lingering);
+                rearSide*=1.f-(sustained>entryLoss ? sustained : entryLoss);
             }
             if (locked)
             {
@@ -677,15 +737,27 @@ namespace ShadyportDriving
             const float roll=throttle!=0 ? 0.f : 2.6f*Cap(Abs(forward),0.f,1.f)*direction;
             along-=roll+scrape*Cap(Abs(forward),0.f,1.f)*direction;
             // Scrubbing across the road also costs speed when the driver lifts.
-            if (road) along-=loadLimit*Cap(Abs(side)/v,0.f,1.f)*Gravity;
+            if (road) along-=(1.f-throttle*(1.f-tune.RoadScrub))*loadLimit*Cap(Abs(side)/v,0.f,1.f)*Gravity;
             const float turn=gripScale*(frontArm*(frontForce*s+frontSide*c)-rearArm*rearSide)/inertia;
             const float nextForward=forward+(along-air*forward+side*spin)*h;
             side+=(across-air*side-forward*spin)*h;
             forward=nextForward;
             float yawAcceleration=turn-settle*spin;
             // Arrest growing slip only. Leave countersteering and deliberate drifts alone.
+            if (road && tune.Integrated && spin*drift<0)
+                yawAcceleration-=loadLimit*Cap((Abs(drift)-.25f)/.23f,0.f,1.f)*5.f*spin;
             if (road && tune.RoadLimit>0 && spin*drift<0)
                 yawAcceleration-=loadLimit*Cap((Abs(drift)-.12f)/.18f,0.f,1.f)*5.f*spin;
+            // When the rear is saturated, yaw follows the curved path
+            // instead of snapping back to the velocity vector on release.
+            if (loaded>0.f && steering==0.f && spin*drift<0.f)
+            {
+                const float pathRate=(across*forward-along*side)/(v*v);
+                const float retention=Cap((.29f-Abs(drift))/.12f,0.f,1.f);
+                const float coastRate=pathRate+retention*(spin-pathRate);
+                if (yawAcceleration*spin<0.f)
+                    yawAcceleration+=loaded*throttle*retention*((coastRate-spin)*12.f-yawAcceleration);
+            }
             // Dampen the return swing only while yaw is closing the slip angle.
             // Steering input can arrive a few frames after the driver unwinds.
             if (road && spin*drift>0.f)
