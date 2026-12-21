@@ -22,7 +22,8 @@ namespace ShadyportHUDCanvas
             Font.Size=FMath::Max(10,FMath::RoundToInt(Size*B.Scale*ShadyportType::Fit(Face)))*.75f/DPI;
             return FMath::Min(132.f,float(Measure->Measure(S,Font,DPI).X)/B.Scale);
         };
-        float Y=202;
+        // The top right corner belongs to the feed: the place name and the pockets sit under the minimap.
+        float Y=32;
         for (const auto& K:Rows)
         {
             const float Age=float(NowSeconds-K.At);
@@ -32,7 +33,7 @@ namespace ShadyportHUDCanvas
             const float Slide=FMath::Pow(1-FMath::Min(Age/.3f,1.f),3.f);
             const float Out=FMath::SmoothStep(3.44f,3.74f,Age);
             const float Alpha=(1-Slide)*(1-Out);
-            const float Right=B.Canvas.SizeX/B.Scale-73+55*Slide+31*Out;
+            const float Right=B.Canvas.SizeX/B.Scale-32+55*Slide+31*Out;
             const auto Role=[Alpha](int32 Job)
             {
                 return Paint(Job==ShadyportCity::Thief ? 0xff5252 : Job==ShadyportCity::Police ? 0x9ccbfd : 0xffffff,Alpha);

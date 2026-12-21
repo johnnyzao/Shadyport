@@ -527,12 +527,18 @@ namespace ShadyportHUDCanvas
             B.SayTitle(ShadyportType::Upper(ShadyportText::Show(Target.Task)),266,119,31,Paper,372);
             B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(P.GetActorLocation(),Target.Point)/100),
                 267,165,22,Paper.CopyWithNewOpacity(.88f),347);
-            B.Say(GS.Block ? FString(TEXT("DOCK 09")) : ShadyportType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))),W-73,66,22,Paper,369,2,160);
-            B.HazeIcon(EHazeIcon::Lighthouse,W-50,66,23);
+            // The place sits centred under the minimap and leaves the top right corner to the kill feed.
+            constexpr float Mid=140, PlaceY=249, PlaceSize=20, Mark=22;
+            const FString Place=ShadyportText::Show(GS.Block ? FString(TEXT("DOCK 09")) :
+                ShadyportType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))));
+            const float PlaceWide=FMath::Min(214.f,FDrum{B}.Wide(Place,PlaceSize)+Place.Len()*PlaceSize*.16f);
+            const float PlaceLeft=Mid-(Mark+6+PlaceWide)*.5f;
+            B.HazeIcon(EHazeIcon::Lighthouse,PlaceLeft+Mark*.5f,PlaceY,Mark);
+            B.Say(Place,PlaceLeft+Mark+6,PlaceY,PlaceSize,Paper,214,0,160);
             if (GS.Block)
-                B.Say(GS.Block->bPaused ? TEXT("Paused") : TEXT("Simulation"),W-73,111,26,Haze,305,2);
+                B.Say(GS.Block->bPaused ? TEXT("Paused") : TEXT("Simulation"),Mid,276,19,Haze,240,1);
             else if (GS.bCity)
-                B.Say(PS && PS->bWanted ? TEXT("Wanted") : ShadyportMaps::Name(P.GetWorld()),W-73,111,26,PS && PS->bWanted ? Alarm : Haze,305,2);
+                B.Say(PS && PS->bWanted ? TEXT("Wanted") : ShadyportMaps::Name(P.GetWorld()),Mid,276,19,PS && PS->bWanted ? Alarm : Haze,240,1);
             // The training simulation keeps the objective on the chart and reserves world markers for pings.
             if (!GS.Block)
             {

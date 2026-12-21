@@ -1,4 +1,5 @@
 #include "ShadyportTrade.h"
+#include "ShadyportVideo.h"
 #include "ShadyportMaps.h"
 #include "ShadyportPort.h"
 #include "ShadyportShops.h"
@@ -198,9 +199,10 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
         const bool Thief=PS && PS->Profile==ShadyportCity::Thief;
         const FString Summary=FString::Printf(TEXT("%s   %d/%d"),ItemName(A.Pack),Used,A.Capacity());
         const FHaze Scene{B};
-        const float Right=W-73.f*FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)/B.Scale;
-        Scene.Say(Summary,Right,124,15,Paper,235,2);
-        if (G.Any()) Scene.Say(FString::Printf(TEXT("To sell   %d cr"),G.Value()),Right,146,15,Sand,234,2);
+        // Under the minimap and the place name, which DrawHaze lays out on the 1600x900 scale of the HUD.
+        const float Unit=FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)*ShadyportVideo::HudScale()/B.Scale;
+        Scene.Say(Summary,140*Unit,302*Unit,17*Unit,Paper,240*Unit,1);
+        if (G.Any()) Scene.Say(FString::Printf(TEXT("To sell   %d cr"),G.Value()),140*Unit,326*Unit,17*Unit,Sand,240*Unit,1);
         FString Prompt;
         if (User.SaleStart>=0) return;
         if (ShadyportMaps::AtMarket(User.GetWorld(),Here)) Prompt=TEXT("Tide House   /   Buy equipment");
