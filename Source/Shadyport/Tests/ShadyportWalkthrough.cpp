@@ -721,6 +721,13 @@ namespace ShadyportWalkthrough
         const auto* GS = World->GetGameState<AShadyportGameState>();
         const auto* PS = Runner.GetPlayerState<AShadyportPlayerState>();
         if (!GS || !PC || !PS || !World->GetGameViewport()) return;
+        // These scripts press F for the car and E for the trunk as separate keys.
+        // Shadyport.TestCarKey covers the default, where E does both.
+        static bool bSplitCarKey=false;
+        if (!bSplitCarKey && !FParse::Param(FCommandLine::Get(),TEXT("ShadyportKeys")) &&
+            !FParse::Param(FCommandLine::Get(),TEXT("ShadyportSettings")))
+            ShadyportKeys::Set(EShadyportAction::Car,EKeys::F);
+        bSplitCarKey=true;
         FString Inspection;
         if (World->GetNetMode()==NM_Standalone && FParse::Value(FCommandLine::Get(),TEXT("LamboInspect="),Inspection))
         {

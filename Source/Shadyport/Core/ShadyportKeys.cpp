@@ -10,6 +10,9 @@ namespace
     constexpr TCHAR Section[]=TEXT("Shadyport.Keys");
     constexpr TCHAR LegacySection[]=TEXT("Shadyport.MatchSettings");
     constexpr TCHAR LegacyPing[]=TEXT("PingMouseButton");
+    // Layout 2 moved the car from F to E. Saved maps without it still carry the old default.
+    constexpr TCHAR LayoutName[]=TEXT("Layout");
+    constexpr int32 Layout=2;
 
     struct FAction
     {
@@ -39,7 +42,7 @@ namespace
 
             {TEXT("Use"),TEXT("Interact"),EKeys::E},
             {TEXT("Inventory"),TEXT("Personal inventory"),EKeys::B},
-            {TEXT("Car"),TEXT("Enter or exit car"),EKeys::F},
+            {TEXT("Car"),TEXT("Enter or exit car"),EKeys::E},
             {TEXT("LookBack"),TEXT("Look back in vehicle"),EKeys::X},
             {TEXT("Drop"),TEXT("Drop the bag"),EKeys::G},
             {TEXT("Pass"),TEXT("Throw the bag"),EKeys::Z},
@@ -140,6 +143,7 @@ namespace
         if (!UseConfig()) return;
         for (int32 I=0;I<2*KeyActionCount;++I)
             GConfig->SetString(Section,*SlotId(I),*State().Keys[I].GetFName().ToString(),GGameUserSettingsIni);
+        GConfig->SetInt(Section,LayoutName,Layout,GGameUserSettingsIni);
         ShadyportSettings::Commit();
     }
 
@@ -161,6 +165,7 @@ namespace
         A%=ShadyportKeys::Count; B%=ShadyportKeys::Count;
         if ((A==Fast)!=(B==Fast)) return true;
         static constexpr EShadyportAction Pairs[][2]={
+            {EShadyportAction::Use,EShadyportAction::Car},
             {EShadyportAction::SensitivityDown,EShadyportAction::TestZoneCars},
             {EShadyportAction::SensitivityUp,EShadyportAction::TestZoneShop}
         };
@@ -246,6 +251,17 @@ void ShadyportKeys::Load()
         if (!bSavedVoice)
             for (int32 I=0;I<2*Count;++I)
                 if (I!=Voice && S.Keys[I]==S.Keys[Voice]) { S.Keys[Voice]=FKey(); break; }
+        const int32 Car=int32(EShadyportAction::Car);
+        int32 SavedLayout=0;
+        GConfig->GetInt(Section,LayoutName,SavedLayout,GGameUserSettingsIni);
+        if (SavedLayout<2 && S.Keys[Car]==EKeys::F)
+        {
+            // Keep F when the player gave E to an action that cannot share it.
+            bool Free=true;
+            for (int32 I=0;I<2*Count;++I)
+                if (I!=Car && S.Keys[I]==EKeys::E && !MayShare(I,Car)) Free=false;
+            if (Free) S.Keys[Car]=EKeys::E;
+        }
         // A hand-edited file may repeat a key. The first action keeps it.
         for (int32 I=0;I<2*Count;++I)
             for (int32 J=0;J<I;++J)
@@ -321,6 +337,11 @@ bool ShadyportKeys::Is(EShadyportAction Action,const FKey& Key)
     if (Key==Get(Action,true)) return true;
     if (!Bound.IsValid()) return Action==EShadyportAction::Menu && Key==EKeys::Escape;
     return Bound==Key;
+}
+
+bool ShadyportKeys::CarSharesUse()
+{
+    return Is(EShadyportAction::Use,Get(EShadyportAction::Car)) || Is(EShadyportAction::Use,Get(EShadyportAction::Car,true));
 }
 
 int32 ShadyportKeys::SlotOf(const FKey& Key)

@@ -190,7 +190,11 @@ void AShadyportCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     using Fn = void (AShadyportCharacter::*)();
     auto Bind = [&](EShadyportAction Binding, Fn Press, Fn Release=nullptr, bool bContinuous=false, Fn Cancel=nullptr)
     {
-        const FKey Primary=ShadyportKeys::Get(Binding),Secondary=ShadyportKeys::Get(Binding,true);
+        FKey Primary=ShadyportKeys::Get(Binding),Secondary=ShadyportKeys::Get(Binding,true);
+        // PressUse handles a key shared with the car.
+        if (Binding==EShadyportAction::Car)
+            for (FKey* Key : {&Primary,&Secondary})
+                if (ShadyportKeys::Is(EShadyportAction::Use,*Key)) *Key=FKey();
         if (!Primary.IsValid() && !Secondary.IsValid()) return;
         auto* Action = NewObject<UInputAction>(OnFoot);
         // UE suppresses held Boolean keys when a pawn installs its mappings.
@@ -218,7 +222,7 @@ void AShadyportCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Crouch,&AShadyportCharacter::Duck,&AShadyportCharacter::Stand);
     Bind(A::Fire,&AShadyportCharacter::StartFire,&AShadyportCharacter::ReleaseFire,false,&AShadyportCharacter::StopFire);
     Bind(A::Aim,&AShadyportCharacter::StartAim,&AShadyportCharacter::ReleaseAim,false,&AShadyportCharacter::EndAim);
-    Bind(A::Use,&AShadyportCharacter::TryPickup,&AShadyportCharacter::ReleaseUse);
+    Bind(A::Use,&AShadyportCharacter::PressUse,&AShadyportCharacter::ReleaseUseKey);
     Bind(A::Car,&AShadyportCharacter::PressCar,&AShadyportCharacter::ReleaseCar);
     Bind(A::Pass,&AShadyportCharacter::Pass);
     Bind(A::Drop,&AShadyportCharacter::LeaveCase);
@@ -491,6 +495,7 @@ void AShadyportCharacter::SuspendMatchInput()
     ConsumeMovementInputVector();
     bSlowHeld=false;
     Walk();
+    CancelUseTap();
     ReleaseUse();
     if (Ride && Ride->Driver==this) ServerDrive(0,0,false,0);
 }

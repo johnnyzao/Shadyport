@@ -5,6 +5,7 @@
 #include "ShadyportBay.h"
 #include "ShadyportCar.h"
 #include "ShadyportCharacter.h"
+#include "ShadyportKeys.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/FileHelper.h"
@@ -54,8 +55,8 @@ namespace
                 if (Driving)
                 {
                     Car=World.SpawnActor<AShadyportCar>(Path[0]+FVector(0,0,73),Facing);
-                    Key(EKeys::F,true);
-                    Key(EKeys::F,false);
+                    Key(ShadyportKeys::Get(EShadyportAction::Car),true);
+                    Key(ShadyportKeys::Get(EShadyportAction::Car),false);
                 }
                 return;
             }

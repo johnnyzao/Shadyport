@@ -38,6 +38,7 @@ namespace ShadyportKeys
     // Assigns Key to Action. A key already used by another action swaps with it.
     // The quick
     // sensitivity keys and the TestZone shops may share keys. The shops take priority.
+    // Interact and the car may share a key too: AShadyportCharacter::PressUse picks by context.
     // When the pair still needs the old key, the displaced action is left without one.
     // Only gamepad, touch and analog inputs are refused.
     EResult Set(EShadyportAction Action,const FKey& Key,EShadyportAction* Swapped=nullptr);
@@ -46,6 +47,8 @@ namespace ShadyportKeys
     bool Reserved(const FKey& Key);
     // True when Key triggers Action. Esc still opens the menu if that action lost its key.
     bool Is(EShadyportAction Action,const FKey& Key);
+    // True when one key both interacts and enters the car.
+    bool CarSharesUse();
     // Hotbar position of Key, or INDEX_NONE.
     int32 SlotOf(const FKey& Key);
     // Short Portuguese name for the interface.

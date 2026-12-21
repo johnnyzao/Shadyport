@@ -224,7 +224,7 @@ When the driver gets out, the wheel is left empty and the passengers keep their 
 
 The mini HUD follows the inventory: the same veil, the cards with the colour rising from the base and the keys in the footer. Green is free, gold is your seat and the occupied ones are dimmed with the name of whoever is in them. The images come from [model_seats.py](../../Assets/Interface/HUD/Seats/model_seats.py) and are imported with `Tools/import_seat_pictures.py`.
 
-From outside, F takes the first free seat, starting with the wheel. The code is in [ShadyportSeats.cpp](../../Source/Shadyport/Gameplay/Vehicles/ShadyportSeats.cpp) and the network test runs with `python Tests/seats_network.py`.
+From outside, E takes the first free seat, starting with the wheel. Interactions in reach, such as the trunk, a revive or the bag, come first. Inside, a tap on E works the trunk and holding it leaves the car. The two actions can be split in **Keys**. The code is in [ShadyportSeats.cpp](../../Source/Shadyport/Gameplay/Vehicles/ShadyportSeats.cpp) and the network test runs with `python Tests/seats_network.py`.
 
 ## Trunks in the game
 

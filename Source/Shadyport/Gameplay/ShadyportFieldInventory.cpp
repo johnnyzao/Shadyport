@@ -123,7 +123,7 @@ void AShadyportGameMode::SpawnFieldCaches()
     if (GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportFieldTest")))
     {
         if (auto* Fixture=AShadyportFieldCache::Create(*GetWorld(),AShadyportFieldCache::House,
-            FVector(13500,900,23),TEXT("Balcony"),Seed(*this,House)))
+            ShadyportMaps::IsTwin(GetWorld()) ? FVector(8000,83100,425) : FVector(13500,900,23),TEXT("Balcony"),Seed(*this,House)))
             Fixture->Tags.Add(TEXT("FieldTestHouse"));
     }
 #endif

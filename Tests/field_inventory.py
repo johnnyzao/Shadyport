@@ -205,6 +205,8 @@ def exercise(probe, capture):
     probe.tap("Escape")
     print("PASS / E opens loot, 2×1 limits and collisions, drag and simple click picks up", flush=True)
 
+    # The default E would close the open trunk instead of entering, so give the car its own key here.
+    probe.run("carkey F")
     probe.run("carfront")
     assert probe.tap("E")["view"] == 0
     assert not probe.run("car")["boot_open"]
@@ -235,6 +237,7 @@ def exercise(probe, capture):
     probe.key("W", False)
     state = probe.tap("E")
     assert state["view"] == 0 and state["ride"], state
+    probe.run("carkey E")
     print("PASS / E only opens at the rear, loading and unloading with the car moving", flush=True)
 
 

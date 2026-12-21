@@ -42,7 +42,7 @@ A road circuit links **Porto**, **Gaia**, the **Marina** and **Middle Island**. 
 
 - **Arcade handling and drifting.** Tuned for responsive cornering, handbrake drifts (**Space**), body roll, dents and progressive damage. You start with the **Bica** and can switch vehicles in your base garage.
 - **Tires and glass.** Tires burst after 4 shots (12 when armored), dropping the wheel onto sparking rims that pull the steering while still letting you drive. Windows shatter on impact and let bullets pass through.
-- **Trunks, seats and field repair.** Open the trunk from the driver seat (**E**), swap seats inside the vehicle (**Q**), exit while moving (hold **F**) to leave the car rolling, or repair a wrecked vehicle in 6 seconds with a **Dockhand** repair kit from your hotbar.
+- **Trunks, seats and field repair.** Open the trunk from the driver seat (tap **E**), swap seats inside the vehicle (**Q**), exit while moving (hold **E**) to leave the car rolling, or repair a wrecked vehicle in 6 seconds with a **Dockhand** repair kit from your hotbar.
 
 ### Combat, camera and gear
 
@@ -155,7 +155,7 @@ These are the defaults defined in [`ShadyportKeys.cpp`](Source/Shadyport/Core/Sh
 | Interact · open trunk (driver) · inventory | **E** · **B** |
 | Hotbar slots · cycle items | **1**–**0** · mouse wheel |
 | Utilities (Caldera) · weapon charm | **U** · **J** |
-| Enter or exit vehicle (hold) · look back | **F** · **X** |
+| Enter or exit vehicle (hold) · look back | **E** · **X** |
 | Brake · drift while turning | **Space** |
 | Drop bag · throw bag | **G** · **Z** |
 | Proximity voice (hold) | **V** |

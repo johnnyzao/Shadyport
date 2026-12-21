@@ -232,6 +232,12 @@ public:
     bool MoveSeatPointer(float DX,float DY);
     UFUNCTION(Server,Reliable) void ServerChangeSeat(uint8 Seat);
     static constexpr double CarHoldSeconds = .55;
+    // Interact key. When the car shares it: on foot, a nearby interaction comes before the car.
+    // Inside, a tap works the trunk and a longer press starts the exit hold.
+    void PressUse();
+    void ReleaseUseKey();
+    void CancelUseTap();
+    static constexpr double UseTapSeconds = .2;
     void Pass();
     void ReleaseUse();
     UFUNCTION(Server,Reliable) void ServerUseCar(FRotator ExitView);

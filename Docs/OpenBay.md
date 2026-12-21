@@ -42,9 +42,9 @@ In Development, use `-BayEntry=N` with N equal to 1, 2, 3, 4, 5, 8, 9 or 10 to r
 <a id="garagem-da-base"></a>
 ## Base garage
 
-The garage starts with the **Bica**. Open **Garage** and change car to choose the Bica, the Wharf, the Thunder, the Apex or the Regent. Use the mouse or the arrow keys and Enter. The base shows the active model and keeps the selection during the session, including on the return from the Bay. **Play solo** places the chosen car next to the character. Use **F** to get in, **WASD** to drive and **X** to open the rear box of the Wharf. With **W** held, use **Space** with **A** or **D** to drift without losing pace. Release **Space** and the steering for the car to straighten up. Without **W**, **Space** locks the rear wheels and spins the car. Brake with **S**.
+The garage starts with the **Bica**. Open **Garage** and change car to choose the Bica, the Wharf, the Thunder, the Apex or the Regent. Use the mouse or the arrow keys and Enter. The base shows the active model and keeps the selection during the session, including on the return from the Bay. **Play solo** places the chosen car next to the character. Use **E** to get in, **WASD** to drive and **X** to open the rear box of the Wharf. With **W** held, use **Space** with **A** or **D** to drift without losing pace. Release **Space** and the steering for the car to straighten up. Without **W**, **Space** locks the rear wheels and spins the car. Brake with **S**.
 
-Driving is arcade, with [GTA V as the reference](Identity/Vehicles.md#comportamento). The drift settles at 42°. If you get out with **F** during a hard slide, the car loses speed along the slide path. In a straight line it keeps rolling by inertia. Impacts on bodywork and glass leave marks at the point of contact and follow the movement of the part. Repairing removes the marks and the damage.
+Driving is arcade, with [GTA V as the reference](Identity/Vehicles.md#comportamento). The drift settles at 42°. If you hold **E** to get out during a hard slide, the car loses speed along the slide path. In a straight line it keeps rolling by inertia. Impacts on bodywork and glass leave marks at the point of contact and follow the movement of the part. Repairing removes the marks and the damage.
 
 The base selector gives immediate access to the four garage models. When you choose **Join server**, the Bay reserves a spot for your car and the other players see the same model. The car appears next to the entry point. If there is no free spot, entry is refused with a message. All players and the server need the same build. Purchases are left for a later phase.
 
@@ -73,7 +73,7 @@ At the base, choose a profile and join a server by IPv4 and port. You can also t
 | Police | Patrol the bank and the shops, investigate the last reported positions and use **E** next to a visible suspect on foot, up to 2.1 m away. An arrest only seizes the loot of the visit. | Each arrest is worth 450 credits. No report is needed to arrest a wanted player. |
 | Civilian | Use **E** at the green bank counter to accept the parcel and again at the green wharf post to deliver it. Use **C** to report a visible suspect on foot up to 25 m away. The police receive a fixed position for 30 seconds. | The delivery is worth 300 credits. The job remains available even with no crime or police in the city. |
 
-Cargo can travel in the boot. **F** gets in or out of the car and **X** moves the lid. Use **E** at the back of the car to transfer objects between the backpack and the boot.
+Cargo can travel in the boot. **E** gets in, a tap inside moves the lid and holding it gets out. Use **E** at the back of the car to transfer objects between the backpack and the boot.
 
 Sell the loot on foot on the marked strip of the loading wharf. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. The bridge may exist in the scenery and in the city traffic. Crossing it never deposits the loot.
 
@@ -181,7 +181,7 @@ The [initial journey plan](Future/Prompt-Lobby-Shop-BlackMarket.md#regras-decidi
 
 See the [prices and losses per type of exit](Economy.md#fim-da-visita). Every role can leave even without loot. Abandoning the visit or closing the game in the city costs the same as dying. On death you return to the house or, without one, to the lobby.
 
-Cargo can travel in the boot. **F** gets in or out of the car and **X** moves the lid. Use **E** at the back of the car to transfer objects between the backpack and the boot.
+Cargo can travel in the boot. **E** gets in, a tap inside moves the lid and holding it gets out. Use **E** at the back of the car to transfer objects between the backpack and the boot.
 
 Stay on foot for two seconds on the marked strip of the loading wharf or next to the side counter to sell the loot and open the world map. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. The bridge may exist in the scenery and in the city traffic. Crossing it never deposits the loot.
 

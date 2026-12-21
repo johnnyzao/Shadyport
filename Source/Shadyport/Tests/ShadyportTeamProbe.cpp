@@ -9,6 +9,7 @@
 #include "ShadyportGameState.h"
 #include "ShadyportGameMode.h"
 #include "ShadyportCharacter.h"
+#include "ShadyportKeys.h"
 #include "ShadyportCaldera.h"
 #include "ShadyportCity.h"
 #include "ShadyportMaps.h"
@@ -507,7 +508,7 @@ void AShadyportPlayerController::Probe()
             if (Verb==TEXT("walk")) Key(EKeys::W,Arg==TEXT("on"));
         }
         if (Verb==TEXT("use")) Key(EKeys::E,Arg==TEXT("on"));
-        if (Verb==TEXT("car")) Key(EKeys::F,Arg==TEXT("on"));
+        if (Verb==TEXT("car")) Key(ShadyportKeys::Get(EShadyportAction::Car),Arg==TEXT("on"));
         if (Verb==TEXT("tab")) Key(EKeys::Tab,Arg==TEXT("on"));
         if (Verb==TEXT("map") && MapOpen()!=(Arg==TEXT("on"))) { Key(EKeys::M,true); Key(EKeys::M,false); }
         if (Verb==TEXT("haze") && FParse::Param(FCommandLine::Get(),TEXT("ShadyportHUDProbe")))
