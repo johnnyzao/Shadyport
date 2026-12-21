@@ -381,6 +381,16 @@ void AShadyportCar::MoveFleetParts(float Dt)
     const double DeltaYaw=FMath::DegreesToRadians(FRotator::NormalizeAxis(Heading-WheelLastYaw));
     WheelLastYaw=Heading;
     WheelAngles.SetNumZeroed(FleetWheels.Num());
+    const bool Free=!IsMotorcycle() && GetActorUpVector().Z<.5;
+    const auto Tune=DriveTune();
+    if (Free)
+    {
+        const float Pedal=Driver && Running() && !bRearLocked ? Gas : 0.f;
+        const double Target=Pedal*(Pedal<0 ? 850. : 1700.);
+        FreeDriveSpeed=FMath::FInterpConstantTo(FreeDriveSpeed,Target,double(Dt),
+            bRearLocked ? 6000. : Pedal!=0 ? 2850. : 1250.);
+    }
+    else FreeDriveSpeed=Speed;
     for (int32 Index=0;Index<FleetWheels.Num();++Index)
     {
         const auto& Wheel=FleetWheels[Index];
@@ -389,14 +399,17 @@ void AShadyportCar::MoveFleetParts(float Dt)
         const double Steer=!bFront ? 0. : IsMotorcycle()
             ? ShadyportBike::Curve(Speed,Speed==0 ? Handwheel : Rack,DriveTune(),ShadyportBike::Grip(TyreFlats())).Fork
                 +FMath::DegreesToRadians(.65f*FMath::Clamp(Slip,-18.f,18.f))*FMath::Clamp(-Slip*Rack,0.f,1.f)
-            : (Speed==0 ? Handwheel : Rack)*.54;
+            : (Free || Speed==0 ? Handwheel : Rack)*.54;
         const float Sink=TyreSink.IsValidIndex(Index) ? TyreSink[Index] : 0.f;
         const double RadiusCm=FMath::Max(15.,Hub.Z+14.-Sink);
         // Project chassis translation and rotation onto this tyre's rolling direction.
         const double Travel=Speed*Dt*FMath::Cos(FMath::DegreesToRadians(double(Slip))-Steer)
             +DeltaYaw*(Hub.X*FMath::Sin(Steer)-Hub.Y*FMath::Cos(Steer));
         double& Pitch=WheelAngles[Index];
-        if ((bFront || !bRearLocked) && Speed!=0)
+        const bool Driven=bFront ? Tune.FrontDrive>0.f : Tune.FrontDrive<1.f;
+        if (Free && Driven)
+            Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(FreeDriveSpeed*Dt/RadiusCm),360.);
+        else if (!Free && (bFront || !bRearLocked) && Speed!=0)
             Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(Travel/RadiusCm),360.);
         const float Lift=TyreLift.IsValidIndex(Index) ? TyreLift[Index] : 0.f;
         const FVector Centre=Hub+FVector(0,0,Lift+WheelStroke(Index));

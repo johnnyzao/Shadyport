@@ -103,6 +103,11 @@ public:
     USceneComponent* CabinFrame() const;
     UPROPERTY(Replicated) float Gas = 0;
     bool Brake = false;
+    int8 BikePitchInput=0;
+    UPROPERTY(Replicated) float WheeliePhase=0.f;
+    float WheelieDisplay=0.f;
+    float WheelieDrive=0.f, WheelieRate=0.f, WheeliePeak=0.f;
+    float WheelieAlpha() const;
     double InputTime = 0;
     double DriveReadyAt = 0;
     void TakeWheel(AShadyportCharacter* NewDriver);
@@ -345,15 +350,27 @@ private:
     bool bAirborne=false;
     double VerticalSpeed=0;
     double EdgeRollRate=0; // degrees/s, carried from asymmetric support
+    double BikePitchRate=0.,BikeRollRate=0.;
+    bool bBikeLanding=false;
+    double FreeDriveSpeed=0.;
+    void AdvanceBikeFlight(double Step,FRotator& Face);
     bool bSpringsMoving=false, bSplitSupport=false;
     FVector TumbleMomentum=FVector::ZeroVector; // world angular momentum / mass
     FVector TumbleVelocity=FVector::ZeroVector;
     FVector TumbleInertia=FVector::OneVector;
     FVector TumbleCentre=FVector::ZeroVector;
     double TumbleRest=0.;
+    double RecoveryHold=0.;
+    bool bRecovering=false, bWaitForRelease=false;
+    void SetRollInertia(double Height);
 #if !UE_BUILD_SHIPPING
 public:
     FVector RollMomentumForTest() const { return TumbleMomentum; }
+    bool HasFreeBodyForTest() const { return bTumbling; }
+    void StartBankedFlightForTest() { bAirborne=true; VerticalSpeed=240.; LastRoadPosition=GetActorLocation(); }
+    void DropInvertedForTest(double Slide=0.);
+    bool RecoveryForTest() const { return bRecovering; }
+    double WheelAngleForTest(int32 Index) const { return WheelAngles.IsValidIndex(Index) ? WheelAngles[Index] : 0.; }
     uint8 RollContactsForTest=0;
 private:
 #endif

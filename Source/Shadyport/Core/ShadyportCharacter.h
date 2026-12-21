@@ -235,7 +235,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerHatch();
     UFUNCTION(Server,Reliable) void ServerPass(int32 ExpectedRevision);
     UFUNCTION(Server,Reliable) void ServerRelease();
-    UFUNCTION(Server,Unreliable) void ServerDrive(int8 Throttle,int8 Steer,bool bBrake);
+    UFUNCTION(Server,Unreliable) void ServerDrive(int8 Throttle,int8 Steer,bool bBrake,int8 PitchInput);
     UFUNCTION(NetMulticast,Unreliable) void React(FVector_NetQuantizeNormal Direction);
     UFUNCTION(NetMulticast,Unreliable) void RemotePulse(const TArray<FVector_NetQuantize>& EndPoints);
     double RemoteAt=-10;

@@ -444,8 +444,9 @@ void AShadyportCharacter::UpdateState(float Dt)
                 // Overlapping pedals brake to rest, without requesting a rear lock or reversing.
                 const bool bAccelerate=Down(EShadyportAction::Forward);
                 const bool bReverse=Down(EShadyportAction::Backward);
+                const int8 PitchInput=Ride->IsMotorcycle() ? int(Down(EShadyportAction::Run))-int(Down(EShadyportAction::Crouch)) : 0;
                 ServerDrive(bReverse ? -1 : int(bAccelerate),
-                    int(Down(EShadyportAction::Right))-int(Down(EShadyportAction::Left)),Down(EShadyportAction::Jump) || (bAccelerate && bReverse));
+                    int(Down(EShadyportAction::Right))-int(Down(EShadyportAction::Left)),Down(EShadyportAction::Jump) || (bAccelerate && bReverse),PitchInput);
             }
         }
     }

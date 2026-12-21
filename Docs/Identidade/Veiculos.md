@@ -1,5 +1,35 @@
 # Identidade dos veículos
 
+## Laterais das rampas e queda após recuperação · 21 de dezembro de 2026
+
+Na TestZone, a carroçaria encontra uma parede ao entrar de fora pela lateral das rampas. O tampo continua a ser resolvido pelos apoios das rodas e da carroçaria. A recuperação deixa de travar a rotação quando a queda já é mais rápida do que a assistência e larga o chassis aos cerca de 35° em piso plano.
+
+Development 2465, `output/rampSolid5/patio.log`, 547 ensaios a solo sem renderização. SIDEWALL mede a folga das caixas de colisão do Lambo e a saída em sentido contrário nas duas rampas. SCRAPE inclui 30 entradas diagonais a 75 km/h sem assistência, de 10° a 18°. A velocidade inicial é definida antes da subida. Estes percursos não reproduzem os comandos exatos do vídeo.
+
+## Arrasto após capotamento · 21 de dezembro de 2026
+
+A carroçaria em contacto com o chão dissipa velocidade horizontal em função da carga e da velocidade de deslizamento. A resistência adicional diminui perto da paragem e termina sem apoio. O impulso localizado continua a determinar a rotação.
+
+Na TestZone, Development 3570, passaram 433 ensaios em `output/scrapeRamp4/patio.log`. Os 42 casos SCRAPE de Shadyport.TestRollRecovery largam o Lambo a 60, 80, 100, 110, 120, 130 e 140 km/h nas duas margens, a 30, 60 e 120 Hz, sem pedais. A distância começa no primeiro impacto registado em porta ou tejadilho e termina na imobilização ou na devolução do controlo às rodas. Seis passagens não registaram esse impacto. Na margem direita a 60 Hz, a entrada a 100 km/h deu 33,52 m até parar, contra 47,22 m em `output/scrapeRamp2/patio.log`.
+
+## Controlo em voo e recuperação em andamento · 21 de dezembro de 2026
+
+Nas duas motas, Shift levanta a frente e Ctrl baixa a frente em voo. Shift mantém a mesma força com ou sem W. As duas teclas de inclinação juntas anulam-se. W e S atuam nos pedais e A/D inclina para cada lado. Em andamento no chão, Shift pede o cavalinho quando a velocidade permite. Os comandos usam as ações reatribuíveis da condução. A velocidade angular responde progressivamente de acordo com a massa e a distância entre eixos. A inclinação está limitada a 34° no sentido longitudinal e 30° para cada lado. A trajetória do centro segue o salto. No contacto com o solo contam os pneus e os extremos da carenagem.
+
+Nos carros, a direção atua nas rodas da frente e o acelerador move as rodas motrizes mesmo de lado ou invertido. A rotação livre é visual e não dá tração ao tejadilho. A recuperação pode ser pedida enquanto o carro já está de lado ou invertido, mesmo em movimento. A assistência precisa de contacto com o chão. Quando há deslizamento, a orientação do veículo pode mudar e a direção de rotação é relativa ao chassis.
+
+A recuperação com W e A/D aplica rotação mais lenta e reduz progressivamente a velocidade horizontal durante o apoio. Em saltos inclinados, a perda de apoio lateral passa para o cálculo de impactos mesmo que as rodas já tenham deixado a margem. O amortecimento adicional só atua com pneus dos dois lados ao alcance da suspensão.
+
+Na TestZone, Development 6924, passaram 391 ensaios a solo sem renderização em `output/bikeFlight5/patio.log`. Incluem 36 voos das duas motas, 96 recuperações e seis aterragens do Lambo a partir de 104 km/h com 18° de inclinação para cada lado a 30, 60 e 120 Hz. Estes seis casos começam em voo e verificam a retoma da condução ao fim de dois segundos. Os comandos foram simulados diretamente nos veículos.
+
+## Contacto no cume e suspensão por carga · 21 de dezembro de 2026
+
+Em capotamento, o contacto dos cantos é complementado por uma varredura das caixas orientadas da carroçaria. Assim, a união de dois planos pode apoiar a parte central de uma porta ou do tejadilho. Os retrovisores continuam fora das caixas.
+
+As molas e o amortecimento usam a massa da afinação de jogo por apoio e a repartição de carga. O Trovão distribui a carga pelos três eixos. As motas têm 16 cm de extensão e 13 cm de compressão nas rodas e conservam a velocidade vertical na saída da rampa. Para subir um lancil verificam a altura do topo, a folga acima do chassis e a passagem em frente.
+
+Na TestZone, Development 9507 a solo, passaram 301 casos em `output/crestFleet3/patio.log`. Incluem 32 quedas de lado até ao primeiro contacto no cume, 60 passagens frontais dos dez veículos e seis testes de lancil. A Wind RS e a Spark 600 atravessaram 6 e 12 cm e pararam aos 30 cm a cerca de 23 km/h. A captura nativa `output/crestShot2/crest.png` mostra o primeiro contacto do Lambo na rampa alta. Não cobre todos os ângulos, os percursos da cidade ou a replicação.
+
 ## Arranque ao volante · 20 de dezembro de 2026
 
 O servidor bloqueia a aceleração e a marcha-atrás durante 1,5 segundos sempre que alguém assume o volante de um carro, incluindo ao voltar a entrar ou ao mudar de lugar. A direção e o travão continuam disponíveis. O carro conserva a inércia e, se o jogador mantiver o acelerador premido, arranca sem precisar de voltar a carregar. Na Wind RS e na Spark 600, o bloqueio dura 1,2 segundos (`BikeIgnitionSeconds`) sempre que o jogador assume a condução. As gravações em `Assets/Veiculos/Audio/Motas/*_KeyStart.wav` prolongam a cadência de cada motor de arranque, mantendo o tom, o clique e a combustão originais. Importam-se com `Tools/Audio/import_bike_key_start.py`.
@@ -20,7 +50,25 @@ Em `FleetProfile`, a curva por variante já inclui o efeito pretendido do peso e
 
 Medições de `Advance` a 120 Hz em linha reta, sem danos, a fundo. Para a garagem, estes valores prevalecem sobre as referências de classe abaixo.
 
+## Recuperação pelo condutor · 20 de dezembro de 2026
+
+Com o carro operacional de lado ou no tejadilho, mantém o acelerador e a direção para o lado pretendido (W + A para a esquerda, W + D para a direita). Se já mantinhas a combinação durante o acidente, solta um dos comandos e volta a premi-lo. A assistência começa após 0,05 s e aplica rotação nos contactos com o solo. Largar um comando ou travar corta a assistência. A inércia e a gravidade continuam a atuar. A rotação abranda perto do chão e a suspensão retoma a condução depois de assentar. Durante o capotamento os pontos de contacto só procuram piso acima até à margem de 18 cm mais o deslocamento estimado no subpasso. A inclinação visual de condução deixa de se somar à rotação do corpo em capotamento.
+
+Em `output/rollKeys3/patio.log`, `Shadyport.TestRollRecovery` passou 48 casos no Pátio a solo sem renderização. O ensaio larga cada carro de tejadilho sobre piso plano, verifica comandos isolados e uma combinação breve, aplica a combinação mantida nos dois sentidos a 30, 60 e 120 Hz e mede deslocação lateral e assentamento. Usa as entradas do veículo diretamente. Falta validar com teclado, em rede e junto a obstáculos.
+
+## Apoio na margem · 20 de dezembro de 2026
+
+Cada roda limita a altura alcançável a partir do contacto anterior. A lateral alta bloqueia a entrada também em marcha-atrás. A baixa velocidade, a partir de 19° de inclinação lateral, os contactos da carroçaria assumem o movimento. O amortecimento diminui quando o veículo deixa de estar apoiado entre dois níveis.
+
+Em `output/ledgeDrive9860/patio.log` passaram 185 casos a solo sem renderização. `Shadyport.TestRampLedge` cobre os oito veículos de ambos os lados com aproximação controlada a 23,4 km/h pela margem e a 39,6 km/h em marcha-atrás perpendicular à face alta. O teste de suspensão mede o curso independente antes da perda de apoio. Falta comparar em condução manual com o vídeo e validar em rede.
+
 ## Suspensão por roda · 19 de dezembro de 2026
+
+Ao perder o apoio assimétrico numa saída lateral, o carro transfere a velocidade e a rotação para a simulação de impactos, independentemente do ângulo previsto. Em voo conserva o momento angular. A trajetória pode acabar nas rodas, na lateral ou no tejadilho conforme os impactos. A condução em movimento retoma com ambos os lados apoiados nos pneus e rotação residual baixa.
+
+Em `output/terrainRoll2/patio.log` passaram 251 casos no Pátio a solo sem renderização (Development 8430). `Shadyport.TestRampThrottle` compara 27 percursos do Lambo desde parado com acelerador a 30, 60 e 120 Hz. Ao centro, a 3,5 m de cada lado e nas diagonais de 2° com apoio completo, exige uma aterragem sobre as rodas. Nas margens e diagonais de 12° mede a inclinação e aceita contacto ou inversão. `Shadyport.TestRollover` avalia separadamente a imobilização depois do capotamento rápido. `Shadyport.DriveRamps` parte alinhado com a margem direita.
+
+O desnível lateral é medido em relação ao plano do piso sob o carro. Uma superfície inclinada contínua pode dar alturas diferentes às rodas sem perder apoio. Com apoio desigual, a rotação de saída depende da diferença de velocidade vertical e da largura entre rodas. O atrito do pneu diminui quando o contacto passa para o flanco. No capotamento, um impacto oblíquo forte contra uma parede reparte o impulso entre translação e rotação pelo braço de alavanca. Falta isolar o ensaio de parede e verificar visualmente a condução e a rede.
 
 Nos oito veículos com rodas de ambos os lados, a diferença de velocidade vertical entre os apoios pode iniciar um capotamento acima de 21° de inclinação lateral. O resultado depende da largura entre rodas e da altura estimada do centro de massa. O veículo pode voltar às rodas ou imobilizar-se no tejadilho. As motas mantêm a física de dois apoios em linha.
 
@@ -182,7 +230,7 @@ No ensaio de 19 de dezembro às 17h13 em Development a solo sem renderização, 
 
 Nos carros, a subida média sob as rodas e a velocidade de inclinação lateral passam para o voo quando se perde o apoio na margem. A rotação abranda no ar. As motas mantêm o comportamento próprio.
 
-Na TestZone a solo, `Shadyport.TestEdgeFlight` lança o Lambo a 97 km/h iniciais e 18° para cada margem. Mede um voo único e verifica a recuperação sobre as rodas antes da rampa vizinha. A 30, 60 e 120 Hz, o estado aéreo durou 0,87–0,89 s e a inclinação máxima foi de 37–38°. Passaram os seis casos e os 132 anteriores em Development sem renderização. Falta comparar visualmente com o vídeo, medir os contactos físicos durante a descida e validar em rede.
+Em `output/rollKeys5/patio.log` (Development 8613, Pátio a solo sem renderização) passaram 217 casos. `Shadyport.TestEdgeFlight` lança o Lambo a 97 e 110 km/h iniciais e 18° para cada margem. Nos 12 casos a 30, 60 e 120 Hz conservou o momento angular em voo livre e registou contacto na zona da porta. A 110 km/h a inclinação máxima amostrada no ar foi de 62,6° a 65,5°. Os 42 ensaios de recuperação dos modelos 1 a 7 verificaram também o bloqueio da combinação mantida desde a queda e o início da rotação até 100 ms após novo comando. O Urus não entrou nestes 42 ensaios. Falta confirmar a apresentação visual, o teclado e a rede.
 
 ### North Wall com a frota completa · 19 dezembro 2026
 

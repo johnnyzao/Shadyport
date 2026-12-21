@@ -2,15 +2,40 @@
 
 void AShadyportCar::ResetSuspension()
 {
+    WheeliePeak=0.f;
     VerticalSpeed=SuspensionTravel=0;
     EdgeRollRate=0;
+    BikePitchRate=BikeRollRate=FreeDriveSpeed=0.;
+    bBikeLanding=false;
     bAirborne=bSpringsMoving=bSplitSupport=false;
     TumbleMomentum=TumbleVelocity=FVector::ZeroVector;
     TumbleRest=0.;
+    RecoveryHold=0.;
+    bRecovering=bWaitForRelease=false;
     bTumbling=bOnRoof=false;
     SuspensionTilt=FVector2D::ZeroVector;
     Springs.Reset();
     WheelTravel.Reset();
+}
+
+void AShadyportCar::AdvanceBikeFlight(double Step,FRotator& Face)
+{
+    const FRotator Current=GetActorRotation();
+    const auto Tune=DriveTune();
+    // Rider weight shift and rear wheel torque rotate the chassis. They
+    // cannot steer its centre of mass or change its ballistic trajectory.
+    const double Response=FMath::Clamp(165./Tune.Wheelbase*FMath::Sqrt(435./Tune.Kilograms()),.7,1.2);
+    const double Lift=Driver ? BikePitchInput : 0.;
+    const auto Integrate=[&](double Angle,double& Rate,double Torque,double Limit)
+    {
+        const double Stop=FMath::Max(0.,FMath::Abs(Angle)-Limit*.75);
+        Rate+=(Torque*Response-Rate*3.4-FMath::Sign(Angle)*Stop*32.)*Step;
+        const double Next=Angle+Rate*Step;
+        if (FMath::Abs(Next)>Limit) Rate=0.;
+        return FMath::Clamp(Next,-Limit,Limit);
+    };
+    Face.Pitch=Integrate(Current.Pitch,BikePitchRate,Lift*185.,34.);
+    Face.Roll=Integrate(Current.Roll,BikeRollRate,0.,30.);
 }
 
 // Roads keeps the hub index even when a ray misses. X is surface height
@@ -28,21 +53,70 @@ void AShadyportCar::AdvanceSuspension(float Step,const FRotator& Pose,double Piv
     }
     const FQuat Rotation=Pose.Quaternion();
     const double Up=FMath::Max(.5,Rotation.GetUpVector().Z);
+    const auto Tune=DriveTune();
+    const bool Bike=IsMotorcycle();
+    const double Droop=Bike ? 16. : 12.;
+    const double Bump=Bike ? 13. : 10.;
+    // Scale spring stiffness sublinearly with sprung load per wheel.
+    // The reference car carries 375 kg per corner. A fork has its own rate.
+    const double Front=Count==6 ? .36 : Tune.FrontShare;
+    const double Reference=Bike ? 230. : 375.;
     FVector Mean=FVector::ZeroVector;
+    // Convert the front wheel drop into one damped impulse. Ramp landings
+    // already receive the vertical velocity of the whole bike.
+    double ForkSpeed=0.;
+    if (Bike && (bAirborne || WheeliePhase<=0.f))
+    {
+        if (!bAirborne && LandingRate>=0. && !bBikeLanding)
+            ForkSpeed=180.*FMath::Sqrt(WheeliePeak);
+        WheeliePeak=0.f;
+    }
     bSpringsMoving=false;
     for (int32 I=0;I<Count;++I)
     {
         const FVector H=WheelHub(I);
         auto& S=Springs[I];
-        const double Foot=PivotZ+Rotation.RotateVector(FVector(H.X,H.Y,-73.)).Z;
+        // Match the contact solver: the tyre radius stays vertical when
+        // pitching, only its hub rotates with the chassis.
+        const double Foot=PivotZ+(Bike && bBikeLanding ?
+            Rotation.RotateVector(FVector(H.X,H.Y,H.Z-59.)).Z-(H.Z+14.) :
+            Rotation.RotateVector(FVector(H.X,H.Y,-73.)).Z);
         const double Error=(Roads[I].X-Foot)/Up;
-        const bool Supported=!bAirborne && Error>=-12.;
+        // During touchdown the extended tyre has only four cm of reach.
+        // Do not load the opposite spring while that wheel is still hanging.
+        const bool Settling=Bike && bBikeLanding;
+        const double Reach=Settling ? 4. : Droop;
+        const bool Supported=!bAirborne && Error>=-Reach;
+        const int32 FrontCount=Bike ? 1 : 2;
+        const double Share=H.X>0 ? Front/FrontCount : (1.-Front)/FMath::Max(1,Count-FrontCount);
+        const double Load=FMath::Clamp(Tune.Kilograms()*Share/Reference,.45,2.5);
+        const double Frequency=(Bike ? 16. : 18.)/FMath::Sqrt(FMath::Sqrt(Load));
         const double Rate=Supported ? Roads[I].Y : 0.;
-        const double Closing=Rate-(LandingRate<0 ? LandingRate : S.PreviousRate);
-        if (Supported && Closing>0) S.Velocity-=FMath::Min(300.,Closing*.65);
+        double Closing=Rate-(LandingRate<0 ? LandingRate : S.PreviousRate);
+        if (Settling && Supported && LandingRate>=0. && Step>0.)
+        {
+            // Recover last step's road gap before the cabin correction. The
+            // second contact is driven by pitch, not the spent fall velocity.
+            const double PreviousError=WheelTravel[I]+S.Displacement;
+            if (PreviousError<-Reach+.001 && Error>-Reach+.001)
+            {
+                // The other axle acts as pivot while this tyre falls.
+                const FVector Span=H-WheelHub(1-I);
+                const double RotationDrop=(GetActorQuat().RotateVector(Span).Z-Rotation.RotateVector(Span).Z)/Up;
+                Closing=FMath::Max(Closing,FMath::Max(Error-PreviousError,RotationDrop)/Step);
+            }
+        }
+        if (Supported && Closing>0) S.Velocity-=FMath::Min(300.,Closing*(Settling ? .74 : .65));
+        if (Supported && ForkSpeed>0.)
+        {
+            if (I==0) S.Velocity-=FMath::Min(ForkSpeed,FMath::Max(0.,240.+S.Velocity));
+            else S.Velocity+=.09*ForkSpeed;
+        }
+        else if (I==0) ForkSpeed=0.;
         S.PreviousRate=Rate;
         const double Rest=Supported ? 0. : 4.;
-        S.Velocity+=((Rest-S.Displacement)*324.-22.*S.Velocity)*Step;
+        S.Velocity+=((Rest-S.Displacement)*Frequency*Frequency-
+            (Bike ? (S.Velocity<0. ? 1.18 : 1.38) : 22./18.)*Frequency*S.Velocity)*Step;
         S.Displacement+=S.Velocity*Step;
         if (S.Displacement<-8. || S.Displacement>4.)
         {
@@ -56,7 +130,7 @@ void AShadyportCar::AdvanceSuspension(float Step,const FRotator& Pose,double Piv
         }
         else bSpringsMoving=true;
         Mean+=FVector(H.X,H.Y,S.Displacement);
-        WheelTravel[I]=bAirborne ? 0.f : float(FMath::Clamp(Error,-12.,10.));
+        WheelTravel[I]=bAirborne ? 0.f : float(FMath::Clamp(Error,-Reach,Bump));
     }
     Mean/=Count;
     // Project the independent spring responses onto the rigid cabin.
@@ -78,6 +152,6 @@ void AShadyportCar::AdvanceSuspension(float Step,const FRotator& Pose,double Piv
     {
         const FVector H=WheelHub(I);
         const double Cabin=SuspensionTravel+Pitch*H.X+Bank*H.Y;
-        WheelTravel[I]=float(FMath::Clamp(WheelTravel[I]-Cabin,-12.,10.));
+        WheelTravel[I]=float(FMath::Clamp(WheelTravel[I]-Cabin,-Droop,Bump));
     }
 }

@@ -1,4 +1,5 @@
 #include "ShadyportBlockScene.h"
+#include "Components/BoxComponent.h"
 #include "ShadyportBlockShop.h"
 #include "ShadyportBlock.h"
 #include "ShadyportScenery.h"
@@ -135,6 +136,23 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
                 Solid({3000+Dir*(1100-20*FMath::Sin(Angle)),Y,Rise*.5-20*FMath::Cos(Angle)},
                     {FMath::Sqrt(2200.*2200.+Rise*Rise)+2,1100,40},TEXT("azul"),
                     FRotator(-Dir*FMath::RadiansToDegrees(Angle),0,0));
+                // Wheel traces use the original deck. Give chassis sweeps the
+                // entire solid wedge, including the space below the thin slab.
+                const FRotator Grade(-Dir*FMath::RadiansToDegrees(Angle),0,0);
+                const double Depth=Rise+5.;
+                auto* Fill=NewObject<UBoxComponent>(Owner);
+                Fill->SetMobility(EComponentMobility::Static);
+                Fill->SetupAttachment(Root);
+                Fill->SetRelativeLocationAndRotation(FVector(3000+Dir*1100,Y,Rise*.5)-
+                    Grade.RotateVector(FVector(0,0,Depth*.5+1.)),Grade);
+                Fill->InitBoxExtent(FVector(FMath::Sqrt(2200.*2200.+Rise*Rise)*.5+1.,550.,Depth*.5));
+                Fill->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+                Fill->SetCollisionObjectType(ECC_WorldStatic);
+                Fill->SetCollisionResponseToAllChannels(ECR_Ignore);
+                Fill->SetCollisionResponseToChannel(ECC_WorldDynamic,ECR_Block);
+                Fill->ComponentTags.Add(TEXT("RampSide"));
+                Fill->SetGenerateOverlapEvents(false);
+                Fill->RegisterComponent();
                 for (double Edge : {-1.,1.})
                     Paint({3000+Dir*1100,Y+Edge*505,Rise*.5+2},{2200,20,2},TEXT("ivory"),
                           FRotator(-Dir*FMath::RadiansToDegrees(Angle),0,0));
