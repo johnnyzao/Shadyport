@@ -49,6 +49,23 @@ namespace
     {
         return Vehicle.IsMotorcycle() ? BikeIgnitionSeconds : CarIgnitionSeconds;
     }
+
+    // People who jumped out of a rolling car. It may slide towards their side, and
+    // must neither flatten them nor stop against them while it moves clear.
+    struct FRecentExit { TWeakObjectPtr<const AShadyportCar> Car; double At=0.; };
+    TMap<TWeakObjectPtr<const AShadyportCharacter>,FRecentExit>& RecentExits()
+    {
+        static TMap<TWeakObjectPtr<const AShadyportCharacter>,FRecentExit> Exits;
+        return Exits;
+    }
+    bool JustLeft(const AShadyportCharacter& Runner,const AShadyportCar& Car)
+    {
+        const auto* Exit=RecentExits().Find(&Runner);
+        if (!Exit || Exit->Car!=&Car) return false;
+        if (Car.GetWorld()->GetTimeSeconds()-Exit->At<1.) return true;
+        RecentExits().Remove(&Runner);
+        return false;
+    }
 }
 
 // Bay batches its drivable decks separately from buildings and retaining
@@ -390,7 +407,7 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
         {
             auto* Runner=Cast<AShadyportCharacter>(Hit.GetActor());
             if (!Runner || Passed>=6) return true;
-            if (Runner->OnFootNow())
+            if (Runner->OnFootNow() && !JustLeft(*Runner,*this))
             {
                 if (!Struck.Contains(Runner)) RunOver(*Runner,Hit,Velocity);
                 if (Runner->OnFootNow()) return true;
@@ -1550,13 +1567,19 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
     bool Free=false;
     const bool bRollingExit=!bForce && FMath::Abs(Car->Speed)>420;
     const FVector Extent=Car->CollisionExtent();
-    const bool ExitLeft=RideSeat==0 || (RideSeat==2 && Car->FleetIndex()==AShadyportCar::UrusVariant && Car->bRearAccessLeft);
-    const double Side=(ExitLeft ? 1. : -1.)*(Extent.Y+88.), End=Extent.X+102.;
-    for (FVector Offset : {FVector(0,-Side,0),FVector(0,Side,0),FVector(-End,0,0),FVector(End+1.,0,0)})
+    // Everyone leaves on the side they sit on: the driver left, both passengers right.
+    // The other side is only for a blocked own side, tried beside the seat, close to the
+    // body and at the middle of the car. The ends are the last resort.
+    const double Own=RideSeat==0 ? -1. : 1., Wide=Extent.Y+88., Near=Extent.Y+48., End=Extent.X+102.;
+    const double SeatX=Car->IsMotorcycle() ? 0. : Car->GetActorTransform().InverseTransformPosition(SeatedHead()).X;
+    TArray<FVector,TInlineAllocator<8>> Offsets;
+    for (const double Y:{Own,-Own})
+        Offsets.Append({FVector(SeatX,Y*Wide,0),FVector(SeatX,Y*Near,0),FVector(0,Y*Wide,0)});
+    Offsets.Append({FVector(-End,0,0),FVector(End+1.,0,0)});
+    for (const FVector& Offset:Offsets)
     {
-        // Avoid stepping directly into the path of a rolling chassis.
-        if (bRollingExit && (Car->Speed*Offset.X>0 ||
-            (FMath::Abs(Car->Slip)>10 && Car->Speed*Car->Slip*Offset.Y>0))) continue;
+        // Never step out in front of a rolling chassis.
+        if (bRollingExit && Offset.Y==0. && Car->Speed*Offset.X>0) continue;
         auto Pos=Car->GetActorTransform().TransformPosition(Offset);
         FCollisionQueryParams Query(SCENE_QUERY_STAT(LeaveCar),false,this);
         Query.AddIgnoredActor(Car);
@@ -1565,12 +1588,19 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
             || Floor.ImpactPoint.Z<-1 || Floor.ImpactNormal.Z<.8) continue;
         Pos=Floor.ImpactPoint+FVector(0,0,98);
         if (!GetWorld()->OverlapBlockingTestByChannel(Pos,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(40,92),Query)
-            && !GetWorld()->LineTraceTestByChannel(Exit,Pos,ECC_Visibility,Query)) {Exit=Pos; Free=true; break;}
+            && !GetWorld()->LineTraceTestByChannel(Car->GetActorTransform().TransformPosition(FVector(Offset.X*(Offset.Y==0. ? 0. : 1.),0,0)),
+                Pos,ECC_Visibility,Query)) {Exit=Pos; Free=true; break;}
     }
     if (!Free && !bForce) return;
-    if (bForce || (RideSeat>=2 && Car->GetActorTransform().InverseTransformPosition(Exit).Y<=0.))
-        Car->ExitHold(RideSeat,false);
-    if (!bForce) Car->UseSideDoor(RideSeat,Exit,true);
+    // The door held open belongs to the seat. Close it when the exit is not on that side.
+    const double ExitY=Car->GetActorTransform().InverseTransformPosition(Exit).Y;
+    if (bForce || ExitY*Own<=1.) Car->ExitHold(RideSeat,false);
+    if (!bForce)
+    {
+        if (RideSeat==2) Car->bRearAccessLeft=ExitY<-1.;
+        if (FMath::Abs(ExitY)>1.) Car->UseSideDoor(RideSeat,Exit,true);
+    }
+    if (bRollingExit) RecentExits().Add(this,{Car,GetWorld()->GetTimeSeconds()});
     RideSeat=0;
     Ride=nullptr;
 #if !UE_BUILD_SHIPPING

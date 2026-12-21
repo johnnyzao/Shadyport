@@ -8,16 +8,19 @@
 void AShadyportCar::UseSideDoor(int32 Seat, const FVector& Position, bool bExit)
 {
     if (!HasAuthority() || FleetVariant < 1 || FleetVariant > 7) return;
-    const bool bRight = GetActorTransform().InverseTransformPosition(Position).Y > 0.;
+    const double Y = GetActorTransform().InverseTransformPosition(Position).Y;
+    const bool bRight = Y > 0.;
     const bool bRear = Seat >= 2 && FleetVariant >= 3 && FleetVariant <= 5;
-    const uint8 Door = Seat < 2 ? uint8(Seat) : uint8((bRear ? 2 : 0) + (bRight ? 1 : 0));
+    // Front seats use their own door, unless a blocked side sends the exit across the car.
+    const bool bAcross = bExit && (Seat == 0 ? Y > 1. : Y < -1.);
+    const uint8 Door = Seat < 2 && !bAcross ? uint8(Seat) : uint8((bRear ? 2 : 0) + (bRight ? 1 : 0));
     AnimateSideDoor(Door,bExit,false,false);
 }
 
 void AShadyportCar::ExitHold(uint8 Seat,bool Start)
 {
     if (FleetVariant<1 || FleetVariant>7) return;
-    // Dismount tries the passenger side first for the rear occupant.
+    // Dismount always tries the seat's own side first. The rear seat is on the right.
     const uint8 Door=Seat<2 ? Seat : (FleetVariant>=3 && FleetVariant<=5 ? 3 : 1);
     if (HasAuthority()) AnimateSideDoor(Door,true,Start,!Start);
     else AnimateSideDoor_Implementation(Door,true,Start,!Start);

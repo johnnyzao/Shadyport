@@ -79,6 +79,7 @@ void AShadyportCharacter::ServerChangeSeat_Implementation(uint8 Seat)
     if (!Car || Out() || bKnocked || Seat>=Car->SeatCount() || Car->Occupant(Seat)) return;
     const bool bLeavesWheel=Car->Driver==this;
     RideSeat=Seat;
+    if (Seat==2) Car->bRearAccessLeft=false; // Moved from inside: the rear seat is on the right.
     // The car rolls on as it does when the driver jumps out.
     if (bLeavesWheel) Car->ReleaseDriver(true);
     if (Seat==0)
