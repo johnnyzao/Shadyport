@@ -133,7 +133,7 @@ namespace
                 // The approved bar (hotbar study 01), measured on a 1600x900 screen: every slot is drawn,
                 // the locked ones dimmed, then a divider and the backpack on the right.
                 const float U=ClosedUnit(Width,Height);
-                float Right=Width-(32+40+14+2+12)*U;
+                float Right=Width-(32+52+14+2+12)*U;
                 for (int32 I=MaxKeys-1;I>=0;--I)
                 {
                     const float Span=(I<2 ? 122.f : 52.f)*U;
@@ -397,17 +397,6 @@ namespace
         if (bLetters) B.Label(I.Name.Left(2).ToUpper(),A.CX(),A.CY(),FMath::Min(25.f,R),Tint,A.W*.8f,true);
     }
 
-    void HeadingMark(const FClay& B,EZone Zone,float X,float Y,FLinearColor C)
-    {
-        const auto Stroke=[&](float X1,float Y1,float X2,float Y2)
-        {
-            B.Line(X+X1,Y+Y1,X+X2,Y+Y2,C,1.8f);
-        };
-        Frame(B,{X-8,Y-6,16,15},C,Deep,1.6f,5);
-        Stroke(-3,-6,-3,-9); Stroke(-3,-9,3,-9); Stroke(3,-9,3,-6);
-        Stroke(-4,2,4,2); Stroke(-3,5,3,5);
-    }
-
     // While recharging: the slot darkens from the top as the wait runs out and shows the seconds left.
     void Cooldown(const FClay& B,const FArea& A,const FItem& Item)
     {
@@ -417,11 +406,13 @@ namespace
         B.Label(FString::Printf(TEXT("%d s"),FMath::CeilToInt32(Wait)),A.CX(),A.CY()-4,17,ShadyportHUDCanvas::Sand,A.W-6,true);
     }
 
+    // White silhouettes from Tools/build_hotbar_ghosts.py. The one after the last slot is the backpack.
     UTexture2D* Ghost(int32 Slot)
     {
-        static const TCHAR* const Names[]={TEXT("Rifle"),TEXT("Pistol"),nullptr,nullptr,TEXT("Grenade"),TEXT("Heal")};
-        static TWeakObjectPtr<UTexture2D> Loaded[MaxKeys];
-        if (Slot<0 || Slot>=MaxKeys || !Names[Slot]) return nullptr;
+        static const TCHAR* const Names[]={TEXT("Rifle"),TEXT("Pistol"),nullptr,nullptr,TEXT("Frag"),TEXT("Medkit"),TEXT("Bag")};
+        static_assert(UE_ARRAY_COUNT(Names)==MaxKeys+1);
+        static TWeakObjectPtr<UTexture2D> Loaded[MaxKeys+1];
+        if (Slot<0 || Slot>MaxKeys || !Names[Slot]) return nullptr;
         if (!Loaded[Slot].IsValid())
         {
             const FString Asset=FString::Printf(TEXT("T_Hotbar_Ghost_%s"),Names[Slot]);
@@ -452,6 +443,8 @@ namespace
             const float Size=bPistol ? PistolSize : 1.f;
             return FArea{A.CX()-A.W*.42f*Size,A.CY()-A.H*.39f*Size,A.W*.84f*Size,A.H*.78f*Size};
         };
+        // The square silhouettes carry their own margin and are already centred and matched in size.
+        const auto IconRoom=[&](const FArea& A){ return FArea{A.CX()-20*U,A.CY()-20*U,40*U,40*U}; };
         const auto Slot=[&](const FArea& A,const FItem* I,int32 N,bool Open)
         {
             const bool Active=I && V.ActiveSlot==N;
@@ -486,8 +479,8 @@ namespace
             }
             else if (UTexture2D* Silhouette=N>=0 ? Ghost(N) : nullptr)
             {
-                const float Alpha=Open ? (N<2 ? .26f : .30f) : .15f;
-                const FArea Room=N<2 ? WeaponRoom(A,N==1) : FArea{A.CX()-17*U,A.CY()-17*U,34*U,34*U};
+                const float Alpha=Open ? .28f : .15f;
+                const FArea Room=N<2 ? WeaponRoom(A,N==1) : IconRoom(A);
                 Fit(B,Silhouette,Room,FLinearColor(1,1,1,Alpha));
             }
             else if (N>=0)
@@ -506,12 +499,12 @@ namespace
         const auto& Last=L.Keys[MaxKeys-1];
         const float Divider=Last.X+Last.W+12*U;
         B.Panel(Divider,Last.Y,2*U,52*U,Paint(0xffffff,.70f),U);
-        const FArea Bag{Divider+16*U,Last.Y,40*U,52*U};
+        const FArea Bag{Divider+16*U,Last.Y,52*U,52*U};
         Box(Bag,Paint(0x3a3438,.65f));
-        HeadingMark(B,EZone::Pack,Bag.CX(),Bag.CY()-3*U,White);
+        if (UTexture2D* Picture=Ghost(MaxKeys)) Fit(B,Picture,IconRoom(Bag),White);
         const float Total=Columns*Rows,Share=FMath::Clamp(V.UsedCells/Total,0.f,1.f);
-        B.Panel(Bag.X+9*U,Bag.Y+Bag.H-9*U,22*U,3*U,Paint(0xffffff,.25f),1.5f*U);
-        if (Share>0) B.Panel(Bag.X+9*U,Bag.Y+Bag.H-9*U,22*U*Share,3*U,Share>=1 ? Paint(0xff6b3d) : White,1.5f*U);
+        B.Panel(Bag.X+15*U,Bag.Y+Bag.H-7*U,22*U,3*U,Paint(0xffffff,.25f),1.5f*U);
+        if (Share>0) B.Panel(Bag.X+15*U,Bag.Y+Bag.H-7*U,22*U*Share,3*U,Share>=1 ? Paint(0xff6b3d) : White,1.5f*U);
         Key(Bag.CX(),Bag.Y+Bag.H+6*U,ShadyportKeys::Name(EShadyportAction::Inventory),White,1.f);
     }
 
