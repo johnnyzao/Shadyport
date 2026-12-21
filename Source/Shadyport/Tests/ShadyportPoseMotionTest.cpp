@@ -95,7 +95,27 @@ namespace ShadyportPoseSkin
         FVector Support=R.GetActorLocation()-FVector(0,0,R.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Gap);
         // During flight the bottom of the capsule is not a contact surface.
         // Keep the conservative capsule estimate if the query misses.
-        if (Walk && Walk->IsFalling())
+        if (R.Ride && R.Ride->IsMotorcycle())
+        {
+            // A seated capsule follows the chassis (73 + 28 cm), not the road.
+            // Sample the surface under the saddle independently of the boot IK.
+            const FVector Seat=Frame.TransformPosition(FVector(0.,-22.,100.));
+            FHitResult RoadHit;
+            FCollisionQueryParams RoadQuery(SCENE_QUERY_STAT(RiderSkinFloor),false,&R);
+            RoadQuery.AddIgnoredActor(R.Ride.Get());
+            if (R.GetWorld()->LineTraceSingleByChannel(RoadHit,Seat,Seat-FVector(0.,0.,10000.),ECC_WorldStatic,RoadQuery))
+            {
+                Support=RoadHit.ImpactPoint;
+                // The rider banks and pitches relative to the road. Record the plane
+                // in mesh coordinates so each skin vertex has its own support height.
+                const FVector N=Frame.InverseTransformVectorNoScale(RoadHit.ImpactNormal)*Frame.GetScale3D();
+                const FString PlaneRow=FString::Printf(TEXT("%d %.9g %.9g %.9g %.9g %.9g\n"),
+                    int32(Design),double(float(Age)),N.X,N.Y,N.Z,N|Frame.InverseTransformPosition(Support));
+                FFileHelper::SaveStringToFile(PlaneRow,*(Base+TEXT("_road.txt")),
+                    FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append);
+            }
+        }
+        else if (Walk && Walk->IsFalling())
         {
             FHitResult Hit;
             FCollisionQueryParams Query(SCENE_QUERY_STAT(PoseSkinFloor),false,&R);

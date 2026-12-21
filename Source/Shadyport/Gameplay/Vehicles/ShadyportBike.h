@@ -37,15 +37,38 @@ namespace ShadyportBike
     {
         return Cap(1.f-.54f*tyres.Front()-.28f*tyres.Rear(),.23f,1.f);
     }
+    // Smooth loading and unloading around a small speed hysteresis in cm/s.
+    inline float LiftStep(float phase,float dt,float speed,bool requested)
+    {
+        const bool raise=requested && speed>=(phase>0.f ? 330.f : 417.f);
+        return Approach(phase,raise ? 1.f : 0.f,dt*(raise ? 1.8f : 2.8f));
+    }
+    // Visual travel uses its own momentum. Releasing halfway first slows the
+    // fork, then lowers it. Fixed upper step keeps short taps stable at low FPS.
+    inline float LiftTravel(float phase,float& rate,float dt,bool raising)
+    {
+        const float target=raising ? .94f : -1.32f;
+        while (dt>0.f)
+        {
+            const float step=Cap(dt,0.f,1.f/120.f);
+            dt-=step;
+            rate=Approach(rate,target,step*11.f);
+            phase=Cap(phase+rate*step,0.f,1.f);
+            if (phase<=0.f || phase>=1.f) rate=0.f;
+        }
+        return phase;
+    }
+    inline float LiftWeight(float phase) { return phase*phase*(3.f-2.f*phase); }
+
     inline float AdvanceBike(float dt,float throttle,float steer,bool brake,float& speed,
-        float& rack,float& slip,const Tune& tune,Motion& motion,const Flats& tyres)
+        float& rack,float& slip,const Tune& tune,Motion& motion,const Flats& tyres,float lift=0.f)
     {
         const float v=Abs(speed)*.01f;
         const float road=Cap((v-2.f)/12.f,0.f,1.f);
         const float agility=tune.Wheelbase>170.f ? 1.f : 1.18f;
         const float grip=Grip(tyres);
         const bool stopping=brake || throttle*speed<0.f;
-        const float demand=steer;
+        const float demand=steer*(1.f-.65f*lift);
         const float fast=FastBlend(v);
         const float rate=agility*(9.f-3.4f*road+2.f*Cap((24.f-v)/15.f,0.f,1.f)+2.6f*fast);
         // Spend the remainder of a reversal at the normal rate past centre.
@@ -74,7 +97,9 @@ namespace ShadyportBike
             const float hard=Cap((Abs(rack)-.45f)/.55f,0.f,1.f);
             // Roll off drive at full lock instead of accelerating wide through the bend.
             const float force=throttle<0 ? 1.6f : accel*(1.f-.32f*bankLoad-.67f*hard*hard*Cap((v-3.f)/7.f,0.f,1.f));
-            speed=Cap(speed+100.f*dt*throttle*force*grip,-tune.ReverseSpeed,tune.ForwardSpeed);
+            const float boost=throttle>0.f ? lift : 0.f;
+            const float limit=tune.ForwardSpeed*(1.f+.04f*boost);
+            speed=Cap(speed+100.f*dt*throttle*force*grip*(1.f+.08f*boost),-tune.ReverseSpeed,limit);
         }
         const Corner arc=Curve(speed,rack,tune,grip);
         // Lean stores rear slide in degrees. Rotate around the travel direction.

@@ -110,8 +110,8 @@ const TCHAR* AShadyportCar::FleetName(int32 Variant)
     return IsGarageCar(Variant) ? Variants[Variant].Label : TEXT("");
 }
 #if !UE_BUILD_SHIPPING
-static TAutoConsoleVariable<int32> FleetHandlingMode(TEXT("Shadyport.FleetHandling"),0,
-    TEXT("Standalone handling comparison: 0 previous, 1 fleet trial."));
+static TAutoConsoleVariable<int32> FleetHandlingMode(TEXT("Shadyport.FleetHandling"),2,
+    TEXT("Standalone handling comparison: 0 previous, 1 fleet trial, 2 integrated."));
 static TAutoConsoleVariable<int32> BicaDriftMode(TEXT("Shadyport.BicaDrift"),0,
     TEXT("Standalone Bica drift comparison: 0 approved, 1 experimental."));
 #endif
@@ -126,15 +126,17 @@ static ShadyportDriving::Tune GarageTune(int32 Variant,ENetMode Mode)
 #endif
     auto Tune=ShadyportDriving::FleetProfile(Model,Variant,Trial);
 #if !UE_BUILD_SHIPPING
-    if (Mode==NM_Standalone && FleetHandlingMode.GetValueOnGameThread()==1)
+    const int32 Handling=Mode==NM_Standalone ? FleetHandlingMode.GetValueOnGameThread() : 2;
+    if (Handling==1)
         return ShadyportDriving::FleetHandlingTrial(Tune,Variant);
     if (Variant==1 && Mode==NM_Standalone && BicaDriftMode.GetValueOnGameThread()==1)
     {
         Tune.ProgressiveDrift=true;
         Tune.DriftCarry=.38f;
     }
+    if (Handling==0) return Tune;
 #endif
-    return Tune;
+    return ShadyportDriving::IntegratedHandling(Tune,Variant);
 }
 
 ShadyportDriving::Tune AShadyportCar::DriveTune() const
@@ -373,12 +375,27 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     return true;
 }
 
+const UStaticMeshComponent* AShadyportCar::RiderBar() const
+{
+    return IsMotorcycle() && FleetParts.IsValidIndex(4) ? FleetParts[4].Get() : nullptr;
+}
+
 void AShadyportCar::MoveFleetParts(float Dt)
 {
     const double Heading=GetActorRotation().Yaw;
     const double DeltaYaw=FMath::DegreesToRadians(FRotator::NormalizeAxis(Heading-WheelLastYaw));
     WheelLastYaw=Heading;
     WheelAngles.SetNumZeroed(FleetWheels.Num());
+    const bool Free=!IsMotorcycle() && GetActorUpVector().Z<.5;
+    const auto Tune=DriveTune();
+    if (Free)
+    {
+        const float Pedal=Driver && Running() && !bRearLocked ? Gas : 0.f;
+        const double Target=Pedal*(Pedal<0 ? 850. : 1700.);
+        FreeDriveSpeed=FMath::FInterpConstantTo(FreeDriveSpeed,Target,double(Dt),
+            bRearLocked ? 6000. : Pedal!=0 ? 2850. : 1250.);
+    }
+    else FreeDriveSpeed=Speed;
     for (int32 Index=0;Index<FleetWheels.Num();++Index)
     {
         const auto& Wheel=FleetWheels[Index];
@@ -387,18 +404,30 @@ void AShadyportCar::MoveFleetParts(float Dt)
         const double Steer=!bFront ? 0. : IsMotorcycle()
             ? ShadyportBike::Curve(Speed,Speed==0 ? Handwheel : Rack,DriveTune(),ShadyportBike::Grip(TyreFlats())).Fork
                 +FMath::DegreesToRadians(.65f*FMath::Clamp(Slip,-18.f,18.f))*FMath::Clamp(-Slip*Rack,0.f,1.f)
-            : (Speed==0 ? Handwheel : Rack)*.54;
+            : (Free || Speed==0 ? Handwheel : Rack)*.54;
         const float Sink=TyreSink.IsValidIndex(Index) ? TyreSink[Index] : 0.f;
         const double RadiusCm=FMath::Max(15.,Hub.Z+14.-Sink);
         // Project chassis translation and rotation onto this tyre's rolling direction.
         const double Travel=Speed*Dt*FMath::Cos(FMath::DegreesToRadians(double(Slip))-Steer)
             +DeltaYaw*(Hub.X*FMath::Sin(Steer)-Hub.Y*FMath::Cos(Steer));
         double& Pitch=WheelAngles[Index];
-        if ((bFront || !bRearLocked) && Speed!=0)
+        const bool Driven=bFront ? Tune.FrontDrive>0.f : Tune.FrontDrive<1.f;
+        if (Free && Driven)
+            Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(FreeDriveSpeed*Dt/RadiusCm),360.);
+        else if (!Free && (bFront || !bRearLocked) && Speed!=0)
             Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(Travel/RadiusCm),360.);
         const float Lift=TyreLift.IsValidIndex(Index) ? TyreLift[Index] : 0.f;
         const FVector Centre=Hub+FVector(0,0,Lift+WheelStroke(Index));
-        const double Yaw=FMath::RadiansToDegrees(Steer);
+        double Yaw=FMath::RadiansToDegrees(Steer);
+        if (bFront && RiderBar())
+        {
+            // Share the visible steering stop. Keep the simulation and tyre travel independent.
+            const double Slow=1.-FMath::SmoothStep(950.,1800.,FMath::Abs(double(Speed)));
+            const double Road=Yaw/FMath::Sqrt(1.+FMath::Square(Yaw/10.5));
+            const double Parking=Yaw/FMath::Sqrt(1.+FMath::Square(Yaw/23.));
+            Yaw=FMath::Lerp(Road,Parking,Slow);
+            FleetParts[4]->SetRelativeRotation(FRotator(0,Yaw,0));
+        }
         Wheel->SetRelativeLocationAndRotation(Centre,FRotator(Pitch,Yaw,0));
         if (FleetBrakes.IsValidIndex(Index))
             FleetBrakes[Index]->SetRelativeLocationAndRotation(Centre,FRotator(0,Yaw,0));

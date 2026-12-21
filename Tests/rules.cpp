@@ -133,7 +133,8 @@ extern "C" int RunTests()
                 y+=Advance(1.f/hz,1,float(sign),true,v,r,s,car,m);
                 if (!high && j==3*hz/10) entry[variant]=y*sign;
             }
-            if (high && car.ForwardSpeed>120/.036f) CHECK(-s*sign>12 && -s*sign<24);
+            if (high && (variant==0 || variant==6 || variant==4)) CHECK(-s*sign>25 && -s*sign<37);
+            if (high && variant==7) CHECK(-s*sign>12 && -s*sign<24);
             int steps=0;
             while (s*sign<0 && steps<hz)
             {
@@ -143,8 +144,8 @@ extern "C" int RunTests()
             CHECK(steps<hz && steps>hz/3);
             if (!high) cross[variant]=steps;
         }
-        CHECK(entry[1]>2*entry[3] && entry[7]>entry[0] && entry[0]>entry[2]);
-        CHECK(cross[3]-cross[7]>hz/4 && cross[4]>cross[1]);
+        CHECK(entry[1]>2*entry[3] && entry[0]>entry[7] && entry[7]>entry[2] && entry[4]>entry[7]);
+        CHECK(cross[3]-cross[7]>hz/4 && cross[4]>=cross[1] && cross[4]-cross[1]<hz/10);
         for (int model=int(VehicleClass::TouringBike);model<=int(VehicleClass::StreetBike);++model)
         for (int turn=0;turn<=1;++turn)
         {
@@ -305,7 +306,8 @@ extern "C" int RunTests()
         float speed=75/.036f,rack=0,slip=0,yaw=0;
         for (int i=0;i<hz;++i)
             Advance(1.f/hz,1,float(sign),true,speed,rack,slip,car,motion);
-        CHECK(-sign*slip>23 && -sign*slip<33 && speed*.036f>68 && speed*.036f<73);
+        const bool strong=variant==0 || variant==4 || variant==6;
+        CHECK(-sign*slip>(strong ? 32 : 23) && -sign*slip<(strong ? 38 : 33) && speed*.036f>68 && speed*.036f<73);
         for (int i=0;i<hz;++i)
         {
             Advance(1.f/hz,1,float(-sign),true,speed,rack,slip,car,motion);
@@ -417,6 +419,36 @@ extern "C" int RunTests()
         }
         CHECK(Abs(slip)<2);
     }
+    // Separate powered drift, closed-throttle handbrake and ordinary steering.
+    for (int hz=30;hz<=240;hz*=2)
+    for (int sign=-1;sign<=1;sign+=2)
+    for (int id=0;id<8;++id)
+    {
+        using namespace ShadyportDriving;
+        if (id>0 && id<4) continue;
+        const auto car=FleetProfile(VehicleClass(id<6 ? id : 0),id);
+        for (int mode=0;mode<3;++mode)
+        {
+            Motion m;
+            float speed=95/.036f,rack=0,slip=0,yaw=0,peak=0;
+            for (int i=0;i<hz;++i)
+            {
+                const int steer=id==5 && mode==0 && i>=hz/3 ? -sign : sign;
+                yaw+=Advance(1.f/hz,mode==2 ? 0.f : 1.f,float(steer),mode>0,speed,rack,slip,car,m);
+                if (Abs(slip)>peak) peak=Abs(slip);
+                if (mode==1 && i+1==hz*2/5 && (id==0 || id==4 || id==6)) CHECK(-sign*slip>12);
+            }
+            if (id==0 || id==6)
+            {
+                if (!mode) CHECK(peak<17 && speed*.036f>85);
+                if (mode==2) CHECK(peak>30 && peak<40 && speed>=0);
+            }
+            if (id==4 && mode==2) CHECK(peak>34 && peak<39);
+            if (id==4 && !mode) CHECK(sign*(yaw+slip)>28 && sign*(yaw+slip)<32);
+            if (id==5 && !mode) CHECK(peak<14);
+            if (id==7 && !mode) CHECK(sign*(yaw+slip)>36);
+        }
+    }
     // Measure the path, not just chassis yaw. Brake in a straight line first,
     // then use identical throttle and full steering for one second.
     for (int id=0;id<8;++id)
@@ -429,7 +461,7 @@ extern "C" int RunTests()
         for (int brake=0;brake<2;++brake)
         {
             Motion motion;
-            float speed=car.ForwardSpeed,rack=0,slip=0,yaw=0,distance=0;
+            float speed=car.ForwardSpeed,rack=0,slip=0,yaw=0,distance=0,peakSlip=0;
             for (int i=0;brake && i<4*hz && speed*.036f>55;++i)
                 Advance(1.f/hz,-1,0,false,speed,rack,slip,car,motion);
             if (brake) CHECK(speed*.036f<=55 && speed*.036f>49);
@@ -437,7 +469,9 @@ extern "C" int RunTests()
             {
                 yaw+=Advance(1.f/hz,1,float(sign),false,speed,rack,slip,car,motion);
                 distance+=speed*.01f/hz;
+                if (Abs(slip)>peakSlip) peakSlip=Abs(slip);
             }
+            if (!brake) CHECK(peakSlip>(id==1 ? 14.f : 20.f) && peakSlip<65.f);
             const float arc=sign*(yaw+slip)*Degree;
             CHECK(arc>0 && speed>0);
             radius[brake]=distance/arc;
@@ -459,7 +493,7 @@ extern "C" int RunTests()
             Advance(1.f/hz,1,sign*(scenario==1 ? .3f : 1.f),false,speed,rack,slip,gt,motion);
             if (Abs(slip)>peak) peak=Abs(slip);
         }
-        CHECK(scenario==2 ? peak>21 && peak<40 && sign*slip<0 : peak<10);
+        CHECK(scenario==2 ? peak>32 && peak<45 && sign*slip<0 : peak<10);
         if (scenario==2) continue;
         for (int i=0;i<hz;++i) Advance(1.f/hz,1,0,false,speed,rack,slip,gt,motion);
         CHECK(speed>0 && Abs(slip)<2);
@@ -1138,7 +1172,7 @@ extern "C" int RunTests()
     CHECK(game.Drop(18));
     CHECK(AfterHit(100,true,false,93)==100);
     CHECK(AfterHit(100,false,true,60)==100);
-    CHECK(AfterHit(100,false,false,Designs[1].At(HitZone::Upper))==80);
+    CHECK(AfterHit(100,false,false,Designs[1].At(HitZone::Upper))==88); // PX9-S: 12 damage at close range.
     CHECK(AfterHit(100,false,false,Designs[0].At(HitZone::Upper))==70);
     CHECK(AfterHit(20,false,false,31)==0);
     CHECK(AfterHit(0,false,false,35)==0);

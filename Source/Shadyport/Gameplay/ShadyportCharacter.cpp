@@ -510,7 +510,7 @@ void AShadyportCharacter::SuspendMatchInput()
     bSlowHeld=false;
     Walk();
     ReleaseUse();
-    if (Ride && Ride->Driver==this) ServerDrive(0,0,false);
+    if (Ride && Ride->Driver==this) ServerDrive(0,0,false,0);
 }
 void AShadyportCharacter::SuspendFieldPointer()
 {

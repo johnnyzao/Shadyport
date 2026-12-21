@@ -64,6 +64,8 @@ public:
     TWeakObjectPtr<USceneComponent> HeldModel;
     // The model's own transform relative to the HandGrip_R socket.
     FTransform HeldGrip=FTransform::Identity;
+    TWeakObjectPtr<AActor> RiderTickSource;
+    float RiderSupport=0.f, RiderLiftLag=0.f, RiderCompression=0.f;
     bool bWasTuckedProxy=false;
     // Knockdown, crawl, revive and syringe (ShadyportDownPose.inl). Integrated on the game thread.
     // Velocity is in the body frame: +Y front, +X the runner's left.
