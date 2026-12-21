@@ -1999,8 +1999,8 @@ namespace ShadyportWalkthrough
                         const FString Clip=Node ? GetNameSafe(Node->GetCurrentAsset()) : FString();
                         const double Speed=Actor->GetVelocity().Size2D();
                         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW t=%.3f speed=%.1f clip=%s frameSec=%.3f"),SinceEquip,Speed,*Clip,Node ? Node->GetCurrentTime() : 0.f);
-                        if (!Clip.Contains(Sample.Clip) || (I==2 && (Speed<100 || Speed>620)) ||
-                            (I==3 && Speed<=620) || (I>=8 && I<=10 && Actor->ReloadUntil<=Actor->Clock())) return Finish(false);
+                        if (!Clip.Contains(Sample.Clip) || (I==2 && (Speed<100 || Speed>560)) ||
+                            (I==3 && Speed<=560) || (I>=8 && I<=10 && Actor->ReloadUntil<=Actor->Clock())) return Finish(false);
                         Photo(*FString::Printf(TEXT("Motion-%02d-%s.png"),I,Sample.Name));
                         return;
                     }

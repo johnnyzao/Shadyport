@@ -48,7 +48,7 @@ namespace ShadyportTrade
     constexpr bool CanContinueUse(int Id,bool Grounded,double Speed)
     {
         if (Id==RepairKit) return Grounded && Speed<.1;
-        return MobileUse(Id) || (Wear(Id) && Grounded && Speed<=(Walk(Id) ? 565. : 5.));
+        return MobileUse(Id) || (Wear(Id) && Grounded && Speed<=(Walk(Id) ? 445. : 5.));
     }
     constexpr int Amount(uint64_t Stock,int Id)
     {

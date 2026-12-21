@@ -380,11 +380,14 @@ namespace Gesture11
     }
 
     // Source speed of a ground loop, 0 when the clip keeps the fixed Gesture 11 cadence.
+    // Gesture 11 plants its feet at 507 cm/s in Run and 593 in Sprint. Run follows the capsule from there.
+    // Sprint keeps its approved cadence at the 640 pace, 8% above the plant, and follows changes from it.
     double SpeedOf(int32 Id,bool bGround)
     {
         if (LowBank && IsLowClip(Id) && (UseLow || Id>=LowBack)) return LowBank->Speed[Id];
         const FGroundOverlay* Ground=bGround ? LiveGround.load() : nullptr;
-        return Ground && Ground->Has[Id] ? Ground->Speed[Id] : 0.;
+        if (Ground && Ground->Has[Id]) return Ground->Speed[Id];
+        return Id==Run ? 507. : Id==Sprint ? 640. : 0.;
     }
 
     const FAirTiming& TimingOf(bool bAlt)
@@ -416,7 +419,7 @@ namespace Gesture11
         if (FMath::Abs(V.Y)>.9*Speed) return bLeft ? Left : Right;
         if (V.X<0) return Speed>330. ? RunBack : Back;
         if (FMath::Abs(V.Y)>.38*Speed) return bLeft ? DiagonalLeft : DiagonalRight;
-        return Speed>650. ? Sprint : Speed>330. ? Run : Walk;
+        return Speed>560. ? Sprint : Speed>330. ? Run : Walk;
     }
 
     bool IsGait(int32 Id)

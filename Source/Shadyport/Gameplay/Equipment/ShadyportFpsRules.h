@@ -100,6 +100,6 @@ namespace ShadyportFps
 
     inline constexpr float Pace(uint8 Mode)
     {
-        return Mode==1 ? 860.f : Mode==2 ? 295.f : Mode==3 ? 175.f : 560.f;
+        return Mode==1 ? 640.f : Mode==2 ? 295.f : Mode==3 ? 175.f : 440.f;
     }
 }

@@ -105,7 +105,7 @@ AShadyportCharacter::AShadyportCharacter(const FObjectInitializer& ObjectInitial
     GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
     bUseControllerRotationYaw = true;
     BaseEyeHeight = 68;
-    GetCharacterMovement()->MaxWalkSpeed = 560;
+    GetCharacterMovement()->MaxWalkSpeed = ShadyportFps::Pace(0);
     GetCharacterMovement()->MaxWalkSpeedCrouched = ShadyportLocomotion::CrouchSpeed;
     GetCharacterMovement()->SetCrouchedHalfHeight(ShadyportLocomotion::CrouchHalfHeight);
     GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
@@ -347,7 +347,7 @@ void AShadyportCharacter::UpdateFacing()
 float AShadyportCharacter::MovementSpread() const
 {
     const auto* Move=GetCharacterMovement();
-    return ShadyportFps::Movement(GetVelocity().Size2D(),560.,bIsCrouched || Move->MaxWalkSpeed<=300.f);
+    return ShadyportFps::Movement(GetVelocity().Size2D(),ShadyportFps::Pace(0),bIsCrouched || Move->MaxWalkSpeed<=300.f);
 }
 void AShadyportCharacter::UpdateClearance(FRotator Look)
 {

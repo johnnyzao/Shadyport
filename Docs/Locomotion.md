@@ -4,6 +4,10 @@ Ctrl crouches while it is held. Crouched is the lowest posture. The maximum crou
 
 During the sprint, Ctrl also crouches. The key can be changed in Settings → Keys. The [slide was removed](Future/Slide/README.md).
 
+**Pace, 21 December 2026.** Sprint 640 cm/s and normal run 440 cm/s, down from 860 and 560 at the player's request. Aiming stays at 295, slow walk at 175 and crouching at 300. Reloading keeps 70% of the pace, stolen gold blocks the sprint and cocaine adds 15% to it. The values live in `ShadyportFps::Pace`. Movement spread follows the normal run. Wearing an item on the move is cancelled above 445 cm/s.
+
+**Stride cadence, 21 December 2026.** The Run and Sprint cycles of Gesture 11 follow the speed of the capsule between 0.75× and 1.4×. Measured on the study rig, their feet plant at 507 and 593 cm/s. Run plays at 0.87× at 440. Sprint keeps its original cadence at 640, 8% above the plant. The sprint cycle comes in above 560 cm/s. The poses do not change. The walk, side and back cycles keep their fixed cadence.
+
 **Shooting while running.** A new fire click with the run key held cancels the sprint and shoots at once, on the ground or halfway through a jump. In the air the momentum is kept. On the ground the speed changes to normal running speed while you shoot. With the key still held, the sprint returns 0.45 s after the last shot. Pressing the run key again while shooting releases the trigger and resumes the sprint.
 
 The trial `Tests/Walkthrough.ps1 -Scenario LocomotionTest -Render -Fps 60 -NoCapture` checks the change from sprint to crouch, crouched movement and the running jump. For the network, add `-Pair -LagMs 50` and repeat with `-ClientLocomotion`.

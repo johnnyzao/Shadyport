@@ -825,7 +825,7 @@ extern "C" int RunTests()
             CHECK(CanContinueUse(Id,true,1200.));
         }
         CHECK(!CanContinueUse(Harbor,true,10.) && !CanContinueUse(Lookout,false,0.));
-        CHECK(CanContinueUse(Lookout,true,560.) && !CanContinueUse(Riverside,true,600.));
+        CHECK(CanContinueUse(Lookout,true,440.) && !CanContinueUse(Riverside,true,480.));
         CHECK(!Walk(Harbor) && !Walk(Pills) && Walk(Lookout) && Walk(Riverside));
         CHECK(!Valid(RetiredVest) && !Wear(RetiredVest) && Order(K,RetiredVest,0)==Invalid);
         Kit Legacy;

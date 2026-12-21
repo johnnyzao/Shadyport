@@ -220,7 +220,7 @@ struct FShadyportAimPoseTest
                 static int32 Sample=0;
                 static double MinFree=1000.,MaxFree=-1000.,MinCarry=1000.,MaxCarry=-1000.;
                 static int32 Strides=0;
-                if (Now-SprintStart>.36 && Runner.GetVelocity().Size2D()>650.)
+                if (Now-SprintStart>.36 && Runner.GetVelocity().Size2D()>600.)
                 {
                     auto* Rig=Runner.GetMesh();
                     const auto Hand=[&](FName Name) {
@@ -237,7 +237,7 @@ struct FShadyportAimPoseTest
                     Passed&=Carry.Z>25. && Runner.OuterProp->GetForwardVector().Z>.9;
                     ++Strides;
                 }
-                if (Sample<5 && Now-SprintStart>.32+.1*Sample && Runner.GetVelocity().Size2D()>620.)
+                if (Sample<5 && Now-SprintStart>.32+.1*Sample && Runner.GetVelocity().Size2D()>600.)
                 {
                     auto* Body=Runner.GetMesh();
                     const FVector Base=Body->GetSocketTransform(TEXT("pelvis"),RTS_Component).GetLocation();
@@ -306,7 +306,7 @@ struct FShadyportAimPoseTest
                     bShotInAir=false;
                     StageAt=Now; Stage=1;
                 }
-                else if (Stage==1 && Now-StageAt>.7 && Runner.Sprinting() && Speed>800. && Move->IsMovingOnGround())
+                else if (Stage==1 && Now-StageAt>.7 && Runner.Sprinting() && Speed>600. && Move->IsMovingOnGround())
                 {
                     if (bJump) Runner.Jump();
                     StageAt=Now; Stage=2;
@@ -332,7 +332,7 @@ struct FShadyportAimPoseTest
                 else if (Stage==4 && Now-PressedAt>1.1)
                 {
                     const bool Ok=Runner.bFiring && !Runner.Sprinting() && Now-Runner.LastShotAt<.3 &&
-                        Move->IsMovingOnGround() && Speed<570.;
+                        Move->IsMovingOnGround() && Speed<450.;
                     Passed&=Ok;
                     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SPRINT_HOLD jump=%d speed=%.0f firing=%d ok=%d"),bJump,Speed,Runner.bFiring,Ok);
                     Runner.StopFire();
@@ -340,7 +340,7 @@ struct FShadyportAimPoseTest
                 }
                 else if (Stage==5 && Now-StageAt>.8)
                 {
-                    const bool Ok=Runner.Sprinting() && !Runner.bFiring && Speed>700.;
+                    const bool Ok=Runner.Sprinting() && !Runner.bFiring && Speed>600.;
                     Passed&=Ok;
                     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SPRINT_RESUME jump=%d speed=%.0f ok=%d"),bJump,Speed,Ok);
                     Runner.StopJumping();

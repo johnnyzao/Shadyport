@@ -1102,7 +1102,7 @@ void UShadyportBodyMesh::UpdateLocomotion(bool bCrouched,float Speed,float Strid
     BlendAge+=Dt;
     if (BlendAge>=.15f) PreviousStride.Reset();
     const float ForwardSpeed=GroundVelocity.Y;
-    const float RunTarget=!bCrouched ? FMath::SmoothStep(330.f,620.f,ForwardSpeed) : 0.f;
+    const float RunTarget=!bCrouched ? FMath::SmoothStep(330.f,470.f,ForwardSpeed) : 0.f;
     RunWeight=FMath::Lerp(RunWeight,RunTarget,1.f-FMath::Exp(-22.f*Dt));
     RunPhase=FMath::Frac(RunPhase+FMath::Min(2.35f,FMath::Max(0.f,ForwardSpeed)/272.f)*Dt);
     const float GroundWeight=bCrouched ? 1.f : 0.f;

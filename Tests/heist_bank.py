@@ -142,8 +142,8 @@ def loot(who, index, drop=False):
     h.check(h.items(after, key) == stock and h.items(after) == h.items(closed)
             and h.totals(h.items(after)) == bag, "transfer mismatch", after, closed)
     if index == CART:
-        h.check(after["gold"] == "1" and int(after["speed"]) == 560, "gold sprint", after)
-        wait_for(who, CART, lambda s: s["gold"] == "1" and s["speed"] == "560", "local")
+        h.check(after["gold"] == "1" and int(after["speed"]) == 440, "gold sprint", after)
+        wait_for(who, CART, lambda s: s["gold"] == "1" and s["speed"] == "440", "local")
         return row, after
 
 
@@ -229,7 +229,7 @@ def recover(credits, stock):
             "lost or duplicated gold", survivor)
     for side in (3, 2, 0):
         outside = cross(B, side, exiting=True)
-        h.check(outside["gold"] == "1" and outside["speed"] == "560", "lost gold on exit", outside)
+        h.check(outside["gold"] == "1" and outside["speed"] == "440", "lost gold on exit", outside)
     print("PASS death, recovery and escape", row, flush=True)
     h.command(HOST, "quay", ids[B])
     h.until(B, lambda s: abs(int(s["x"]) - 14600) < 25 and h.totals(h.items(s))[GOLD] == 1, "quay")

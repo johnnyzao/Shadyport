@@ -148,7 +148,7 @@ namespace ShadyportWalkthrough
             Key(EKeys::LeftShift,true);
             return Next();
         case 2:
-            if (Speed<675.) return;
+            if (Speed<600.) return;
             Entry=Position;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LOCOMOTION entry=%d body=%.1f view=%.1f travel=%.1f"),
                 Step,Runner.GetActorRotation().Yaw,PC.GetControlRotation().Yaw,Runner.GetVelocity().Rotation().Yaw);

@@ -26,12 +26,12 @@ namespace ShadyportReloadStrideTest
         {
             const FQuat Leg=Mesh->GetSocketTransform(TEXT("calf_l"),RTS_ParentBoneSpace).GetRotation();
             if (!Slowed) First=Leg;
-            Slowed|=FMath::IsNearlyEqual(Move->MaxWalkSpeed,392.f);
+            Slowed|=FMath::IsNearlyEqual(Move->MaxWalkSpeed,ShadyportFps::Pace(0)*.7f);
             Stepped|=First.AngularDistance(Leg)>.15;
         }
         if (Age>2.2)
         {
-            Restored=FMath::IsNearlyEqual(Move->MaxWalkSpeed,560.f);
+            Restored=FMath::IsNearlyEqual(Move->MaxWalkSpeed,ShadyportFps::Pace(0));
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RELOAD_STRIDE slow=%d step=%d restored=%d"),Slowed,Stepped,Restored);
             FPlatformMisc::RequestExit(false);
         }

@@ -284,7 +284,7 @@ def exercise_consumables(probe, capture):
     try:
         probe.key("W", True)
         probe.key("LeftShift", True)
-        probe.until(lambda s: s["pawn_speed"] >= 640, "sprint before plate")
+        probe.until(lambda s: s["pawn_speed"] >= 600, "sprint before plate")
         probe.key("LeftControl", True)
         probe.until(lambda s: s["crouched"], "crouch before plate")
         plate = probe.key("Three", True)
