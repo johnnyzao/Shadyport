@@ -665,15 +665,21 @@ struct FShadyportPoseMotionTest
             const int32 Side=T<.16 ? A : T>=.60 && T<.76 ? D : 0;
             Drive(R,Side | ((Index==8 || (Age>2.5 && Age<3.6)) ? Low : 0));
         }
-        else Drive(R,Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input);
+        // Beside a wall the crouched cases aim too: that is where the weapon has the least room.
+        else Drive(R,(Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input) |
+            (FCString::Stristr(FCommandLine::Get(),TEXT("-PoseWall=")) && (Case.Input&Low) ? Aim : 0));
         // Feed the obstruction state into UpdateRig, keeping the TestZone clear for a full stride.
         static const bool TuckTest=FParse::Param(FCommandLine::Get(),TEXT("PoseTuck"));
         if (TuckTest)
         {
             static const bool LongHold=FParse::Param(FCommandLine::Get(),TEXT("PoseSway"));
             R.bTucked=Age>=1.05 && Age<(LongHold ? 5.65 : 1.85);
-            if (Age>1.3 && Age<1.75 && (R.TuckBlend<.95f || !R.OuterProp ||
-                !R.OuterProp->IsVisible() || R.OuterProp->GetForwardVector().Z>-.45))
+            // Aiming keeps the weapon up beside the obstacle; every other case folds it.
+            const bool bFolded=R.TuckBlend>=.95f && R.OuterProp && R.OuterProp->IsVisible() &&
+                R.OuterProp->GetForwardVector().Z<=-.45;
+            const bool bRaised=R.TuckBlend<=.05f && R.OuterProp && R.OuterProp->IsVisible() &&
+                R.OuterProp->GetForwardVector().Z>-.45;
+            if (Age>1.3 && Age<1.75 && !(R.bAiming ? bRaised : bFolded))
             {
                 UE_LOG(LogTemp,Error,TEXT("POSE_TUCK FAIL %s left=%d t=%.3f blend=%.3f"),Case.Name,Left,Age,R.TuckBlend);
                 Passed=false;
@@ -682,7 +688,8 @@ struct FShadyportPoseMotionTest
 
         if (Lens.IsValid())
         {
-            static const double Orbit[]={35.,90.,180.,-35.};
+            static const bool bBeside=FCString::Stristr(FCommandLine::Get(),TEXT("-PoseWall="))!=nullptr;
+            static const double Orbit[]={bBeside ? 100. : 35.,bBeside ? -100. : 90.,bBeside ? 165. : 180.,bBeside ? 60. : -35.};
             const double Yaw=R.GetActorRotation().Yaw+Orbit[FMath::Min(Shot,3)];
             // -PoseHand frames the right hand on the grip from 45 cm instead of the whole body.
             static const bool bHand=FParse::Param(FCommandLine::Get(),TEXT("PoseHand"));
@@ -700,6 +707,49 @@ struct FShadyportPoseMotionTest
             if (auto* Shooter=Cast<AShadyportPlayerController>(R.GetController()); Shooter && !R.Reserve())
                 Shooter->GrantFieldAmmo(ShadyportFieldGrid::AmmoOf(R.DesignIndex())-ShadyportFieldGrid::AmmoBase);
             R.Reload();
+        }
+        // -PoseWall=<cm>: a real wall that far ahead of the body axis. A raised weapon must stay on this side of it.
+        static float WallAt=0;
+        static const bool bWall=FParse::Value(FCommandLine::Get(),TEXT("PoseWall="),WallAt);
+        if (bWall)
+        {
+            static TWeakObjectPtr<UStaticMeshComponent> Wall;
+            if (!Wall.IsValid())
+            {
+                auto* Screen=R.GetWorld()->SpawnActor<AActor>();
+                Wall=NewObject<UStaticMeshComponent>(Screen);
+                Wall->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
+                Wall->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+                Wall->SetCollisionResponseToAllChannels(ECR_Ignore);
+                Wall->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+                Screen->SetRootComponent(Wall.Get());
+                Wall->SetRelativeScale3D(FVector(.04,1.6,2.2));
+                Wall->RegisterComponent();
+            }
+            Wall->SetWorldLocation(R.GetActorLocation()+FVector(WallAt+2.,0,20));
+            if (R.bAiming && Age>1.2 && R.OuterProp && R.OuterProp->GetStaticMesh())
+            {
+                // The real vertices: a box corner would add the depth of the magazine to the length of the barrel.
+                double Tip=-1.e6;
+                if (const auto* Data=R.OuterProp->GetStaticMesh()->GetRenderData(); Data && Data->LODResources.Num())
+                {
+                    const auto& Points=Data->LODResources[0].VertexBuffers.PositionVertexBuffer;
+                    const FTransform Held=R.OuterProp->GetComponentTransform();
+                    for (uint32 K=0;K<Points.GetNumVertices();K+=3)
+                        Tip=FMath::Max(Tip,Held.TransformPosition(FVector(Points.VertexPosition(K))).X-R.GetActorLocation().X);
+                }
+                if (Tip<-1.e5) Passed=false;
+                static int32 Told=-1;
+                if (Told!=Step*2+int32(Tip>WallAt+1.))
+                {
+                    Told=Step*2+int32(Tip>WallAt+1.);
+                    const FVector Hand=Body->GetSocketLocation(TEXT("hand_r"))-R.GetActorLocation();
+                    UE_LOG(LogTemp,Display,TEXT("POSE_WALL %s %s d%d left=%d at=%.0f tip=%.1f drawn=%.1f hand=%.1f,%.1f,%.1f rise=%.0f tuck=%.2f"),
+                        Tip>WallAt+1. ? TEXT("FAIL") : TEXT("OK"),Case.Name,Design,Left,WallAt,Tip,R.DrawIn,Hand.X,Hand.Y,Hand.Z,
+                        R.OuterProp->GetForwardVector().Rotation().Pitch,R.TuckBlend);
+                }
+                if (Tip>WallAt+1.) Passed=false;
+            }
         }
         const double Dt=R.GetWorld()->GetDeltaSeconds();
         if (Transitions && Age<=1. && Age>=0.)

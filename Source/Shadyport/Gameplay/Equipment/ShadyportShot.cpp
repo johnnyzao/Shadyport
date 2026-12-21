@@ -325,7 +325,28 @@ bool ShadyportShoulderCover::ResolveView(UWorld& World,const AShadyportCharacter
     uint64 BackgroundPart=0;
     ShadyportContact::Resolve(&World,Lens,End,Geometry,Background,BackgroundKind,BackgroundPart,true,Age);
     if (Background.bBlockingHit) Path.Goal=Background.ImpactPoint;
-    if (FVector::DotProduct(Path.Goal-Eye,End-Lens)<=0.) return false;
+    // The sight can rest on scenery level with the body or behind it, as when leaning on a car.
+    // There is no line of fire ahead, but the round still lands on that surface, or on whatever
+    // covers it from the gun line. It never reaches anyone.
+    const auto Beside=[&]
+    {
+        Hit=Background;
+        Kind=BackgroundKind;
+        Address=BackgroundPart;
+        if (!Background.bBlockingHit) return false;
+        FHitResult Nearer;
+        uint8 NearKind=0;
+        uint64 NearPart=0;
+        ShadyportContact::Resolve(&World,From,Background.ImpactPoint,Geometry,Nearer,NearKind,NearPart,true,Age);
+        if (Nearer.bBlockingHit && !Nearer.bStartPenetrating)
+        {
+            Hit=Nearer;
+            Kind=NearKind;
+            Address=NearPart;
+        }
+        return false;
+    };
+    if (FVector::DotProduct(Path.Goal-Eye,End-Lens)<=0.) return Beside();
     ShadyportContact::Resolve(&World,From,Path.Goal,Geometry,Obstacle,Material,Part,false,Age);
     const bool Edge=Obstacle.bBlockingHit && !Obstacle.bStartPenetrating &&
         Obstacle.Distance+.1<FVector::Distance(From,Path.Goal) && FMath::Abs(Obstacle.ImpactNormal.Z)<=.35 &&
@@ -366,7 +387,12 @@ bool ShadyportShoulderCover::ResolveView(UWorld& World,const AShadyportCharacter
     // when the scenery does not require the lateral cover path.
     ShadyportShot::Resolve(&World,Lens,End,Query,Hit,Kind,Address,Age);
     const FVector Visible=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
-    if (FVector::DotProduct(Visible-Eye,End-Lens)<=0.) return false;
+    if (FVector::DotProduct(Visible-Eye,End-Lens)<=0.)
+    {
+        // Someone behind the body line is not a target.
+        Hit=FHitResult();
+        return false;
+    }
     FHitResult Cover;
     ShadyportShot::Resolve(&World,Path.Origin,Visible,Query,Cover,Material,Part,Age);
     if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() ||

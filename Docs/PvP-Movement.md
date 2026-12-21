@@ -66,7 +66,7 @@ DamageEvent adds the contacts per target after adjusting each distance and round
 
 - In a new folder in output, in the MSVC x64 development terminal, run `cl /std:c++20 /EHsc ../../Tests/DamageBalance.cpp` and `DamageBalance.exe`. Repeat with `../../Tests/rules.cpp` and `rules.exe`. Keep the assertions active.
 - Unreal 5.9 Development Editor, TestZone at `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1 -game`, run `Shadyport.TestDamageZones`. Expect SHADYPORT_DAMAGE PASS checks=163/163 and SHADYPORT_VEST_ZONES PASS. The count 155 of the old document is out of date.
-- In the root, `./Tests/DamageNet.ps1` and `./Tests/DamageNet.ps1 -LagMs 50` with the Unreal queue free. Expect 66 equal events between server, attacker and victim per run. The last four alternate nearby player, free space, wall and free space. The attacker forces a request even with the pose retracted. In solo also check SHADYPORT_CLEARANCE PASS. The vest matrix is local.
+- In the root, `./Tests/DamageNet.ps1` and `./Tests/DamageNet.ps1 -LagMs 50` with the Unreal queue free. Expect 66 equal events between server, attacker and victim per run. The last four alternate nearby player, free space, wall and free space. Since 21 December 2026 the trigger never locks: beside the nearby player and the wall the round is spent, the wall protects whoever is behind it and the weapon folds again after the shot. In solo also check SHADYPORT_CLEARANCE PASS. The vest matrix is local.
 
 ### Results of 14/12/2026
 

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest)
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,59)][int]$From=0)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -16,6 +16,7 @@ function Start-DamagePeer([string]$role,[string]$travel) {
     $options='-ShadyportDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($Vest) { $options+=" -ShadyportVestNet" }
+    if ($From) { $options+=" -ShadyportNetFrom=$From" }
     if ($KillFeed) { $options+=" -ShadyportKillNet" }
     if ($Bleed) { $options+=" -ShadyportKillBleed" }
     if ($Repair) { $options=$options.Replace('-ShadyportDamageNet','-ShadyportRepairNet') }
@@ -89,7 +90,7 @@ try {
         }
         if ((Get-Date) -gt $end) { throw 'Damage test timeout' }
     } until ($done -eq 3)
-    $expectedCount=if ($Vest) {5} else {69}
+    $expectedCount=if ($Vest) {5} else {69-$From}
     $matrix=@{}
     foreach ($role in $jobs.Keys) {
         $rows=Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'SHADYPORT_NET OK role=(\w+) case=(\d+) value=(\d+)'
@@ -99,7 +100,7 @@ try {
             $matrix.Add(($g[1].Value+'-'+$g[2].Value),[int]$g[3].Value)
         }
     }
-    foreach ($i in 0..($expectedCount-1)) {
+    foreach ($i in $From..($From+$expectedCount-1)) {
         $v=$matrix["server-$i"]
         if ($null -eq $v -or $v -ne $matrix["attacker-$i"] -or $v -ne $matrix["victim-$i"]) { throw "Mismatch $i" }
     }
@@ -118,8 +119,8 @@ try {
         }
         Write-Output "FOLD $side $($samples -join ',')"
     }
-    Write-Output "PASS 69/69 server = HUD = victim, requested lag $LagMs ms"
-    Write-Output ((0..68 | ForEach-Object { $matrix["server-$_"] }) -join ',')
+    Write-Output "PASS $expectedCount/$expectedCount server = HUD = victim, requested lag $LagMs ms"
+    Write-Output (($From..68 | ForEach-Object { $matrix["server-$_"] }) -join ',')
 } catch {
     $KeepLogs=$true
     foreach ($role in $jobs.Keys) {

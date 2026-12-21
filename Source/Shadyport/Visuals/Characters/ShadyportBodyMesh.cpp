@@ -1239,8 +1239,7 @@ void UShadyportBodyMesh::UpdateShotPump(const AShadyportCharacter& Runner)
     if (Shot>ShotPump.Seen+.001)
     {
         ShotPump.Seen=Shot;
-        // Held back from a wall, the trigger fires nothing.
-        ShotPump.At=Runner.TuckBlend<.5f ? Shot : -1.;
+        ShotPump.At=Shot;
         ShotPump.bCued=false;
         PumpCue=-1;
     }
@@ -1600,6 +1599,45 @@ void UShadyportBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSk
         const double Turn=I+1<UE_ARRAY_COUNT(Chain) ? Correction*Share[I] : Left;
         Left-=Turn;
         TransformBranch(Pose,Ref,Bone,FQuat(FVector::ForwardVector,Turn),Pose[Bone].GetLocation());
+    }
+}
+
+void UShadyportBodyMesh::DrawIn(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref) const
+{
+    const FLimb& Arm=Arms[1];
+    const int32 Wrist=Ref.FindBoneIndex(Arm.End);
+    if (!Pose.IsValidIndex(Wrist)) return;
+    // Measured along the sight: the hand comes back first, then the muzzle rises until the rest of the weapon fits.
+    const double Pitch=FMath::DegreesToRadians(double(AimPitch));
+    const FVector Sight(0.,FMath::Cos(Pitch),FMath::Sin(Pitch));
+    const FVector From=Pose[Wrist].GetLocation();
+    const double Hand=From.Y;
+    const double Length=FMath::Max(12.,double(SightBarrel));
+    const double Back=FMath::Clamp(Hand+Length-SightRoom,0.,FMath::Max(0.,Hand-22.));
+    const double Fit=FMath::Clamp((SightRoom-(Hand-Back))/Length,0.,1.);
+    const double Rise=FMath::Clamp(FMath::Acos(Fit),0.,FMath::Max(0.,FMath::DegreesToRadians(78.)-FMath::Max(0.,Pitch)));
+    const double W=FMath::SmoothStep(0.,1.,double(ShootWeight))*AimWeight;
+    if (W*(Back+Rise)<1.e-3) return;
+    const double Raised=FMath::Sin(Rise);
+    // Lower and further out as the muzzle rises, so the stock passes beside the ribs and the sight stays clear.
+    const FVector Goal=From-Sight*Back+FVector(Arm.Side*7.,0.,-9.)*Raised;
+    const FQuat Held=FQuat(FVector::ForwardVector,Rise*W)*Pose[Wrist].GetRotation();
+    FBendMemory Bend;
+    // A pistol has no handguard to find again: the free hand keeps its place on the grip.
+    const FLimb& Free=Arms[0];
+    const int32 Palm=Ref.FindBoneIndex(Free.End);
+    const auto* Runner=Cast<AShadyportCharacter>(GetOwner());
+    const bool bCup=Pose.IsValidIndex(Palm) && Runner && !ShadyportSupportGrip::HasHandguard(Runner->DesignIndex());
+    const FTransform Cup=bCup ? Pose[Palm].GetRelativeTransform(Pose[Wrist]) : FTransform::Identity;
+    Reach(Pose,Ref,Arm,FMath::Lerp(From,Goal,W),FVector(Arm.Side,-.35,-.8),float(W),0.,0.,Bend,0.,true);
+    TransformBranch(Pose,Ref,Wrist,(Held*Pose[Wrist].GetRotation().Inverse()).GetNormalized(),Pose[Wrist].GetLocation());
+    if (bCup)
+    {
+        const FTransform Place=Cup*Pose[Wrist];
+        FBendMemory Other;
+        Reach(Pose,Ref,Free,Place.GetLocation(),FVector(Free.Side,-.35,-.8),float(W),0.,0.,Other,0.,true);
+        const FQuat Turn=FQuat::Slerp(Pose[Palm].GetRotation(),Place.GetRotation(),W).GetNormalized();
+        TransformBranch(Pose,Ref,Palm,(Turn*Pose[Palm].GetRotation().Inverse()).GetNormalized(),Pose[Palm].GetLocation());
     }
 }
 
@@ -2208,6 +2246,8 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             FreeArm.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),
                 Draw*(1.-FreeArm.Focus)*Posture*(1.-CarryStill)*Carried);
         }
+        if (SightRoom<SightReach && ShootWeight>0.f && !Runner->ShowConsumeGesture() && !Runner->HasCase())
+            DrawIn(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
         if (Runner->TuckBlend>0.f)
         {
             auto& Pose=GetEditableComponentSpaceTransforms();

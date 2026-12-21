@@ -37,6 +37,8 @@ public:
     // Raises or lowers the torso so the held barrel follows the view pitch.
     // Grip is the model rotation relative to HandGrip_R.
     void SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt,bool bInstant);
+    // Room ahead of the body axis along the sight, the length the raised weapon asks for and its part beyond the hand, in cm.
+    float SightRoom=0, SightReach=0, SightBarrel=0;
     // Carry (weapon up): eased 0..1 ramp of the up carry, used outside the draw and holster
     // gesture (reloads); the gesture's own clock blends the up hold in and out.
     void SetUpCarry(bool bWant,float Dt);
@@ -131,6 +133,7 @@ private:
     void CloseGrip(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight);
     void BuildMirror(const FReferenceSkeleton& Ref);
     void ApplyMirror(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
+    void DrawIn(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref) const;
     void PlaceHeldModel(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref);
     void BuildDown(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const class AShadyportCharacter& Runner,double Turned);
     void FinishDown(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const class AShadyportCharacter& Runner,double Turned);

@@ -95,6 +95,8 @@ public:
     double ShotAge() const { return Clock()-LastShotAt; }
     UPROPERTY(Replicated) bool bTucked = false;
     float TuckBlend = 0;
+    // Length of the raised weapon that does not fit before the obstacle ahead, in cm.
+    float DrawIn = 0;
     FShadyportCarLook CarLook;
     float Sensitivity = .12f;
     float BaseFov = 94;

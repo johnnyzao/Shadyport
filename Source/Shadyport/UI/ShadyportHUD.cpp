@@ -555,7 +555,7 @@ void AShadyportHUD::DrawHUD()
             const bool Blocked=Forward && Cover.bBlockingHit && Kind!=ShadyportContact::Glass &&
                 !Cast<AShadyportCharacter>(Cover.GetActor()) &&
                 FVector::Distance(Path.Origin,Cover.ImpactPoint)+.1<FVector::Distance(Path.Origin,Path.Goal);
-            if (Blocked || P->bTucked || !Forward)
+            if (Blocked || !Forward)
             {
                 const float R=FMath::Max(4.f,Canvas->SizeY/135.f);
                 const FVector Screen=Canvas->Project(Blocked ? FVector(Cover.ImpactPoint) : Path.Goal);

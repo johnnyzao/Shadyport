@@ -33,9 +33,10 @@ namespace ShadyportShoulderCover
     {
         const FCollisionQueryParams Query(SCENE_QUERY_STAT(ShoulderTrail),false,&Shooter);
         FHitResult Edge;
-        if (!World.LineTraceSingleByChannel(Edge,Barrel,Contact,ECC_Visibility,Query) ||
+        // Beside a wall the barrel is folded or drawn in, off the line of fire: draw the shot on the real one.
+        if (Shooter.TuckBlend<.5f && Shooter.DrawIn<20.f && (!World.LineTraceSingleByChannel(Edge,Barrel,Contact,ECC_Visibility,Query) ||
             Cast<AShadyportCharacter>(Edge.GetActor()) ||
-            Edge.Distance+1.>=FVector::Distance(Barrel,Contact)) return Barrel;
+            Edge.Distance+1.>=FVector::Distance(Barrel,Contact))) return Barrel;
         return FMath::ClosestPointOnSegment(Barrel,Origin,Contact);
     }
 

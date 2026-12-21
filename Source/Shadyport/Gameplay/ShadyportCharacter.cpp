@@ -349,6 +349,7 @@ float AShadyportCharacter::MovementSpread() const
     const auto* Move=GetCharacterMovement();
     return ShadyportFps::Movement(GetVelocity().Size2D(),ShadyportFps::Pace(0),bIsCrouched || Move->MaxWalkSpeed<=300.f);
 }
+// Only the resting pose reads this. The trigger stays live: the shot itself stops at the obstacle.
 void AShadyportCharacter::UpdateClearance(FRotator Look)
 {
     bool Blocked=false;
@@ -364,11 +365,6 @@ void AShadyportCharacter::UpdateClearance(FRotator Look)
     {
         bTucked=Blocked;
         if (HasAuthority()) ForceNetUpdate();
-    }
-    if (Blocked)
-    {
-        bPressPending=false;
-        BurstLeft=ServerBurstLeft=0;
     }
 }
 void AShadyportCharacter::StartFire()
@@ -633,7 +629,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     {
         VerticalRecoil={};
         if (HasAuthority() || IsLocallyControlled()) bTucked=false;
-        TuckBlend=0;
+        TuckBlend=DrawIn=0;
         FootAudio={};
         Shoulder.Restore(PerspectiveOptions.PreferredSide());
         KeptAim=-1;
@@ -727,7 +723,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         PC->GetInputMouseDelta(X,Y);
         const float Turn=Sensitivity*LookScale();
         const bool Continuous=ShadyportFps::Patterns[DesignIndex()].Trigger==ShadyportFps::ETrigger::Repeat &&
-            bFiring && !bPressPending && Ammo()>0 && !bTucked && !ReloadUntil && Now>=EquipUntil;
+            bFiring && !bPressPending && Ammo()>0 && !ReloadUntil && Now>=EquipUntil;
         const double Drop=VerticalRecoil.Update(Now,DesignIndex(),Y*Turn,Continuous);
         PC->SetControlRotation(FRotator(
             FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Turn-Drop,-84.,84.),
@@ -776,7 +772,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         BurstLeft=0;
     }
     UpdateClearance(GetBaseAimRotation());
-    const bool Repeating=!bTucked && Pattern.Trigger==ShadyportFps::ETrigger::Repeat && bFiring;
+    const bool Repeating=Pattern.Trigger==ShadyportFps::ETrigger::Repeat && bFiring;
     if ((bPressPending || BurstLeft || Repeating) && Now>=NextAttempt)
     {
         const bool Continuing=Repeating && !bPressPending && Ammo()>0;
@@ -786,14 +782,14 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         if (Ammo()>0)
         {
             // The server confirms it. Until then the owner already drops the shell gesture.
-            if (!bTucked && CanBreakReload()) ReloadUntil=0;
+            if (CanBreakReload()) ReloadUntil=0;
             if (BurstLeft) --BurstLeft;
             const auto Look=GetBaseAimRotation();
             const uint8 Zoom=FMath::RoundToInt(255*Aim);
             const int8 ShoulderSide=FMath::RoundToInt(127*Shoulder.Side());
             EmitPulse();
             uint16 Seen=0;
-            if (!bTucked && FApp::CanEverRender())
+            if (FApp::CanEverRender())
             {
                 if (ShadyportRewind::Testing()) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TRAIL_TEST event=click frame=%llu"),GFrameCounter);
                 Seen=TraceAttempt(Look,1.f,Zoom/255.f,ShoulderSide/127.f,FMath::Max(0,Capacity()-Ammo()),true);
@@ -801,7 +797,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
             const int32 LoadedBefore=Ammo();
             ServerViewAttempt(Look,Zoom,ShoulderSide,Seen);
             // Both traces use the pre-kick view. Predict locally on remote clients.
-            if (bCanLook && !bTucked && (!HasAuthority() || Ammo()<LoadedBefore))
+            if (bCanLook && (!HasAuthority() || Ammo()<LoadedBefore))
             {
                 FRotator View=PC->GetControlRotation().GetNormalized();
                 const double Rise=VerticalRecoil.Fire(Now,DesignIndex(),bAiming,bIsCrouched,View.Pitch,Pattern.Interval);
@@ -866,8 +862,6 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
     if (!OnFootNow() || Patient || !GS || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
         (!IsBot() && !GetController()) || Ammo()<=0 || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil) return;
-    UpdateClearance(View);
-    if (bTucked) return;
     // Firing between shells keeps the ones already in the tube.
     if (ReloadUntil)
     {
@@ -963,7 +957,8 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
         {
             Hit=FHitResult();
             Address=0;
-            if (!ShadyportShoulderCover::ResolveView(*GetWorld(),*this,Start,Camera,Right,End,Params,Hit,Kind,Address,Path,Age))
+            if (!ShadyportShoulderCover::ResolveView(*GetWorld(),*this,Start,Camera,Right,End,Params,Hit,Kind,Address,Path,Age) &&
+                !Hit.bBlockingHit)
             {
                 Blocked=true;
                 break;

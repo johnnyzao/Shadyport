@@ -362,8 +362,11 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const int32 Design=DesignIndex();
     const auto& Style=Shipyard::Designs[Design];
     const bool bGun=!Utility && !Releasing && !Carry && !bConsuming;
-    bool bRetract=bTucked;
-    if (bGun && Action<2 && !bRetract)
+    // Firing and aiming win over the fold beside an obstacle, for the owner and for everyone watching.
+    const bool bSightUp=!Sprinting() && (Now-(Local ? LastShotAt : RemoteAt)<ShadyportFps::ShotHoldSeconds(Design) ||
+        (Local ? (bFiring || bAiming) : bAimPose));
+    bool bRetract=bTucked && !bSightUp;
+    if (bGun && Action<2 && !bRetract && !bSightUp)
     {
         const FRotator Facing=GetBaseAimRotation();
         const FVector Chest=ShotOrigin()-FVector(0,0,18);
@@ -372,7 +375,28 @@ void AShadyportCharacter::UpdateRig(float Dt)
         bRetract=GetWorld()->SweepTestByChannel(Chest,Tip,FQuat::Identity,ECC_Visibility,
             FCollisionShape::MakeSphere(9.),FCollisionQueryParams(SCENE_QUERY_STAT(WeaponPullback),false,this));
     }
-    TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bRetract ? 1.f : 0.f,Dt,bRetract ? 8.f : 6.f) : 0.f;
+    TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bRetract ? 1.f : 0.f,Dt,bRetract ? 8.f : bSightUp ? 20.f : 6.f) : 0.f;
+    // A raised weapon that does not fit ahead is drawn in to the chest instead of going through the obstacle.
+    float Barrel=bCompact ? 30.f : 62.f;
+    if (bGun && bSightUp && OuterProp && OuterProp->GetStaticMesh())
+    {
+        // From the hand to the muzzle of the real model, suppressor included.
+        const FBox Box=OuterProp->GetStaticMesh()->GetBoundingBox();
+        const FVector Tip=OuterProp->GetComponentTransform().TransformPosition(FVector(Box.Max.X,Box.GetCenter().Y,Box.GetCenter().Z));
+        const FVector Fist=GetMesh()->GetSocketLocation(Shoulder.Side()<0.f && OuterProp->GetAttachSocketName()==NAME_None ? TEXT("hand_l") : TEXT("hand_r"));
+        Barrel=FMath::Clamp(float(FVector::DotProduct(Tip-Fist,OuterProp->GetForwardVector())),Barrel*.6f,Barrel*1.7f);
+    }
+    const float SightReach=Barrel+(bCompact ? 48.f : 38.f);
+    float Room=SightReach;
+    if (bGun && Action<2 && bSightUp)
+    {
+        const FRotator Facing=GetBaseAimRotation();
+        const FVector Chest=ShotOrigin()-FVector(0,0,12)+FRotationMatrix(Facing).GetUnitAxis(EAxis::Y)*12.*Shoulder.Side();
+        FHitResult Near;
+        if (GetWorld()->SweepSingleByChannel(Near,Chest,Chest+Facing.Vector()*SightReach,FQuat::Identity,ECC_Visibility,
+            FCollisionShape::MakeSphere(4.),FCollisionQueryParams(SCENE_QUERY_STAT(WeaponDrawIn),false,this))) Room=Near.Distance;
+    }
+    DrawIn=FMath::FInterpConstantTo(DrawIn,SightReach-Room,Dt,SightReach-Room>DrawIn ? 600.f : 240.f);
     const float ActionSeconds=Action==2 ? float(ShadyportFps::ReloadSeconds(Design)) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
@@ -568,10 +592,13 @@ void AShadyportCharacter::UpdateRig(float Dt)
         }
         Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch)*(1.f-TuckBlend),bReady ? 1.f : 0.f,
             Body->HeldGrip.GetRotation(),Dt,Local);
+        Body->SightReach=SightReach;
+        Body->SightBarrel=Barrel;
+        Body->SightRoom=SightReach-DrawIn;
         // Shooting on the move: the torso holds the sight pose over the stepping legs.
         // The simulated proxy must also raise and lower the pose without a shot.
         const double ShotAt=Local ? LastShotAt : RemoteAt;
-        const bool bShooting=bReady && !Sprinting() && (Now-ShotAt<ShadyportFps::ShotHoldSeconds(Design) || (Local ? (bFiring || bAiming) : bAimPose));
+        const bool bShooting=bReady && bSightUp;
         // Short visible kick for the shoulder view and other players, scaled by the model's recoil.
         const float Recoil=bReady ? Style.Motion*FMath::Square(FMath::Clamp(1.f-float(Now-ShotAt)/.13f,0.f,1.f)) : 0.f;
         Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
