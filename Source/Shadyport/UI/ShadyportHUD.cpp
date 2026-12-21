@@ -1,5 +1,6 @@
 #include "ShadyportHUD.h"
 #include "ShadyportOrbit.h"
+#include "ShadyportPrompt.h"
 #include "ShadyportMaps.h"
 #include "ShadyportPort.h"
 #include "ShadyportGuild.h"
@@ -341,9 +342,10 @@ void AShadyportHUD::DrawHUD()
     }
     if (Menu && Menu->bCashNear && !bMenu)
     {
-        const FString Pattern=ShadyportText::Show(TEXT("Table {0}   |   Backpack {1}   |   E Pick up cash"));
-        Board.Label(FString::Format(*Pattern,{Menu->CashBalance,Menu->PocketCash()}),CX,Height-168,17,Ivory,590,true);
-        Board.Label(TEXT("T  Refill table"),CX,Height-144,15,Ivory,360,true);
+        // CashKey reads these two keys directly.
+        const FVector Table=Menu->CashDesk->GetActorLocation();
+        ShadyportPrompt::Action(Board,*Menu,Table,TEXT("E"),TEXT("Pick up cash"));
+        ShadyportPrompt::Action(Board,*Menu,Table,TEXT("T"),TEXT("Refill table"),0,1);
     }
     if (auto* Home=World->GetAuthGameMode<AShadyportHomeMode>())
     {
@@ -375,8 +377,6 @@ void AShadyportHUD::DrawHUD()
         const bool Hot=Now<P->BurnUntil;
         const FLinearColor Tint=Caldera::Color(Hot?Caldera::Fire:Caldera::Gas);
         DrawRect(Tint.CopyWithNewOpacity(.13f),0,0,W,H);
-        FDrum{{Board}}.Band(CX,Height-151,300,35);
-        Board.Label(Hot?TEXT("Burning"):TEXT("Gas"),CX,Height-134,17,Tint,120,true);
     }
     DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
     if (bFlashed && !bMenu && Menu && Menu->FieldOpen())
@@ -402,11 +402,9 @@ void AShadyportHUD::DrawHUD()
     // One bar for every timed action on foot or in a seat: supplies, plates, the repair kit, gear and the bag.
     const bool bUsing=!P->Downed() && P->Consuming && P->ConsumeEnd>P->ConsumeStart;
     const bool bTaking=!P->Downed() && !bUsing && P->UseStart>0;
-    const auto Offer=[&](const FString& What)
+    const auto Offer=[&](const FVector& Where,const FString& What,int32 Seconds=0)
     {
-        if (bUsing || bTaking || Menu->SaleStart>=0) return;
-        FDrum{{Board}}.Band(CX,CY+46,400,36);
-        Board.Label(What,CX,CY+64,17,Ivory,230,true);
+        if (!bUsing && !bTaking && Menu->SaleStart<0) ShadyportPrompt::Action(Board,*Menu,Where,What,Seconds);
     };
     const auto DrawNotice=[&](float Top)
     {
@@ -502,8 +500,9 @@ void AShadyportHUD::DrawHUD()
             }
             if (Nearest)
             {
-                FDrum{{Board}}.Band(CX,CY+46,400,36);
-                Board.Label(FString::Printf(TEXT("Hold %s to revive"),*UseKey),CX,CY+64,17,Ivory,360,true);
+                Offer(Nearest->GetActorLocation(),FString::Printf(TEXT("Revive %s"),
+                    Nearest->GetPlayerState() ? *Nearest->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
+                    FMath::RoundToInt32(ShadyportDown::ReviveSeconds));
                 if (Nearest->RescueEnd>Now)
                     ShadyportOrbit::Draw(Board,CX,Height*5.f/6.f,
                         FString::Printf(TEXT("Reviving %s"),Nearest->GetPlayerState() ? *Nearest->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
@@ -669,7 +668,6 @@ void AShadyportHUD::DrawHUD()
             DrawHaze(HazeBoard,nullptr,*P,*Menu,*GS,Target);
             if (Menu->FieldReady()) ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
             if (Menu->FieldOpen()) return;
-            if (Menu->FieldNearbyBoot(*P)) Offer(TEXT("Open trunk"));
         }
         GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
         return;
@@ -740,27 +738,29 @@ void AShadyportHUD::DrawHUD()
             if (User->FieldOpen()) return;
             if (const auto* Cache=AShadyportFieldCache::Nearby(*P))
             {
-                if (Cache->FurnitureIndex==INDEX_NONE)
-                    Offer(FString::Printf(TEXT("Open %s"),AShadyportFieldCache::Label(
-                        static_cast<AShadyportFieldCache::EKind>(Cache->Kind))));
-                else if (ShadyportRoles::CanRob(*P))
+                // Loot and furniture that is already open need no caption.
+                if (Cache->FurnitureIndex!=INDEX_NONE && !Cache->FurnitureState && ShadyportRoles::CanRob(*P))
                 {
                     const auto Spec=BayHeists::ContainerAt(Cache->HeistSite,Cache->FurnitureIndex);
                     const FString Label=ShadyportText::Show(Cache->Title);
-                    if (Cache->FurnitureState) Offer(FString::Printf(TEXT("Open %s"),*Label));
-                    else if (Cache->OpeningUntil>0)
+                    if (Cache->OpeningUntil>0)
                     {
                         const double End=Now+Cache->OpeningUntil-GS->GetServerWorldTimeSeconds();
                         Progress(Label,End-Spec.OpenSeconds,End,Sand);
                     }
                     else if (Cache->HeistSite==36 && (Cache->FurnitureIndex==13 || Cache->FurnitureIndex==14 || Cache->FurnitureIndex>=17))
-                        Offer(ShadyportKeys::Name(EShadyportAction::Use)+TEXT(" / ")+Label);
-                    else Offer(FString::Printf(TEXT("Hold %s / %s / %d s"),
-                        *ShadyportKeys::Name(EShadyportAction::Use),*Label,Spec.OpenSeconds));
+                        Offer(ShadyportPrompt::Middle(*Cache),Label);
+                    // Panels and switches are not opened, so they only show their name.
+                    else if (BayHeists::IsControl(Cache->HeistSite,Cache->FurnitureIndex))
+                        Offer(ShadyportPrompt::Middle(*Cache),Label,Spec.OpenSeconds);
+                    else
+                    {
+                        FString Name=Label;
+                        if (Name.Len()>1 && FChar::IsLower(Name[1])) Name[0]=FChar::ToLower(Name[0]);
+                        Offer(ShadyportPrompt::Middle(*Cache),FString::Printf(TEXT("Open %s"),*Name),Spec.OpenSeconds);
+                    }
                 }
             }
-            else if (User->FieldNearbyBoot(*P))
-                Offer(TEXT("Open trunk"));
         }
         if (Job!=Thief)
         {
@@ -773,8 +773,9 @@ void AShadyportHUD::DrawHUD()
                 FVector2D Pixel;
                 if (!PC->ProjectWorldLocationToScreen(It->GetActorLocation()+FVector(0,0,124),Pixel)) continue;
                 const float PX=Pixel.X/Scale,PY=Pixel.Y/Scale;
-                FDrum{{Board}}.Band(PX,PY-15,190,30,.8f);
-                Board.Label(Job==Civil ? TEXT("Report") : Range<=210 ? TEXT("Arrest") : TEXT("Suspect"),PX,PY,16,Coral,118,true);
+                if (Job==Civil || Range<=210)
+                    Offer(It->GetActorLocation()+FVector(0,0,124),Job==Civil ? TEXT("Report") : TEXT("Arrest"));
+                else FHaze{Board}.Say(TEXT("Suspect"),PX,PY,15,Alarm,118,1);
             }
         }
         if (Job==Thief && User->Cipher && GS->bLocked && Delta.Size()<=Reach && !bDriving)
@@ -789,11 +790,7 @@ void AShadyportHUD::DrawHUD()
                 Board.Label(Symbols[Digit],CX+105-I*105,CY+138,20,I<User->Decoded ? Ink : Yellow,94,true);
             }
         }
-        if (World->GetTimeSeconds()<User->MessageUntil)
-        {
-            FDrum{{Board}}.Band(CX,Height-150,700,56);
-            Board.Note(User->CityMessage,CX,Height-122,17,Ivory,408,true);
-        }
+        ShadyportPrompt::Notice(Board,*User);
         if (User->AdminMode())
         {
             const FDrum Strip{{Board}};

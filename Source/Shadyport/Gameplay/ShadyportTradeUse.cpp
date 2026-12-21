@@ -44,12 +44,12 @@ void AShadyportPlayerController::FinishOrder(int32 Id,bool Store)
     using namespace ShadyportTrade;
     if (!Store && !Wear(Id) && !FieldFitsTradeItem(uint8(Id)))
     {
-        CityNotice(TEXT("No space in backpack"));
+        CityNotice(TEXT("No space in backpack"),true);
         return;
     }
     const int32 Balance=Wallet.Credits;
     const auto Result=Order(Wallet,Id,Goods().Load(),Store);
-    if (Result!=Ok) { CityNotice(Refusal(Result)); return; }
+    if (Result!=Ok) { CityNotice(Refusal(Result),true); return; }
     if (auto* PS=GetPlayerState<AShadyportPlayerState>())
     {
         PS->MarketPack=uint8(Wallet.Pack);
@@ -99,9 +99,9 @@ void AShadyportPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32
         const auto Def=ShadyportFieldGrid::Describe(Kind);
         const int32 Cost=ShadyportShops::Price(ShadyportShops::EShop::Legal,Kind,Def.Rarity);
         if (Cost<=0) return;
-        if (Wallet.Credits<Cost) { CityNotice(Refusal(Poor)); return; }
+        if (Wallet.Credits<Cost) { CityNotice(Refusal(Poor),true); return; }
         // Grant is all-or-nothing, including partial stacks. Only the debit belongs in the vault.
-        if (!GrantHeistItem(Kind)) { CityNotice(TEXT("No space in backpack")); return; }
+        if (!GrantHeistItem(Kind)) { CityNotice(TEXT("No space in backpack"),true); return; }
         Wallet.Credits-=Cost;
         CityNotice(FString::Printf(TEXT("%s   /   %s"),*Def.Name,TEXT("Added to cargo")));
         ClientStatement(Wallet.Encode(),-2,Cost);
@@ -109,10 +109,10 @@ void AShadyportPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32
     }
     if (Id>=Harbor && Id<=Riverside && !Store)
     {
-        if (Wallet.Vest==Id) { CityNotice(TEXT("You are already wearing this vest")); return; }
+        if (Wallet.Vest==Id) { CityNotice(TEXT("You are already wearing this vest"),true); return; }
         Kit Trial=Wallet;
         const auto Result=Order(Trial,Id,Goods().Load());
-        if (Result!=Ok) { CityNotice(Refusal(Result)); return; }
+        if (Result!=Ok) { CityNotice(Refusal(Result),true); return; }
         StartUse(*P,Id);
         return;
     }
@@ -171,15 +171,15 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
     const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
     if (Id==Syringe && (!Runner.Downed() || Runner.Rescuer))
     {
-        CityNotice(Runner.Downed() ? TEXT("A squad mate is reviving you") : TEXT("Use the syringe when knocked"));
+        CityNotice(Runner.Downed() ? TEXT("A squad mate is reviving you") : TEXT("Use the syringe when knocked"),!Runner.Downed());
         return;
     }
     if (Id==MedicKit || Id==Pills)
     {
-        if (Runner.HP>=100) { CityNotice(TEXT("Health full")); return; }
+        if (Runner.HP>=100) { CityNotice(TEXT("Health full"),true); return; }
         if (Id==Pills && Runner.RecoveringFromPainkillers())
         {
-            CityNotice(TEXT("Recovery in progress"));
+            CityNotice(TEXT("Recovery in progress"),true);
             return;
         }
     }
@@ -188,12 +188,12 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
     if (Id==Plate && (!ShadyportRules::VestPlates(Runner.PlateVest) ||
         Runner.Armor>=ShadyportRules::PlateCapacity(Runner.PlateVest)))
     {
-        CityNotice(!ShadyportRules::VestPlates(Runner.PlateVest) ? TEXT("Put on a vest first") : TEXT("Protection full"));
+        CityNotice(!ShadyportRules::VestPlates(Runner.PlateVest) ? TEXT("Put on a vest first") : TEXT("Protection full"),true);
         return;
     }
     if (Id==RepairKit)
     {
-        if (!PaceAllowed(Runner,Id)) { CityNotice(TEXT("Stand still to repair the car")); return; }
+        if (!PaceAllowed(Runner,Id)) { CityNotice(TEXT("Stand still to repair the car"),true); return; }
         double Best=ShadyportRepair::Reach;
         RepairTarget.Reset();
         for (TActorIterator<AShadyportCar> It(GetWorld());It;++It)
@@ -202,7 +202,7 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
             const double D=ShadyportRepair::Distance(**It,Runner);
             if (D<=Best) { Best=D; RepairTarget=*It; }
         }
-        if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car")); return; }
+        if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car"),true); return; }
     }
     double Seconds=Id==Syringe ? ShadyportDown::SyringeSeconds : Id==RepairKit ? 6. : Id==MedicKit ? 5. : Id==Plate ? ShadyportRules::PlateSeconds :
         Id==Cocaine ? ShadyportTrade::CocaineSeconds : 2.;
@@ -304,7 +304,7 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     if ((Id==MedicKit || Id==Pills) && Runner->HP>=100)
     {
         FieldApplying=0;
-        CityNotice(TEXT("Health full   /   Item kept")); return;
+        CityNotice(TEXT("Health full   /   Item kept"),true); return;
     }
     switch (Id)
     {

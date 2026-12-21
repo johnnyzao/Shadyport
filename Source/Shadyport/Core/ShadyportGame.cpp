@@ -888,7 +888,7 @@ void AShadyportGameMode::Interact(AShadyportCharacter* Player,int32 ExpectedRevi
     if (GS->bCity && !GS->Block)
         if (auto* PC=Cast<AShadyportPlayerController>(Player->GetController()); PC && !PC->FieldFitsCase())
         {
-            PC->CityNotice(TEXT("Free a two-by-two area for the bag"));
+            PC->CityNotice(TEXT("Free a two-by-two area for the bag"),true);
             return;
         }
     if (GS->bLocked || GS->Cargo)

@@ -80,31 +80,14 @@ namespace ShadyportFarm
         return Result;
     }
 
-    static FString Prompt(FFocus Focus,const State& Farm,bool& bAction)
+    // Only a growing plant says something the scene does not show.
+    static FString Remaining(FFocus Focus,const State& Farm)
     {
-        bAction=true;
-        switch (Focus.Station)
-        {
-        case EStation::Hatch: return TEXT("The Basement");
-        case EStation::Stairs: return TEXT("Return to base");
-        case EStation::Processing: return TEXT("Processing bench");
-        case EStation::Guns: return TEXT("Weapons bench");
-        case EStation::Shelf: return TEXT("Storage shelf");
-        case EStation::Locker: return TEXT("Attachment locker");
-        case EStation::Panel: return TEXT("Basement upgrades");
-        case EStation::Planter:
-            switch (PlantStage(Farm,Focus.Index))
-            {
-            case EPlant::Dry: return TEXT("Clear dry plant");
-            case EPlant::Empty: return TEXT("Plant coca cutting");
-            case EPlant::Ready: return TEXT("Harvest coca leaves");
-            default:
-                bAction=false;
-                const int Seconds=int(Farm.Pots[Focus.Index].Ready-Farm.Now);
-                return ShadyportText::Show(TEXT("Ready in"))+FString::Printf(TEXT("  %02d:%02d"),Seconds/60,Seconds%60);
-            }
-        default: return {};
-        }
+        if (Focus.Station!=EStation::Planter) return {};
+        const EPlant Stage=PlantStage(Farm,Focus.Index);
+        if (Stage==EPlant::Dry || Stage==EPlant::Empty || Stage==EPlant::Ready) return {};
+        const int Seconds=int(Farm.Pots[Focus.Index].Ready-Farm.Now);
+        return ShadyportText::Show(TEXT("Ready in"))+FString::Printf(TEXT("  %02d:%02d"),Seconds/60,Seconds%60);
     }
 }
 
@@ -254,18 +237,14 @@ void FShadyportBunker::Draw(AHUD& HUD,UCanvas& Canvas,AShadyportPlayerController
         Board.Box(X-320,Y-60,640,34,Night.CopyWithNewOpacity(.92f));
         Board.Say(Warning.IsEmpty() ? Notice : Warning,X,Y-43,16,Warning.IsEmpty() ? Paper : Alarm,615,1);
     }
-    bool bAction=false;
-    const FString Label=Prompt(Focus,S,bAction);
-    if (Label.IsEmpty() || (!bReady && Focus.Station!=EStation::Stairs)) return;
-    if (Focus.Station==EStation::Planter)
-    {
-        FVector2D Screen;
-        if (PC.ProjectWorldLocationToScreen(Focus.Target+FVector(0,0,3),Screen))
-            Board.Ring(Screen.X/Scale,Screen.Y/Scale,7,Sand,2);
-    }
+    if (!bReady || Focus.Station!=EStation::Planter) return;
+    FVector2D Screen;
+    if (PC.ProjectWorldLocationToScreen(Focus.Target+FVector(0,0,3),Screen))
+        Board.Ring(Screen.X/Scale,Screen.Y/Scale,7,Sand,2);
+    const FString Label=Remaining(Focus,S);
+    if (Label.IsEmpty()) return;
     Board.Box(X-161,Y-19,322,38,Night.CopyWithNewOpacity(.92f));
-    if (bAction) Board.Say(ShadyportKeys::Name(EShadyportAction::Use),X-132,Y,18,Sand,48,1);
-    Board.Say(Label,X+(bAction ? 20.f : 0.f),Y,17,Paper,255,1);
+    Board.Say(Label,X,Y,17,Paper,255,1);
 }
 
 #if WITH_DEV_AUTOMATION_TESTS

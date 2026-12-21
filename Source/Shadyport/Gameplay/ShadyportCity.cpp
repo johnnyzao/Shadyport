@@ -45,9 +45,10 @@ void AShadyportPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProp
     DOREPLIFETIME(AShadyportPlayerController,FieldOwner);
 }
 
-void AShadyportPlayerController::CityNotice_Implementation(const FString& Message)
+void AShadyportPlayerController::CityNotice_Implementation(const FString& Message,bool bRefused)
 {
     CityMessage=Message;
+    bMessageRefused=bRefused;
     MessageUntil=GetWorld()->GetTimeSeconds()+3.5;
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CITY notice=%s"),*Message);
 }
@@ -120,7 +121,7 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
     auto& bCard=Agent ? Agent->bCard : PC->bCard;
     auto& Cipher=Agent ? Agent->Cipher : PC->Cipher;
     auto& Decoded=Agent ? Agent->Decoded : PC->Decoded;
-    const auto Notify=[&](const TCHAR* Message){ if (PC) PC->CityNotice(Message); };
+    const auto Notify=[&](const TCHAR* Message,bool bRefused=false){ if (PC) PC->CityNotice(Message,bRefused); };
     const auto Credit=[&](uint8 Job)
     {
         if (Block) Block->Reward(*this,Job);
@@ -138,7 +139,7 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
                 for (TActorIterator<AShadyportHouse> It(GetWorld());It;++It)
                     if (It->SiteId==36 && It->SiteStatus==2)
                     {
-                        Notify(TEXT("Bank counter closed during alarm"));
+                        Notify(TEXT("Bank counter closed during alarm"),true);
                         return;
                     }
             bParcel=true;
@@ -155,7 +156,7 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
     if ((PS->Profile==Civil && Choice==4) || (PS->Profile==Police && Choice==0))
     {
         const bool Witness=PS->Profile==Civil;
-        if (Witness && Now<NextReport) { Notify(TEXT("Wait before reporting again")); return; }
+        if (Witness && Now<NextReport) { Notify(TEXT("Wait before reporting again"),true); return; }
         AShadyportCharacter* Suspect=nullptr;
         double Distance=Witness ? 2500. : 210.;
         for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
@@ -177,7 +178,7 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
             Suspect=*It;
             Distance=D;
         }
-        if (!Suspect) { Notify(TEXT("No visible suspect nearby")); return; }
+        if (!Suspect) { Notify(TEXT("No visible suspect nearby"),true); return; }
         if (Witness)
         {
             NextReport=Now+10;
@@ -231,7 +232,6 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
     {
         bCard=true;
         PS->bWanted=true;
-        Notify(TEXT("Keycard picked up"));
         return;
     }
     if (!Near(Block ? FShadyportBlock::Vault : Vault) || !bCard) return;
@@ -256,14 +256,14 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
     if (Choice!=Cipher/Divisor%10)
     {
         Decoded=0;
-        Notify(TEXT("Wrong sequence   /   Start again from the right"));
+        Notify(TEXT("Wrong sequence   /   Start again from the right"),true);
         return;
     }
     if (++Decoded<3) return;
     if (!Block && !PC->FieldFitsCase())
     {
         Decoded=2;
-        Notify(TEXT("Free a two-by-two area for the bag"));
+        Notify(TEXT("Free a two-by-two area for the bag"),true);
         return;
     }
     if (!Rules.Pickup(PS->GetPlayerId(),Rules.Revision)) return;

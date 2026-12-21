@@ -143,7 +143,7 @@ void UShadyportVoiceComponent::Press(const FKey& Key)
     if (!Ready || !S.Encoder)
     {
         StopTalking();
-        PC->CityNotice(TEXT("Microphone unavailable"));
+        PC->CityNotice(TEXT("Microphone unavailable"),true);
         return;
     }
     S.Held=Key;
@@ -254,7 +254,7 @@ void UShadyportVoiceComponent::TickComponent(float Delta,ELevelTick Type,FActorC
     if (State!=EVoiceCaptureState::Ok || Bytes>65536)
     {
         StopTalking();
-        PC->CityNotice(TEXT("Microphone unavailable"));
+        PC->CityNotice(TEXT("Microphone unavailable"),true);
         return;
     }
     const int32 Offset=S.Pending.Num();

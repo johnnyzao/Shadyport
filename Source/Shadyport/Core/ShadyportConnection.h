@@ -74,7 +74,12 @@ public:
     double NextAction=0;
     double MessageUntil=0;
     FString CityMessage;
-    UFUNCTION(Client,Reliable) void CityNotice(const FString& Message);
+    bool bMessageRefused=false;
+    // Last object with a caption on screen, so that a refusal can take its place.
+    mutable FVector PromptAt=FVector::ZeroVector;
+    mutable double PromptSeen=-10,PromptStart=0;
+    // Refused marks an action that did not happen. Everything else is an event.
+    UFUNCTION(Client,Reliable) void CityNotice(const FString& Message,bool bRefused=false);
     // The local base supplies a single initial profile. Only the server changes it during a visit.
     ShadyportCity::FBase Wallet;
     bool bAskedForBase=false, bHasBase=false;

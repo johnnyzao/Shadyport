@@ -77,7 +77,7 @@ void AShadyportPlayerController::AdvanceFurniture()
             Spec.RequiredItem==109 ? TEXT("Shipping code or drill required") :
             Spec.RequiredItem==BayHeists::MedicalPass ? TEXT("Medical pass or crowbar required") :
             Spec.RequiredItem==BayHeists::DrillKind ? TEXT("Drill required") :
-            Spec.RequiredItem==BayHeists::PolicePass ? TEXT("Police pass or drill required") : TEXT("Matching safe key required"));
+            Spec.RequiredItem==BayHeists::PolicePass ? TEXT("Police pass or drill required") : TEXT("Matching safe key required"),true);
         Cancel();
         return;
     }
@@ -104,7 +104,6 @@ void AShadyportPlayerController::AdvanceFurniture()
             Box->bDrilling=true;
             if (Home->SiteId==34 && Index==3)
                 if (auto* Board=FindComponentByClass<UHeistMissions>()) Board->Opened(34,3);
-            CityNotice(TEXT("Drill mounted"));
         }
         return;
     }

@@ -18,7 +18,16 @@
 
   ![HUD while driving](Drum/Driving.jpg)
 
-- **Notices.** Informative messages keep the dark bands that fade at the ends. Timed actions and confirmations follow the two rules below.
+- **Captions and notices.** They follow [Captions at the object](#captions-at-the-object--03) and have no band. Timed actions and confirmations follow the two rules after it.
+
+### Captions at the object · 03
+
+Approved by the player on 21 December 2026. Use `Source/Shadyport/UI/ShadyportPrompt.h` in the match.
+
+- `Action` draws the key and what it does on the object. A gold line under the key and the seconds mean that it is held. If the object is outside the view, the caption sits under the crosshair.
+- Do not caption what is already obvious: the trunk, loot, furniture that is already open and the stations of the base have no text. Fire and gas only tint the screen.
+- `Notice` draws the server message. `CityNotice(Message,true)` marks an action that was refused: orange text in the place of the caption. Everything else is an event and goes under the compass, with the next step on the second line.
+- Do not announce a success that the player can already see. Do not go back to bands in the centre or at the bottom.
 
 ### Confirmations · 02 Tide
 

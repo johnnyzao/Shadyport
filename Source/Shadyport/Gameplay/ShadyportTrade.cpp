@@ -243,7 +243,6 @@ bool AShadyportGameMode::TradeAction(AShadyportCharacter* Player,bool Drop)
     {
         if (Holder.Get()==Player || !PC->Goods().Any()) return false;
         PC->LoseGoods(Player,true);
-        PC->CityNotice(TEXT("Goods dropped"));
         return true;
     }
     if (!PC->bHasBase) return true;
@@ -258,7 +257,7 @@ bool AShadyportGameMode::TradeAction(AShadyportCharacter* Player,bool Drop)
     {
         if (Free<1 || (!Box->Contents.Cloth && Free<2))
         {
-            PC->CityNotice(TEXT("No space for the goods"));
+            PC->CityNotice(TEXT("No space for the goods"),true);
             return true;
         }
         const int32 W=FMath::Min(Free/2,Box->Contents.Watches);

@@ -324,7 +324,7 @@ void AShadyportPlayerController::FieldButton(int32 Action)
         const bool Bound=FieldShortcuts.Contains(FieldSelected);
         const int32 Slot=Bound ? INDEX_NONE : FreeShortcut(FieldShortcuts,Item->Kind);
         if (Bound || Slot!=INDEX_NONE) ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),Slot);
-        else CityNotice(TEXT("Hotbar full. Drag onto the number you want to replace."));
+        else CityNotice(TEXT("Hotbar full. Drag onto the number you want to replace."),true);
         return;
     }
     if (FieldLocalMode!=Mode(EMode::Player))
@@ -651,7 +651,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         auto Pack=FieldPack;
         if (!AddUnits(Pack,Loot->Kind,Loot->Count,Loot->bPersonal,[Pressed](){ return Pressed; }))
         {
-            CityNotice(TEXT("The item does not fit there"));
+            CityNotice(TEXT("The item does not fit there"),true);
             return true;
         }
         TransferCue(this);

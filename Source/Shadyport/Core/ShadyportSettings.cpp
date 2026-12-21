@@ -707,7 +707,7 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
             if (ShadyportKeys::Is(EShadyportAction::Leave,Key))
             {
                 if (GetNetMode()==NM_ListenServer)
-                    CityNotice(TEXT("The host is keeping the city open"));
+                    CityNotice(TEXT("The host is keeping the city open"),true);
                 else UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Menu"),true,TEXT("Base"));
                 return true;
             }
@@ -787,7 +787,7 @@ void AShadyportPlayerController::SettingsResult(ShadyportSettingsPanel::EResult 
         if (GS && GS->bCity && !GS->Block)
         {
             if (GetNetMode()==NM_ListenServer)
-                CityNotice(TEXT("The host is keeping the city open"));
+                CityNotice(TEXT("The host is keeping the city open"),true);
             else UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Menu"),true,TEXT("Base"));
         }
         else UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Menu"));

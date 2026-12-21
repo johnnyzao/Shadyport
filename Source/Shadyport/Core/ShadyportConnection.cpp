@@ -169,14 +169,14 @@ void AShadyportPlayerController::ServerTestZoneEquip_Implementation(int32 Design
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (!Runner || !FShadyportBlockShop::Available(*Runner)) return;
     // Only the admin menu chooses a rarity; the server ignores it from anyone else.
-    if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"));
+    if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"),true);
 }
 
 void AShadyportPlayerController::ServerTestZoneAmmo_Implementation(int32 Ammo)
 {
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (!Runner || !FShadyportBlockShop::Available(*Runner)) return;
-    if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("No space in backpack"));
+    if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("No space in backpack"),true);
 }
 
 void AShadyportPlayerController::ServerTestZoneCar_Implementation(int32 Model)
@@ -207,7 +207,7 @@ void AShadyportPlayerController::ServerTestZonePractice_Implementation(EShadypor
         }
         break;
     case EShadyportTestZonePractice::ClearCars:
-        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the TestZone"));
+        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the TestZone"),true);
         else CityNotice(TestZone.Shop.ClearDeliveredCars(*this) ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
         break;
     case EShadyportTestZonePractice::Targets:

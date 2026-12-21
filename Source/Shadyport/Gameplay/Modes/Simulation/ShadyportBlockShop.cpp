@@ -359,7 +359,7 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
                 ShadyportStore::Fire();
                 ShadyportSfx::PurchaseCue(&PC);
             }
-            else PC.CityNotice(TEXT("No space in backpack"));
+            else PC.CityNotice(TEXT("No space in backpack"),true);
             return true;
         }
         const bool bNewPurchase=Buying && !Slots.Contains(Row);
@@ -373,7 +373,7 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
                 if (bNewPurchase) ShadyportSfx::PurchaseCue(&PC);
                 else ShadyportSfx::MenuCue(&PC,true);
             }
-            else PC.CityNotice(TEXT("No space in backpack"));
+            else PC.CityNotice(TEXT("No space in backpack"),true);
             return true;
         }
         if (Buying) Slots.AddUnique(Row);

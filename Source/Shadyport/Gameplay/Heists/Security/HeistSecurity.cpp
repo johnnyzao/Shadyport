@@ -292,7 +292,7 @@ bool AHeistSecurity::UseVault(AShadyportCharacter& Runner,int32 Index)
     {
         if (Index==14 || (Index!=13 && !Vault.Cipher))
         {
-            PC->CityNotice(TEXT("Read the code at the vault gate"));
+            PC->CityNotice(TEXT("Read the code at the vault gate"),true);
             return true;
         }
         Home->Crime(Runner);
@@ -347,14 +347,13 @@ bool AHeistSecurity::UseVault(AShadyportCharacter& Runner,int32 Index)
 #endif
         if (!Vault.Mount(Now,Stops,[PC](){return PC->SpendHeistTool(BayHeists::DrillKind);}))
         {
-            PC->CityNotice(TEXT("Drill required"));
+            PC->CityNotice(TEXT("Drill required"),true);
             return true;
         }
         DrillPanel=Panel;
     }
     Home->Crime(Runner);
     PublishVault();
-    NotifyCrew(Restart ? TEXT("Drill restarted") : TEXT("Drill mounted"));
     return true;
 }
 

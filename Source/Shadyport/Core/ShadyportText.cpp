@@ -143,7 +143,7 @@ namespace
             return false;
         }
 
-        // Captions joined on screen: "E   Open trunk", "PX9-S  ·  Pistol", "Pills   /   Done".
+        // Captions joined on screen: "E   Buy car", "PX9-S  ·  Pistol", "Pills   /   Done".
         static int32 Gap(const FString& Line,int32 At)
         {
             int32 End=At,Spaces=0;
