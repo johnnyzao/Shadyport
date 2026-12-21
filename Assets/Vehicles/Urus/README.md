@@ -61,6 +61,31 @@ Index 8 adds the Urus to the garage and to the dynamic K catalogue. The SportSUV
 
 The loader matches the LOD1 and LOD2 levels to the intact parts by name and pivot. The damage uses its own meshes per vehicle. The UV sentinel is (-1,-1) in every corner of the solid sections. The RecessApexDeck and FitApexCabin adjustments remain exclusive to the Apex.
 
+## Modelled body, 21 December 2026
+
+The user approved replacing the reduced scan with a body modelled from drawn lines. The scan is only a ruler. Cabin, wheels, suspension, pivots and damage indices are unchanged. The method is in [shadyport-vehicles](../../../.agents/skills/shadyport-vehicles/SKILL.md) and its measurements page.
+
+~~~powershell
+python -B Tools/Atelier/UrusBody/build.py --install
+blender -b --factory-startup -P Tools/Atelier/UrusBlend.py
+~~~
+
+The first command works in output/urus-body, runs Tests/urus_uv.py and copies the six files to Content/Shadyport/Fleet. It takes a little over a minute. The second refreshes Urus.blend and Urus.glb.
+
+| Level in the game | Previous body | Modelled body |
+| --- | ---: | ---: |
+| LOD0 | 65 286 | 61 181 |
+| LOD1 | 41 763 | 39 775 |
+| LOD2 | 27 756 | 25 551 |
+
+Material sections: 99 in LOD0 and 98 in LOD1 and LOD2, previously 101. The previous files remain in Git history. The sections below describe the previous body.
+
+Doors, bonnet and boot pick their level of detail on their own, so the shut lines keep the same points in every level. A painted jamb closes the gap from behind and a dark collar joins each arch lip to its wheel well.
+
+The Bay mode of Tests/Urus.ps1 cannot pass: its C++ only accepts the Bay map, deleted on 20 December 2026.
+
+Known small faults: a slit at the left corner of the open boot and a small paint step behind the rear wheel.
+
 ## Reproduction at the Shadyport root
 
 Use Blender in the PATH and Python with NumPy, trimesh, SciPy and Pillow. Save the existing FVC files before regenerating. The first step welds the mesh and reduces it in stages. The second transfers the normals from the original and assembles each level. The third reads the game data and exports the editable file and the GLB.
