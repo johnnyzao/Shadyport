@@ -982,6 +982,7 @@ namespace
 namespace ShadyportReady
 {
 #if !UE_BUILD_SHIPPING
+    TAutoConsoleVariable<int32> CVarLowTorso(TEXT("Shadyport.LowTorso"),1,TEXT("Crouched, shots raise only the arms. Set to 0 to compare with the torso rising."));
     TAutoConsoleVariable<float> CVarUp(TEXT("Shadyport.CarryUp"),84.f,TEXT("Degrees the carried weapon points above the horizon, held up in the right hand beside the head."));
 #endif
     double UpDegrees()
@@ -1044,8 +1045,9 @@ namespace ShadyportReady
     }
 }
 
-void UShadyportBodyMesh::SetCarry(bool bCarry,float Dt)
+void UShadyportBodyMesh::SetCarry(bool bCarry,bool bThrowing,float Dt)
 {
+    LowHold=FMath::FInterpConstantTo(LowHold,bThrowing ? 0.f : 1.f,Dt,1.f/.2f);
     CarryWeight=FMath::FInterpConstantTo(CarryWeight,bCarry ? 1.f : 0.f,Dt,1.f/.16f);
 }
 
@@ -1429,6 +1431,80 @@ void UShadyportBodyMesh::ApplyShootPose(TArrayView<FTransform> Pose,const FRefer
         FTransform Part=Local[Bone];
         if (ShootTracked[Bone]) Part.SetRotation(FQuat::Slerp(Part.GetRotation(),ShootLocal[Bone],W).GetNormalized());
         Pose[Bone]=Part*Pose[Ref.GetParentIndex(Bone)];
+    }
+}
+
+// Keeps the head inside what a neck allows over the chest, measured from the reference pose like Tests/amplitudes.py.
+// With the chest leaning, the sighted head would otherwise bend it past its range. X is lateral, Y forward, Z up.
+static FQuat NeckRange(const FReferenceSkeleton& Ref,int32 Chest,int32 Head,const FQuat& ChestNow,const FQuat& HeadNow)
+{
+    const auto Bind=[&Ref](int32 Bone)
+    {
+        FQuat Turn=FQuat::Identity;
+        for (;Bone!=INDEX_NONE;Bone=Ref.GetParentIndex(Bone)) Turn=Ref.GetRefBonePose()[Bone].GetRotation()*Turn;
+        return Turn.GetNormalized();
+    };
+    const FQuat ChestTurn=ChestNow*Bind(Chest).Inverse(), HeadBind=Bind(Head);
+    const FQuat Bend=ChestTurn.Inverse()*HeadNow*HeadBind.Inverse();
+    const FVector Face=Bend.RotateVector(FVector::RightVector);
+    const double Pitch=FMath::Asin(FMath::Clamp(-Face.Z,-1.,1.));
+    const double Roll=FMath::Atan2(Bend.RotateVector(FVector::ForwardVector).Z,Bend.RotateVector(FVector::UpVector).Z);
+    const double Up=FMath::DegreesToRadians(58.), Down=FMath::DegreesToRadians(48.), Side=FMath::DegreesToRadians(38.);
+    if (Pitch>=-Up && Pitch<=Down && FMath::Abs(Roll)<=Side) return HeadNow;
+    const FQuat Kept=FQuat(FVector::UpVector,-FMath::Atan2(Face.X,Face.Y))*
+        FQuat(FVector::ForwardVector,-FMath::Clamp(Pitch,-Up,Down))*FQuat(FVector::RightVector,-FMath::Clamp(Roll,-Side,Side));
+    return (ChestTurn*Kept*HeadBind).GetNormalized();
+}
+
+// Crouched, a shot or a reload moves only the arms: the spine and the neck keep the crouch, so the head and its
+// hit area do not rise with every trigger pull. The hold comes over whole from the standing pose and keeps its place
+// beside the head, so the barrel stays on the view.
+void UShadyportBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,TArrayView<const FTransform> Rest,double Weight) const
+{
+    static const FName Chain[]={TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05"),TEXT("neck_01"),TEXT("neck_02")};
+    const int32 Head=Ref.FindBoneIndex(TEXT("head"));
+    if (Weight<=.001 || Rest.Num()!=Pose.Num() || !Pose.IsValidIndex(Head)) return;
+    const FTransform Sighted=Pose[Head];
+    FTransform Hands[2];
+    FVector Elbows[2], Shoulders[2];
+    for (int32 I=0;I<2;++I)
+    {
+        const int32 Top=Ref.FindBoneIndex(Arms[I].Upper), Mid=Ref.FindBoneIndex(Arms[I].Lower), End=Ref.FindBoneIndex(Arms[I].End);
+        if (!Pose.IsValidIndex(Top) || !Pose.IsValidIndex(Mid) || !Pose.IsValidIndex(End)) return;
+        Hands[I]=Pose[End];
+        Shoulders[I]=Pose[Top].GetLocation();
+        Elbows[I]=Pose[Mid].GetLocation()-Pose[End].GetLocation();
+    }
+    for (const FName Name:Chain)
+    {
+        const int32 Bone=Ref.FindBoneIndex(Name);
+        if (!Pose.IsValidIndex(Bone)) continue;
+        const FQuat Now=Pose[Bone].GetRotation();
+        TransformBranch(Pose,Ref,Bone,(FQuat::Slerp(Now,Rest[Bone].GetRotation(),Weight)*Now.Inverse()).GetNormalized(),Pose[Bone].GetLocation());
+    }
+    // The eyes stay on the sights, as far as the neck allows.
+    const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05"));
+    if (!Pose.IsValidIndex(Chest)) return;
+    const FQuat Look=NeckRange(Ref,Chest,Head,Pose[Chest].GetRotation(),Sighted.GetRotation());
+    TransformBranch(Pose,Ref,Head,(Look*Pose[Head].GetRotation().Inverse()).GetNormalized(),Pose[Head].GetLocation());
+    FVector Shift=Pose[Head].GetLocation()-Sighted.GetLocation();
+    // The crouch pushes the head ahead of the shoulders and turns the chest while strafing. Bring the weapon back
+    // with the shoulder that stays furthest behind, so both hands still reach their grips.
+    for (int32 I=0;I<2;++I)
+    {
+        const FVector Moved=Pose[Ref.FindBoneIndex(Arms[I].Upper)].GetLocation()-Shoulders[I];
+        Shift.Y=FMath::Min(Shift.Y,Moved.Y);
+        Shift.Z=FMath::Min(Shift.Z,Moved.Z);
+    }
+    for (int32 I=0;I<2;++I)
+    {
+        const int32 End=Ref.FindBoneIndex(Arms[I].End);
+        FBendMemory Bend;
+        // Aim the elbow at where the forearm lies straight behind the approved wrist.
+        const FVector Goal=Hands[I].GetLocation()+Shift;
+        const FVector Pole=Goal+Elbows[I]-Pose[Ref.FindBoneIndex(Arms[I].Upper)].GetLocation();
+        Reach(Pose,Ref,Arms[I],Goal,Pole,1.f,0.,0.,Bend,0.,true);
+        TransformBranch(Pose,Ref,End,(Hands[I].GetRotation()*Pose[End].GetRotation().Inverse()).GetNormalized(),Pose[End].GetLocation());
     }
 }
 
@@ -1833,7 +1909,12 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     // Let the crouched gait drive the free arm until the shooting pose takes over.
     const bool LowCarry=Motion.CrouchStudy() && ShootClip.Get() && Runner &&
         !Runner->ShowConsumeGesture() && !Runner->HasCase();
-    const float LowRest=LowCarry ? CrouchUpper*(1.f-ShootWeight) : 0.f;
+    // The crouched torso stays with the gait through shots and reloads as well (KeepLowTorso). Throws still rise.
+    float LowTorsoShare=LowCarry ? FMath::SmoothStep(0.f,1.f,LowHold) : 0.f;
+#if !UE_BUILD_SHIPPING
+    if (!ShadyportReady::CVarLowTorso.GetValueOnAnyThread()) LowTorsoShare=0.f;
+#endif
+    const float LowRest=LowCarry ? CrouchUpper*(1.f-ShootWeight*(1.f-LowTorsoShare)) : 0.f;
     const double Upper=!bMotionFree && Runner ? FMath::SmoothStep(0.,1.,double(CarryWeight))*
         (1.-Runner->TuckBlend)*(1.-FMath::Min(1.f,CrouchUpper-LowRest)) : 0.;
     // Reloading keeps the approved Gesture 11 stride: the legs and pelvis walk, the reload clip keeps the torso.
@@ -1992,7 +2073,8 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             Motion.ApplyUpper(Mesh->GetRefSkeleton(),GetEditableComponentSpaceTransforms(),Upper);
         // The eyes still follow the view while the weapon hangs.
         const int32 Neck=Mesh->GetRefSkeleton().FindBoneIndex(TEXT("neck_01"));
-        const double Look=FMath::Clamp(.45*AimPitch,-28.,28.)*Upper*(1.-ShootWeight)*AimWeight;
+        const double LowTorso=double(LowTorsoShare)*CrouchUpper*(Runner ? 1.-Runner->TuckBlend : 0.);
+        const double Look=FMath::Clamp(.45*AimPitch,-28.,28.)*Upper*(1.-ShootWeight*(1.-LowTorso))*AimWeight;
         if (Neck!=INDEX_NONE && FMath::Abs(Look)>.01)
             TransformBranch(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Neck,
                 FQuat(FVector::ForwardVector,FMath::DegreesToRadians(Look)),GetEditableComponentSpaceTransforms()[Neck].GetLocation());
@@ -2005,6 +2087,13 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         const float UpHold=ShootClip.Get() && !Runner->ShowConsumeGesture() && !Runner->HasCase()
             ? float(FMath::SmoothStep(0.,1.,double(UpLinear)))*(1.f-Runner->TuckBlend)*
                 (LowCarry ? 1.f : 1.f-CrouchUpper) : 0.f;
+        TArray<FTransform> LowRestPose;
+        // A reload takes the torso from the gait, so the crouched one is sampled whole instead of read from the pose.
+        if (LowTorso>0. && bSampled && (ShootWeight>0.f || CarryWeight<1.f))
+        {
+            LowRestPose=GetEditableComponentSpaceTransforms();
+            Motion.ApplyUpper(Mesh->GetRefSkeleton(),LowRestPose,1.);
+        }
         if (ShootWeight>0.f) ApplyShootPose(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
         // Third person only since 2026-12-18: every body, the owner's included, is seen from outside.
         const bool bOutside=true;
@@ -2042,6 +2131,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
         // A lowered weapon is not on the line of fire: correct the pitch only as the sights come up.
         if (AimWeight>0.f) ApplyAim(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),float(FMath::Lerp(1.,double(ShootWeight),Upper)));
+        if (LowRestPose.Num()) KeepLowTorso(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),LowRestPose,LowTorso);
         // Loading shells: the shoulder of the free hand drops with it to the belt, the weapon gives as each shell is
         // pushed home and the eyes go down to the gate. Nothing moves while aiming. The left shoulder mirrors it later.
         if (const double Live=Load.Body*ShootWeight; Live>.001)
@@ -2761,6 +2851,10 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         const double Weight=ShootWeight*(Side>0. ? 1.-MirrorWeight : double(MirrorWeight));
         const FQuat Up(Weapon.GetRightVector(),FMath::DegreesToRadians(-10.*Weight)), Away(Weapon.GetForwardVector(),FMath::DegreesToRadians(11.*Side*Weight));
         TransformBranch(Pose,Ref,Neck,Away*Up,Pose[Neck].GetLocation());
+        const int32 Head=Ref.FindBoneIndex(TEXT("head")), Chest=Ref.FindBoneIndex(TEXT("spine_05"));
+        if (CrouchUpper<=.001f || !Pose.IsValidIndex(Head) || !Pose.IsValidIndex(Chest)) return;
+        const FQuat Now=Pose[Head].GetRotation(), Look=NeckRange(Ref,Chest,Head,Pose[Chest].GetRotation(),Now);
+        TransformBranch(Pose,Ref,Head,(Look*Now.Inverse()).GetNormalized(),Pose[Head].GetLocation());
     };
     // Its grip is also thicker than the shared fist: the fingers of the hand that holds it open by a share of their bend.
     const auto EaseFist=[&](TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,bool bRight)

@@ -93,7 +93,9 @@ namespace ShadyportFps
     inline constexpr double ShotHold=.45;
     // The R-880 fires every .72 s. Lowered sooner, its support hand would drop to the hip between shots.
     inline constexpr double PumpShotHold=1.2;
-    inline constexpr double ShotHoldSeconds(int32 Design) { return Design==2 ? PumpShotHold : ShotHold; }
+    // Crouched, spaced shots share one hold, so the arms do not drop and rise between them.
+    inline constexpr double CrouchShotHold=1.2;
+    inline constexpr double ShotHoldSeconds(int32 Design,bool bCrouched) { return Design==2 ? PumpShotHold : bCrouched ? CrouchShotHold : ShotHold; }
     // Releasing the sight within this time of a shot takes effect only once it has passed, so the
     // sight cannot be flicked in and out while firing to strafe. Without firing it leaves at once.
     inline constexpr double ShotAimLock=.25;

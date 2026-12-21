@@ -23,7 +23,7 @@ public:
     // Degrees the chest stays bladed behind the sights: a stock needs the shoulder back, a pistol does not.
     float AimChest=30.f;
     // Weapon held low: the torso belongs to the gait, not to the sighting pose of the weapon clip.
-    void SetCarry(bool bCarry,float Dt);
+    void SetCarry(bool bCarry,bool bThrowing,float Dt);
     // Visible yaw relative to the actor. The actor turns at a constant rate; the body eases into and out of it.
     void UpdateFacing(float ActorYaw,float Dt);
     double FacingOffset() const { return Facing; }
@@ -129,6 +129,7 @@ public:
 private:
     void ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,float Weight) const;
     bool SampleShootPose(const FReferenceSkeleton& Ref);
+    void KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,TArrayView<const FTransform> Rest,double Weight) const;
     void ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
     void CloseGrip(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight);
     void BuildMirror(const FReferenceSkeleton& Ref);
@@ -219,6 +220,8 @@ private:
     float RunWeight=0;
     float CarryStride=0;
     float CarryWeight=0;
+    // How much a crouched hold keeps the torso down: eased out while a utility is thrown or the GR-12 reloads.
+    float LowHold=1;
     double Facing=0, FacingSpeed=0, LastActorYaw=0;
     float ShootTarget=0;
     bool bFacingReady=false, bStrafing=true;

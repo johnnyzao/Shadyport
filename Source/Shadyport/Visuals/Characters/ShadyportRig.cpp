@@ -47,7 +47,7 @@ void ShadyportStreetRunTick(class AShadyportCharacter& Runner);
 namespace ShadyportGestureTest { void Network(AShadyportCharacter&,const FShadyportGesture10&,bool,bool); void Tick(AShadyportCharacter&,const FShadyportGesture10&,UStaticMeshComponent&,UStaticMesh*); }
 namespace ShadyportConsumeTest { void Tick(AShadyportCharacter&); }
 namespace ShadyportPoseSkin { void Dump(AShadyportCharacter&,USkeletalMeshComponent&,const FString&,const TCHAR*,int32,double); }
-namespace ShadyportPoseMotionTest { void Tick(AShadyportCharacter&); }
+namespace ShadyportPoseMotionTest { void Tick(AShadyportCharacter&); void LowFire(AShadyportCharacter&); }
 namespace ShadyportDownPoseTest { void Tick(AShadyportCharacter&); }
 namespace ShadyportAimPoseTest
 {
@@ -275,6 +275,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
 #if !UE_BUILD_SHIPPING
     static const bool bTestConsume=FParse::Param(FCommandLine::Get(),TEXT("ShadyportConsumeTest"));
     if (bTestConsume) ShadyportConsumeTest::Tick(*this);
+    static const bool bTestLowFire=FParse::Param(FCommandLine::Get(),TEXT("PoseLowFire"));
+    if (bTestLowFire && Local && GetNetMode()==NM_Standalone) ShadyportPoseMotionTest::LowFire(*this);
     static const bool bTestAim=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAimPoseTest"));
     if (bTestAim && Local && GetNetMode()==NM_Standalone) ShadyportAimPoseTest::Tick(*this);
     static const bool bTestMotion=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPoseMotionTest"));
@@ -363,7 +365,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const auto& Style=Shipyard::Designs[Design];
     const bool bGun=!Utility && !Releasing && !Carry && !bConsuming;
     // Firing and aiming win over the fold beside an obstacle, for the owner and for everyone watching.
-    const bool bSightUp=!Sprinting() && (Now-(Local ? LastShotAt : RemoteAt)<ShadyportFps::ShotHoldSeconds(Design) ||
+    const bool bSightUp=!Sprinting() && (Now-(Local ? LastShotAt : RemoteAt)<ShadyportFps::ShotHoldSeconds(Design,bIsCrouched) ||
         (Local ? (bFiring || bAiming) : bAimPose));
     bool bRetract=bTucked && !bSightUp;
     if (bGun && Action<2 && !bRetract && !bSightUp)
@@ -537,7 +539,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
 #if !UE_BUILD_SHIPPING
         bUtilityCarry=(Utility || Releasing) && !bConsuming && ShadyportCarryLayers::WeightFor(this)>.001;
 #endif
-        CastChecked<UShadyportBodyMesh>(GetMesh())->SetCarry((bGun || Carry || bUtilityCarry) && !HasCase() && Action!=2 && !bRagdoll,Dt);
+        CastChecked<UShadyportBodyMesh>(GetMesh())->SetCarry((bGun || Carry || bUtilityCarry) && !HasCase() && Action!=2 && !bRagdoll,
+            // The GR-12's drum swings on a path tied to the weapon that would cross a leaning head.
+            Utility || Releasing || (Action==2 && Design==ShadyportDrum::Design),Dt);
         UpdateLowPose(Dt);
         // The held model follows the view pitch, so the shoulder view and other players
         // see the barrel on the line of fire instead of the idle clip's level hold.
