@@ -13,6 +13,7 @@
 #include "ShadyportSfx.h"
 #include "ShadyportStore.h"
 #include "ShadyportDrumCanvas.h"
+#include "ShadyportHUDViews.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 
@@ -199,10 +200,10 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
         const bool Thief=PS && PS->Profile==ShadyportCity::Thief;
         const FString Summary=FString::Printf(TEXT("%s   %d/%d"),ItemName(A.Pack),Used,A.Capacity());
         const FHaze Scene{B};
-        // Under the minimap and the place name, which DrawHaze lays out on the 1600x900 scale of the HUD.
+        // Last lines of the minimap column, which DrawHaze lays out on the 1600x900 scale of the HUD.
         const float Unit=FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)*ShadyportVideo::HudScale()/B.Scale;
-        Scene.Say(Summary,140*Unit,302*Unit,17*Unit,Paper,240*Unit,1);
-        if (G.Any()) Scene.Say(FString::Printf(TEXT("To sell   %d cr"),G.Value()),140*Unit,326*Unit,17*Unit,Sand,240*Unit,1);
+        Scene.Say(Summary,MiniColumn::L*Unit,MiniColumn::Pack*Unit,17*Unit,Paper,240*Unit);
+        if (G.Any()) Scene.Say(FString::Printf(TEXT("To sell   %d cr"),G.Value()),MiniColumn::L*Unit,MiniColumn::Sale*Unit,17*Unit,Sand,240*Unit);
         FString Prompt;
         if (User.SaleStart>=0) return;
         if (ShadyportMaps::AtMarket(User.GetWorld(),Here)) Prompt=TEXT("Tide House   /   Buy equipment");

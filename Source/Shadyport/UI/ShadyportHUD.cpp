@@ -235,8 +235,11 @@ void AShadyportHUD::BeginPlay()
     HazePoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/HazePoints.HazePoints"));
     Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/Clay.Clay"));
     const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
-    Chart=LoadObject<UTexture2D>(nullptr,State && State->bCity && !State->Block ?
+    const bool bCityChart=State && State->bCity && !State->Block;
+    Chart=LoadObject<UTexture2D>(nullptr,bCityChart ?
         ShadyportMaps::Chart(GetWorld()).Texture : TEXT("/Game/Shadyport/Art/Clay/HUD/HazeChart.HazeChart"));
+    if (bCityChart) MiniChart=LoadObject<UTexture2D>(nullptr,ShadyportMaps::Chart(GetWorld()).Mini);
+    if (!MiniChart) MiniChart=Chart;
     HazeIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/HazeIcons.HazeIcons"));
 }
 
@@ -729,7 +732,7 @@ void AShadyportHUD::DrawHUD()
         const FVector Delta=Goal-P->GetActorLocation();
         const FObjective Target{Goal,ShadyportType::Upper(ShadyportCity::Name(Job)),Task,Detail,GoalIcon};
         if (bMap) { DrawChart(HazeBoard,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
-        DrawHaze(HazeBoard,Chart.Get(),*P,*Menu,*GS,Target);
+        DrawHaze(HazeBoard,MiniChart.Get(),*P,*Menu,*GS,Target);
         if (!User->FieldOpen()) ShadyportTrade::Draw(Board,*User,P,Width,Height);
         if (User->FieldReady())
         {

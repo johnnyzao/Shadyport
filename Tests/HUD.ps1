@@ -1,11 +1,13 @@
 [CmdletBinding()]
 param(
-    [switch]$DebugGame,[switch]$City,[switch]$Reload,
+    [switch]$DebugGame,[switch]$City,[switch]$Marina,[switch]$Reload,
     [Parameter(Mandatory)][string]$CaptureDirectory,
     [int]$Width=1280,[int]$Height=720,
     [string]$EngineRoot=$env:UE_ROOT
 )
 $ErrorActionPreference='Stop'
+# The Marina checks the city HUD only. The ping and chart points below belong to Porto/Gaia.
+if ($Marina) { $City=$true }
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
 if (!$EngineRoot) {
@@ -51,34 +53,34 @@ function Save-HUD([string]$Title) {
 }
 try {
     $opts='"'+$project+'" /Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1 -game -ShadyportHUDProbe -ShadyportKeys -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
-    if ($City) { $opts=$opts.Replace('/Maps/TestZone?Admin?Parque?Profile=1 -game','/Maps/PortoGaia?Profile=0 -game') }
+    if ($City) { $opts=$opts.Replace('/Maps/TestZone?Admin?Parque?Profile=1 -game',"/Maps/$(if ($Marina) {'Marina'} else {'PortoGaia'})?Profile=0 -game") }
     $probeFlag='ShadyportBayProbe'
     $opts+=" -Multiprocess -MultiprocessSaveConfig -NoAssetRegistryCacheWrite -ResX=$Width -ResY=$Height -$probeFlag=`"$probe`" -abslog=`"$log`" -UserDir=`"$($run.FullName)`""
     $game=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $opts
     if ($City) { Wait-HUD 'SHADYPORT_HUD .*city=1' 150 }
     else {
         Wait-HUD 'SHADYPORT_TESTZONE_STATE .*bots=12 .*ms=[1-9][0-9]{2,}' 150
-        Send-HUD 'bruma testzone'
-        Wait-HUD 'SHADYPORT_HUD .*ammo=24 design=0'
+        Send-HUD 'haze testzone'
+        Wait-HUD 'SHADYPORT_HUD .*ammo=30 design=0'
     }
     if ($Reload) {
         foreach ($view in 'terceira','primeira') {
-            if ($view -eq 'primeira') { Send-HUD 'bruma perspective' }
+            if ($view -eq 'primeira') { Send-HUD 'haze perspective' }
             Save-HUD "normal-$view"
-            Send-HUD 'bruma fire'
-            Wait-HUD 'SHADYPORT_HUD .*ammo=23 '
+            Send-HUD 'haze fire'
+            Wait-HUD 'SHADYPORT_HUD .*ammo=29 '
             # Allow the 250 ms input probe to consume reload before the screenshot command.
-            Send-HUD 'bruma reload' 500
+            Send-HUD 'haze reload' 500
             Save-HUD "recarga-$view"
-            Wait-HUD 'SHADYPORT_HUD .*ammo=24 '
+            Wait-HUD 'SHADYPORT_HUD .*ammo=30 '
         }
-        Send-HUD 'bruma swap'
+        Send-HUD 'haze swap'
         Wait-HUD 'SHADYPORT_HUD .*ammo=10 design=1 '
-        Send-HUD 'bruma fire'
+        Send-HUD 'haze fire'
         Wait-HUD 'SHADYPORT_HUD .*ammo=9 design=1 '
         Save-HUD 'px9s-ativa'
-        Send-HUD 'bruma swap'
-        Wait-HUD 'SHADYPORT_HUD .*ammo=24 design=0 '
+        Send-HUD 'haze swap'
+        Wait-HUD 'SHADYPORT_HUD .*ammo=30 design=0 '
         Save-HUD 'px9s-inativa'
         Write-Output "HUD reload PASS ${Width}x$Height"
         return
@@ -92,11 +94,12 @@ try {
         $s=[Math]::Min($Width/1600.0,$Height/900.0)
         $ink=0
         $paper=0
-        # The city names the district at the top right. TestZone has its name and keys at the top left.
-        $first,$last=if ($City) {54,135} else {36,108}
+        # Both write at the top left. The city column has the objective, the district and the pockets under the minimap.
+        $first,$last=if ($City) {244,350} else {36,108}
+        $left=if ($City) {32} else {72}
         for ($v=$first;$v -lt $last;$v++) {
-            for ($u=72;$u -lt 320;$u++) {
-                $at=if ($City) {$Width-$u*$s} else {$u*$s}
+            for ($u=$left;$u -lt $left+248;$u++) {
+                $at=$u*$s
                 $pixel=$frame.GetPixel([int]$at,[int]($v*$s))
                 if ($pixel.R -lt 98 -and $pixel.G -lt 125) { $ink++ }
                 if ($pixel.R -gt 200 -and $pixel.G -gt 195) { $paper++ }
@@ -105,27 +108,30 @@ try {
         if ($ink -lt 65 -or $paper -lt 65) { throw "Unreadable district or clock ($ink dark, $paper light)" }
         Write-Output "Haze pixels $ink dark / $paper light"
     } finally { $frame.Dispose() }
+    if ($Marina) { return }
     if ($City) { Send-HUD 'place safe' }
     Save-HUD 'Entrada'
-    Send-HUD 'bruma effects'
+    Send-HUD 'haze effects'
     Save-HUD 'Efeitos'
-    Send-HUD 'bruma aim'
+    Send-HUD 'haze aim'
     Wait-HUD 'SHADYPORT_HUD map=0 .*count=1 own=1'
     Save-HUD 'Ping'
+    # The city starts with its own weapons.
+    $ammo,$gun=if ($City) {30,4} else {30,0}
     # The same two chart points cover a larger area in the city than in TestZone.
-    $east,$west=if ($City) {'-109..,5[67]...','-109..,1[78]...'} else {'1[789]..,34...','-[56]...,34...'}
+    $east,$west=if ($City) {'-4[67]..,56[67]..','-4[67]..,23[34]..'} else {'1[789]..,34...','-[56]...,34...'}
     Send-HUD 'map on'
     Wait-HUD 'SHADYPORT_HUD map=1 tab=0 settings=0'
-    Send-HUD 'bruma point'
-    Wait-HUD "SHADYPORT_HUD map=1 .*count=1 own=1 xy=$east ammo=24"
+    Send-HUD 'haze point'
+    Wait-HUD "SHADYPORT_HUD map=1 .*count=1 own=1 xy=$east ammo=$ammo"
     Save-HUD 'Mapa'
-    Send-HUD 'bruma point mouse'
+    Send-HUD 'haze point mouse'
     Wait-HUD 'SHADYPORT_HUD map=1 .*count=0 own=0'
     Save-HUD 'Carta'
-    Send-HUD 'bruma point west'
-    Wait-HUD "SHADYPORT_HUD map=1 .*count=1 own=1 xy=$west ammo=24"
+    Send-HUD 'haze point west'
+    Wait-HUD "SHADYPORT_HUD map=1 .*count=1 own=1 xy=$west ammo=$ammo"
     Send-HUD 'map off'
-    Wait-HUD "SHADYPORT_HUD map=0 .*count=1 own=1 xy=$west ammo=24"
+    Wait-HUD "SHADYPORT_HUD map=0 .*count=1 own=1 xy=$west ammo=$ammo"
     Save-HUD 'Marker'
     Send-HUD 'tab on'
     Wait-HUD 'SHADYPORT_HUD map=0 tab=1 settings=0'
@@ -145,7 +151,7 @@ try {
     Save-HUD 'Controls'
     Send-HUD 'hudclick ping'
     Wait-HUD 'SHADYPORT_CLICK action=ping controls=1 volume=95'
-    Send-HUD 'bruma side'
+    Send-HUD 'haze side'
     Wait-HUD 'SHADYPORT_HUD .*settings=1 .*bind=1'
     $saved=Get-ChildItem -LiteralPath $run.FullName -Recurse -Filter GameUserSettings.ini -File |
         Select-String -Pattern '^Ping=ThumbMouseButton$'
@@ -155,15 +161,15 @@ try {
     Wait-HUD 'SHADYPORT_CLICK action=back controls=0 volume=95'
     Send-HUD 'tab off'
     Send-HUD 'settings close'
-    Send-HUD 'bruma side again'
+    Send-HUD 'haze side again'
     Wait-HUD 'SHADYPORT_HUD map=0 .*settings=0 count=1 own=1 .*bind=1'
-    Send-HUD 'bruma side remove'
+    Send-HUD 'haze side remove'
     Wait-HUD 'SHADYPORT_HUD map=0 .*settings=0 count=0 own=0 .*bind=1'
-    Send-HUD 'bruma swap'
-    Wait-HUD 'SHADYPORT_HUD .*ammo=10 design=1 bind=1'
+    Send-HUD 'haze swap'
+    Wait-HUD "SHADYPORT_HUD .*design=$(if ($City) {'(?!4 )\d+'} else {1}) bind=1"
     Save-HUD 'Troca'
-    Send-HUD 'bruma swap'
-    Wait-HUD 'SHADYPORT_HUD .*ammo=24 design=0 bind=1'
+    Send-HUD 'haze swap'
+    Wait-HUD "SHADYPORT_HUD .*ammo=$ammo design=$gun bind=1"
     Save-HUD 'Selecao'
     $dll=Select-String -LiteralPath $log -Pattern 'InternalLoadLibrary.*UnrealEditor-Shadyport.*dll' | Select-Object -First 1
     if ($dll) { Write-Output $dll.Line }

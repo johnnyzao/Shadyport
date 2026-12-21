@@ -518,27 +518,24 @@ namespace ShadyportHUDCanvas
         }
         else if (ShowGuide)
         {
-            // Extends the chart frame and clears before the compass.
-            B.Fade(140,44,540,154,.92f,0,true);
             DrawChart(B,Map,P,PC,GS,Target,Overlay,true);
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
-            if (!B.HazeIcon(Target.Icon,283,73,24)) FDrum{B}.Round(266,66,34,14);
-            B.Say(Target.Mode,311,73,18,Sand,235,0,160);
-            B.SayTitle(ShadyportType::Upper(ShadyportText::Show(Target.Task)),266,119,31,Paper,372);
-            B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(P.GetActorLocation(),Target.Point)/100),
-                267,165,22,Paper.CopyWithNewOpacity(.88f),347);
-            // The place sits centred under the minimap and leaves the top right corner to the kill feed.
-            constexpr float Mid=140, PlaceY=249, PlaceSize=20, Mark=22;
+            // Longer objectives run past the column and still clear the compass.
+            constexpr float Left=MiniColumn::L,Long=400;
+            B.Say(ShadyportType::Upper(ShadyportText::Show(Target.Mode)),Left,MiniColumn::Mode,18,Sand,170);
+            B.Say(FString::Printf(TEXT("%.0f m"),FVector::Dist(P.GetActorLocation(),Target.Point)/100),
+                Left+MiniColumn::W,MiniColumn::Mode,19,Paper,74,2);
+            B.SayTitle(ShadyportType::Upper(ShadyportText::Show(Target.Task)),Left,MiniColumn::Task,22.5f,Paper,Long);
+            B.Say(Target.Detail,Left,MiniColumn::Detail,19,Paper,Long);
+            // The place sits under the objective and leaves the top right corner to the kill feed.
             const FString Place=ShadyportText::Show(GS.Block ? FString(TEXT("DOCK 09")) :
                 ShadyportType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))));
-            const float PlaceWide=FMath::Min(214.f,FDrum{B}.Wide(Place,PlaceSize)+Place.Len()*PlaceSize*.16f);
-            const float PlaceLeft=Mid-(Mark+6+PlaceWide)*.5f;
-            B.HazeIcon(EHazeIcon::Lighthouse,PlaceLeft+Mark*.5f,PlaceY,Mark);
-            B.Say(Place,PlaceLeft+Mark+6,PlaceY,PlaceSize,Paper,214,0,160);
+            const bool bPlaceIcon=B.HazeIcon(EHazeIcon::Lighthouse,Left+10,MiniColumn::Place,20);
+            B.Say(Place,Left+(bPlaceIcon ? 27 : 0),MiniColumn::Place,18,Paper,214,0,160);
             if (GS.Block)
-                B.Say(GS.Block->bPaused ? TEXT("Paused") : TEXT("Simulation"),Mid,276,19,Haze,240,1);
+                B.Say(GS.Block->bPaused ? TEXT("Paused") : TEXT("Simulation"),Left,MiniColumn::City,18,Haze,240);
             else if (GS.bCity)
-                B.Say(PS && PS->bWanted ? TEXT("Wanted") : ShadyportMaps::Name(P.GetWorld()),Mid,276,19,PS && PS->bWanted ? Alarm : Haze,240,1);
+                B.Say(PS && PS->bWanted ? TEXT("Wanted") : ShadyportMaps::Name(P.GetWorld()),Left,MiniColumn::City,18,PS && PS->bWanted ? Alarm : Haze,240);
             // The training simulation keeps the objective on the chart and reserves world markers for pings.
             if (!GS.Block)
             {

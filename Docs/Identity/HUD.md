@@ -1,11 +1,18 @@
 # Shadyport HUD · Haze
 
+**Minimap column · 21 December 2026.** Approved by the player as proposal 04 · Coluna of the study in `.runtime/previews/shadyport-minimapa-01`. It replaces the round minimap with the steel rim, the eight chambers and the golden tooth. This section prevails over the following ones on the minimap and the objective.
+
+- **Shape.** One rectangle of 246 × 146 at x 32 and y 28, on the 1600 × 900 scale. It has the margin and the width of the health bar, and the 3-unit corner of the hotbar. The positions are in `MiniColumn` (`ShadyportHUDViews.h`).
+- **Chart.** Streets light, blocks grey and water dark, 215 m across, always north up. `Tools/build_minimap.py` recolours the city charts into `PortoGaiaMini.png` and `MarinaMini.png`, and `Tools/import_hud.py -CityMini` imports them. The large map on **M** keeps the colour chart.
+- **Signals.** White arrow for the player, gold for the objective (held at the edge when it is outside the window), lime for allies.
+- **Under the map.** Mode and distance on one line, then the objective, its detail, the place, the city and the pockets, all aligned to the left. No dark band behind them.
+
 **Drum in the match · 16 December 2026.** Approved by the player and made with Claude, with express authorisation to dispense with Astra 6.3. The HUD, the shops and the admin inventory use the language of the [entry](Entry.md) and the [menu](Menu.md). This section prevails over the following ones on colours and shapes.
 
 ![HUD on foot in the Bay](Drum/HUD.jpg)
 
 - **Colour.** The gold `#FFC01A` is the focus: heading, objective, destination, active weapon and warnings. Signal Cyan is kept only for the vest plates and the shield. Orange is still danger.
-- **Objective.** The mode carries a golden bullet and the title uses the title typeface in capitals, over a dark band that fades out before the compass. The minimap is round, with eight chambers on the rim and a golden tooth in the direction of the objective.
+- **Objective.** The mode carries a golden bullet and the title uses the title typeface in capitals, over a dark band that fades out before the compass. The round minimap of this version was replaced by the column above.
 - **Weapon.** The drum turns one chamber per shot and fills during the reload. The large number is the current load. The name of the active weapon sits on a bullet in the shortcut.
 - **Driving.** The same drum shows the speed, with one chamber lit for every 25 km/h. Next to it are the car name and the integrity.
 
@@ -49,7 +56,7 @@ The photographs come from `ShadyportStudio`. The game places the real model in a
 ## What to preserve
 
 - **The scene in the foreground.** Leave the centre free for the action. Use text directly over the image, with a soft shadow so it can be read both in the garage and in the sun. Reserve the larger surfaces for lookups.
-- **Orientation.** Place the objective and the distance in the top left corner, the compass in the centre and the lighthouse next to the place name under the minimap, with the pockets below it. The top right corner is reserved for the killfeed. Show the clock when the activity justifies it. The destination marker uses the bag or ferry symbol depending on the objective. The other destinations use a diamond in Signal Cyan.
+- **Orientation.** Place the objective and the distance in the top left corner, the compass in the centre and the lighthouse next to the place name under the objective, with the pockets below it. The top right corner is reserved for the killfeed. Show the clock when the activity justifies it. The destination marker uses the bag or ferry symbol depending on the objective. The other destinations use a diamond in Signal Cyan.
 - **Player state.** At the bottom left, combine the health value with a thin line. Each weapon shows the ammunition inside its own card, in first and third person. The reload fills a cyan line at the base of the active card. While carrying the bag, the delivery gesture takes priority.
 - **Typeface and colour.** Use the [Contentor typography](Typography.md) with the [official Salt & Cobalt palette](Salt-Cobalt-Palette.md): Salt White (`#FFFFFF`) for main text, Signal Cyan (`#4AD8E8`) for orientation and focus, Alert Orange (`#FF6B3D`) for critical health, Tactical Lime (`#B8F25A`) for active state/West, Fog (`#A8BDD0`) for metadata and Night Cobalt (`#0C1726`) for surfaces. Distinguish the main value from the caption by size and weight.
 - **Map, scoreboard and settings.** Keep the scene visible at the margins, with a translucent background and a clear hierarchy of titles, values and selection. In the demonstration, try **M**, **Tab** and **Esc**.
@@ -94,7 +101,7 @@ The [Haze icons in Salt & Cobalt](Icons.md) are the approved reference for the b
 
 [Balcony in Unreal](Haze/Unreal.png) · [Review the native captures](Haze/InGame/index.html#bruma) · [Compare with the original](Haze/InGame/index.html#original) · [See the arsenal](Haze/InGame/index.html#arsenal)
 
-The [open Bay](../OpenBay.md) is the official reference for the HUD. The city stays active when someone enters, leaves or extracts. The profile and the activity determine the objectives. The minimap is in the top left corner with the objective beside it. At the bottom left, the health of the allies present appears above the player's health, without preset places. **Tab** shows the population by profile. The game's regression tests take place in the TestZone.
+The [open Bay](../OpenBay.md) is the official reference for the HUD. The city stays active when someone enters, leaves or extracts. The profile and the activity determine the objectives. The minimap is in the top left corner with the objective below it. At the bottom left, the health of the allies present appears above the player's health, without preset places. **Tab** shows the population by profile. The game's regression tests take place in the TestZone.
 
 The strip in the bottom right corner identifies the selection in cyan. Items without ammunition keep their icon. In the Dock 07 field the ten models of the training catalogue appear in two rows of five. The field arsenal remains independent of the Bay equipment. In the Dock 09 simulation, the strip follows the shop choices in the order of the shortcuts. In the gallery, compare [one slot](Haze/InGame/index.html#primeira), [three choices in the inventory](Haze/InGame/index.html#inventario) and [ten shortcuts](Haze/InGame/index.html#atalhos).
 

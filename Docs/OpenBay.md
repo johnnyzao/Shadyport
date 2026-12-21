@@ -11,7 +11,7 @@ Heists, shops and wharves are drawn only once, in a common reference frame that 
 2. Run `python Tools/data_porto_gaia.py` to generate `ShadyportTwinData.h`. Do not edit that file by hand.
 3. Rebuild the level with [build_porto_gaia.py](../Tools/build_porto_gaia.py), adding `-Cidade=Marina` for Marina, and compile.
 4. Run the game on the map with `-CityAudit`. The [test](../Source/Shadyport/Tests/ShadyportCityAudit.cpp) confirms that every container, door, counter, wharf and van spot can be reached on foot.
-5. If you changed streets or buildings, redo the chart with `-BayReview=<folder> -BayChart`, copy bahia.png to `Assets/Interface/HUD/PortoGaiaChart.png` and import it with `Tools/import_hud.py -PortoGaiaChart` or `-MarinaChart`.
+5. If you changed streets or buildings, redo the chart with `-BayReview=<folder> -BayChart`, copy bahia.png to `Assets/Interface/HUD/PortoGaiaChart.png` and import it with `Tools/import_hud.py -PortoGaiaChart` or `-MarinaChart`. Then run `python Tools/build_minimap.py` and import the minimap with `-CityMini`.
 
 Each bank of Porto/Gaia has a Tide House shop and a loading wharf. The police station and the bank are in Porto, the hospital and the warehouse in Gaia. The yacht and the captain's safe mission exist only in Marina, which also has a bank, a police station, a hospital, a warehouse, a Tide House shop and a loading wharf.
 

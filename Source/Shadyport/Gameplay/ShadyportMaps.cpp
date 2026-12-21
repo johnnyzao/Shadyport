@@ -223,7 +223,7 @@ bool ShadyportMaps::Offers(const UWorld* World,int32 Mission)
 
 const ShadyportMaps::FChart& ShadyportMaps::Chart(const UWorld* World)
 {
-    static const FChart Twin{128000,-15000,34600,TEXT("/Game/Shadyport/Art/Clay/HUD/PortoGaiaChart.PortoGaiaChart")};
-    static const FChart Marina{113000,69100,21900,TEXT("/Game/Shadyport/Art/Clay/HUD/MarinaChart.MarinaChart")};
+    static const FChart Twin{128000,-15000,34600,TEXT("/Game/Shadyport/Art/Clay/HUD/PortoGaiaChart.PortoGaiaChart"),TEXT("/Game/Shadyport/Art/Clay/HUD/PortoGaiaMini.PortoGaiaMini")};
+    static const FChart Marina{113000,69100,21900,TEXT("/Game/Shadyport/Art/Clay/HUD/MarinaChart.MarinaChart"),TEXT("/Game/Shadyport/Art/Clay/HUD/MarinaMini.MarinaMini")};
     return IsMarina(World) ? Marina : Twin;
 }

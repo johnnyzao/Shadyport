@@ -6,6 +6,8 @@ dest = '/Game/Shadyport/Art/Clay/HUD'
 args = ue.SystemLibrary.get_command_line().split()
 if '-PortoGaiaChart' in args:
     names = ['PortoGaiaChart']
+elif '-CityMini' in args:
+    names = ['PortoGaiaMini','MarinaMini']
 elif '-MarinaChart' in args:
     names = ['MarinaChart']
 elif '-HazeIcons' in args:
@@ -24,7 +26,8 @@ for name in names:
     ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     tex = ue.EditorAssetLibrary.load_asset(dest+'/'+asset_name)
     assert tex, name
-    tex.set_editor_property('compression_settings',ue.TextureCompressionSettings.TC_EDITOR_ICON)
+    # The minimap is a flat drawing: BC7 keeps it at a quarter of the memory.
+    tex.set_editor_property('compression_settings',ue.TextureCompressionSettings.TC_BC7 if name.endswith('Mini') else ue.TextureCompressionSettings.TC_EDITOR_ICON)
     tex.set_editor_property('lod_group',ue.TextureGroup.TEXTUREGROUP_UI)
     tex.set_editor_property('mip_gen_settings',ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
     tex.set_editor_property('never_stream',True)

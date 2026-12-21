@@ -8,6 +8,12 @@ class AShadyportPlayerController;
 namespace ShadyportHUDCanvas
 {
     const TCHAR* District(const UWorld* World,const FVector& Position);
+    // Minimap and objective share the margin and the width of the health bar. Units of the 1600x900 HUD.
+    namespace MiniColumn
+    {
+        inline constexpr float L=32,T=28,W=246,H=146;
+        inline constexpr float Mode=194,Task=222,Detail=254,Place=290,City=315,Pack=340,Sale=364;
+    }
     struct FObjective
     {
         FVector Point;

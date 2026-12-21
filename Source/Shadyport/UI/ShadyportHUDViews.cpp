@@ -90,6 +90,19 @@ namespace ShadyportHUDCanvas
             }
         }
 
+        // Solid white arrow with a dark edge, readable over the light streets.
+        void MiniArrow(const FHaze& B,const FVector2D& At,float Angle)
+        {
+            const auto Draw=[&](float Tip,float Side,float Tail,float Notch,const FLinearColor& Tint)
+            {
+                const auto P=[&](float X,float Y) { return At+FVector2D(X,Y).GetRotated(Angle); };
+                for (const float S : {-1.f,1.f})
+                    FDrum{B}.Fan({P(0,-Tip),P(S*Side,Tail),P(0,Notch)},Tint,Tint);
+            };
+            Draw(14,10.5f,11.5f,6.5f,Night);
+            Draw(10,7.5f,8,4,Paper);
+        }
+
         void KeyIcon(const FHaze& B,float X,float Y,int Type,FLinearColor C)
         {
             if (Type==2 && B.HazeIcon(EHazeIcon::Car,X,Y,24)) return;
@@ -129,15 +142,8 @@ namespace ShadyportHUDCanvas
     {
         const FShadyportChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,false,State.bCity && !State.Block,false,Player.GetWorld());
         const FVector Loc=Player.GetActorLocation();
-        // In play the chart sits in the cylinder. The schematic of the test dock stays square.
-        const bool bRound=Mini && !State.Block;
-        const float W=bRound ? 176.f : Mini ? 184.f : Chart.W,H=bRound ? 176.f : Mini ? 152.f : Chart.H;
-        const float L=bRound ? 52.f : Mini ? 58.f : Chart.L,T=bRound ? 36.f : Mini ? 46.f : Chart.T;
-        if (Mini && State.Block)
-        {
-            B.Panel(L-5,T-5,W+10,H+10,Night.CopyWithNewOpacity(.55f),12);
-            B.Panel(L-2,T-2,W+4,H+4,Paper.CopyWithNewOpacity(.60f),9);
-        }
+        const float W=Mini ? MiniColumn::W : Chart.W,H=Mini ? MiniColumn::H : Chart.H;
+        const float L=Mini ? MiniColumn::L : Chart.L,T=Mini ? MiniColumn::T : Chart.T;
         if (State.Block && Mini)
         {
             const FShadyportChart Dock(B.Canvas.SizeX,B.Canvas.SizeY,true);
@@ -166,11 +172,11 @@ namespace ShadyportHUDCanvas
             }
             return;
         }
-        // A 128 m window follows the local player until the chart edge.
+        // A 215 m window follows the local player until the chart edge.
         const float Span=Chart.Bay ? Chart.Span : 48000.f;
         const float West=Chart.Bay ? Chart.West : -24000.f,North=Chart.Bay ? Chart.North : 19000.f;
         const float Depth=Span*368.f/480.f;
-        const float DU=Mini ? 12800.f/Span : 1.f,DV=DU*H/W*480.f/368.f;
+        const float DU=Mini ? 21500.f/Span : 1.f,DV=DU*H/W*480.f/368.f;
         const float U=Mini ? FMath::Clamp(float((Loc.Y-West)/Span)-DU*.5f,0.f,1.f-DU) : 0;
         const float V=Mini ? FMath::Clamp(float((North-Loc.X)/Depth)-DV*.5f,0.f,1.f-DV) : 0;
         const auto Point=[&](const FVector& A)
@@ -180,13 +186,11 @@ namespace ShadyportHUDCanvas
         };
         const auto In=[&](const FVector2D& Q)
         {
-            if (bRound) return FVector2D::Distance(Q,FVector2D(L+W*.5,T+H*.5))<W*.5-9;
             return Q.X>L+9 && Q.X<L+W-9 && Q.Y>T+9 && Q.Y<T+H-9;
         };
         const auto Edge=[&](FVector2D Q)
         {
             const FVector2D Mid(L+W*.5,T+H*.5), D=Q-Mid;
-            if (bRound) return Mid+D/FMath::Max(1.,D.Size()/(W*.5-9));
             return Mid+D/FMath::Max3(1.,FMath::Abs(D.X)/(W*.5-10),FMath::Abs(D.Y)/(H*.5-10));
         };
         if (!Mini)
@@ -194,62 +198,22 @@ namespace ShadyportHUDCanvas
             B.Veil(L+478,T-132,753,1190);
             SheetTitle(B,L,T-60,State,false);
         }
-        if (bRound)
+        if (Mini)
         {
-            // Steel rim with the eight chambers and a window on the chart.
-            constexpr int32 Sides=56;
-            const FVector2D Mid(L+W*.5,T+H*.5);
-            const float R=W*.5f;
-            const auto Rim=[&](float Radius,FLinearColor Top,FLinearColor Bottom)
-            {
-                TArray<FVector2D> Edges;
-                for (int32 I=0;I<Sides;++I) Edges.Add(Mid+FVector2D(FMath::Sin(UE_TWO_PI*I/Sides),-FMath::Cos(UE_TWO_PI*I/Sides))*Radius);
-                FDrum{B}.Fan(Edges,Top,Bottom);
-            };
-            Rim(R+13,Night.CopyWithNewOpacity(.55f),Night.CopyWithNewOpacity(.75f));
-            Rim(R+10,Paint(0x6B7F99),Paint(0x25334A));
-            Rim(R+1.5f,Night,Night);
-            if (Map && Map->GetResource())
-            {
-                FCanvasTriangleItem Window(Mid,Mid,Mid,Map->GetResource());
-                Window.BlendMode=SE_BLEND_Opaque;
-                Window.TriangleList.Reset(Sides);
-                const auto Put=[&](FVector2D Way,FVector2D& Pos,FVector2D& UV,FLinearColor& Color)
-                {
-                    Pos=(Mid+Way*R)*B.Scale;
-                    UV=FVector2D(U+DU*(.5+.5*Way.X),V+DV*(.5+.5*Way.Y));
-                    Color=FLinearColor(.76f,.78f,.82f,1);
-                };
-                for (int32 I=0;I<Sides;++I)
-                {
-                    const auto Way=[&](int32 K) { return FVector2D(FMath::Sin(UE_TWO_PI*K/Sides),-FMath::Cos(UE_TWO_PI*K/Sides)); };
-                    auto& Tri=Window.TriangleList.AddDefaulted_GetRef();
-                    Put(FVector2D::ZeroVector,Tri.V0_Pos,Tri.V0_UV,Tri.V0_Color);
-                    Put(Way(I),Tri.V1_Pos,Tri.V1_UV,Tri.V1_Color);
-                    Put(Way(I+1),Tri.V2_Pos,Tri.V2_UV,Tri.V2_Color);
-                }
-                B.Canvas.DrawItem(Window);
-            }
-            const FVector2D Way=(Point(Target.Point)-Mid).GetSafeNormal();
-            for (int32 I=0;I<ShadyportDrumMenu::Chambers;++I)
-            {
-                const FVector2D Out(FMath::Sin(ShadyportDrumMenu::Notch*I),-FMath::Cos(ShadyportDrumMenu::Notch*I)),At=Mid+Out*(R+5.8f);
-                B.Shape(At.X,At.Y,I ? 2.6f : 3.6f,false,I ? Night : Paper);
-            }
-            // Gold tooth towards the objective.
-            if (!Way.IsNearlyZero())
-            {
-                const FVector2D Side(-Way.Y,Way.X),Tip=Mid+Way*(R+15),Base=Mid+Way*(R+1);
-                FDrum{B}.Fan({Base+Side*7,Tip,Base-Side*7},Paint(0xFFD24A),Paint(0xF2A60C));
-            }
+            // Hotbar box. The water of the recoloured chart is transparent and shows it.
+            B.Panel(L,T,W,H,Paint(0x262a33,.65f),3);
+            if (Map) B.HUD.DrawTexture(Map,L*B.Scale,T*B.Scale,W*B.Scale,H*B.Scale,U,V,DU,DV,FLinearColor::White);
         }
-        else if (!Mini || !Map) B.Box(L-3,T-3,W+6,H+6,Paint(0x081421,.65f));
-        if (Map && !bRound)
+        else
         {
-            B.HUD.DrawTexture(Map,L*B.Scale,T*B.Scale,W*B.Scale,H*B.Scale,U,V,DU,DV,Paper);
-            B.Box(L,T,W,H,Night.CopyWithNewOpacity(.24f));
+            B.Box(L-3,T-3,W+6,H+6,Paint(0x081421,.65f));
+            if (Map)
+            {
+                B.HUD.DrawTexture(Map,L*B.Scale,T*B.Scale,W*B.Scale,H*B.Scale,U,V,DU,DV,Paper);
+                B.Box(L,T,W,H,Night.CopyWithNewOpacity(.24f));
+            }
+            B.Frame(L,T,W,H,Paper.CopyWithNewOpacity(.55f),1);
         }
-        if (!bRound) B.Frame(L,T,W,H,Paper.CopyWithNewOpacity(.55f),1);
         if (!Mini)
         {
             const auto Place=[&](float A,float D,float Size,const TCHAR* Caption,EHazeIcon Icon=EHazeIcon::None)
@@ -300,13 +264,6 @@ namespace ShadyportHUDCanvas
             B.Frame(L+743,T+522,213,56,Haze);
             B.Say(TEXT("Back to match"),L+849,T+550,21,Paper,190,1);
         }
-        else
-        {
-            if (bRound) B.Say(TEXT("N"),L+W*.5f,T+13,15,Paper,0,1);
-            else B.Say(TEXT("N"),L+W-15,T+15,15,Paper,0,1);
-            if (!bRound) B.Box(L+9,T+H-12,29,2,Night);
-            if (!bRound) B.Box(L+9,T+H-13,29,1,Paper);
-        }
         const auto Symbol=[&](const FVector& Pos,int Kind,FLinearColor Tint)
         {
             const auto Q=Point(Pos);
@@ -334,16 +291,21 @@ namespace ShadyportHUDCanvas
             (Target.Icon!=EHazeIcon::Luggage || !B.HazeAtlas))
             Symbol((State.Cargo || State.Courier) ? State.Beacon : State.Bag,3,Sand);
         const auto Goal=Edge(Point(Target.Point));
-        if (!B.HazeIcon(Target.Icon,Goal.X,Goal.Y,Mini ? 16.f : 24.f,true))
+        const bool bGoalIcon=B.HazeIcon(Target.Icon,Goal.X,Goal.Y,Mini ? 16.f : 24.f,true);
+        if (!bGoalIcon && Mini)
+            for (const auto& [R,Tint] : {TPair<float,FLinearColor>(10.6f,Night),TPair<float,FLinearColor>(7.8f,Sand)})
+                FDrum{B}.Fan({Goal+FVector2D(0,-R),Goal+FVector2D(R,0),Goal+FVector2D(0,R),Goal+FVector2D(-R,0)},Tint,Tint);
+        else if (!bGoalIcon)
         {
-            B.Shape(Goal.X,Goal.Y,Mini ? 8 : 13,true,Night);
-            B.Ring(Goal.X,Goal.Y,Mini ? 6 : 11,Sand,2.5f,4);
+            B.Shape(Goal.X,Goal.Y,13,true,Night);
+            B.Ring(Goal.X,Goal.Y,11,Sand,2.5f,4);
             B.Shape(Goal.X,Goal.Y,2,false,Sand);
         }
         if (!Player.Out())
         {
             const auto Q=Edge(Point(Loc));
-            Direction(B,Q.X,Q.Y,PC.GetControlRotation().Yaw,Mini ? 9 : 12);
+            if (Mini) MiniArrow(B,Q,PC.GetControlRotation().Yaw);
+            else Direction(B,Q.X,Q.Y,PC.GetControlRotation().Yaw,12);
         }
         for (const auto& M : Team.Markers)
         {

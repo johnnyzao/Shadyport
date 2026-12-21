@@ -55,6 +55,6 @@ namespace ShadyportMaps
     // Missions whose site stands on the other map only.
     bool Offers(const UWorld* World,int32 Mission);
 
-    struct FChart { double Span,West,North; const TCHAR* Texture; };
+    struct FChart { double Span,West,North; const TCHAR *Texture,*Mini; };
     const FChart& Chart(const UWorld* World);
 }
