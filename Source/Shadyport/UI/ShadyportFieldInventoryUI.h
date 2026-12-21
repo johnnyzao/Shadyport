@@ -77,6 +77,8 @@ namespace ShadyportFieldInventoryUI
         int32 SlotCount=2, UsedCells=0, UtilityCount=0, UtilityCapacity=0;
         int32 PendingDelete=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
+        // Objects waiting their turn in a sweep or in "Take all".
+        TArray<int32> Queued;
         FIntPoint GrabOffset=FIntPoint::ZeroValue;
         FVector2D Cursor=FVector2D::ZeroVector;
         bool bCanDrop=false;

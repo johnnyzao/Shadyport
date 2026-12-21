@@ -204,7 +204,7 @@ namespace
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d pills=%d pills_cell=%d ")
             TEXT("hp=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
-            TEXT("cocaine=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d"),
+            TEXT("cocaine=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d cursor_x=%d cursor_y=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
             FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.Sliding()),int32(Runner.bIsCrouched),
@@ -220,7 +220,8 @@ namespace
             ShadyportTrade::Amount(PC.Wallet.Carry,SupplyKind),Id(Supply),At(Supply),
             int32(PC.CocaineUntil>Runner.Clock()),TestCar.IsValid() ? int32(TestCar->Integrity) : -1,
             Id(Grenade),At(Grenade),Id(GrenadeOut),At(GrenadeOut),Id(Hot5),
-            Runner.Reserve(),Runner.Capacity(),int32(Runner.ReloadUntil>Runner.Clock()));
+            Runner.Reserve(),Runner.Capacity(),int32(Runner.ReloadUntil>Runner.Clock()),
+            FMath::RoundToInt32(View.Cursor.X),FMath::RoundToInt32(View.Cursor.Y));
     }
 }
 

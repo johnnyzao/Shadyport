@@ -625,6 +625,11 @@ namespace
             B.Label(Key,Badge.CX(),Badge.CY(),13*S,Pale,Badge.W,true);
         }
         if (V.Dragged==I.Id) B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.62f),3*S);
+        else if (V.Queued.Contains(I.Id))
+        {
+            B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.38f),3*S);
+            Outline(B,A,Lime,1.5f*S,3*S);
+        }
     }
 
     void EmptyCell(const FClay& B,const FLayout& L,const FArea& A,bool bHover)

@@ -77,6 +77,9 @@ namespace
         return Result;
     }
 
+    // Seconds between two objects of a sweep or of "Take all".
+    constexpr double QueuePace=.15;
+
     // Transfer click of inventory study 01 (Som 5): Assets/Interface/Inventory/Audio/InventoryTransfer.wav.
     void TransferCue(const UObject* Owner)
     {
@@ -110,6 +113,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
 {
     FView V;
     V.PendingDelete=FieldPendingDelete;
+    V.Queued=FieldQueue;
     V.Mode=static_cast<EMode>(FieldLocalMode);
     if (!bFieldReady) return V;
     if (GetWorld()->GetTimeSeconds()<MessageUntil && FieldOpen()) V.Notice=CityMessage;
@@ -282,6 +286,8 @@ void AShadyportPlayerController::SetFieldMode(uint8 ModeValue)
     FieldLocalMode=ModeValue;
     FieldPendingDelete=FieldPressed=FieldSelected=0;
     bFieldPointerDown=false;
+    EndFieldSweep();
+    FieldQueue.Reset();
     bShowMouseCursor=FieldOpen();
     if (FieldOpen())
     {
@@ -359,8 +365,87 @@ void AShadyportPlayerController::SelectFieldItem(int32 Id)
     ServerFieldUse(Id);
 }
 
+void AShadyportPlayerController::PlayerTick(float DeltaTime)
+{
+    Super::PlayerTick(DeltaTime);
+    FieldSweepTick();
+    FieldQueueTick();
+}
+
+void AShadyportPlayerController::EndFieldSweep()
+{
+    // Letting go keeps whatever has not passed yet where it was. "Take all" holds no button and goes on.
+    if (!FieldSweepKey.IsValid()) return;
+    FieldSweepKey=FKey();
+    FieldQueue.Reset();
+}
+
+void AShadyportPlayerController::FieldQueueTick()
+{
+    if (FieldQueue.IsEmpty()) return;
+    if (!FieldOpen() || !bFieldReady || Trading() || SettingsOpen() || MapOpen())
+    {
+        FieldQueue.Reset();
+        return;
+    }
+    const double Now=GetWorld()->GetRealTimeSeconds();
+    if (Now<FieldQueueNext) return;
+    const auto& Source=FieldSweepFrom==Zone(EZone::Pack) ? FieldPack :
+        FieldSweepFrom==Zone(EZone::Pouch) ? FieldPouch : FieldExternal;
+    while (FieldQueue.Num())
+    {
+        const int32 Id=FieldQueue[0];
+        FieldQueue.RemoveAt(0);
+        // Gone already: another player took it, or it was moved by hand.
+        const auto* Item=Find(Source,Id);
+        if (!Item) continue;
+        auto Pack=FieldPack;
+        if (FieldSweepFrom!=Zone(EZone::External) ||
+            AddUnits(Pack,Item->Kind,Item->Count,Item->bPersonal,[Id](){ return Id; })) TransferCue(this);
+        ServerFieldMove(FieldRequest,Id,FieldSweepTo,INDEX_NONE);
+        // Carry the frame remainder over, so the pace does not depend on the frame rate.
+        FieldQueueNext=(Now-FieldQueueNext<QueuePace ? FieldQueueNext : Now)+QueuePace;
+        return;
+    }
+}
+
+void AShadyportPlayerController::FieldSweepTick()
+{
+    if (!FieldSweepKey.IsValid()) return;
+    FVector2D Position;
+    float Width=0,Height=0;
+    if (!FieldOpen() || !bFieldReady || FieldPendingDelete || Trading() || SettingsOpen() || MapOpen() ||
+        !IsInputKeyDown(FieldSweepKey) || !FieldMouse(Position,Width,Height))
+    {
+        EndFieldSweep();
+        return;
+    }
+    // A quick click with a slight slip is still one object, as in a drag.
+    if (FVector2D::Distance(Position,FieldPressPoint)<=5 || Position.Equals(FieldSweepPoint,.5)) return;
+    // Follow the whole path since the last frame, so a fast stroke does not skip cells.
+    const FVector2D From=FieldSweepPoint;
+    const int32 Steps=FMath::Clamp(FMath::CeilToInt32(FVector2D::Distance(From,Position)/12.),1,96);
+    FieldSweepPoint=Position;
+    const FView V=FieldView();
+    for (int32 I=1;I<=Steps;++I)
+    {
+        const FHit Over=Hit(V,Width,Height,FMath::Lerp(From,Position,double(I)/Steps));
+        // Only the grid where the stroke began, and each object once: a refused one is not asked for again.
+        if (!Over.Id || Zone(Over.Zone)!=FieldSweepFrom || FieldSwept.Contains(Over.Id)) continue;
+        FieldSwept.Add(Over.Id);
+        const bool bToPouch=FieldSweepTo==Zone(EZone::Pouch);
+        if (bToPouch)
+        {
+            const auto* Item=Find(FieldPack,Over.Id);
+            if (!Item || !FitsPouch(Item->Kind)) continue;
+        }
+        FieldQueue.Add(Over.Id);
+    }
+}
+
 bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShadyportCharacter& Runner)
 {
+    if (Args.Event==IE_Released && Args.Key==EKeys::LeftMouseButton) EndFieldSweep();
     if (bHoldingFurniture && Args.Event==IE_Released && ShadyportKeys::Is(EShadyportAction::Use,Args.Key))
     {
         RequestField(0);
@@ -482,8 +567,19 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
             if (Direct ? Key!=Shortcut : (Key!=EKeys::LeftMouseButton || !IsInputKeyDown(Shortcut))) continue;
             FieldSelected=FieldPressed=0;
             const EZone Destination=Target.Zone!=EZone::Pack ? EZone::Pack : bPouchMove ? EZone::Pouch : EZone::External;
-            if (bPouchMove) TransferCue(this);
+            if (bPouchMove || !Direct) TransferCue(this);
             ServerFieldMove(FieldRequest,Target.Id,Zone(Destination),INDEX_NONE);
+            if (!Direct)
+            {
+                FieldSweepKey=Shortcut;
+                FieldSweepFrom=Zone(Target.Zone);
+                FieldSweepTo=Zone(Destination);
+                FieldPressPoint=FieldSweepPoint=Position;
+                FieldSwept.Reset();
+                FieldSwept.Add(Target.Id);
+                FieldQueue.Reset();
+                FieldQueueNext=GetWorld()->GetRealTimeSeconds()+QueuePace;
+            }
             return true;
         }
     }
@@ -567,9 +663,10 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         // Footer buttons of inventory study 01: Take all (container footer) and Close (equipment footer).
         if (Target.Cell==0 && FieldLocalMode!=Mode(EMode::Player) && FieldExternal.Num())
         {
-            TransferCue(this);
-            for (const auto& Item : FieldExternal)
-                if (Item.Id) ServerFieldMove(FieldRequest,Item.Id,Zone(EZone::Pack),INDEX_NONE);
+            FieldSweepFrom=Zone(EZone::External);
+            FieldSweepTo=Zone(EZone::Pack);
+            FieldQueue.Reset();
+            for (const auto& Item : FieldExternal) if (Item.Id) FieldQueue.Add(Item.Id);
         }
         else if (Target.Cell==1) CloseFieldInventory();
     }

@@ -61,6 +61,7 @@ public:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual bool InputKey(const FInputKeyEventArgs& Args) override;
+    virtual void PlayerTick(float DeltaTime) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) bool bParcel=false;
     UPROPERTY(Replicated) bool bCard=false;
@@ -262,6 +263,17 @@ private:
     FVector2D FieldPressPoint=FVector2D::ZeroVector;
     FIntPoint FieldGrabOffset=FIntPoint::ZeroValue;
     bool bFieldPointerDown=false;
+    // Quick move held down: the modifier plus the left button passes every object of one grid under the pointer.
+    FKey FieldSweepKey;
+    uint8 FieldSweepFrom=0,FieldSweepTo=0;
+    FVector2D FieldSweepPoint=FVector2D::ZeroVector;
+    TSet<int32> FieldSwept;
+    // Objects waiting to pass, one at a time. "Take all" uses the same queue without a button held.
+    TArray<int32> FieldQueue;
+    double FieldQueueNext=0;
+    void FieldSweepTick();
+    void FieldQueueTick();
+    void EndFieldSweep();
     void SetFieldMode(uint8 Mode);
     void RequestField(uint8 Mode,AActor* Target=nullptr);
     void BeginField(AShadyportCharacter& Runner);

@@ -14,6 +14,13 @@ Estas páginas fazem parte das instruções do projeto para todos os agentes. Em
 
 Não existe base aprovada para previews: o antigo Estaleiro 07 foi retirado e apagado em 2026-12-21. Antes de criar ou atualizar uma preview, pára e avisa o utilizador de que não há molde. Quando houver base, trabalha numa cópia por entrega.
 
+## Language of code and docs
+
+- English is the universal language of the project. Write all code in English: folders, files, assets, classes, functions, variables, comments, command options, and log and test messages. Write documentation in English too, including `Docs/`, READMEs, skills and this file.
+- Everything new is in English from the start. Older Portuguese pages stay valid until they are translated. When you translate a page, keep its old anchors while other pages link to them.
+- Exceptions: the pt-PT translation in `Source/Shadyport/Core/ShadyportPortuguese.inl`, proper names, `FUGA` identifiers and saved or shared keys that would break profiles, commands or network play. Rename an existing identifier everywhere at once, never in a single file.
+- Conversation with the player stays in pt-PT.
+
 ## Pipeline de assets 2D e 3D
 
 Lê [Assets](Docs/Rules/Assets.md) antes de trabalhar em assets 2D ou 3D, Blender, GLB, Tripo, armas, veículos, som, animação, mocap, vídeo, trailers ou cinemáticas. Para decidir se deves usar Tripo, aplica primeiro a regra de gráficos e créditos abaixo.

@@ -1,187 +1,191 @@
 # Shadyport · Bahia
 
-## Dois mapas de cidade
+<a id="dois-mapas-de-cidade"></a>
+## Two city maps
 
-A cidade divide-se em dois mapas por decisão de 20 de dezembro de 2026: **Porto/Gaia** e **Marina**. O [PortoGaia.umap](../Content/Shadyport/Maps/PortoGaia.umap) e o [Marina.umap](../Content/Shadyport/Maps/Marina.umap) têm cada um o seu ponto no mapa-mundo. São os únicos mapas de cidade do jogo. As viagens de guilda e o servidor dedicado abrem o Porto/Gaia. A Baía antiga foi retirada do projeto no mesmo dia.
+By decision of 20 December 2026 the city is split into two maps: **Porto/Gaia** and **Marina**. [PortoGaia.umap](../Content/Shadyport/Maps/PortoGaia.umap) and [Marina.umap](../Content/Shadyport/Maps/Marina.umap) each have their own point on the world map. They are the only city maps in the game. Guild trips and the dedicated server open Porto/Gaia. The old Bay was removed from the project on the same day.
 
-Os assaltos, as lojas e os cais são desenhados uma só vez, num referencial comum que vem da Baía antiga. [ShadyportMaps](../Source/Shadyport/Gameplay/ShadyportMaps.h) indica onde fica cada peça em cada mapa, com posição e rotação. Para mudar um dos mapas (troca `PortoGaia` por `Marina` nos caminhos):
+Heists, shops and wharves are drawn only once, in a common reference frame that comes from the old Bay. [ShadyportMaps](../Source/Shadyport/Gameplay/ShadyportMaps.h) says where each piece sits in each map, with position and rotation. To change one of the maps (replace `PortoGaia` with `Marina` in the paths):
 
-1. Altera a planta em `Assets/Maps/PortoGaia/plan.json`. O gerador que a escreveu, `output/mapa-voo/nova.py`, é local e não vai para o Git. O da Marina é `nova_marina.py`.
-2. Corre `python Tools/data_porto_gaia.py` para gerar `ShadyportTwinData.h`. Não edites esse ficheiro à mão.
-3. Reconstrói o nível com [build_porto_gaia.py](../Tools/build_porto_gaia.py), com `-Cidade=Marina` para a Marina, e compila.
-4. Corre o jogo no mapa com `-CityAudit`. O [ensaio](../Source/Shadyport/Tests/ShadyportCityAudit.cpp) confirma que se chega a pé a cada recipiente, porta, balcão, cais e lugar da carrinha.
-5. Se mudaste ruas ou edifícios, refaz a carta com `-BayReview=<pasta> -BayChart`, copia bahia.png para `Assets/Interface/HUD/CartaPortoGaia.png` e importa com `Tools/import_hud.py -PortoGaiaChart` ou `-MarinaChart`.
+1. Edit the plan in `Assets/Maps/PortoGaia/plan.json`. The generator that wrote it, `output/mapa-voo/nova.py`, is local and does not go to Git. The Marina one is `nova_marina.py`.
+2. Run `python Tools/data_porto_gaia.py` to generate `ShadyportTwinData.h`. Do not edit that file by hand.
+3. Rebuild the level with [build_porto_gaia.py](../Tools/build_porto_gaia.py), adding `-Cidade=Marina` for Marina, and compile.
+4. Run the game on the map with `-CityAudit`. The [test](../Source/Shadyport/Tests/ShadyportCityAudit.cpp) confirms that every container, door, counter, wharf and van spot can be reached on foot.
+5. If you changed streets or buildings, redo the chart with `-BayReview=<folder> -BayChart`, copy bahia.png to `Assets/Interface/HUD/CartaPortoGaia.png` and import it with `Tools/import_hud.py -PortoGaiaChart` or `-MarinaChart`.
 
-Cada margem do Porto/Gaia tem uma loja Tide House e um cais de carga. A esquadra e o banco ficam no Porto, o hospital e o armazém em Gaia. O iate e a missão do cofre do capitão só existem na Marina, que tem também banco, esquadra, hospital, armazém, uma loja Tide House e um cais de carga.
+Each bank of Porto/Gaia has a Tide House shop and a loading wharf. The police station and the bank are in Porto, the hospital and the warehouse in Gaia. The yacht and the captain's safe mission exist only in Marina, which also has a bank, a police station, a hospital, a warehouse, a Tide House shop and a loading wharf.
 
-## Assaltos na cidade
+## Heists in the city
 
-Consulta [Assaltos](Heists.md) para localizar os 37 sítios permanentes, escolher ferramentas e consultar os prémios. O mapa agrupa os alvos por nível e mostra as missões disponíveis para o perfil atual. O servidor guarda o estado de cada recipiente. Entrar a meio de um assalto não repõe o conteúdo. Quem transporta uma barra de ouro perde velocidade e fica impedido de disparar. Se cair, outro jogador pode recuperar a mesma barra. Vende o saque na faixa do cais de carga ou no balcão lateral.
+See [Heists](Heists.md) to locate the 37 permanent sites, choose tools and check the rewards. The map groups targets by level and shows the missions available to the current profile. The server keeps the state of each container. Joining halfway through a heist does not restock it. Whoever carries a gold bar moves slower and cannot shoot. If they go down, another player can recover the same bar. Sell the loot on the loading wharf strip or at the side counter.
 
-O banco da Bahia e o exercício da TestZone têm regras independentes. Para treinar o cartão, o selo e a sequência de símbolos em modo local, usa o mapa `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=0?VaultPractice`. A TestZone normal continua a abrir o laboratório.
+The Bahia bank and the TestZone exercise have independent rules. To practise the card, the seal and the symbol sequence locally, use the map `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=0?VaultPractice`. The normal TestZone still opens the laboratory.
 
-O [percurso previsto](#percurso-previsto) aguarda integração. Para o jogo atual, segue os destinos e comandos de desenvolvimento do [AGENTS.md](../AGENTS.md#desenvolvimento-e-entrega). Os ensaios históricos abaixo referem-se à versão de dezembro anterior ao novo percurso.
+The [planned journey](#planned-journey) awaits integration. For the current game, follow the destinations and development commands in [AGENTS.md](../AGENTS.md). The historical tests below refer to the December version that came before the new journey.
 
-**13 de dezembro de 2026.** A primeira opção do menu, **Jogar Bahia**, abria a cidade de loot na Baía antiga, entretanto retirada. A entrada direta usa o perfil e o carro da sessão. Para os alterar ou entrar num servidor, escolhe **A minha base**.
+**13 December 2026.** The first menu option, **Jogar Bahia**, opened the loot city in the old Bay, since removed. Direct entry uses the profile and car of the session. To change them or join a server, choose **My Base**.
 
-### Entradas na periferia · revisão 04
+### Entries on the outskirts · revision 04
 
-Os nomes dos locais e as distâncias desta secção são os da Baía antiga. Cada mapa atual tem as suas oito entradas e dez caixas em `ShadyportTwinData.h`. As regras de proteção mantêm-se.
+The place names and distances in this section are those of the old Bay. Each current map has its own eight entries and ten crates in `ShadyportTwinData.h`. The protection rules still apply.
 
-O servidor baralha [oito entradas](../Source/Shadyport/Gameplay/ShadyportBay.h) por visita ou regresso. O Porto combina Arriba e Nascente com as duas entradas da muralha. Gaia conserva 05 e 08, a Marina conserva 09 e 10. Os locais 06 e 07 têm apenas loot. A Ilha do Meio e as pontes ficam livres para circulação. O jogador e o carro partilham a entrada inicial. A base privada e os dados gravados mantêm-se. A missão do cofre está desativada na cidade.
+The server shuffles [eight entries](../Source/Shadyport/Gameplay/ShadyportBay.h) per visit or return. Porto combines Arriba and Nascente with the two wall entries. Gaia keeps 05 and 08, Marina keeps 09 and 10. Sites 06 and 07 have loot only. Ilha do Meio and the bridges stay clear for traffic. The player and the car share the starting entry. The private base and the saved data are unchanged. The safe mission is disabled in the city.
 
-As caixas têm coordenadas independentes. Entre os centros das entradas há pelo menos 132 m. A estimativa de percurso até à caixa mais próxima varia entre 99 e 111 m, com uma grelha de 1 m sobre o piso da cidade baixa. As distâncias estimadas não garantem tempos iguais em jogo. **E** abre a caixa, **B** mostra a mochila e **M** abre a carta.
+The crates have independent coordinates. Entry centres are at least 132 m apart. The estimated route to the nearest crate ranges from 99 to 111 m, using a 1 m grid over the lower city floor. The estimated distances do not guarantee equal times in play. **E** opens the crate, **B** shows the backpack and **M** opens the chart.
 
-Os valores seguintes são de ensaio. Uma entrada fica fora do sorteio se houver outro jogador ativo a menos de 80 m, se o servidor tiver linha de vista direta para outro jogador até 180 m, ou se a posição ficar a menos de 75 m de uma das dez caixas. Os tiros bloqueiam as entradas a menos de 100 m da trajetória durante 12 segundos, com mais 6,5 m de margem para a posição lateral. Quando não há local seguro para uma nova ligação, a cidade recusa a entrada com um aviso. No regresso após eliminação, volta a verificar a cada segundo.
+The following values are for testing. An entry is left out of the draw if another active player is less than 80 m away, if the server has a direct line of sight to another player within 180 m, or if the position is less than 75 m from one of the ten crates. Shots block entries less than 100 m from the trajectory for 12 seconds, with a further 6.5 m margin for the lateral position. When there is no safe place for a new connection, the city refuses entry with a notice. When returning after an elimination, it checks again every second.
 
-Em Development, usa `-BayEntry=N` com N igual a 1, 2, 3, 4, 5, 8, 9 ou 10 para repetir uma entrada. Com `-BayReview=<pasta absoluta em output>`, o [ensaio](../Source/Shadyport/Tests/ShadyportBayTest.cpp) verifica piso, cápsula e espaço dos três carros e guarda a entrada e a vista aérea. A galeria 04 usa a mesma vista larga da carta. Para a carta usa `-BayChart` a 1920 × 1472, e segue o passo 5 da secção [Dois mapas de cidade](#dois-mapas-de-cidade).
+In Development, use `-BayEntry=N` with N equal to 1, 2, 3, 4, 5, 8, 9 or 10 to repeat an entry. With `-BayReview=<absolute folder in output>`, the [test](../Source/Shadyport/Tests/ShadyportBayTest.cpp) checks floor, capsule and room for the three cars, and saves the entry and the aerial view. Gallery 04 uses the same wide view as the chart. For the chart use `-BayChart` at 1920 × 1472, and follow step 5 of [Two city maps](#two-city-maps).
 
-**Direção de jogo aprovada pelo jogador em 12 de dezembro de 2026.** A base pertence ao jogador e fica fora dos servidores da cidade. O jogador decide quando entra e escolhe **Ladrão**, **Polícia** ou **Civil**. Cada perfil tem objetivos próprios. Cada entrada e extração preserva a sessão dos restantes jogadores.
+**Game direction approved by the player on 12 December 2026.** The base belongs to the player and sits outside the city servers. The player decides when to enter and chooses **Thief**, **Police** or **Civilian**. Each profile has its own objectives. Every entry and extraction preserves the session of the other players.
 
-## Garagem da base
+<a id="garagem-da-base"></a>
+## Base garage
 
-A garagem começa com o **Bica**. Abre **Garagem → Trocar de carro** para escolher o Bica, a Cais, a Trovão, o Vértice ou a Regente. Usa o rato ou as setas e Enter. A base mostra o modelo ativo e conserva a seleção durante a sessão, incluindo no regresso da Baía. **Jogar a solo** coloca o carro escolhido junto da personagem. Usa **F** para entrar, **WASD** para conduzir e **X** para abrir a caixa traseira da Cais. Com **W**, usa **Espaço** com **A** ou **D** para fazer drift sem perder o andamento. Larga o **Espaço** e a direção para o carro se endireitar. Sem **W**, **Espaço** prende as rodas de trás e faz o carro rodar. Trava com **S**.
+The garage starts with the **Bica**. Open **Garage** and change car to choose the Bica, the Wharf, the Thunder, the Apex or the Regent. Use the mouse or the arrow keys and Enter. The base shows the active model and keeps the selection during the session, including on the return from the Bay. **Play solo** places the chosen car next to the character. Use **F** to get in, **WASD** to drive and **X** to open the rear box of the Wharf. With **W** held, use **Space** with **A** or **D** to drift without losing pace. Release **Space** and the steering for the car to straighten up. Without **W**, **Space** locks the rear wheels and spins the car. Brake with **S**.
 
-A condução é arcade, com o [GTA V como referência](Identity/Vehicles.md#comportamento). O drift estabiliza nos 42°. Se saíres com **F** durante uma derrapagem acentuada, o carro perde velocidade ao longo da trajetória de deslize. Em linha reta continua a rolar por inércia. Os impactos na chapa e nos vidros deixam marcas no ponto atingido e acompanham o movimento da peça. A reparação remove as marcas e os danos.
+Driving is arcade, with [GTA V as the reference](Identity/Vehicles.md#comportamento). The drift settles at 42°. If you get out with **F** during a hard slide, the car loses speed along the slide path. In a straight line it keeps rolling by inertia. Impacts on bodywork and glass leave marks at the point of contact and follow the movement of the part. Repairing removes the marks and the damage.
 
-O seletor da base dá acesso imediato aos quatro modelos da garagem. Ao escolheres **Entrar no servidor**, a Baía reserva um lugar para o teu carro e os outros jogadores veem o mesmo modelo. O carro aparece junto ao ponto de entrada. Se não houver um lugar livre, a entrada é recusada com uma mensagem. Todos os jogadores e o servidor precisam da mesma compilação. As compras ficam para uma fase posterior.
+The base selector gives immediate access to the four garage models. When you choose **Join server**, the Bay reserves a spot for your car and the other players see the same model. The car appears next to the entry point. If there is no free spot, entry is refused with a message. All players and the server need the same build. Purchases are left for a later phase.
 
-Os seis modelos podem ser gerados no menu de Administrador (`K`). Usa **O** com a Cais parada para abrir ou fechar as portas de carga. O [conversor da frota](../Tools/export_fleet.mjs) gera os recursos de jogo, já incluídos no projeto.
+All six models can be spawned from the Administrator menu (`K`). Use **O** with the Wharf stopped to open or close the cargo doors. The [fleet converter](../Tools/export_fleet.mjs) generates the game assets, already included in the project.
 
-### Classes de condução
+### Driving classes
 
-Cada modelo usa a afinação completa da sua classe. Dois modelos da mesma classe aceleram, travam e curvam da mesma forma e têm os mesmos limites de velocidade. À mesma velocidade de aproximação perpendicular e contra o mesmo tipo de obstáculo, perdem a mesma integridade. A forma da carroçaria determina onde se dá o contacto e que painel fica amolgado.
+Each model uses the complete tuning of its class. Two models of the same class accelerate, brake and corner in the same way and have the same speed limits. At the same perpendicular approach speed and against the same type of obstacle, they lose the same integrity. The shape of the bodywork determines where contact happens and which panel gets dented.
 
-A [identidade dos veículos](Identity/Vehicles.md) reúne a tabela de acelerações, velocidades e distâncias de travagem.
+The [vehicle identity](Identity/Vehicles.md) page holds the table of accelerations, speeds and braking distances.
 
-Ao adicionar um modelo em [ShadyportPlayableFleet.cpp](../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp), escolhe a classe existente. Ajusta os valores comuns em [ShadyportDriving.h](../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h). Para comparar as colisões em rede na Baía, corre `Tests/Walkthrough.ps1 -Scenario FleetNet -Pair -Render -NoCapture`. O ensaio compara a integridade, as amolgadelas, as dobras laterais e os vértices da carroçaria no servidor e no cliente.
+When adding a model in [ShadyportPlayableFleet.cpp](../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp), choose the existing class. Adjust the common values in [ShadyportDriving.h](../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h). To compare networked collisions in the Bay, run `Tests/Walkthrough.ps1 -Scenario FleetNet -Pair -Render -NoCapture`. The test compares integrity, dents, side bends and bodywork vertices on the server and the client.
 
-**Colisões em cadeia.** O intervalo de 0,54 s que evita contar duas vezes a pressão entre para-choques aplica-se a cada par. Se um carro for empurrado contra outro, esse novo contacto pode causar danos imediatamente. O ensaio `Tests/Walkthrough.ps1 -Scenario FleetChain -Pair -Render -NoCapture` alterna os quatro modelos entre as três posições. Só o primeiro carro arranca. Os três ficam livres até estabilizarem. O teste exige danos na traseira e na frente do carro intermédio, dobras laterais no último e resultados iguais nos dois processos. Acrescenta `-LagMs 60` para repetir com atraso simulado.
+**Chain collisions.** The 0.54 s interval that avoids counting bumper pressure twice applies to each pair. If a car is pushed into another, that new contact can cause damage immediately. The test `Tests/Walkthrough.ps1 -Scenario FleetChain -Pair -Render -NoCapture` rotates the four models through the three positions. Only the first car drives off. All three stay free until they settle. The test requires damage to the rear and front of the middle car, side bends on the last one and equal results in both processes. Add `-LagMs 60` to repeat with simulated lag.
 
-## Uma ida à cidade
+## A trip to the city
 
-O [guia de comércio e equipamento](Economy.md) reúne a loja da garagem de Poente, os preços, a carga e a venda no cais. As compras ficam com o jogador mesmo após queda ou detenção.
+The [trade and equipment guide](Economy.md) covers the West Garage shop, prices, cargo and selling at the wharf. Purchases stay with the player even after going down or being arrested.
 
-Na base, escolhe um perfil e entra num servidor pelo IPv4 e pela porta. Podes também experimentar a Baía a solo. O saldo, as malas extraídas, as detenções e as entregas ficam no cofre deste PC. A encomenda e o saque por extrair pertencem à visita em curso. **Home** abandona a visita sem os depositar. **Esc → Controlos** mostra os comandos. Mantém **M** para te orientares ou **Tab** para consultar a população.
+At the base, choose a profile and join a server by IPv4 and port. You can also try the Bay solo. The balance, extracted bags, arrests and deliveries are kept in this PC's safe. The parcel and any loot not yet extracted belong to the current visit. **Home** abandons the visit without depositing them. **Esc → Controls** shows the commands. Hold **M** to get your bearings or **Tab** to check the population.
 
-| Perfil | O que fazes | Quando recebes |
+| Profile | What you do | When you get paid |
 | --- | --- | --- |
-| Ladrão | Explora as duas margens, a ilha e a Marina. Recolhe saque nas caixas com **E**. | Vende a seda e os relógios no cais. |
-| Ladrão nas lojas | Usa **E** na retrosaria ou na ourivesaria. Consulta a carga com **B**. | Recebes 450 por seda e 950 por relógio após dois segundos de venda no cais. |
-| Polícia | Patrulha o banco e as lojas, investiga as últimas posições denunciadas e usa **E** junto de um suspeito visível a pé, até 2,1 m. A detenção só apreende o saque da visita. | Cada detenção vale 450 créditos. Não é preciso haver uma denúncia para deter um procurado. |
-| Civil | Usa **E** no balcão verde do banco para aceitar a encomenda e outra vez no posto verde do cais para a entregar. Usa **C** para denunciar um suspeito visível a pé até 25 m. A polícia recebe uma posição fixa durante 30 segundos. | A entrega vale 300 créditos. O trabalho continua disponível mesmo sem crime ou polícia na cidade. |
+| Thief | Explore both banks, the island and the Marina. Collect loot from the crates with **E**. | Sell the silk and the watches at the wharf. |
+| Thief in the shops | Use **E** in the haberdashery or the jeweller's. Check your cargo with **B**. | You receive 450 per silk and 950 per watch after two seconds of selling at the wharf. |
+| Police | Patrol the bank and the shops, investigate the last reported positions and use **E** next to a visible suspect on foot, up to 2.1 m away. An arrest only seizes the loot of the visit. | Each arrest is worth 450 credits. No report is needed to arrest a wanted player. |
+| Civilian | Use **E** at the green bank counter to accept the parcel and again at the green wharf post to deliver it. Use **C** to report a visible suspect on foot up to 25 m away. The police receive a fixed position for 30 seconds. | The delivery is worth 300 credits. The job remains available even with no crime or police in the city. |
 
-A carga pode viajar na bagageira. **F** entra ou sai do carro e **X** move a tampa. Usa **E** na traseira do carro para transferir objetos entre a mochila e a bagageira.
+Cargo can travel in the boot. **F** gets in or out of the car and **X** moves the lid. Use **E** at the back of the car to transfer objects between the backpack and the boot.
 
-Vende o saque a pé na faixa marcada do cais de carga. Estar fora da faixa ou dentro de um veículo não conta. Sair da zona antes dos dois segundos interrompe a entrega. A ponte pode existir na paisagem e na circulação da cidade. Atravessá-la nunca deposita o saque.
+Sell the loot on foot on the marked strip of the loading wharf. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. The bridge may exist in the scenery and in the city traffic. Crossing it never deposits the loot.
 
-## Transferir inventário durante a visita
+## Transferring inventory during the visit
 
-**B** abre a mochila, o equipamento e a Hotbar. Usa **Interagir** (**E** por defeito) junto de uma casa, armário, caixa ou carga largada por outro jogador para consultar o saque. Para abrir a bagageira, usa a mesma interação a pé junto à traseira do veículo parado. Podes depois entrar e conduzir com o painel aberto. O rato fica disponível para escolher e arrastar, e **Esc** fecha o painel. As teclas de **Inventário pessoal** e **Interagir** são editáveis em **Definições → Controlos**.
+**B** opens the backpack, the equipment and the Hotbar. Use **Interact** (**E** by default) next to a house, cabinet, crate or cargo dropped by another player to look through the loot. To open the boot, use the same interaction on foot at the back of the stopped vehicle. You can then get in and drive with the panel open. The mouse is free to select and drag, and **Esc** closes the panel. The keys for **Personal inventory** and **Interact** can be changed in **Settings → Controls**.
 
-Em **Definições → Teclas**, cada ação tem um atalho principal e um secundário opcional. Com o inventário aberto, Ctrl não inicia agachamento nem deslize. Usa **Ctrl + clique esquerdo** para transferir um objeto entre a mochila e o recipiente aberto. Em **Mover rapidamente**, podes atribuir os dois sentidos da roda para transferir diretamente sobre o objeto.
+In **Settings → Keys**, each action has a primary shortcut and an optional secondary one. With the inventory open, Ctrl starts neither a crouch nor a slide. Use **Ctrl + left click** to transfer an object between the backpack and the open container. Keep both held and move the mouse over other objects of the same grid to transfer them in turn, one every 0.15 s. Those waiting are marked and, if you release the button, stay where they were. **Take all** uses the same pace. Without Ctrl, the left button drags a single object to the cell you choose. Under **Quick move**, you can assign both wheel directions to transfer directly over the object.
 
-A grelha de inventário tem 30 células (6 × 5). As peças ocupam uma área contínua. Um Calafate ocupa duas células lado a lado. Se preferires, seleciona um objeto e usa a ação de transferência para encontrar espaço automaticamente. A Hotbar no canto inferior direito mostra até seis atalhos. Arrasta um objeto para atribuir o número e usa o botão direito sobre um atalho para o libertar. Também funciona com um saque ou a bagageira aberta. Um objeto arrastado do recipiente para a Hotbar passa primeiro para a mochila. As armas têm de estar equipadas. O atalho acompanha a peça enquanto a transportas.
+The inventory grid has 30 cells (6 × 5). Pieces take up a continuous area. A Calafate takes two cells side by side. If you prefer, select an object and use the transfer action to find room automatically. The Hotbar in the bottom right corner shows up to six shortcuts. Drag an object to assign the number and right-click a shortcut to clear it. This also works with loot or the boot open. An object dragged from the container to the Hotbar goes to the backpack first. Weapons must be equipped. The shortcut follows the piece while you carry it.
 
-O mapa tem recipientes com conteúdo próprio e a bagageira guarda os objetos que lhe forem carregados. A cidade valida alcance, espaço e posse. A venda de seda e relógios mantém os valores da economia da Baía. O saque solto e o conteúdo de uma bagageira pertencem à visita em curso.
+The map has containers with their own contents, and the boot stores the objects loaded into it. The city validates reach, space and ownership. Selling silk and watches keeps the values of the Bay economy. Loose loot and the contents of a boot belong to the current visit.
 
-**Integração de 13 de dezembro de 2026.** A primeira proposta de cada grupo aprovada pelo jogador entrou na Baía como Cais, Janelas e Doca. A prova `python -B Tests/field_inventory.py` confirmou em Unreal 5.9 a corrida com o menu aberto, o disparo após fechar, a mudança de arma, a Hotbar, os 16 artigos da casa, a rejeição de limites e colisões e as transferências com o carro a andar. Durante a integração também passaram `Tests/check.ps1` e a regressão da Baía com três jogadores.
+**Integration of 13 December 2026.** The first proposal of each group approved by the player entered the Bay as Cais, Janelas and Doca. The test `python -B Tests/field_inventory.py` confirmed in Unreal 5.9 running with the menu open, firing after closing it, weapon switching, the Hotbar, the 16 house items, the rejection of limits and collisions, and transfers with the car moving. `Tests/check.ps1` and the three-player Bay regression also passed during the integration.
 
-## Executar em desenvolvimento
+## Running in development
 
-Abre **Play Shadyport** e escolhe **A minha base**. O atalho técnico opcional **Shadyport Live** entra diretamente na base. Se não houver um servidor local a correr, na raiz do Shadyport, com o módulo de editor atualizado, executa uma vez `Tools/Shadyport.ps1 Live -CityServer` para criar uma Baía independente neste PC. A consola mostra o PID do processo e o endereço local. Abre `Tools/Shadyport.ps1 Live -Base` e escolhe **Entrar no servidor**. O endereço inicial é `127.0.0.1:7777`. Usa a opção `-Port` se a porta estiver ocupada.
+Open **Play Shadyport** and choose **My Base**. The optional technical shortcut **Shadyport Live** goes straight to the base. If no local server is running, from the Shadyport root and with the editor module up to date, run `Tools/Shadyport.ps1 Live -CityServer` once to create an independent Bay on this PC. The console shows the process PID and the local address. Open `Tools/Shadyport.ps1 Live -Base` and choose **Join server**. The initial address is `127.0.0.1:7777`. Use the `-Port` option if the port is taken.
 
-Para jogar em LAN com anfitrião, inicia `UnrealEditor-Win64-DebugGame.exe` com o caminho absoluto de `Shadyport.uproject` seguido de `/Game/Shadyport/Maps/PortoGaia?listen?Profile=0 -port=17931 -game`. Os restantes jogadores usam o endereço IPv4 desse PC e a porta 17931 na base. Todos têm de usar a mesma compilação. O anfitrião de uma sessão listen mantém a cidade aberta e regressa à garagem após a extração. No servidor independente todos podem voltar à base. O executável Windows 0.4 anterior ainda usa as regras antigas.
+To play on LAN with a host, start `UnrealEditor-Win64-DebugGame.exe` with the absolute path of `Shadyport.uproject` followed by `/Game/Shadyport/Maps/PortoGaia?listen?Profile=0 -port=17931 -game`. The other players use the IPv4 address of that PC and port 17931 at the base. Everyone must use the same build. The host of a listen session keeps the city open and returns to the garage after extraction. On the independent server everyone can return to the base. The earlier Windows 0.4 executable still uses the old rules.
 
-Para testar combate entre dois jogadores sem passar pela base, usa [TESTZONE > F4](Team.md#testzone).
+To test combat between two players without going through the base, use [TESTZONE > F4](Team.md#testzone).
 
-## Limites atuais e testes
+## Current limits and tests
 
-O banco mantém o trabalho civil. O limite configurado de 24 ligações é provisório. Os valores de pagamento e os tempos são parâmetros de ensaio. A base atual é a interface privada da garagem com cofre local em `Saved/SaveGames/Base-v1.txt`. A cidade valida as ações. A gravação é local e editável, sem contas nem economia online protegida. Ficam por desenvolver uma base mobilável, armazenamento persistente de objetos individuais, outros alvos e trabalhos, destruição extensa.
+The bank keeps the civilian job. The configured limit of 24 connections is provisional. Payment values and times are test parameters. The current base is the private garage interface with a local safe in `Saved/SaveGames/Base-v1.txt`. The city validates actions. Saving is local and editable, with no accounts or protected online economy. Still to be developed: a base that can be furnished, persistent storage of individual objects, other targets and jobs, and extensive destruction.
 
-**Hipótese de jogo.** Um civil que vai entregar uma encomenda pode ver o roubo do cartão, avisar a polícia e ainda assim ganhar o salário. Se o civil precisar de um crime para trabalhar, se o agente puder seguir o ladrão através de paredes ou se o embarque de um jogador reiniciar o trabalho dos outros, a experiência falha.
+**Game hypothesis.** A civilian on the way to deliver a parcel can see the card being stolen, warn the police and still earn the wage. If the civilian needs a crime in order to work, if the officer can follow the thief through walls or if one player boarding restarts everyone else's work, the experience fails.
 
-**Regressão.** `Tests/check.ps1` verifica as regras puras. `python -B Tests/open_bay.py` usa três instâncias DebugGame do Unreal com perfis isolados. A prova coloca os jogadores em pontos de encontro, injeta input e observa estado replicado e os depósitos. Para ver a cifra, a entrada no cais e o regresso à base, usa `--capture` com uma pasta temporária existente. A prova humana deve incluir encontrar o banco desde a garagem, escolher o caminho com o mercado a bloquear a reta do cais e decidir se vale a pena denunciar.
+**Regression.** `Tests/check.ps1` checks the pure rules. `python -B Tests/open_bay.py` uses three Unreal DebugGame instances with isolated profiles. The test places the players at meeting points, injects input and observes replicated state and deposits. To see the cipher, the arrival at the wharf and the return to the base, use `--capture` with an existing temporary folder. The human test should include finding the bank from the garage, choosing the route with the market blocking the straight line to the wharf, and deciding whether reporting is worthwhile.
 
-## Knockdown, esquadras e seringa
+## Knockdown, squads and syringe
 
-**Pedido de 17 de dezembro de 2026.** Quando a vida chega a zero por dano, o jogador cai em knock se tiver um colega de esquadra de pé. Caído, tem mais **100 de vida** para o finalizarem, que se esvaem em cerca de **30 s**. Rasteja devagar e não dispara, não aponta, não conduz nem interage. As placas deixam de proteger. Quem o finaliza fica com a eliminação.
+**Request of 17 December 2026.** When health reaches zero through damage, the player is knocked down if they have a squad mate standing. While down, they have a further **100 health** for others to finish them, which bleeds out in about **30 s**. They crawl slowly and cannot shoot, aim, drive or interact. Armour plates stop protecting. Whoever finishes them gets the elimination.
 
-- **Último de pé:** sem colega de pé, morre logo. Quando o último de pé cai, os caídos da esquadra morrem também, a não ser que um deles tenha a seringa.
-- **Desistir:** enquanto estás caído, mantém a barra de espaço durante 3 s para antecipar a eliminação por sangramento. Largar a tecla, começar a usar a seringa ou receber ajuda de um colega cancela a desistência.
-- **Reviver:** junto de um colega caído, mantém **Interagir** (**E**) durante **5 s**. Os dois podem mexer-se desde que fiquem ao alcance. Ao largar a tecla, o sangramento recomeça e o progresso recua um segundo por segundo até zero. Qualquer colega da esquadra pode retomar o progresso restante. Afastar-se durante a reanimação ou deixar de estar de pé interrompe e apaga o progresso. O revivido volta com **75 de vida**. O sangramento para durante o reviver.
-- **Seringa (lendária):** só se usa caído. Com a seringa no inventário, mantém a tecla de interação (E por defeito) sem a equipar. Largar interrompe a injeção sem gastar a seringa. O progresso recua um segundo por segundo até zero e, ao voltar a manter a tecla, a injeção retoma do ponto restante. Também podes usá-la pela barra rápida ou pela mochila. Demora **4 s**, pode tomar-se a rastejar, interrompe-se com dano e levanta o jogador com **100 de vida**. Um jogador sem esquadra que tenha a seringa cai em knock em vez de morrer, para poder usá-la, a não ser que o finalizem. Por agora só se obtém no Menu de Administrador (**K**). A loja e o saque ficam por decidir.
-- **Sem recuperação automática (19 de dezembro de 2026):** em todos os modos, a vida e as placas não voltam com o tempo, mesmo fora de combate. A vida recupera-se com itens de cura, ao ser reanimado ou ao renascer. As placas recuperam-se ao aplicar outra ou ao renascer com o kit. Quem é reposicionado ainda vivo (queda fora do mapa, saída de um carro sem espaço, venda concluída) mantém a vida, as placas, o knock e os consumíveis que tinha.
-- **Esquadras na sala:** até 3 jogadores do mesmo lado. Vira-te para um colega a menos de 2,5 m e carrega em **Interagir** para o convidar. Quem recebe o convite faz o mesmo, em 20 s, para aceitar. Quem sai da sala sai também da esquadra. As guildas vão formar estas esquadras pelo menu, num trabalho à parte.
-- **Regras:** `Source/Shadyport/Gameplay/ShadyportDownRules.h`, testadas em `Tests/DownRules.cpp` pela `Tests/check.ps1`. Lógica no servidor em `Gameplay/ShadyportSquad.cpp`.
+- **Last one standing:** with no mate standing, the player dies at once. When the last one standing falls, the downed members of the squad die too, unless one of them has the syringe.
+- **Giving up:** while down, hold the space bar for 3 s to bring forward the elimination by bleeding. Releasing the key, starting to use the syringe or receiving help from a mate cancels giving up.
+- **Reviving:** next to a downed mate, hold **Interact** (**E**) for **5 s**. Both can move as long as they stay within reach. When the key is released, the bleeding resumes and the progress falls back one second per second down to zero. Any squad mate can pick up the remaining progress. Moving away during the revival or no longer standing interrupts it and clears the progress. The revived player returns with **75 health**. Bleeding stops while reviving.
+- **Syringe (legendary):** can only be used while down. With the syringe in the inventory, hold the interaction key (E by default) without equipping it. Releasing interrupts the injection without spending the syringe. The progress falls back one second per second down to zero and, when the key is held again, the injection resumes from the remaining point. It can also be used from the quick bar or the backpack. It takes **4 s**, can be used while crawling, is interrupted by damage and gets the player up with **100 health**. A player without a squad who has the syringe is knocked down instead of dying, so that they can use it, unless someone finishes them. For now it can only be obtained in the Administrator Menu (**K**). The shop and the loot are still to be decided.
+- **No automatic recovery (19 December 2026):** in every mode, health and plates do not come back over time, even out of combat. Health is recovered with healing items, by being revived or by respawning. Plates are recovered by applying another or by respawning with the kit. Whoever is repositioned while still alive (falling off the map, leaving a car without room, completed sale) keeps the health, plates, knock and consumables they had.
+- **Squads in the room:** up to 3 players on the same side. Turn to a mate less than 2.5 m away and press **Interact** to invite them. Whoever receives the invitation does the same, within 20 s, to accept. Whoever leaves the room also leaves the squad. Guilds will form these squads from the menu, as separate work.
+- **Rules:** `Source/Shadyport/Gameplay/ShadyportDownRules.h`, tested in `Tests/DownRules.cpp` by `Tests/check.ps1`. Server logic in `Gameplay/ShadyportSquad.cpp`.
 
-## Caldeira
+## Caldera
 
-O atalho [Shadyport - Caldeira na Baia](Organization.md#atalhos-técnicos) abre a Doca 09 como ladrão no projeto principal. A [sala Caldeira](Organization.md#atalhos-técnicos) preserva o estudo original para comparar os modelos e os efeitos.
+The shortcut [Shadyport - Caldeira na Baia](Organization.md#atalhos-técnicos) opens Doca 09 as a thief in the main project. The [Caldera room](Organization.md#atalhos-técnicos) preserves the original study for comparing the models and the effects.
 
-Na seleção de utilitários, usa **U** para equipar ou guardar e **1–7** ou a roda para escolher. Com o inventário de campo ativo, usa o atalho atribuído à granada.
+In the utility selection, use **U** to equip or put away and **1–7** or the wheel to choose. With the field inventory active, use the shortcut assigned to the grenade.
 
-O botão direito aproxima a mira sobre o ombro. Mantém o esquerdo premido para preparar a granada e larga-o para lançar. Podes largar o direito antes do esquerdo sem perder a preparação. Um clique rápido também lança ao largar. A trajetória vermelha aparece ao mirar ou preparar o lançamento. A personagem vira-se para lançar mesmo quando corre de lado ou para trás. A granada sai da mão no fim do avanço do braço.
+The right button brings the aim in over the shoulder. Hold the left one to prepare the grenade and release it to throw. You can release the right before the left without losing the preparation. A quick click also throws on release. The red trajectory appears when aiming or preparing the throw. The character turns to throw even when running sideways or backwards. The grenade leaves the hand at the end of the arm's forward swing.
 
-Cada peça tem o seu próprio tempo de recuperação. Depois do lançamento, a personagem volta ao equipamento do Estaleiro. O perfil civil mantém o trabalho e as denúncias.
+Each piece has its own recovery time. After the throw, the character goes back to the Shipyard equipment. The civilian profile keeps the job and the reports.
 
-| Tecla | Peça | Efeito na partida |
+| Key | Piece | Effect in the match |
 | --- | --- | --- |
-| 1 | Névoa | Oculta o cenário, as personagens e os seus indicadores. O HUD do jogador mantém-se, também ao apontar dentro da nuvem. O fumo fecha as aberturas deixadas pelos tiros e pela Sismo. |
-| 2 | Sismo | Dano imediato, reação e queda quando a vida chega a zero. |
-| 3 | Lume | Cobre o ecrã de branco e recupera a visão gradualmente. A opção de conforto usa um tom escuro com a mesma oclusão. |
-| 4 | Breu | Cria uma zona de fogo com dano periódico. |
-| 5 | Farol | Ilumina o chão e deixa uma coluna de sinalização visível na cena. |
-| 6 | Alga | Cria uma nuvem verde que tira vida enquanto a personagem estiver exposta. |
-| 7 | Eco | Atrai personagens autónomas adversárias que estejam livres para investigar. |
+| 1 | Mist | Hides the scenery, the characters and their indicators. The player's HUD remains, also when aiming inside the cloud. The smoke closes the openings left by shots and by Tremor. |
+| 2 | Tremor | Immediate damage, a reaction, and a fall when health reaches zero. |
+| 3 | Glare | Covers the screen in white and restores vision gradually. The comfort option uses a dark tone with the same occlusion. |
+| 4 | Pitch | Creates a fire zone with periodic damage. |
+| 5 | Beacon | Lights the ground and leaves a visible signal column in the scene. |
+| 6 | Kelp | Creates a green cloud that takes health while the character is exposed. |
+| 7 | Echo | Attracts opposing autonomous characters that are free to investigate. |
 
-O dano e a flash afetam o próprio e os adversários a pé. Os aliados, civis e jogadores com proteção de reaparecimento ficam a salvo. O fumo afeta a visão de todos. A recuperação individual varia entre 10 e 16 segundos e continua durante o reaparecimento.
+Damage and flash affect the thrower and opponents on foot. Allies, civilians and players with respawn protection are safe. Smoke affects everyone's vision. Individual recovery ranges from 10 to 16 seconds and continues during respawn.
 
-Para repetir a validação, usa `python -B Tests/caldera.py --capture output/caldeira-rede` e `python -B Tests/caldera.py --dock --capture output/caldeira-doca` com o módulo DebugGame atualizado e Pillow instalado. Para verificar só o HUD ao apontar dentro do fumo, usa `python -B Tests/caldera.py --mist --capture output/caldeira-fumo`. Os ensaios usam entrada do jogo, processos locais e perfis temporários. O posicionamento controlado requer os argumentos de teste de desenvolvimento.
+To repeat the validation, use `python -B Tests/caldera.py --capture output/caldeira-rede` and `python -B Tests/caldera.py --dock --capture output/caldeira-doca` with the DebugGame module up to date and Pillow installed. To check only the HUD when aiming inside the smoke, use `python -B Tests/caldera.py --mist --capture output/caldeira-fumo`. The tests use game input, local processes and temporary profiles. Controlled positioning requires the development test arguments.
 
-O teste confirma no registo do Unreal qual o módulo carregado em cada processo e verifica o seu SHA-256. Se uma compilação trocar o módulo entre o arranque do servidor e o do cliente, repete o ensaio quando a compilação terminar.
+The test confirms in the Unreal log which module each process loaded and checks its SHA-256. If a build replaces the module between the server start and the client start, repeat the test once the build finishes.
 
-## Percurso previsto
+<a id="percurso-previsto"></a>
+## Planned journey
 
-**Especificação de 19 de dezembro de 2026, pendente de integração.** As regras seguintes só se aplicam ao novo percurso. Ver também a [economia prevista](Economy.md#economia-prevista).
+**Specification of 19 December 2026, pending integration.** The following rules only apply to the new journey. See also the [planned economy](Economy.md#economia-prevista).
 
-A [primeira entrada](Identity/Entry.md#entrada-prevista) conduz ao lobby local, **Southgate** (Porta Sul). Nas visitas seguintes, quem tem casa começa em casa. O menu normal passa pelo espaço local e pelo mapa-mundo antes de abrir a [Bahia](../Content/Shadyport/Maps/PortoGaia.umap). A entrada por guilda usa o mesmo perfil e a mesma carga.
+The [first entry](Identity/Entry.md#entrada-prevista) leads to the local lobby, **Southgate** (Porta Sul). On later visits, whoever owns a house starts at home. The normal menu goes through the local space and the world map before opening [Bahia](../Content/Shadyport/Maps/PortoGaia.umap). Entry through a guild uses the same profile and the same cargo.
 
-1. Fala com Ksum Nole com **E**. Recebes o Bica gratuito na primeira conversa e podes comprar equipamento. O Bica volta a estar disponível no lobby.
-2. Para servir na polícia na próxima visita, usa **E** no balcão da esquadra. O HUD mostra o alistamento. Repete para anular.
-3. Conduz até à borda do lobby. O mapa-mundo abre automaticamente. Se cancelares, regressas virado para dentro. Podes voltar ao lobby, entrar na Bahia ou confirmar a compra da casa por 100 000 créditos.
-4. A casa privada tem estacionamento, arrumação de 60 células, computador com acesso ao mercado negro por **E** e saída para o mapa-mundo. A Bahia é partilhada. Entradas, saídas e mortes preservam a atividade dos restantes jogadores.
+1. Talk to Ksum Nole with **E**. You receive the free Bica in the first conversation and can buy equipment. The Bica becomes available again in the lobby.
+2. To serve in the police on the next visit, use **E** at the police station counter. The HUD shows the enlistment. Repeat to cancel.
+3. Drive to the edge of the lobby. The world map opens automatically. If you cancel, you return facing inwards. You can go back to the lobby, enter Bahia or confirm the purchase of the house for 100,000 credits.
+4. The private house has parking, 60 cells of storage, a computer with access to the black market with **E** and an exit to the world map. Bahia is shared. Entries, exits and deaths preserve the activity of the other players.
 
-### Máscara e reputação
+### Mask and reputation
 
-Entras como civil, salvo se tiveres uma vaga na polícia. Podes comprar, transportar e equipar armas. O servidor bloqueia o disparo, o lançamento de utilitários, os assaltos e a abertura de recipientes de saque enquanto fores civil. **M** mostra o mapa local e **B** abre o inventário e mostra a reputação.
+You enter as a civilian, unless you have a police place. You can buy, carry and equip weapons. The server blocks shooting, throwing utilities, heists and opening loot containers while you are a civilian. **M** shows the local map and **B** opens the inventory and shows the reputation.
 
-Usa **I** para pôr a máscara. Podes mudar a tecla em **Definições → Teclas**. O gesto dura cerca de dois segundos e o dano interrompe-o. Quando termina, passas a bandido à vista de todos, incluindo de quem chega mais tarde. A máscara fica posta até saíres. Só o primeiro crime te torna procurado. A venda, morte, detenção ou saída termina a procura. A visita seguinte começa sem máscara.
+Use **I** to put on the mask. You can change the key in **Settings → Keys**. The gesture takes about two seconds and damage interrupts it. When it ends, you become a bandit in everyone's eyes, including those who arrive later. The mask stays on until you leave. Only the first crime makes you wanted. Selling, dying, being arrested or leaving ends the search. The next visit starts without a mask.
 
-A reputação começa em zero. Um bandido que fira um civil perde 5 pontos, no máximo uma vez por minuto por vítima. Matar um civil custa 25 pontos. Para já, a reputação não sobe nem tem outros efeitos. A polícia usa armas sem máscara, leva o próprio equipamento, não pode pôr a máscara nem ferir civis.
+Reputation starts at zero. A bandit who injures a civilian loses 5 points, at most once per minute per victim. Killing a civilian costs 25 points. For now, reputation does not rise and has no other effects. The police use weapons without a mask, bring their own equipment, and cannot put on the mask or injure civilians.
 
-#### Serviço policial
+<a id="serviço-policial"></a>
+#### Police service
 
-O servidor decide a vaga à entrada, contando quem chega e os agentes em serviço. Há uma vaga por cada quatro jogadores, arredondando para baixo, com pelo menos uma. Se a cidade perder população, os agentes mantêm a vaga até saírem. Sem vaga, entras como civil e recebes o aviso «Não há vagas na polícia».
+The server decides the place on entry, counting whoever arrives and the officers on duty. There is one place for every four players, rounded down, with at least one. If the city loses population, officers keep their place until they leave. Without a place, you enter as a civilian and receive a notice that there are no police places.
 
-| Pessoas na Bahia | 1–7 | 8–11 | 12–15 | 16–19 | 20–23 | 24 |
+| People in Bahia | 1–7 | 8–11 | 12–15 | 16–19 | 20–23 | 24 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Vagas | 1 | 2 | 3 | 4 | 5 | 6 |
+| Places | 1 | 2 | 3 | 4 | 5 | 6 |
 
-O contrato de integração de 19 de dezembro prevê **5 000 créditos por 30 minutos de serviço** na Bahia e **450 créditos por detenção** de um procurado com **E**, pagos uma só vez. O tempo acumula entre visitas e deixa de contar após cinco minutos de inatividade.
+The integration contract of 19 December provides for **5,000 credits per 30 minutes of service** in Bahia and **450 credits per arrest** of a wanted player with **E**, paid only once. The time accumulates between visits and stops counting after five minutes of inactivity.
 
-O [plano do percurso inicial](Future/Prompt-Lobby-Shop-BlackMarket.md#regras-decididas) indica valores diferentes (10 000 e 20% da apreensão). Confirma a versão em vigor em `ShadyportRoles::SalaryPay` e `ShadyportRoles::ArrestReward` antes de comparar resultados.
+The [initial journey plan](Future/Prompt-Lobby-Shop-BlackMarket.md#regras-decididas) gives different values (10,000 and 20% of the seizure). Confirm the version in force in `ShadyportRoles::SalaryPay` and `ShadyportRoles::ArrestReward` before comparing results.
 
-#### Saída pelo cais
+#### Leaving by the wharf
 
-Consulta os [preços e perdas por tipo de saída](Economy.md#fim-da-visita). Todos os papéis podem sair mesmo sem saque. Abandonar a visita ou fechar o jogo na cidade tem o custo de morrer. Na morte voltas à casa ou, sem casa, ao lobby.
+See the [prices and losses per type of exit](Economy.md#fim-da-visita). Every role can leave even without loot. Abandoning the visit or closing the game in the city costs the same as dying. On death you return to the house or, without one, to the lobby.
 
-A carga pode viajar na bagageira. **F** entra ou sai do carro e **X** move a tampa. Usa **E** na traseira do carro para transferir objetos entre a mochila e a bagageira.
+Cargo can travel in the boot. **F** gets in or out of the car and **X** moves the lid. Use **E** at the back of the car to transfer objects between the backpack and the boot.
 
-Fica a pé dois segundos na faixa marcada do cais de carga ou junto ao balcão lateral para vender o saque e abrir o mapa-mundo. Estar fora da faixa ou dentro de um veículo não conta. Sair da zona antes dos dois segundos interrompe a entrega. A ponte pode existir na paisagem e na circulação da cidade. Atravessá-la nunca deposita o saque.
+Stay on foot for two seconds on the marked strip of the loading wharf or next to the side counter to sell the loot and open the world map. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. The bridge may exist in the scenery and in the city traffic. Crossing it never deposits the loot.
 
-### Ensaios pendentes
+### Pending tests
 
-O perfil é local e editável. Para verificar o percurso, parte de um perfil novo, compra uma arma verde, conduz o Bica até ao mapa, entra na Bahia, assalta uma loja e sai pelo cais. Confere o saldo no lobby. Com três clientes, verifica a recusa de disparo do civil, a máscara vista pelos outros, o primeiro crime e a detenção. Repete com a vaga ocupada e confirma que o segundo candidato entra como civil. Testa também a proteção da bolsa após reiniciar e o isolamento da TestZone.
+The profile is local and editable. To check the journey, start from a new profile, buy a green weapon, drive the Bica to the map, enter Bahia, rob a shop and leave by the wharf. Check the balance in the lobby. With three clients, check that the civilian is refused when shooting, the mask as seen by the others, the first crime and the arrest. Repeat with the place taken and confirm that the second candidate enters as a civilian. Also test the protection of the pouch after a restart and the isolation of the TestZone.
 
-Na TestZone e nas salas Alpha-Tester, o inventário é completo, o disparo dispensa máscara e o perfil fica intacto. A recarga gasta munições em todos os modos. A seringa vende-se no mercado negro e pode ser usada a partir da bolsa durante o knock.
+In the TestZone and in the Alpha-Tester rooms, the inventory is complete, shooting does not need a mask and the profile is untouched. Reloading spends ammunition in every mode. The syringe is sold on the black market and can be used from the pouch during the knock.

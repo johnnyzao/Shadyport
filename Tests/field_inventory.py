@@ -686,19 +686,20 @@ def exercise_casings(probe, capture):
 def exercise_fast_move(probe):
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
-    probe.run("house")
+    probe.run("fieldbox")
     state = probe.tap("E")
     assert state["view"] == 2, state
     wide = state["source_wide"]
     assert wide > 0, state
     pack_count, source_count = state["pack"], state["external"]
     probe.key("LeftControl", True)
-    state = probe.click("external", state["source_cell"])
+    # Atomic presses: between commands the pointer drifts, and with the button down that is a sweep.
+    state = probe.press("external", state["source_cell"], "left")
     assert state["pack_wide"] == wide and state["pack"] == pack_count + 1, state
     assert not state["crouched"] and not state["sliding"], state
-    state = probe.click("pack", state["pack_cell"])
+    state = probe.press("pack", state["pack_cell"], "left")
     assert state["source_wide"] == wide and state["pack"] == pack_count, state
-    state = probe.click("external", state["source_cell"])
+    state = probe.press("external", state["source_cell"], "left")
     probe.key("LeftControl", False)
     assert state["pack_wide"] == wide and state["external"] == source_count - 1, state
     probe.run("fast MouseScrollUp")
@@ -719,7 +720,83 @@ def exercise_fast_move(probe):
     probe.until(lambda state: state["crouched"], "crouch after closing inventory")
     probe.key("LeftControl", False)
     probe.until(lambda state: not state["crouched"], "stand after releasing Ctrl")
-    print("PASS / Ctrl + clique, roda e agachamento apenas fora do inventário", flush=True)
+    print("PASS / Ctrl + click, wheel, and crouch only outside the inventory", flush=True)
+
+
+def exercise_sweep(probe):
+    """Ctrl + left button held: the pointer passes every object of the grid where the stroke began."""
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("fieldbox")
+    probe.run("largepack")
+    before = probe.tap("E")
+    assert before["view"] == 2 and before["external"] > 3, before
+    total = before["pack"] + before["external"]
+
+    # Without the modifier the same gesture still drags a single object.
+    probe.run(f"pointer external {before['source_cell']} on")
+    hover = probe.point("pack", 29)
+    assert hover["dragged"] == before["source_wide"], hover
+    probe.run(f"pointer external {before['source_cell']} off")
+
+    state = probe.run("state")
+    external, pack = state["external"], state["pack"]
+    probe.key("LeftControl", True)
+    probe.run(f"pointer external {state['pills_cell']} on")
+    for cell in (0, 5, 6, 11, 12, 17):
+        probe.point("external", cell)
+        time.sleep(.1)
+    time.sleep(1.6)  # One object every 0.15 s.
+    swept = probe.run("state")
+    assert swept["external"] <= external - 3 and swept["pack"] > pack and not swept["dragged"], swept
+    # Crossing the destination grid with the button still down returns nothing.
+    for cell in (0, 5, 6, 11):
+        probe.point("pack", cell)
+        time.sleep(.1)
+    same = probe.run("state")
+    assert (same["external"], same["pack"]) == (swept["external"], swept["pack"]), same
+    probe.run("pointer pack 29 off")
+    # Released: moving over the grid again does nothing.
+    for cell in (0, 5, 0):
+        probe.point("pack", cell)
+        time.sleep(.1)
+    same = probe.run("state")
+    assert (same["external"], same["pack"]) == (swept["external"], swept["pack"]), same
+    probe.key("LeftControl", False)
+    print(f"PASS / sweep: {external - swept['external']} objects in one stroke of {total}, none back", flush=True)
+
+    # Letting go drops the queue: a stroke over the backpack released at once moves only its first objects.
+    cells = [state["pack_cell"]] if (state := same)["pack_wide"] else [0]
+    probe.key("LeftControl", True)
+    probe.run(f"pointer pack {cells[0]} on")
+    for cell in (0, 5, 6, 11):
+        probe.point("pack", cell)
+    probe.run("pointer pack 29 off")
+    probe.key("LeftControl", False)
+    dropped = probe.run("state")
+    time.sleep(1)
+    later = probe.run("state")
+    assert (dropped["external"], dropped["pack"]) == (later["external"], later["pack"]), (dropped, later)
+    assert later["external"] > same["external"], later
+
+    # Put everything back, then "Take all" passes one object at a time without a button held.
+    for cell in range(18):
+        probe.press("pack", cell, "left")
+    state = probe.run("state")
+    count = state["external"]
+    assert count >= 3, state
+    probe.press("action", 0, "left")
+    start = time.monotonic()
+    seen = []
+    while time.monotonic() - start < 4:
+        left = probe.run("state")["external"]
+        if not seen or left != seen[-1][1]:
+            seen.append((round(time.monotonic() - start, 2), left))
+        if not left:
+            break
+    assert not left, seen
+    assert seen[-1][0] >= (count - 2) * .15 and all(a[1] - b[1] <= 2 for a, b in zip(seen, seen[1:])), (count, seen)
+    print(f"PASS / take all: {count} objects, one at a time {seen}", flush=True)
 
 
 def main():
@@ -730,6 +807,7 @@ def main():
     parser.add_argument("--editor", type=Path, help="Override the Unreal Editor command-line executable")
     parser.add_argument("--dual", action="store_true")
     parser.add_argument("--fast-move", action="store_true")
+    parser.add_argument("--sweep", action="store_true", help="Hold the quick move and pass over several objects")
     parser.add_argument("--supply-keys", action="store_true", help="Use each supply with one hotbar key press")
     parser.add_argument("--stacks", action="store_true", help="Exercise stack limits and transfers")
     parser.add_argument("--cash", action="store_true", help="Exercise cash stacks and their pictures")
@@ -853,6 +931,8 @@ def main():
                 exercise_shop(probe, args.capture)
             elif args.fast_move:
                 exercise_fast_move(probe)
+            elif args.sweep:
+                exercise_sweep(probe)
             elif args.consumables:
                 exercise_consumables(probe, args.capture)
             else:
