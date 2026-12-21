@@ -126,6 +126,8 @@ public:
     double DriveReadyAt = 0;
     void TakeWheel(AShadyportCharacter* NewDriver);
     FVector Boot() const { return GetActorLocation()-GetActorForwardVector()*BootDistance+FVector(0,0,IsMotorcycle() ? 82 : 45); }
+    // +1 with the engine in the nose, -1 on mid-engined cars, which carry luggage in the nose.
+    double EngineEnd() const { return BootDistance<0. ? -1. : 1.; }
     FVector Home() const { return GarageHome.IsSet() ? GarageHome.GetValue() : FVector(-13500,(bEast ? 11500 : -11500)+590,73); }
     void SetGarageHome(const FVector& Location) { GarageHome=Location; }
     void ReleaseGarageOwner();
@@ -362,7 +364,7 @@ private:
     void UpdateLean(float Dt);
     float LeanPitch=0,LeanRoll=0,LeanLastSpeed=0;
     double LeanLastYaw=0;
-    double BootDistance=183.;
+    double BootDistance=183.; // Behind the centre. Negative puts the boot in the nose.
     bool bCoasting=false;
     bool bSlidingExit=false;
     FVector ContactVelocity=FVector::ZeroVector;

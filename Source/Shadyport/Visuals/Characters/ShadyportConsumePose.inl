@@ -21,10 +21,10 @@ namespace
         for (TActorIterator<AShadyportCar> It(Runner.GetWorld());It;++It)
         {
             if (!It->bRepairHood) continue;
-            const FVector Nose=It->GetActorLocation()+It->GetActorForwardVector()*It->CollisionExtent().X;
+            const FVector Nose=It->GetActorLocation()+It->GetActorForwardVector()*(It->EngineEnd()*It->CollisionExtent().X);
             const FVector Local=Runner.GetActorTransform().InverseTransformPosition(Nose);
             const double Distance=Local.Size2D();
-            if (Local.X<0. || Distance>=Best || Runner.GetActorForwardVector().Dot(It->GetActorForwardVector())>-.65) continue;
+            if (Local.X<0. || Distance>=Best || Runner.GetActorForwardVector().Dot(It->GetActorForwardVector())*It->EngineEnd()>-.65) continue;
             Best=Distance;
             Offset.Y=FMath::Clamp(Local.X-42.,-2.,3.);
             Offset.Z=FMath::Clamp(Local.Z+Runner.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-73.+It->RepairHeightOffset(),-2.,7.);

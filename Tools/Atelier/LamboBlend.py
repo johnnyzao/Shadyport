@@ -1,4 +1,6 @@
 """Run in Blender after Lambo.py. Reopen the runtime geometry at its actual hinges."""
+import sys
+if '--retired' not in sys.argv: raise SystemExit('Retired: the Lambo is built by Tools/Atelier/CarBody/build.py lambo. This would overwrite it with the old body.')
 import bpy,struct,numpy as np
 from pathlib import Path
 bpy.ops.wm.read_factory_settings(use_empty=True)

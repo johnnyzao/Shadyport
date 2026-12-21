@@ -190,7 +190,7 @@ void AShadyportCar::UpdateFleetDamage()
             // A partial final batch may share its range with render-only vertices.
             Batches=MakeArrayView(Source.Batches).Left(FMath::Min(Source.Batches.Num(),Source.Points.Num()/BatchVertices));
         }
-        const auto Fold=[Shift,Bay,Bounds=Shell.Bounds,Packed=Crumple,Sides=SideFolds,Batches,BatchVertices](TArray<FVector3f>& Points,const TArray<FVector3f>& Rest)
+        const auto Fold=[Shift,Bay,End=EngineEnd(),Bounds=Shell.Bounds,Packed=Crumple,Sides=SideFolds,Batches,BatchVertices](TArray<FVector3f>& Points,const TArray<FVector3f>& Rest)
         {
             if (Shift.IsZero() && Bay!=0)
             {
@@ -208,7 +208,7 @@ void AShadyportCar::UpdateFleetDamage()
             {
                 Points[I]-=Shift;
                 // The engine compresses under the bonnet but cannot buckle upwards with the sheet metal.
-                if (Bay==0 && (Packed&255u) && Rest[I].X+Shift.X>Bounds.GetCenter().X)
+                if (Bay==0 && (Packed&255u) && (Rest[I].X+Shift.X-Bounds.GetCenter().X)*End>0.)
                     Points[I].Z=FMath::Min(Points[I].Z,Rest[I].Z);
                 Moved|=!Points[I].Equals(Rest[I],.01f);
             }
@@ -608,7 +608,7 @@ void AShadyportCar::RegisterPulse(uint64 Anchor,bool CountDamage)
             const FVector Local=(P-Shape.Bounds.GetCenter())/Shape.Bounds.GetExtent();
             P=FVector(Local.X*ShadyportDriving::HalfLength,Local.Y*ShadyportDriving::HalfWidth,59.+Local.Z*48.);
         }
-        if (RegisterModuleHit(ShadyportDriving::ModuleAt(P.X,P.Y,P.Z))) return;
+        if (RegisterModuleHit(ShadyportDriving::ModuleAt(P.X*EngineEnd(),P.Y,P.Z))) return;
     }
     ForceNetUpdate();
 }

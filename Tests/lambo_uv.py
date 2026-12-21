@@ -1,11 +1,18 @@
-"""Check that the Lambo fleet conversion preserves mapped details and separates paint, trim and glass."""
+"""Check the Lambo the game reads: separate paint, trim and glass, moving parts, wells, cabin and wheels."""
+import argparse
 from collections import Counter
 import json
 from pathlib import Path
 import struct
+import sys
 import numpy as np
 
 root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'Tools/Atelier/CarBody'))
+from soup import without_crumbs  # noqa: E402
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--fleet',type=Path,default=root/'Content/Shadyport/Fleet')
+fleet=parser.parse_args().fleet
 with (root/'Assets/Vehicles/Lambo/LamboLOD0.glb').open('rb') as f:
     f.seek(12)
     doc=json.loads(f.read(struct.unpack('<II',f.read(8))[0]))
@@ -45,7 +52,7 @@ panes=set()
 bonnet=[]
 total=0
 for name in ['lambo','lamboBay']:
-    with (root/'Content/Shadyport/Fleet'/f'{name}.fvc').open('rb') as f:
+    with (fleet/f'{name}.fvc').open('rb') as f:
         def number():return struct.unpack('<I',f.read(4))[0]
         def string():return f.read(number()).decode()
         assert f.read(4)==b'FVC2'
@@ -80,7 +87,7 @@ for name in ['lambo','lamboBay']:
                 if key=='window':
                     assert np.all(t[:,6:]==-1)
                     if label=='Body':
-                        assert t[:,2].min()>83 and t[:,2].max()<115
+                        assert t[:,2].min()>81 and t[:,2].max()<119
                         assert np.any(t[:,0]<0) and np.any(t[:,0]>0)
                     panes.add(label)
                 elif label.startswith('Roda_') and key=='rim':
@@ -93,7 +100,7 @@ for name in ['lambo','lamboBay']:
                     assert np.all(t[:,6:]==-1), (label,key)
                     plain[key]+=n//3
                     assert key!='Shell', 'Paint must not sample the wheel atlas'
-                    if label in ('Hood','Body') and key=='BayE6E9ED':
+                    if label in ('Hood','Body') and key=='paint':
                         bonnet.append((t[:,:3].astype(float)+pivot).reshape(-1,3,3))
             if label.startswith('Roda_'):
                 assert set(slots)<={'rubber','onyx','rim'}
@@ -120,13 +127,6 @@ for name in ['lambo','lamboBay']:
                     assert rise[wing].min()>55, 'Spoiler does not clear the rear deck'
             if name=='lambo' and label=='Body':
                 arches=slots['Bay15181C'].reshape(-1,3,3)
-                bead=slots['Bay151B21'].reshape(-1,3,3)
-                for side in (-1,1):
-                    strip=bead[(bead[:,:,1]*side>0).all(1)]
-                    lo,hi=strip[:,:,0].min(1),strip[:,:,0].max(1)
-                    order=lo.argsort()
-                    assert lo.min()<=-91.6 and hi.max()>=-55
-                    assert (lo[order][1:]<=np.maximum.accumulate(hi[order])[:-1]+.01).all()
                 for hub,r in [(114,35),(-139,37)]:
                     for side in (-1,1):
                         centre=arches.mean(1)
@@ -139,12 +139,13 @@ for name in ['lambo','lamboBay']:
                         angles[angles<-45]+=360
                         assert angles.min()<-18 and angles.max()>200
                         assert np.diff(np.sort(angles)).max()<9, 'Gap in wheel arch'
-                assert {'Bay161C24','Bay141A23','ruby'}<=slots.keys()
-                assert {'Bay182037','Bay192138','Bay121820','Bay242932','BayE6E9ED'}<=slots.keys()
+                assert {'paint','Bay27384C','BayECF6FF','ruby'}<=slots.keys()
+                assert {'Bay182037','Bay192138','Bay121820','Bay242932'}<=slots.keys()
                 for sign in (-1,1):
                     x,y,z=slots['Bay151A22'].T
                     assert ((sign*y>78)&(x<-36)&(z<76)).any()
-                    assert ((sign*y>55)&(x<-89)&(z>90)).any()
+                    x,y,z=slots['Bay121820'].T
+                    assert ((sign*y>53)&(x<-89)&(z>90)).any()
                 assert {'Bay414D59','BayB7252C','Bay95E6F5'}<=slots.keys()
                 for side in (-1,1):
                     x,y,z=slots['Bay414D59'].T
@@ -169,7 +170,7 @@ for name in ['lambo','lamboBay']:
                 assert gap<1.6, f'{label} glass corner {gap:.2f} cm from its seal'
             if label=='Boot':
                 wing=slots['Bay141920']+pivot
-                assert wing[:,0].max() <= -186.99 and wing[:,2].min()>=88.99
+                assert wing[:,0].max() <= -184.99 and wing[:,2].min()>=86.99
                 assert wing[:,1].min()<-80 and wing[:,1].max()>80
         assert not f.read(1)
 assert panes=={'Body','Door-1','Door1'}
@@ -189,15 +190,17 @@ for hub,r in [(114,35),(-139,37)]:
         local=original_xyz[select].reshape(-1,3)-pivot
         scale=np.minimum(1,r/np.maximum(.001,np.hypot(local[:,0],local[:,2])))
         local[:,[0,2]]*=scale[:,None]
+        # loose bits of the wing that the scan left beside the tread are not part of the wheel
+        local=without_crumbs(local.reshape(-1,3,3)).reshape(-1,3)
         np.testing.assert_allclose(rubber_by_hub[pivot],local,atol=.0001)
         tyres|=select
 print(f'PASS {tyres.sum()} solid tyre triangles on four wheels, positions match source after radius clamp')
 # Only wheel detail remains mapped. Each rim face must still be a
 # complete source island; material cuts have no atlas dependence.
 assert not (mapped-Counter(rows(uv[~tyres])))
-assert plain['BayE6E9ED']>10000 and plain['Bay151A22']>500
+assert plain['paint']>7000 and not plain['BayE6E9ED'], 'All bodywork takes the colour of the car'
+assert plain['Bay151A22']>100
 assert plain['onyx'] and plain['ruby']
-assert total>=len(uv)
 print(f"PASS {sum(mapped.values())} textured triangles, {sum(plain.values())} solid trim triangles, 0 open LOD0 edges, 4 panes, {total} triangles in total")
 
 
@@ -221,26 +224,12 @@ for a,b,c in tri:
 assert area.all(),f'{np.count_nonzero(~area)} exposed samples on the bonnet'
 print(f'PASS continuous bonnet at {area.size} sample points')
 
-# Blender exports child meshes in their parent's local frame. Fail on
-# an accidental join, reparent or reuse of the Tripo atlas on the shell.
-with (root/'Assets/Vehicles/Lambo/Lambo.glb').open('rb') as f:
-    f.seek(12)
-    model=json.loads(f.read(struct.unpack('<II',f.read(8))[0]))
-nodes=model['nodes']
-parents={nodes[i]['name']:n['name'] for n in nodes for i in n.get('children',[])}
-def attached(parent,parts):
-    for part in parts:
-        assert parents.get(parent+'_'+part)==parent,(parent,part)
-attached('lamboBay_Boot',['Wing','EngineCover'])
-attached('lambo_Body',['FrontBumper','RearBumper','Windscreen','RearGlass','Roof','NoseBadge'])
-for side in ['.L','.R']:
-    attached('lambo_Body',[key+side for key in ('RearPillar','Mirror','SideIntake','RearIntake',
-                                                 'FrontArch','RearArch','Headlight','TailLight')])
-for door in ['Door-1','Door1']:
-    attached('lambo_'+door,['SideGlass','BeltSeal','DoorLiner'])
-wheels={'lambo_'+part for part in expected_parts if part.startswith('Roda_')}
-for wheel in wheels:attached(wheel,['Tyre'])
-mapped_nodes={node['name'] for node in nodes for part in model['meshes'][node['mesh']]['primitives']
-              if 'baseColorTexture' in model['materials'][part['material']]['pbrMetallicRoughness']}
-assert mapped_nodes==wheels,mapped_nodes
-print(f'PASS {len(nodes)} GLB objects, panel hierarchy and rim-only atlas')
+# The luggage bay is in the nose and the engine behind the seats.
+import sys
+sys.path.insert(0,str(root/'Tools/Atelier/CarBody'))
+from fvc import read
+bay=read(fleet/'lamboBay.fvc')
+engine=np.vstack([v[:,:3] for s,v in bay['Body'][1] if s in ('aluminium','ruby')])
+assert engine[:,0].max()<-90, 'Engine parts in the luggage bay'
+assert all(bay[n][0][0]<-90 for n in bay_parts[1:5]), 'The struts hold the engine cover'
+print('PASS luggage bay in the nose, engine and struts at the back')

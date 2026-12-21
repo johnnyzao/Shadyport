@@ -1,4 +1,6 @@
 """Build the Lambo FVC panels from the Blender LOD0 export. Units in cm."""
+import sys
+if '--retired' not in sys.argv: raise SystemExit('Retired: the Lambo is built by Tools/Atelier/CarBody/build.py lambo. This would overwrite it with the old body.')
 import numpy as np,struct,json,sys
 from pathlib import Path
 root=Path('Assets/Vehicles/Lambo')

@@ -66,7 +66,7 @@ For each part ask what changes when it rotates, opens, breaks, changes colour or
 
 ## Reproducible case of the Lambo
 
-See the [Lambo sheet](../Assets/Vehicles/Lambo/README.md) for the order of reconstruction. [LamboReduce.py](../Tools/Atelier/LamboReduce.py) prepares the mesh. [Lambo.py](../Tools/Atelier/Lambo.py) handles the normals, panels, joints and wheel arches. [LamboTopology.py](../Tools/Atelier/LamboTopology.py) cuts the materials and simplifies the interior. [LamboCabin.py](../Tools/Atelier/LamboCabin.py) assembles the cabin. [LamboBlend.py](../Tools/Atelier/LamboBlend.py) exports the hierarchy. Reuse the method. The coordinates and the radii in these scripts are exclusive to this model.
+See the [Lambo sheet](../Assets/Vehicles/Lambo/README.md). Its first body was the Tripo scan reduced and then cut on planes, and it kept loose shards and ragged borders. The current one is modelled from drawn lines with the scan as a ruler, by [CarBody](../Tools/Atelier/CarBody/build.py). For any car follow [shadyport-vehicles](../.agents/skills/shadyport-vehicles/SKILL.md).
 
 At the root, after exporting the Lambo, run these tests in Development, one at a time.
 

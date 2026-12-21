@@ -1,0 +1,14 @@
+# Places the look for holes may skip, each one seen and accepted. kind x y z radius reason
+hole -208 -35 102 42 open air between the wing and the deck
+hole 209 -24 31 12 edge of the number plate against the mouth
+hole 74 -69 44 6 dark arch lining over the tyre
+hole 172 -86 34 22 open air behind the corner fin
+hole -141 -83 15 6 open air between two spokes
+hole -62 -57 106 4 dark step beside the pillar, dark on dark
+hole 57 -89 86 7 open air under the mirror
+speck 225 -23 30 6 edge of the number plate
+speck 174 -65 68 5 dark return round the headlight
+speck 194 -56 58 5 dark return round the headlight
+speck 212 -18 49 8 dark floor of the bonnet slot
+speck 170 -86 34 8 mesh behind the corner fin
+hole 212 -42 24 6 open air between the number plate and the blade, in profile

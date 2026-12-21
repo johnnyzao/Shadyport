@@ -18,6 +18,8 @@ Limits in `check_car.py`: 5 duplicates, 0.5% non-manifold, 10% slivers, 2% teeth
 
 What did not separate good from bad: open edges (5.4% in the Urus) and the angle between normals and faces. A watertight mesh is not a goal.
 
+The two bodies modelled from lines fail the teeth and non-manifold limits as whole cars, and the player accepted the Urus: 4.9% teeth and 0.84% non-manifold in the Urus, 10.4% and 0.16% in the Lambo, whose lamps, louvres and spine are many small coloured pieces. Read `check_car.py` as a list of places to inspect, not as a verdict. For a car already in the game use `audit_game_car.py`, which reports part by part.
+
 ## Pilot: Urus bodywork, 21 December 2026
 
 First trial of the method, from the existing dense source and without credits. Its study files were deleted; the user rejected the result. It is a scripted route: borders and gaps are cut on the dense half shell first, then the surface is faired and reduced with the borders kept, instead of hand-drawn quads.

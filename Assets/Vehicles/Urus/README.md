@@ -66,7 +66,7 @@ The loader matches the LOD1 and LOD2 levels to the intact parts by name and pivo
 The user approved replacing the reduced scan with a body modelled from drawn lines. The scan is only a ruler. Cabin, wheels, suspension, pivots and damage indices are unchanged. The method is in [shadyport-vehicles](../../../.agents/skills/shadyport-vehicles/SKILL.md) and its measurements page.
 
 ~~~powershell
-python -B Tools/Atelier/UrusBody/build.py --install
+python -B Tools/Atelier/CarBody/build.py urus --install
 blender -b --factory-startup -P Tools/Atelier/UrusBlend.py
 ~~~
 

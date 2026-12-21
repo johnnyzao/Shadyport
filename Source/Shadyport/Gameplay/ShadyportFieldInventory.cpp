@@ -93,7 +93,7 @@ namespace
         if (Runner.Ride) return Runner.Ride==&Car;
         if (!Runner.OnFootNow() || FMath::Abs(Car.Speed)>=60 ||
             FVector::DistSquared(Runner.GetActorLocation(),Car.Boot())>FMath::Square(225.)) return false;
-        if (FVector::DotProduct(Runner.GetActorLocation()-Car.GetActorLocation(),Car.GetActorForwardVector())>=(Car.IsMotorcycle() ? 0. : -55.))
+        if (FVector::DotProduct(Runner.GetActorLocation()-Car.GetActorLocation(),Car.GetActorForwardVector())*Car.EngineEnd()>=(Car.IsMotorcycle() ? 0. : -55.))
             return false;
         FHitResult Hit;
         FCollisionQueryParams Trace(SCENE_QUERY_STAT(FieldBootUse),false,&Runner);

@@ -799,7 +799,7 @@ namespace ShadyportWalkthrough
                     const FVector P=Piece->GetRelativeLocation();
                     if (P.Equals(FVector(72,-91,55),1.)) Piece->SetRelativeRotation(FRotator(-56,12,0));
                     if (P.Equals(FVector(72,91,55),1.)) Piece->SetRelativeRotation(FRotator(-56,-12,0));
-                    if (P.Equals(FVector(-83,0,83),1.)) Piece->SetRelativeRotation(FRotator(-40,0,0));
+                    if (P.Equals(FVector(133,0,65),1.)) Piece->SetRelativeRotation(FRotator(40,0,0));
                 }
                 Subject->UpdateHood(0,false,1.f);
             }
@@ -837,7 +837,7 @@ namespace ShadyportWalkthrough
             if (!Car.IsValid()) return;
             const double T=Now-Start;
             // Check the components actually rendered, independently of the input values.
-            static bool Door=false,Hood=false,Boot=false,Steer=false;
+            static bool Door=false,Hood=false,Boot=false,Steer=false,LuggageWrong=false;
             static uint8 Rolling=0;
             TInlineComponentArray<UStaticMeshComponent*> Pieces(Car.Get());
             for (const auto* Piece:Pieces)
@@ -855,6 +855,15 @@ namespace ShadyportWalkthrough
             }
             if (Phase==0 && T>1.)
             {
+                // The luggage is in the nose: reachable there and not from the engine side.
+                const FVector Before=Runner.GetActorLocation();
+                Runner.SetActorLocation(Spot+FVector(300,0,28));
+                const bool Nose=AShadyportPlayerController::FieldNearbyBoot(Runner)==Car.Get();
+                Runner.SetActorLocation(Spot+FVector(-300,0,28));
+                const bool Tail=AShadyportPlayerController::FieldNearbyBoot(Runner)==Car.Get();
+                Runner.SetActorLocation(Before);
+                UE_LOG(LogTemp,Display,TEXT("LAMBO_LUGGAGE nose=%d tail=%d"),int(Nose),int(Tail));
+                if (!Nose || Tail) LuggageWrong=true;
                 Runner.ServerUseCar(FRotator::ZeroRotator);
                 Car->bOpen=true;
                 Car->UpdateHood(0,true);
@@ -880,7 +889,7 @@ namespace ShadyportWalkthrough
             {
                 const double Travel=FVector::Dist2D(Spot,Car->GetActorLocation());
                 UE_LOG(LogTemp,Display,TEXT("LAMBO_PARTS door=%d hood=%d boot=%d rolling=%d steering=%d"),int(Door),int(Hood),int(Boot),int(Rolling),int(Steer));
-                if (!Door || !Hood || !Boot || Rolling!=15 || !Steer) Phase=4;
+                if (LuggageWrong || !Door || !Hood || !Boot || Rolling!=15 || !Steer) Phase=4;
                 UE_LOG(LogTemp,Display,TEXT("LAMBO_CHECK %s distance=%.1f rack=%.2f"),Phase==3 && Travel>250 && FMath::Abs(Car->Rack)>.05 ? TEXT("PASS") : TEXT("FAIL"),Travel,Car->Rack);
                 FPlatformMisc::RequestExit(false);
             }

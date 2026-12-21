@@ -342,7 +342,7 @@ void AShadyportCar::UpdateBodyDamage(float Dt)
         if (Light->IsVisible()!=Lit) Light->SetVisibility(Lit);
     }
     const FVector Base=GetActorLocation()+FVector(0,0,16);
-    const FVector Hood=Base+GetActorForwardVector()*128;
+    const FVector Hood=Base+GetActorForwardVector()*(128.*EngineEnd());
     const auto* Viewer=GetWorld()->GetFirstPlayerController();
     const auto* Camera=Viewer ? Viewer->PlayerCameraManager.Get() : nullptr;
     const FVector Eye=Camera ? Camera->GetCameraLocation() : Base+FVector(-800,0,320);

@@ -86,7 +86,8 @@ void AShadyportGameMode::ReleaseCargo(AShadyportCar* Car)
     FCollisionQueryParams Q(SCENE_QUERY_STAT(FreeBoot),false,Car);
     const FVector Extent=Car->CollisionExtent();
     const double Side=Extent.Y+98.;
-    for (FVector Local:{FVector(-Extent.X-88.,0,0),FVector(-95,-Side,0),FVector(-95,Side,0),FVector(Extent.X+83.,0,0)})
+    const double End=Car->EngineEnd();
+    for (FVector Local:{FVector(-End*(Extent.X+88.),0,0),FVector(-End*95.,-Side,0),FVector(-End*95.,Side,0),FVector(End*(Extent.X+83.),0,0)})
     {
         const FVector P=Car->GetActorTransform().TransformPosition(Local);
         FHitResult Floor;
@@ -176,9 +177,9 @@ void AShadyportGameMode::AdvanceBag(float Dt)
                         Event Touch=Box(LocalStart,LocalEnd,Low,High,Metal,Slot);
                         if (Touch.kind==None) continue;
                         const V Point=LocalStart+(LocalEnd-LocalStart)*Touch.time;
-                        const bool Rear=Touch.normal.x<0 && Point.z>=-18. && Point.z<=95.;
+                        const bool AtBoot=Touch.normal.x*Car->EngineEnd()<0 && Point.z>=-18. && Point.z<=95.;
                         const bool Above=Touch.normal.z>0 && Abs(Point.x+Car->BootDistance)<36.;
-                        if ((Rear || Above) && Abs(Point.y)+Half.y<=Panel.Extent.Y &&
+                        if ((AtBoot || Above) && Abs(Point.y)+Half.y<=Panel.Extent.Y &&
                             Car->bOpen && !Car->IsMotorcycle() && FMath::Sin(Angle)>=.9) Touch.kind=Receive;
                         Contact.Consider(Touch);
                     }
