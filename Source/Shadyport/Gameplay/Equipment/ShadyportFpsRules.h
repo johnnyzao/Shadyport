@@ -43,9 +43,8 @@ namespace ShadyportFps
     };
 
     // Limits are in game units. ADS and walk share the same steady response.
-    inline float Movement(double Speed,double WalkSpeed,bool Steady,bool Sliding)
+    inline float Movement(double Speed,double WalkSpeed,bool Steady)
     {
-        if (Sliding) return 1.45f;
         if (Steady || Speed<=WalkSpeed*.56) return 0.f;
         return float(FMath::Clamp(Speed/WalkSpeed,.58,1.55));
     }

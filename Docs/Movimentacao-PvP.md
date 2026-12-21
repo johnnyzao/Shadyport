@@ -22,7 +22,7 @@ Separar três estados independentes. A posição é do servidor, a câmara respo
 | Disponível → recolhido | Experimentar um volume frontal curto ao nível do peito, raio 8 cm e extensão 45 cm, relativo à postura. Incluir cenário e cápsulas de outros jogadores, mesmo aliados. Ignorar o próprio. Prever localmente e confirmar no servidor antes de alterar munição, proteção inicial ou cadência. Mostrar braços junto ao corpo em ambas as vistas. Manter movimento, rato e recarga. |
 | Recolhido → disponível | Exigir 55 cm livres durante dois passos consecutivos para evitar oscilações. Reiniciar a contagem se houver novo contacto. Voltar à postura pedida sem repetir cliques rejeitados. Mudar perspetiva nunca limpa o bloqueio. Uma troca reavalia espaço no fim. |
 | Livre ↔ mira ↔ corrida | Dar prioridade à mira ativa sobre a corrida. A libertação ou alternância recupera o ritmo pedido. Conservar os modos de [câmara](Identidade/Camera.md). Na inversão A/D inverter a aceleração de imediato e deixar a velocidade cruzar zero, sem rodar a vista nem somar um impulso. |
-| Corrida → deslize → baixo ou de pé | Manter a [locomoção](Locomocao.md) aprovada, entrada a partir de 640 cm/s e duração até 0,54 s. Ctrl mantido ou teto baixo conserva a postura baixa. Reavaliar espaço em cada mudança de altura. |
+| Corrida → agachar | Ctrl agacha também em sprint. Largar levanta a personagem quando houver espaço. |
 
 Para a leitura arcade, comparar a silhueta lateral de corrida, mira e recolha à mesma distância. Ombros e cotovelos devem permitir distinguir os três estados mesmo sem HUD. Evitar pausas de recuperação impostas à locomoção. Rig e poses ficam para a sessão de animação.
 

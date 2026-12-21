@@ -1,6 +1,6 @@
 """Duffel no corpo em movimento: saco e correia contra a pele visível, fotograma a fotograma.
 
-python Tests/duffel.py run <pasta> [--project <uproject>] [--bodies 0:0 1:4 ...] [--control] [--slides] [--shots]
+python Tests/duffel.py run <pasta> [--project <uproject>] [--bodies 0:0 1:4 ...] [--control] [--shots]
     Abre a TestZone sem desenhar, uma instância por corpo (no máximo 3 ao mesmo tempo), com a locomoção GASP e as
     camadas do porte B. --control usa o porte A com o Gesto 11. Lançar com: python Tools/Testar.py -n 3 -- python ...
 python Tests/duffel.py check <pasta>
@@ -28,7 +28,6 @@ def run(args):
             body = queue.pop(0); sex, shape = body.split(':')
             folder = args.folder.resolve() / body.replace(':', '_'); folder.mkdir(parents=True)
             style = [] if args.control else ['-CarryLayers', '-LocomocaoGASP']
-            if args.slides: style += ['-PoseSlides']
             # Com --shots desenha e fotografa quatro vistas por ação em vez de gravar a pele.
             size = ['-ResX=720', '-ResY=900', f'-PoseShots={folder}'] if args.shots else ['-ResX=320', '-ResY=180', '-ExecCmds=ShowFlag.Rendering 0', f'-PoseSkin={folder}', '-PoseDrawn']
             log = folder / 'run.log'
@@ -204,7 +203,7 @@ if __name__ == '__main__':
     p.add_argument('--editor', type=Path, default=Path('E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe'))
     p.add_argument('--bodies', nargs='+', default=[f'{s}:{b}' for s in (0, 1) for b in range(5)])
     p.add_argument('--bodies-dir', type=Path, default=ROOT / 'output/duffel-1219/bodies')
-    p.add_argument('--control', action='store_true'); p.add_argument('--slides', action='store_true'); p.add_argument('--shots', action='store_true')
+    p.add_argument('--control', action='store_true'); p.add_argument('--shots', action='store_true')
     p.add_argument('--push', type=float, default=0, help='Controlo negativo: encosta o saco N cm para dentro das costas. Tem de falhar.')
     args = p.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')

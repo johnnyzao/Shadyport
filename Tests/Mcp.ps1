@@ -67,7 +67,7 @@ function Invoke-WebRequest {
                 return @{ Headers=@{}; Content='{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"invalid tools/call"}}' }
             }
             if ($rpc.params.name -ne 'call_tool' -or $rpc.params.arguments.toolset_name -ne 'Engine.ConsoleSubsystem' -or
-                    $argsFromRpc.name -ne 'Shadyport.SlideGASP') {
+                    $argsFromRpc.name -ne 'Shadyport.Salto') {
                 throw 'Unexpected console tool payload.'
             }
             if ($tool -eq 'SetCVarValue') { $mockState.value=$argsFromRpc.value }
@@ -85,21 +85,21 @@ $sessions=@(Get-ShadyportSession)
 if ($sessions.Count -ne 2 -or $sessions[0].Id -ne 101 -or !$sessions[0].Live -or $sessions[1].Live) {
     throw 'Project discovery must ignore other copies and distinguish the server.'
 }
-Assert-McpFailure { & (Join-Path $atelier 'Slide.ps1') Gesto11 } 'Indica -Port'
-Assert-McpFailure { & (Join-Path $atelier 'Slide.ps1') Gesto11 -Port 18591 } 'Live Development'
-Assert-McpFailure { & (Join-Path $atelier 'Slide.ps1') Gesto11 -Port 18593 } 'Encontrei 0'
+Assert-McpFailure { & (Join-Path $atelier 'Salto.ps1') Gesto11 } 'Indica -Port'
+Assert-McpFailure { & (Join-Path $atelier 'Salto.ps1') Gesto11 -Port 18591 } 'Live Development'
+Assert-McpFailure { & (Join-Path $atelier 'Salto.ps1') Gesto11 -Port 18593 } 'Encontrei 0'
 if ($mockState.calls.Count) { throw 'Targeting errors must precede network calls.' }
 
-$value=& (Join-Path $atelier 'Mcp.ps1') Get -Port 18592 -Name Shadyport.SlideGASP
+$value=& (Join-Path $atelier 'Mcp.ps1') Get -Port 18592 -Name Shadyport.Salto
 if ($value -ne '1' -or ($mockState.calls -join ',') -ne 'initialize,notifications/initialized,tools/call') {
     throw 'MCP read did not return the CVar or follow the handshake.'
 }
-& (Join-Path $atelier 'Slide.ps1') Gesto11 -Port 18592
-if ($mockState.value -ne '0' -or $mockState.calls.Count -ne 12) { throw 'Slide did not write and read back its variant.' }
+& (Join-Path $atelier 'Salto.ps1') Gesto11 -Port 18592
+if ($mockState.value -ne '0' -or $mockState.calls.Count -ne 12) { throw 'Jump did not write and read back its variant.' }
 $mockState.rejectCall=$true
-Assert-McpFailure { & (Join-Path $atelier 'Mcp.ps1') Get -Port 18592 -Name Shadyport.SlideGASP } 'invalid tools/call'
+Assert-McpFailure { & (Join-Path $atelier 'Mcp.ps1') Get -Port 18592 -Name Shadyport.Salto } 'invalid tools/call'
 $mockState.owner=999
 $before=$mockState.calls.Count
-Assert-McpFailure { & (Join-Path $atelier 'Slide.ps1') GASP -Port 18592 } 'PID 101'
+Assert-McpFailure { & (Join-Path $atelier 'Salto.ps1') GASP -Port 18592 } 'PID 101'
 if ($mockState.calls.Count -ne $before) { throw 'A foreign port owner must block HTTP requests.' }
 Write-Output 'SHADYPORT_TEST PASS MCP'

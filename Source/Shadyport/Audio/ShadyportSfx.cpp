@@ -224,7 +224,7 @@ namespace ShadyportSfx
         };
         if (SupportV3.Contains(FName(Name))) return FString::Printf(TEXT("/Game/Shadyport/Audio/ApoioV3/%s.%s"),Name,Name);
         static const TSet<FName> Replacements={
-            TEXT("Slide"),TEXT("GT_Crash"),TEXT("GT_Landing"),TEXT("GT_Skid"),
+            TEXT("GT_Crash"),TEXT("GT_Landing"),TEXT("GT_Skid"),
             TEXT("EngineLoop"),TEXT("Horn"),TEXT("Siren"),TEXT("SFX_Harbour"),
             TEXT("CatchBag"),TEXT("SFX_CaseThrow"),TEXT("SFX_CaseCatch"),TEXT("SFX_CaseBounce"),
             TEXT("SFX_MenuMove"),TEXT("SFX_MenuConfirm"),TEXT("Ping"),TEXT("Chime")
@@ -540,7 +540,6 @@ namespace ShadyportSfx
                 Play(1.6f,TEXT("Step1"),.18f);
                 Play(2.f,TEXT("Step2"),.18f);
                 Play(4.85f,TEXT("Purchase"),.28f);
-                Play(2.5f,TEXT("Slide"),.57f);
                 Play(3.3f,TEXT("SFX_CaseThrow"),.6f);
                 Play(4.1f,TEXT("GT_Crash"),.6f);
                 Play(5.3f,TEXT("SFX_Harbour"),.1f);

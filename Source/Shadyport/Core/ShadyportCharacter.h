@@ -78,7 +78,6 @@ public:
     // Rounds left to reload with. Bots and modes without a backpack never run out.
     int32 Reserve() const;
     double Clock() const;
-    bool Sliding() const;
     int32 Cleared = 0;
     int32 Chain = 0;
     double LastClear = -10;
@@ -338,7 +337,7 @@ private:
     bool bStreetSent=false;
     double StreetSince=0;
     void UpdateStreet(bool bLocal);
-    float FootWeight=0, CrouchBlend=0, SlideSpeed=0;
+    float FootWeight=0, CrouchBlend=0;
     int32 LastBodyLook = INDEX_NONE;
     float Gait = 0;
     float Kick = 0;
@@ -350,21 +349,7 @@ private:
     void UpdateConsume(bool bCarry);
     double LastEcho=-10;
     double AnimStart=-1;
-    float SlideBlend = 0;
-    FShadyportLowMove LowMove;
-    UPROPERTY(ReplicatedUsing=OnRep_LowMove) FShadyportLowMove NetworkLowMove;
-    UFUNCTION() void OnRep_LowMove();
-    UFUNCTION(Server, Reliable) void ServerLowMove(uint16 Request);
-    uint16 LowMoveRequest=0;
-    double NextLowMove=0;
-    bool bDuckHeld = false;
-    bool CanUseLowMove() const;
-    bool TrySlide();
-    void SetLowMove(EShadyportLowMove Move, double Now);
-    void PublishLowMove();
-    void UpdateLowMove();
     void UpdateLowPose(float Dt);
-    void ResetLowMove();
     bool SetLowHeight(float HalfHeight);
     float LowEyeHeight() const;
     void LoadRig();
@@ -406,8 +391,6 @@ private:
     void Run();
     void Walk();
     void Duck();
-    void StartSlide();
-    void DuckOrSlide();
     void Stand();
     void StartFire();
     void UpdateClearance(FRotator Look);

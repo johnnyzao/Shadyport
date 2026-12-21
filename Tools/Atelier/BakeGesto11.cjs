@@ -78,7 +78,7 @@ function samplePreview(ref) {
     walk.value=id;
     const seconds=duration();
     return {id,seconds,count:Math.ceil(seconds*60-1e-8)+1};
-  }).filter(({id})=>id!==23); // Preserve source IDs while excluding swimming.
+  }).filter(({id})=>![11,12,13,23].includes(id)); // Preserve source IDs of the remaining actions.
   const frameCount=plan.reduce((sum,c)=>sum+c.count,0);
   const size=20+names.reduce((a,n)=>a+2+n.length,0)+12*plan.length+frameCount*(20+16*names.length);
   const buffer=new ArrayBuffer(size), data=new DataView(buffer);

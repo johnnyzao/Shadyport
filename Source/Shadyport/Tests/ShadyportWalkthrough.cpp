@@ -1048,9 +1048,7 @@ namespace ShadyportWalkthrough
                 if (!Controller->Keys().bWarning || !Controller->CapturingKey()) return Finish(false);
                 Tap(EKeys::O);
                 if (Controller->CapturingKey() || ShadyportKeys::Get(EShadyportAction::Shoulder)!=EKeys::O) return Finish(false);
-                // Agachar and Deslizar start on one key. Moving Deslizar leaves Agachar on Ctrl.
-                if (ShadyportKeys::Get(EShadyportAction::Slide)!=ShadyportKeys::Get(EShadyportAction::Crouch)) return Finish(false);
-                while (Controller->Keys().Row>int32(EShadyportAction::Slide)) Tap(EKeys::Up);
+                while (Controller->Keys().Row>int32(EShadyportAction::Slow)) Tap(EKeys::Up);
                 Tap(EKeys::Enter);
                 Tap(EKeys::ThumbMouseButton2);
                 // A key that used to be fixed takes part in the normal swap.
@@ -1064,7 +1062,7 @@ namespace ShadyportWalkthrough
                 FPerspectiveOptions SavedPerspective;
                 SavedPerspective.Load();
                 ShadyportKeys::Load();
-                if (ShadyportKeys::Get(EShadyportAction::Slide)!=EKeys::ThumbMouseButton2 || ShadyportKeys::Get(EShadyportAction::Crouch)!=EKeys::LeftControl ||
+                if (ShadyportKeys::Get(EShadyportAction::Slow)!=EKeys::ThumbMouseButton2 || ShadyportKeys::Get(EShadyportAction::Crouch)!=EKeys::LeftControl ||
                     ShadyportKeys::Get(EShadyportAction::Reload)!=EKeys::M || ShadyportKeys::Get(EShadyportAction::Map)!=EKeys::R) return Finish(false);
                 if (SavedPerspective.ShoulderMode!=EShoulderMode::Left ||
                     !SavedPerspective.bAimToggle || ShadyportKeys::Get(EShadyportAction::Shoulder)!=EKeys::O)
@@ -2327,7 +2325,7 @@ namespace ShadyportWalkthrough
             else if (Step==5 && P.X>-700)
             {
                 Key(EKeys::LeftControl,true);
-                if (Runner.Sliding()) Finish(true);
+                if (Runner.bIsCrouched) Finish(true);
                 else if (P.X>500) Finish(false);
             }
             return;

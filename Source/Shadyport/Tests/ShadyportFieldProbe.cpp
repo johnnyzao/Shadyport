@@ -199,7 +199,7 @@ namespace
         if (Runner.GetVelocity().Size2D()>0)
             UE_LOG(LogTemp,Display,TEXT("FIELD_POSITION %s yaw=%.1f"),*Runner.GetActorLocation().ToString(),PC.GetControlRotation().Yaw);
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FIELD_PROBE seq=%d ok=%d ready=%d view=%d cursor=%d ")
-            TEXT("w=%d shift=%d pawn_speed=%d sliding=%d crouched=%d vz=%d ride=%d car_speed=%d driver=%d boot_open=%d ammo=%d design=%d ")
+            TEXT("w=%d shift=%d pawn_speed=%d crouched=%d vz=%d ride=%d car_speed=%d driver=%d boot_open=%d ammo=%d design=%d ")
             TEXT("pending=%d confirm_delete=%d pack=%d external=%d weapon=%d weapon_cell=%d primary=%d hot3=%d selected=%d dragged=%d can_drop=%d ")
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d pills=%d pills_cell=%d ")
@@ -207,7 +207,7 @@ namespace
             TEXT("cocaine=%d water=%d meals=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
-            FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.Sliding()),int32(Runner.bIsCrouched),
+            FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.bIsCrouched),
             FMath::RoundToInt32(Runner.GetVelocity().Z),int32(Runner.Ride!=nullptr),
             Runner.Ride ? FMath::RoundToInt(Runner.Ride->Speed) : 0,int32(Runner.Ride && Runner.Ride->Driver==&Runner),
             int32(Boot && Boot->bOpen),Runner.Ammo(),int32(Runner.DesignIndex()),

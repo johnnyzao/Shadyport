@@ -5,7 +5,7 @@ import struct
 import wave
 from pathlib import Path
 
-CUES={"Tap":.39,"Snap":.26,"Ping":.105,"Chime":.32,"Latch":.28,"Slide":.56,
+CUES={"Tap":.39,"Snap":.26,"Ping":.105,"Chime":.32,"Latch":.28,
       "Stone":.19,"Metal":.34,"Glass":.38,"Wood":.21}
 
 def generate(folder):
@@ -40,8 +40,6 @@ def generate(folder):
                     sample+=.51*math.sin(math.tau*1236*(t-.045))*math.exp(-20*(t-.045))
             elif name=="Latch":
                 sample=(noise+.65*osc(370))*sum(math.exp(-85*abs(t-k)) for k in (.02,.093,.19))
-            elif name=="Slide":
-                sample=(.16*noise+1.24*low)*math.sin(math.pi*t/length)**.6
             elif name=="Glass":
                 sample=sum(.23*osc(2100+j*699)*math.exp(-26*abs(t-j*.019)) for j in range(6))
             elif name=="Metal":

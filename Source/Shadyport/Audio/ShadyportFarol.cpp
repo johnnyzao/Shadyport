@@ -50,9 +50,9 @@ void UShadyportFarol::NotifyActiveSoundCreated(FActiveSound& Sound)
         Voice={-1.f,5.04f,0.,true};
     else if (Name.StartsWith(TEXT("Lambda0_shot")) || Name.StartsWith(TEXT("Polpa_reload")))
         Voice={-1.f,7.92f};
-    else if (Name.StartsWith(TEXT("Step")) || Name.StartsWith(TEXT("Hard")) || Name==TEXT("Slide") ||
+    else if (Name.StartsWith(TEXT("Step")) || Name.StartsWith(TEXT("Hard")) ||
         Name.StartsWith(TEXT("M12_Walk_")) || Name.StartsWith(TEXT("M12_Run_")) ||
-        Name.StartsWith(TEXT("M12_Crouch_")) || Name.StartsWith(TEXT("M12_Slide_")))
+        Name.StartsWith(TEXT("M12_Crouch_")))
         Voice.TrimDb=1.f;
     else if (Path.Contains(TEXT("/Laura1/")) || Name==TEXT("Series13_First")) Hold=1.050f;
     else if (Name==TEXT("Equip") || Name.StartsWith(TEXT("M12_Equip_")) || Name==TEXT("Hurt") || Path.Contains(TEXT("/Recorte09/")) || Path.Contains(TEXT("/PlacaKit/")) || Name.StartsWith(TEXT("Colete_"))) Hold=.380f;

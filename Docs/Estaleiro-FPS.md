@@ -6,7 +6,7 @@ A direção e a integração FPS passam para Fernando Pessoa. Animação e áudi
 
 ## Precisão em primeira pessoa
 
-A trajetória central segue a mira em repouso, agachado, em marcha lenta e em ADS, mesmo durante as séries. A variação da marcha normal aumenta em corrida e no deslize. O leque da R-880 e o grupo do GR-12 mantêm o centro como referência. O impulso visual em posição estável fica em 8,5% da base antes do ajuste da mira. A câmara deixa de receber o impulso nessa posição.
+A trajetória central segue a mira em repouso, agachado, em marcha lenta e em ADS, mesmo durante as séries. A variação da marcha normal aumenta em corrida. O leque da R-880 e o grupo do GR-12 mantêm o centro como referência. O impulso visual em posição estável fica em 8,5% da base antes do ajuste da mira. A câmara deixa de receber o impulso nessa posição.
 
 **Shift** mantém a corrida sem mira. **Alt esquerdo** permite andar devagar sem a mira. O botão direito abranda o movimento e **Shift** com a mira aberta reduz ainda mais a velocidade. A Baía usa os mesmos limites de velocidade no jogador e no servidor. A Doca mede o deslocamento depois de verificar os limites da sala.
 
@@ -16,7 +16,7 @@ Escolhe **Campo de treino** no menu. Escolhe **2** para a PX9-S e carrega em **F
 
 Para repetir sem nome e sem som, usa **H** e **B**, depois **1, F7** e **3, F7**. As posições iniciais e o tempo comandado são iguais. Na MK4-A a placa central volta a subir enquanto a ação se repete. Na R-880, na posição de partida, três trajetórias encontram placas. Cada uma pode falhar de forma independente. Só conta um acerto por ação, mesmo com três placas. H também esconde o nome no painel da pausa. Uma pessoa pode escolher o modelo para outra o reconhecer.
 
-- **WASD**, **Shift** e rato controlam o movimento, a corrida e a vista. Usa **Ctrl esquerdo** para agachar ou, durante a corrida, deslizar. Mantém Ctrl para acabar agachado. O botão esquerdo ativa o modelo. Mantém o direito para aproximar a vista.
+- **WASD**, **Shift** e rato controlam o movimento, a corrida e a vista. Usa **Ctrl esquerdo** para agachar, mesmo durante a corrida. O botão esquerdo ativa o modelo. Mantém o direito para aproximar a vista.
 - **R** inicia a recarga. **Esc → Reiniciar série** limpa os resultados e repõe as placas. **M** altera o movimento dos alvos. O campo de visão é fixo em 94° para todos os jogadores.
 - **Tab** abre a pausa. **1 a 7** selecionam os sete modelos. A **roda** percorre os modelos. **K** abre os acessórios do modelo ativo. **J** alterna entre nenhum pendente, Farol e Maré.
 - **F6** prepara os sete modelos com carga parcial, vazios, sem reserva ou cheios, por esta ordem a partir do arranque. Repõe a posição e a pontuação. É uma preparação explícita de treino.
@@ -60,7 +60,7 @@ A Baía conserva os dois espaços replicados, o da arma principal e o da pistola
 
 ### Manuseamento e acessórios · revisão B
 
-Os sete modelos usam os perfis de movimento de `ShadyportViewHandling.h`, combinados com as animações do esqueleto existente. A corrida, a passagem para deslize e o regresso à mira usam transições graduais. Não há novos clips de terceira pessoa. A [coleção aprovada](Estaleiro/Acessorios/index.html#bruma-baixa) está integrada na Doca 07, no Mostruário e na Baía.
+Os sete modelos usam os perfis de movimento de `ShadyportViewHandling.h`, combinados com as animações do esqueleto existente. A corrida e o regresso à mira usam transições graduais. Não há novos clips de terceira pessoa. A [coleção aprovada](Estaleiro/Acessorios/index.html#bruma-baixa) está integrada na Doca 07, no Mostruário e na Baía.
 
 ### Equipar os nove acessórios
 

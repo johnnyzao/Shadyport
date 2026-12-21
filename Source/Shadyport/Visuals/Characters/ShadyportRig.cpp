@@ -119,7 +119,6 @@ void AShadyportCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME(AShadyportCharacter,ConsumeEnd);
     DOREPLIFETIME(AShadyportCharacter,Ride);
     DOREPLIFETIME(AShadyportCharacter,RideSeat);
-    DOREPLIFETIME(AShadyportCharacter,NetworkLowMove);
 }
 
 double AShadyportCharacter::Clock() const
@@ -133,7 +132,6 @@ void AShadyportCharacter::RefreshPractice()
     bAimPose=false;
     bHolstered=false;
     ReloadUntil=EquipUntil=ServerReady=0;
-    ResetLowMove();
     Charge=ShadyportFps::Magazine(PrimaryDesign);
     SpareCharge=ShadyportFps::Magazine(SidearmDesign);
 }
@@ -306,9 +304,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     }
     const double Now=Clock();
     const float Speed=GetVelocity().Size2D();
-    const bool bSliding=Sliding();
-    const bool bLowAction=bSliding;
-    const bool Running=!bLowAction && Speed>85;
+    const bool Running=Speed>85;
     const double LocalTime=GetWorld()->GetTimeSeconds();
     if (!HasAuthority())
     {
@@ -507,7 +503,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         UpdateLowPose(Dt);
         // The held model follows the view pitch, so the shoulder view and other players
         // see the barrel on the line of fire instead of the idle clip's level hold.
-        const bool bReady=bGun && Action<2 && !bSliding && !bRagdoll;
+        const bool bReady=bGun && Action<2 && !bRagdoll;
         auto* Body=CastChecked<UShadyportBodyMesh>(GetMesh());
         // Over the left shoulder the body holds the weapon left-handed. Consumables and the case keep their right-hand poses.
         const bool bHandHold=!ShowConsumeGesture() && !HasCase();
@@ -565,9 +561,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // Short visible kick for the shoulder view and other players, scaled by the model's recoil.
         const float Recoil=bReady ? Style.Motion*FMath::Square(FMath::Clamp(1.f-float(Now-ShotAt)/.13f,0.f,1.f)) : 0.f;
         Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
-        // Porte: the up carry lets go for reloads, slides and the ragdoll. Draws and holsters follow the
+        // Porte: the up carry lets go for reloads and the ragdoll. Draws and holsters follow the
         // world gesture's clock in the body (UShadyportBodyMesh, UpGesture).
-        Body->SetUpCarry((bGun || bUtilityCarry) && !bSliding && !bRagdoll && !HasCase() && Action!=2,Dt);
+        Body->SetUpCarry((bGun || bUtilityCarry) && !bRagdoll && !HasCase() && Action!=2,Dt);
     }
     // The weapon comes back once the runner is up again, not while still on one knee.
     const bool bStow=Downed() || Tumbling() || bReviving || CastChecked<UShadyportBodyMesh>(GetMesh())->IsRising(Clock()+.15);
@@ -628,24 +624,16 @@ void AShadyportCharacter::UpdateRig(float Dt)
         ShadyportGestoTest::Tick(*this,Gesture,*OuterProp,Models[WorldDesign]);
 #endif
     // The third-person leg cycle remains active while walking with the sight raised.
-    const bool Zoom=(PreparingThrow() || (bAiming && (Action==0 || Action==1))) && !Carry && !bSliding && !bConsuming;
+    const bool Zoom=(PreparingThrow() || (bAiming && (Action==0 || Action==1))) && !Carry && !bConsuming;
     Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
     if (Aim>.999f) Aim=1;
     if (Aim<.001f) Aim=0;
-    // Critical damping keeps slide entry and recovery continuous across frame rates.
-    const float TargetSlide=bSliding ? 1.f : 0.f;
-    const float Omega=TargetSlide>0 ? 23.f : 16.f;
-    const float SlideDecay=FMath::Exp(-Omega*Dt);
-    const float DeltaSlide=SlideBlend-TargetSlide;
-    const float SlideImpulse=SlideSpeed+Omega*DeltaSlide;
-    SlideBlend=TargetSlide+(DeltaSlide+SlideImpulse*Dt)*SlideDecay;
-    SlideSpeed=(SlideSpeed-Omega*SlideImpulse*Dt)*SlideDecay;
     CrouchBlend=FMath::Lerp(CrouchBlend,bIsCrouched ? 1.f : 0.f,1.f-FMath::Exp(-15*Dt));
     const bool Grounded=GetCharacterMovement()->IsMovingOnGround();
     const float Stride=Grounded ? FMath::Min(1.f,float(Speed/640.)) : 0.f;
     FootWeight=FMath::Lerp(FootWeight,Stride,1.f-FMath::Exp(-12*Dt));
     if(Grounded) Gait=FMath::Fmod(Gait+Dt*FMath::Min(Speed,860.f)*(.016f+.004f*CrouchBlend),2*PI);
-    const float Weight=FootWeight*(1-Aim)*(1-SlideBlend)*(1-.47f*CrouchBlend);
+    const float Weight=FootWeight*(1-Aim)*(1-.47f*CrouchBlend);
     const float Lift=Weight*(FMath::Cos(2*Gait)-.18f*FMath::Sin(4*Gait));
     // Critically damped return, integrated analytically so the kick survives low frame rates.
     const float Frequency=4.08f/Style.Recovery;
