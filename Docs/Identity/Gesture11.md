@@ -24,6 +24,15 @@ The reference for this layer is the [interaction with items](../../.runtime/prev
 
 After compiling ShadyportEditor Win64 DebugGame, run `node Tests/gesture11_arm.cjs` in the root. Add `--dx12` to render or `--30fps` for the in-match trial at 30 fps. The test reads the gallery in Chrome without changing the files. It compares 2 434 samples of the MK4-A and the PX9-S on five bones, from the clavicle to the index finger, with the same input posture. It checks separately the final pose in a match with `ShadyportAimPoseTest`. The angular comparison isolates the arm layer and does not measure the visual equivalence of the whole body.
 
+## GASP run and sprint (approved on 21 December 2026)
+
+`Content/Shadyport/Motion/RunGASP.bin` replaces tracks 2 and 3 in every version. Source: Epic's Game Animation Sample (Fab, UE 5.9, Fab content licence), `M_Neutral_Run_Loop_F` and `M_Neutral_Sprint_Loop_F`. The [locomotion page](../Locomotion.md) has the behaviour.
+
+To reproduce:
+1. Run `Tools/Atelier/LocomotionGASPExport.py` in the GASP project, with `SHADYPORT_LOCOMOCAO_OUT` indicating the output JSON.
+2. Run `python -B Tools/Atelier/BakeRunGASP.py --gasp <gasp.json> --report <report>`. It returns an error if a joint leaves its range.
+3. Convert `Assets/Characters/Motion` with `RetargetDriver.py`, as in its [README](../../Assets/Characters/Motion/README.md).
+
 <a id="salto-gasp-aprovado-a-18-de-dezembro-de-2026"></a>
 ## GASP jump (approved on 18 December 2026)
 

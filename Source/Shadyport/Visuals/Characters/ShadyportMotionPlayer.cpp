@@ -264,9 +264,12 @@ namespace Gesture11
             return (Id>=Idle && Id<=LowRight) || Id==TurnLeft || Id==TurnRight || Id==DiagonalLeft || Id==DiagonalRight || Id==RunBack;
         }
 
-        bool Load(const FLibrary& Base, bool LowOnly=false)
+        enum class EBank { Study, Low, Run };
+
+        bool Load(const FLibrary& Base, EBank Bank=EBank::Study)
         {
-            const FString File=LowOnly ? FPaths::ProjectContentDir()/TEXT("Shadyport/Motion/CrouchGASP.bin") : Path();
+            const FString File=Bank==EBank::Study ? Path() : FPaths::ProjectContentDir()/
+                (Bank==EBank::Low ? TEXT("Shadyport/Motion/CrouchGASP.bin") : TEXT("Shadyport/Motion/RunGASP.bin"));
             TArray<uint8> Bytes;
             if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*File)) return false;
             Stamp=IFileManager::Get().GetTimeStamp(*File);
@@ -274,7 +277,7 @@ namespace Gesture11
             uint32 Magic=0,Version=0,Bones=0,Num=0;
             float Hz=0;
             Reader << Magic << Version << Bones << Num << Hz;
-            if (Magic!=0x4C534147 || Version!=1 || Bones!=uint32(Base.Names.Num()) || !Num || Num>GroundCount || (LowOnly && Num!=9) || Hz!=60) return false;
+            if (Magic!=0x4C534147 || Version!=1 || Bones!=uint32(Base.Names.Num()) || !Num || Num>GroundCount || (Bank==EBank::Low && Num!=9) || (Bank==EBank::Run && Num!=2) || Hz!=60) return false;
             for (uint32 I=0;I<Bones;++I)
             {
                 uint16 Length=0;
@@ -289,7 +292,7 @@ namespace Gesture11
                 int32 Id=-1;
                 float From=0;
                 Reader << Id << From;
-                if (!(LowOnly ? IsLowClip(Id) : IsClip(Id) && Allowed(Id)) || Has[Id] || !FMath::IsFinite(From) || From<0 || From>2000) return false;
+                if (!(Bank==EBank::Low ? IsLowClip(Id) : Bank==EBank::Run ? Id==Run || Id==Sprint : IsClip(Id) && Allowed(Id)) || Has[Id] || !FMath::IsFinite(From) || From<0 || From>2000) return false;
                 if (!ReadClip(Reader,Clips[Id],Base.Width,Bones)) return false;
                 Speed[Id]=From;
                 Has[Id]=true;
@@ -315,12 +318,38 @@ namespace Gesture11
         {
             static FGroundOverlay Bank;
             Bank=FGroundOverlay();
-            if (Bank.Load(Library(),true)) LowBank=&Bank;
+            if (Bank.Load(Library(),FGroundOverlay::EBank::Low)) LowBank=&Bank;
             UE_LOG(LogTemp,Display,TEXT("CrouchGASP: %s"),LowBank ? TEXT("loaded 9 clips") : TEXT("missing or invalid"));
         }
         Was=Requested;
         UseLow=Requested && LowBank;
     }
+
+    // Run and Sprint of every player (approved 2026-12-21): the Neutral takes of the approved jump's family,
+    // baked by Tools/Atelier/BakeRunGASP.py. Without the file the game keeps Gesture 11.
+    const FGroundOverlay* RunBank=nullptr;
+    bool UseRun=false;
+    void UpdateRun()
+    {
+#if UE_BUILD_SHIPPING
+        constexpr bool Requested=true;
+#else
+        static TAutoConsoleVariable<int32> Enable(TEXT("Shadyport.RunGASP"),1,
+            TEXT("Run and sprint: 1 RunGASP.bin (approved), 0 the old Gesture 11 cycles for comparison."));
+        const bool Requested=Enable.GetValueOnGameThread()!=0;
+#endif
+        static bool Was=false;
+        if (Requested && !Was && !RunBank)
+        {
+            static FGroundOverlay Bank;
+            Bank=FGroundOverlay();
+            if (Bank.Load(Library(),FGroundOverlay::EBank::Run)) RunBank=&Bank;
+            UE_LOG(LogTemp,Display,TEXT("RunGASP: %s"),RunBank ? TEXT("loaded 2 clips") : TEXT("missing or invalid"));
+        }
+        Was=Requested;
+        UseRun=Requested && RunBank;
+    }
+    bool IsRunClip(int32 Id) { return UseRun && (Id==Run || Id==Sprint); }
 
     std::atomic<const FGroundOverlay*> LiveGround{nullptr};
     // Locomocao A/B state for this frame, shared by every body: the toggle is global.
@@ -375,6 +404,7 @@ namespace Gesture11
         if (LowBank && IsLowClip(Id) && (UseLow || Id>=LowBack)) return LowBank->Clips[Id];
         const FGroundOverlay* Ground=bGround ? LiveGround.load() : nullptr;
         if (Ground && Ground->Has[Id]) return Ground->Clips[Id];
+        if (IsRunClip(Id)) return RunBank->Clips[Id];
         const FOverlay* Overlay=bAlt ? LiveOverlay.load() : nullptr;
         return Overlay && Overlay->Has[Id] ? Overlay->Clips[Id] : Library().Clips[Id];
     }
@@ -387,6 +417,7 @@ namespace Gesture11
         if (LowBank && IsLowClip(Id) && (UseLow || Id>=LowBack)) return LowBank->Speed[Id];
         const FGroundOverlay* Ground=bGround ? LiveGround.load() : nullptr;
         if (Ground && Ground->Has[Id]) return Ground->Speed[Id];
+        if (IsRunClip(Id)) return RunBank->Speed[Id];
         return Id==Run ? 507. : Id==Sprint ? 640. : 0.;
     }
 
@@ -485,6 +516,7 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,float Dt,co
 #endif
     bAlt=Alternate();
     UpdateLow();
+    UpdateRun();
     GGround=GroundAlternate(ShadyportConsume::RepairGASP());
     const FAirTiming& Cut=TimingOf(bAlt);
     auto ClipAt=[this](int32 Id)->const FClip& {
@@ -566,6 +598,8 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,float Dt,co
     {
         // Carry the normalized stride across gaits, as the approved gallery does.
         if (IsGait(Current) && IsGait(Next)) Start=Stride()*ClipAt(Next).Duration;
+        // The running landing hands over on the same foot: a sprint takes it at the commit, a run at its end.
+        else if (Current==RunningJump && bAlt && !GGround && IsRunClip(Next)) Start=(Next==Sprint ? .32 : .86)*ClipAt(Next).Duration;
         // A settled gait fades out still playing. Anything else (a fade already under way, a one-shot)
         // keeps the last pose, as before.
         const bool bLive=IsGait(Current) && IsGait(Next) && Blend>=.16 && !Local.IsEmpty();
