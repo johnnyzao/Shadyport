@@ -31,14 +31,14 @@ public:
     double ShownTurn() const { return LastTurned; }
     double VisibleYaw() const { return LastActorYaw+Facing; }
     bool IsStrafing() const { return bStrafing; }
-    void UpdateLocomotion(EShadyportLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
+    void UpdateLocomotion(bool bCrouched,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
     void BeginStrideBlend();
     float ShoulderHeight() const;
     // Raises or lowers the torso so the held barrel follows the view pitch.
     // Grip is the model rotation relative to HandGrip_R.
     void SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt,bool bInstant);
     // Carry (weapon up): eased 0..1 ramp of the up carry, used outside the draw and holster
-    // gesture (reloads, slides); the gesture's own clock blends the up hold in and out.
+    // gesture (reloads); the gesture's own clock blends the up hold in and out.
     void SetUpCarry(bool bWant,float Dt);
     // Holds the clip's first frame on the torso, from spine_01 up, over the current legs.
     // Recoil (0..~1.4) briefly lifts the chest after a shot.
@@ -156,17 +156,13 @@ private:
     int32 RestGripDesign=INDEX_NONE;
     FQuat RestGripRotation[3];
     float PoseDelta=0;
-    bool bFrontSlide=false;
     float BlendAge=0;
     float CrouchWeight=0;
     // The crouch as the arms and torso layers see it: eased over .3 s so the hold does not jump to the
     // crouched grip in one frame (CrouchWeight follows the legs at a 60 ms time constant).
     float CrouchUpper=0, CrouchUpperRaw=0;
-    float SlideWeight=0;
     FVector StepDirection=FVector::ZeroVector;
     float Cycle=0;
-    float FrontCycle=0;
-    float FrontStepWeight=0;
     float RunPhase=0;
     float RunWeight=0;
     float CarryStride=0;
@@ -174,7 +170,5 @@ private:
     double Facing=0, FacingSpeed=0, LastActorYaw=0;
     float ShootTarget=0;
     bool bFacingReady=false, bStrafing=true;
-    float ActionAge=0;
-    float SlideSide=0;
     float LegYaw=0;
 };

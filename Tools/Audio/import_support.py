@@ -7,13 +7,13 @@ import unreal as ue
 ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
 BANK = ROOT / "Assets/Shared/Audio/SupportV2"
 DEST = "/Game/Shadyport/Audio"
-NAMES = """Equip Hurt Slide Step1 Step2 Step3 Step4 Jump Land GT_Crash GT_Landing
+NAMES = """Equip Hurt Step1 Step2 Step3 Step4 Jump Land GT_Crash GT_Landing
 GT_Wreck GT_Glass GT_Metal GT_Skid EngineLoop Horn Siren SFX_Harbour CatchBag
 SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce Tap SFX_MenuMove SFX_MenuConfirm Ping Chime""".split()
 LOOPS = {"GT_Skid", "EngineLoop", "SFX_Harbour"}
 
 
-REPLACEMENTS = set("""Slide GT_Crash GT_Landing GT_Skid EngineLoop Horn Siren SFX_Harbour
+REPLACEMENTS = set("""GT_Crash GT_Landing GT_Skid EngineLoop Horn Siren SFX_Harbour
 CatchBag SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce SFX_MenuMove SFX_MenuConfirm Ping Chime""".split())
 
 

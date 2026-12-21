@@ -4,9 +4,9 @@
 // Local listener only. The range and the character use the same cadence.
 struct FShadyportFootAudio
 {
-    enum ECue : uint8 { Walk, Run, Crouch, Jump, Land, Slide, Equip, Pack, Stop, Count };
+    enum ECue : uint8 { Walk, Run, Crouch, Jump, Land, Equip, Pack, Stop, Count };
     void Play(const UObject* Owner,ECue Cue,float GainScale=1.f);
-    void Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,bool Sliding,
+    void Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,
         bool Sand,const class USkeletalMeshComponent* Legs);
     TSharedPtr<struct FShadyportFootSamples> Bank;
     FRandomStream Variation{1977};

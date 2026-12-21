@@ -17,7 +17,6 @@ Apoio V2;Ambiente portuário;Content/Shadyport/Audio/ApoioV2/SFX_Harbour.uasset;
 Apoio V2;Confirmação;Content/Shadyport/Audio/ApoioV2/SFX_MenuConfirm.uasset;Assets/Shared/Audio/SupportV2/SFX_MenuConfirm.wav;0.277;Não;2fbddbbd134e5073f5b06699afa3b804b44bc1f8c31ebe33ed518420a12c90d2
 Apoio V2;Navegação;Content/Shadyport/Audio/ApoioV2/SFX_MenuMove.uasset;Assets/Shared/Audio/SupportV2/SFX_MenuMove.wav;0.095;Não;d1b15a613c125634a5b69c71302c2944ff90d03791cbfa146082e270b231320e
 Apoio V2;Abertura do cofre;Content/Shadyport/Audio/ApoioV2/Siren.uasset;Assets/Shared/Audio/SupportV2/Siren.wav;2.59552;Não;af4211cc8eaf7db542e55c5083571ad9d1856aa7df0bb62518441376895515a6
-Apoio V2;Deslize;Content/Shadyport/Audio/ApoioV2/Slide.uasset;Assets/Shared/Audio/SupportV2/Slide.wav;0.6325;Não;22b49a13079f823a9d099044804f0b4b3154e0c3cffb9ae792b00b8556eb0b7a
 Preservado;Disparo;Content/Shadyport/Audio/Basalto.uasset;;;;76b7fede8d10e3141f4be00236891fbfa44759e57d323b52dc04bdbd2aadd4f5
 Preservado;Disparo;Content/Shadyport/Audio/Brasa.uasset;;;;76703813b5233157b996268cc05393a9ffbb93f27e5924e71bd14e2b94944850
 Arquivo anterior;Mala no mostruário;Content/Shadyport/Audio/CatchBag.uasset;;;;73aa50f49fd3dd572b31ebfdbb26c7f62346c66b6e273ba4d49a8c9d35e22af8
@@ -322,7 +321,6 @@ Arquivo anterior;Ambiente portuário;Content/Shadyport/Audio/SFX_Harbour.uasset;
 Arquivo anterior;Confirmação;Content/Shadyport/Audio/SFX_MenuConfirm.uasset;;;;a73dc4ca3239b5c01574e9ef93d47e96e8c2bf5de2d406b987a7276ada9df8a5
 Arquivo anterior;Navegação;Content/Shadyport/Audio/SFX_MenuMove.uasset;;;;fdd6236321417f0b75d5115b43d2e1fc7bcdf369d205df0d12f1a52749493e9e
 Arquivo anterior;Abertura do cofre;Content/Shadyport/Audio/Siren.uasset;;;;714ba0af8bab178d273089d12e29b5bd373e9130e68a5b5beac7b679fe84cd88
-Arquivo anterior;Deslize;Content/Shadyport/Audio/Slide.uasset;;;;212dba4466d2e8977f9593370e3c8293e74af89644813c9ba57c92d6da3b81e8
 Preservado;Recarga ou recurso de segurança;Content/Shadyport/Audio/Snap.uasset;;;;04870c73b6383775d8d87543edf9caa56ae9daa589499b44d72d22533c639463
 Arquivo V2;Passo 1;Content/Shadyport/Audio/Step1.uasset;Assets/Shared/Audio/SupportV2/Step1.wav;0.26967;Não;e4e82c8dedf011fba4318edb4b289a10dcec388f4c40921086dd673445422e7e
 Arquivo V2;Passo 2;Content/Shadyport/Audio/Step2.uasset;Assets/Shared/Audio/SupportV2/Step2.wav;0.25533;Não;8987d6fc965cf55b967f7e2a3333510f8be03809b58f2cff2c57a0c66778c2ac
@@ -479,14 +477,6 @@ Movimento 12;Correr em areia 1;Content/Shadyport/Audio/Movimento12/M12_Run_Sand_
 Movimento 12;Correr em areia 2;Content/Shadyport/Audio/Movimento12/M12_Run_Sand_2.uasset;Assets/Shared/Audio/Movement12/M12_Run_Sand_2.wav;0.2;NÃ£o;94dcb03a20dc233be7005f6df909344513de431f50b6ba52e4ff4be0dc639196
 Movimento 12;Correr em areia 3;Content/Shadyport/Audio/Movimento12/M12_Run_Sand_3.uasset;Assets/Shared/Audio/Movement12/M12_Run_Sand_3.wav;0.2;NÃ£o;5d19c571ef788db7050cfd9bb60013c6864f142c6ea41ec6595bbca8659ec8b8
 Movimento 12;Correr em areia 4;Content/Shadyport/Audio/Movimento12/M12_Run_Sand_4.uasset;Assets/Shared/Audio/Movement12/M12_Run_Sand_4.wav;0.2;NÃ£o;7906d03dfacaf92feb34c919022fe60f51cd783112217f603ec3a5116d008225
-Movimento 12;Deslize em piso duro 1;Content/Shadyport/Audio/Movimento12/M12_Slide_Hard_1.uasset;Assets/Shared/Audio/Movement12/M12_Slide_Hard_1.wav;0.63;NÃ£o;42a943ae962deada44fd4c54a77515f78015839542aa24aca03bef2e0a8be2cc
-Movimento 12;Deslize em piso duro 2;Content/Shadyport/Audio/Movimento12/M12_Slide_Hard_2.uasset;Assets/Shared/Audio/Movement12/M12_Slide_Hard_2.wav;0.63;NÃ£o;58bff684e13af14af1f9b75ab775912544bc5309dd9b0572e85dd3e3b85d1958
-Movimento 12;Deslize em piso duro 3;Content/Shadyport/Audio/Movimento12/M12_Slide_Hard_3.uasset;Assets/Shared/Audio/Movement12/M12_Slide_Hard_3.wav;0.63;NÃ£o;14f118e6545a9ae6b9988a0424536b4ad86e737c89b59f88eaca4cb87161f53f
-Movimento 12;Deslize em piso duro 4;Content/Shadyport/Audio/Movimento12/M12_Slide_Hard_4.uasset;Assets/Shared/Audio/Movement12/M12_Slide_Hard_4.wav;0.63;NÃ£o;b2768a79e3debaa6c10b99ad7a81f2bdc477ee195211a194c0df46c7f0b73332
-Movimento 12;Deslize em areia 1;Content/Shadyport/Audio/Movimento12/M12_Slide_Sand_1.uasset;Assets/Shared/Audio/Movement12/M12_Slide_Sand_1.wav;0.63;NÃ£o;5897438a091b10ef439aaef8beff7b086ca85b193730059558a53c15247f9397
-Movimento 12;Deslize em areia 2;Content/Shadyport/Audio/Movimento12/M12_Slide_Sand_2.uasset;Assets/Shared/Audio/Movement12/M12_Slide_Sand_2.wav;0.63;NÃ£o;7aee459e31d641fb800162dabf30ff9c05a7a9157215fa7511c9b7ee97862952
-Movimento 12;Deslize em areia 3;Content/Shadyport/Audio/Movimento12/M12_Slide_Sand_3.uasset;Assets/Shared/Audio/Movement12/M12_Slide_Sand_3.wav;0.63;NÃ£o;35b638902d0858262a5f57a0d438a5115ae886dc4d92e34dcb9ee40f72e81929
-Movimento 12;Deslize em areia 4;Content/Shadyport/Audio/Movimento12/M12_Slide_Sand_4.uasset;Assets/Shared/Audio/Movement12/M12_Slide_Sand_4.wav;0.63;NÃ£o;fb14dd804470c2f4b6936098b5a9adb0721458a03cc542c111d93e8686db6c80
 Movimento 12;Travagem em piso duro 1;Content/Shadyport/Audio/Movimento12/M12_Stop_Hard_1.uasset;Assets/Shared/Audio/Movement12/M12_Stop_Hard_1.wav;0.27;NÃ£o;e22ef6282fe1a930505313041f3ce3cbe0ce761c7e961da0caea3b8d09d27a2f
 Movimento 12;Travagem em piso duro 2;Content/Shadyport/Audio/Movimento12/M12_Stop_Hard_2.uasset;Assets/Shared/Audio/Movement12/M12_Stop_Hard_2.wav;0.27;NÃ£o;eb64426721546702d153b9196b73ff9be1bb3ecfef6a60dcf347c47179f37b88
 Movimento 12;Travagem em piso duro 3;Content/Shadyport/Audio/Movimento12/M12_Stop_Hard_3.uasset;Assets/Shared/Audio/Movement12/M12_Stop_Hard_3.wav;0.27;NÃ£o;5b65d1140d1658d2c3896f086f703352ed58302b9cd5ce4a4f63e46ca3971dcc

@@ -1,6 +1,6 @@
 # Movimento 12
 
-Seleção aprovada em 14 de dezembro de 2026. A pasta contém 72 sinais locais mono PCM de 16 bits a 24 kHz. Cada gesto tem quatro variantes por piso. Hard significa piso duro e Sand, areia.
+Seleção aprovada em 14 de dezembro de 2026. A pasta contém 64 sinais locais mono PCM de 16 bits a 24 kHz. Cada gesto tem quatro variantes por piso. Hard significa piso duro e Sand, areia.
 
 | Gesto | Tomada | Duração | Ganho do percurso |
 | --- | --- | --- | --- |
@@ -9,7 +9,6 @@ Seleção aprovada em 14 de dezembro de 2026. A pasta contém 72 sinais locais m
 | Crouch | Lastro | 240 ms | 0,09 |
 | Jump | Lastro | 340 ms | 0,44 |
 | Land | Lastro | 440 ms | 0,52 a 0,72 |
-| Slide | Lona | 630 ms | 0,57 |
 | Equip | Mola limpa | 360 ms | 0,68 |
 | Pack | Mola limpa | 330 ms | 0,27 |
 | Stop | Mola limpa | 270 ms | 0,18 |
@@ -35,6 +34,6 @@ As 583 680 amostras da soma do banco da galeria coincidiram com os WAV de produ�
 
 ## Reprodução em jogo
 
-O jogador local ouve os apoios pelo contacto dos pés ou pela cadência de recurso. O agachamento tem prioridade sobre a velocidade. A corrida entra a 510 cm/s. A travagem exige um apoio recente e velocidade inferior a 45 cm/s, sem salto ou deslize. A mochila toca quando o equipamento visível muda para uma mochila após o início da marcha simulada. A troca conserva o canal de equipamento. Os restantes gestos usam Efeitos. Os bancos antigos ficam disponíveis para os testes históricos.
+O jogador local ouve os apoios pelo contacto dos pés ou pela cadência de recurso. O agachamento tem prioridade sobre a velocidade. A corrida entra a 510 cm/s. A travagem exige um apoio recente e velocidade inferior a 45 cm/s, sem salto. A mochila toca quando o equipamento visível muda para uma mochila após o início da marcha simulada. A troca conserva o canal de equipamento. Os restantes gestos usam Efeitos. Os bancos antigos ficam disponíveis para os testes históricos.
 
-Para gravar os nove gestos por piso, abrir o mapa Menu no UnrealEditor em modo de jogo com renderização ativa e os argumentos `-FugaWardrobe -FugaAudioProbeMovement -FugaAudioProbeVolume=60 -FugaAudioProbe=<pasta> -abslog=<pasta>/render.log`. Usar uma pasta isolada dentro de output. Correr `python -B Tests/test_movement12_audio.py <pasta>/render.log <pasta>/FugaAudioProbe.wav`. Para observar os contactos em partida, usar `-FugaFootProbe -FugaAudioProbeMovement` sem indicar a pasta de gravação.
+Para gravar os oito gestos por piso, abrir o mapa Menu no UnrealEditor em modo de jogo com renderização ativa e os argumentos `-FugaWardrobe -FugaAudioProbeMovement -FugaAudioProbeVolume=60 -FugaAudioProbe=<pasta> -abslog=<pasta>/render.log`. Usar uma pasta isolada dentro de output. Correr `python -B Tests/test_movement12_audio.py <pasta>/render.log <pasta>/FugaAudioProbe.wav`. Para observar os contactos em partida, usar `-FugaFootProbe -FugaAudioProbeMovement` sem indicar a pasta de gravação.

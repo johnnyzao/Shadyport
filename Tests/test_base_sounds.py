@@ -16,7 +16,7 @@ class BaseSounds(unittest.TestCase):
         output.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=output, prefix="sounds-") as folder:
             cues=generate(folder)
-            self.assertEqual([p.stem for p in cues],["Tap","Snap","Ping","Chime","Latch","Slide","Stone","Metal","Glass","Wood"])
+            self.assertEqual([p.stem for p in cues],["Tap","Snap","Ping","Chime","Latch","Stone","Metal","Glass","Wood"])
             for p in cues:
                 with wave.open(str(p),"rb") as sound:
                     self.assertEqual(sound.getframerate(),44100)

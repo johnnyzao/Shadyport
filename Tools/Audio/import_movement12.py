@@ -19,7 +19,7 @@ DEST = "/Game/Shadyport/Audio/Movimento12"
 APPROVED = "13c83b0958ea3736f35037691071374953c7f4d5eb8bcf9e0bd97bfd987f287d"
 EVENTS = (
     ("Walk", "andar", 230), ("Run", "correr", 200), ("Crouch", "baixo", 240),
-    ("Jump", "salto", 340), ("Land", "queda", 440), ("Slide", "deslize", 630),
+    ("Jump", "salto", 340), ("Land", "queda", 440),
     ("Equip", "troca", 360), ("Pack", "mochila", 330), ("Stop", "travar", 270),
 )
 CUES = {

@@ -53,7 +53,7 @@ Prevalece ERROR, depois FAIL e por fim INCOMPLETE. Walkthrough e Gallery guardam
 
 ```powershell
 .\Tools\Atelier\Mcp.ps1 Sessions
-.\Tools\Atelier\Mcp.ps1 Get -Port 18592 -Name Shadyport.SlideGASP
+.\Tools\Atelier\Mcp.ps1 Get -Port 18592 -Name Shadyport.Jump
 ```
 
-Escolhe a porta listada para a janela pretendida. Os oito alternadores exigem -Port e só escrevem numa sessão Live Development do projeto. Por exemplo, para ativar a variante GASP nessa janela, usa `./Tools/Atelier/Slide.ps1 GASP -Port 18592`. O cliente verifica o processo e a porta. O alternador volta a ler o valor após a alteração.
+Escolhe a porta listada para a janela pretendida. Os alternadores exigem -Port e só escrevem numa sessão Live Development do projeto. Por exemplo, para ativar a variante GASP nessa janela, usa `./Tools/Atelier/Jump.ps1 GASP -Port 18592`. O cliente verifica o processo e a porta. O alternador volta a ler o valor após a alteração.

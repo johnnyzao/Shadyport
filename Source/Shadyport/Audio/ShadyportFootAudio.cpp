@@ -9,7 +9,7 @@ struct FShadyportFootSamples
     FShadyportFootSamples()
     {
         static constexpr const TCHAR* Names[]={TEXT("Walk"),TEXT("Run"),TEXT("Crouch"),TEXT("Jump"),
-            TEXT("Land"),TEXT("Slide"),TEXT("Equip"),TEXT("Pack"),TEXT("Stop")};
+            TEXT("Land"),TEXT("Equip"),TEXT("Pack"),TEXT("Stop")};
         static_assert(UE_ARRAY_COUNT(Names)==FShadyportFootAudio::Count);
         for (int32 I=0;I<FShadyportFootAudio::Count;++I)
             for (int32 Floor=0;Floor<2;++Floor)
@@ -31,7 +31,7 @@ void FShadyportFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
         if (!ShadyportSfx::CanPlay(Owner->GetWorld())) return;
         Bank=MakeShared<FShadyportFootSamples>();
     }
-    static constexpr float Gains[]={.18f,.24f,.09f,.44f,.72f,.57f,.68f,.27f,.18f};
+    static constexpr float Gains[]={.18f,.24f,.09f,.44f,.72f,.68f,.27f,.18f};
     static_assert(UE_ARRAY_COUNT(Gains)==Count);
     // Keep the same variation history across changes of pace and terrain.
     uint8& Last=LastTake[Cue<=Crouch ? Walk : Cue];
@@ -46,7 +46,7 @@ void FShadyportFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
     }
 }
 
-void FShadyportFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,bool Sliding,
+void FShadyportFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,
     bool Sand,const USkeletalMeshComponent* Legs)
 {
     if (Dt<=0) return;
@@ -56,7 +56,7 @@ void FShadyportFootAudio::Update(const UObject* Owner,float Dt,float Speed,float
         if (!ShadyportSfx::CanPlay(Owner->GetWorld())) return;
         Bank=MakeShared<FShadyportFootSamples>();
     }
-    if (!Grounded || Sliding) CanStop=false;
+    if (!Grounded) CanStop=false;
     if (CanStop && Speed<45.f)
     {
         if (SinceStep<.8f) Play(Owner,Stop);
@@ -80,7 +80,7 @@ void FShadyportFootAudio::Update(const UObject* Owner,float Dt,float Speed,float
     Started=true;
     WasGrounded=Grounded;
     SinceStep+=Dt;
-    if (!Grounded || Sliding || Speed<45 || Lockout>0)
+    if (!Grounded || Speed<45 || Lockout>0)
     {
         Lifted[0]=Lifted[1]=false;
         SinceLift=1.f;

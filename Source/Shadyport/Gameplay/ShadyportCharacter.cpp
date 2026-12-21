@@ -198,8 +198,6 @@ void AShadyportCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         const bool bTravel=Binding==EShadyportAction::Forward || Binding==EShadyportAction::Backward ||
             Binding==EShadyportAction::Left || Binding==EShadyportAction::Right || Binding==EShadyportAction::Run;
         Action->ValueType=bTravel ? EInputActionValueType::Axis1D : EInputActionValueType::Boolean;
-        // Crouch and slide may overlap on just one of the two bindings.
-        if (Binding==EShadyportAction::Crouch || Binding==EShadyportAction::Slide) Action->bConsumeInput=false;
         // A shared action keeps a hold active until both keys are up.
         if (Primary.IsValid()) OnFoot->MapKey(Action,Primary);
         if (Secondary.IsValid() && Secondary!=Primary) OnFoot->MapKey(Action,Secondary);
@@ -217,7 +215,6 @@ void AShadyportCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Right,&AShadyportCharacter::Right,nullptr,true);
     Bind(A::Jump,&AShadyportCharacter::Jump,&AShadyportCharacter::StopJumping);
     Bind(A::Run,&AShadyportCharacter::Run,&AShadyportCharacter::Walk);
-    Bind(A::Slide,&AShadyportCharacter::StartSlide);
     Bind(A::Crouch,&AShadyportCharacter::Duck,&AShadyportCharacter::Stand);
     Bind(A::Fire,&AShadyportCharacter::StartFire,&AShadyportCharacter::ReleaseFire,false,&AShadyportCharacter::StopFire);
     Bind(A::Aim,&AShadyportCharacter::StartAim,&AShadyportCharacter::ReleaseAim,false,&AShadyportCharacter::EndAim);
@@ -254,20 +251,9 @@ void AShadyportCharacter::Duck()
 {
     if (const auto* PC=Cast<AShadyportPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (!OnFootNow()) return;
-    bDuckHeld=true;
     Crouch();
 }
-void AShadyportCharacter::StartSlide()
-{
-    if (const auto* PC=Cast<AShadyportPlayerController>(Controller); PC && PC->FieldOpen()) return;
-    if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
-}
-void AShadyportCharacter::DuckOrSlide()
-{
-    StartSlide();
-    Duck();
-}
-void AShadyportCharacter::Stand(){ bDuckHeld=false; if (LowMove.Kind==EShadyportLowMove::None) UnCrouch(); }
+void AShadyportCharacter::Stand(){ UnCrouch(); }
 void AShadyportCharacter::Run(){ bShiftHeld=true; bFireBreaksSprint=false; UpdatePace(); }
 void AShadyportCharacter::Walk(){ bShiftHeld=false; UpdatePace(); }
 float AShadyportCharacter::SprintSpeed() const
@@ -319,7 +305,7 @@ void AShadyportCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPos
 }
 bool AShadyportCharacter::Sprinting() const
 {
-    return PaceMode==1 && OnFootNow() && !bIsCrouched && !Sliding() && !IsBot() &&
+    return PaceMode==1 && OnFootNow() && !bIsCrouched && !IsBot() &&
         GetCharacterMovement()->GetCurrentAcceleration().SizeSquared2D()>1.;
 }
 void AShadyportCharacter::UpdateFacing()
@@ -361,7 +347,7 @@ void AShadyportCharacter::UpdateFacing()
 float AShadyportCharacter::MovementSpread() const
 {
     const auto* Move=GetCharacterMovement();
-    return ShadyportFps::Movement(GetVelocity().Size2D(),560.,bIsCrouched || Move->MaxWalkSpeed<=300.f,Sliding());
+    return ShadyportFps::Movement(GetVelocity().Size2D(),560.,bIsCrouched || Move->MaxWalkSpeed<=300.f);
 }
 void AShadyportCharacter::UpdateClearance(FRotator Look)
 {
@@ -692,7 +678,6 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         ForceNetUpdate();
     }
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
-    UpdateLowMove();
     if (const auto* DeskPC=Cast<AShadyportPlayerController>(Controller); !DeskPC || !DeskPC->CashWeight) UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
@@ -707,7 +692,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     const bool bSand=Shop && (Shop->bLab ? FMath::Abs(At.X)<11900 && FMath::Abs(At.Y)<6700 :
         FMath::Abs(At.X)<3020 && FMath::Abs(At.Y-1370)<510);
     FootAudio.Update(this,DeltaSeconds,FootVelocity.Size2D(),FootVelocity.Z,
-        GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,Sliding(),bSand,GetMesh());
+        GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,bSand,GetMesh());
     // Restore the purchased selection after a utility or a respawn.
     if (Shop && !Shop->bLab && !Utility && !HasCase() && Shop->Selected!=INDEX_NONE &&
         Shop->Selected!=DesignIndex())

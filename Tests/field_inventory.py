@@ -285,12 +285,12 @@ def exercise_consumables(probe, capture):
         probe.key("LeftShift", True)
         probe.until(lambda s: s["pawn_speed"] >= 640, "sprint before plate")
         probe.key("LeftControl", True)
-        probe.until(lambda s: s["sliding"], "slide before plate")
+        probe.until(lambda s: s["crouched"], "crouch before plate")
         plate = probe.key("Three", True)
         probe.key("Three", False)
-        assert plate["sliding"] and plate["applying"] == 19, plate
+        assert plate["crouched"] and plate["applying"] == 19, plate
         probe.key("LeftControl", False)
-        probe.until(lambda s: not s["sliding"] and s["applying"] == 19, "plate after slide")
+        probe.until(lambda s: not s["crouched"] and s["applying"] == 19, "plate after crouch")
     finally:
         probe.key("LeftControl", False)
         probe.key("LeftShift", False)
@@ -696,7 +696,7 @@ def exercise_fast_move(probe):
     # Atomic presses: between commands the pointer drifts, and with the button down that is a sweep.
     state = probe.press("external", state["source_cell"], "left")
     assert state["pack_wide"] == wide and state["pack"] == pack_count + 1, state
-    assert not state["crouched"] and not state["sliding"], state
+    assert not state["crouched"], state
     state = probe.press("pack", state["pack_cell"], "left")
     assert state["source_wide"] == wide and state["pack"] == pack_count, state
     state = probe.press("external", state["source_cell"], "left")
@@ -713,7 +713,7 @@ def exercise_fast_move(probe):
     probe.key("LeftControl", True)
     time.sleep(.25)
     state = probe.run("state")
-    assert not state["crouched"] and not state["sliding"], state
+    assert not state["crouched"], state
     probe.key("LeftControl", False)
     assert probe.tap("Escape")["view"] == 0
     probe.key("LeftControl", True)

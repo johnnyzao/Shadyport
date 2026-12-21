@@ -24,7 +24,7 @@ def exercise(probe, primary=4):
     probe.run("state", timeout=180)
     probe.until(lambda s: s["ready"] and s["view"] == 0, "inventory ready")
     # Use the actual spawn. The retired road fixture can put the player below the city.
-    probe.until(lambda s: s["vz"] == 0 and not s["sliding"], "grounded at spawn", 20)
+    probe.until(lambda s: s["vz"] == 0, "grounded at spawn", 20)
     probe.run("grenadekit testzone" if primary == 6 else "grenadekit city")
     probe.run("supply 21")  # The large backpack opens the utility keys.
     inventory = probe.tap("B")

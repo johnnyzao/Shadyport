@@ -9,10 +9,10 @@ class APlayerController;
 // the test track and the Settings screens of the main menu and the match.
 // Every key the match listens to lives here. Only the navigation inside an open
 // menu (arrows, Enter, Esc, Tab, mouse) is fixed, and it never blocks a binding.
-// Each line is one column of the Teclas page and holds ShadyportKeys::Rows actions.
+// The final column of the keys page may be shorter.
 enum class EShadyportAction : uint8
 {
-    Forward, Backward, Left, Right, Jump, Run, Crouch, Slide, Slow, Fire, Aim, Reload, Swap, Shoulder, Pendant,
+    Forward, Backward, Left, Right, Jump, Run, Crouch, Slow, Fire, Aim, Reload, Swap, Shoulder, Pendant,
     Use, Inventory, Car, LookBack, Drop, Pass, Caldera, Ping, PingSecond, Map, Scores, Report, Guide, Menu, FastMove,
     Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10, NextItem, PreviousItem, CipherLeft, CipherUp, CipherRight,
     Sound, SensitivityDown, SensitivityUp, Practice, Garage, Flight, Admin, TestZoneCars, TestZoneShop, Trial1, Trial2, Trial3, Trial4, Leave, PushToTalk,
@@ -23,8 +23,8 @@ namespace ShadyportKeys
 {
     inline constexpr int32 Count=int32(EShadyportAction::Count);
     inline constexpr int32 Rows=15,Columns=4;
-    // Voice occupies the last slot without renumbering existing actions.
-    static_assert(Count==Rows*Columns);
+    // Navigation clamps horizontal moves to the last available action.
+    static_assert(Count>Rows*(Columns-1) && Count<=Rows*Columns);
     inline constexpr int32 SlotCount=10;
     inline EShadyportAction Slot(int32 Index) { return EShadyportAction(int32(EShadyportAction::Slot1)+Index); }
 
@@ -36,8 +36,8 @@ namespace ShadyportKeys
     bool Down(const APlayerController* PC,EShadyportAction Action);
     bool Pressed(const APlayerController* PC,EShadyportAction Action);
     // Assigns Key to Action. A key already used by another action swaps with it.
-    // Agachar and Deslizar may share a key, as they do by default. So may the quick
-    // sensitivity keys and the TestZone shops, where the shops take priority.
+    // The quick
+    // sensitivity keys and the TestZone shops may share keys. The shops take priority.
     // When the pair still needs the old key, the displaced action is left without one.
     // Only gamepad, touch and analog inputs are refused.
     EResult Set(EShadyportAction Action,const FKey& Key,EShadyportAction* Swapped=nullptr);

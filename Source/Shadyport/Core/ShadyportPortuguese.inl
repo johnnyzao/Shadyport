@@ -169,7 +169,6 @@
 {TEXT("Jump · brake"),TEXT("Saltar · travão")},
 {TEXT("Sprint"),TEXT("Correr")},
 {TEXT("Crouch"),TEXT("Agachar")},
-{TEXT("Slide"),TEXT("Deslizar")},
 {TEXT("Walk"),TEXT("Andar devagar")},
 {TEXT("Fire"),TEXT("Disparar")},
 {TEXT("Aim"),TEXT("Mirar")},

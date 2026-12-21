@@ -392,7 +392,6 @@ Cada peça tem hoje dois nomes, um na loja e outro no inventário. Mantenho os d
 | Saltar · travão | Jump · brake |
 | Correr | Sprint |
 | Agachar | Crouch |
-| Deslizar | Slide |
 | Andar devagar | Walk |
 | Disparar | Fire |
 | Mirar | Aim |

@@ -44,8 +44,7 @@ namespace
         }
 
         const FVector Origin=Runner.GetCapsuleComponent()->GetComponentLocation();
-        const double Height=Runner.Sliding() ? 48. :
-            Runner.GetCharacterMovement()->IsCrouching() ? 74. : 80.;
+        const double Height=Runner.GetCharacterMovement()->IsCrouching() ? 74. : 80.;
         return {Origin+FVector(0,0,Height)};
     }
 
@@ -56,14 +55,14 @@ namespace
         double Radius,HalfHeight;
         TWeakObjectPtr<AShadyportCar> Ride;
         uint8 Seat;
-        bool Crouched,Sliding,Active;
+        bool Crouched,Active;
     };
 
     FShotPose Capture(const AShadyportCharacter& Runner)
     {
         const auto& C=*Runner.GetCapsuleComponent();
         return {C.GetComponentTransform(),HeadVolume(Runner),C.GetScaledCapsuleRadius(),
-            C.GetScaledCapsuleHalfHeight(),Runner.Ride.Get(),Runner.RideSeat,!!Runner.bIsCrouched,Runner.Sliding(),
+            C.GetScaledCapsuleHalfHeight(),Runner.Ride.Get(),Runner.RideSeat,!!Runner.bIsCrouched,
             Runner.Ride ? !Runner.Out() : Runner.Present() && Runner.GetActorEnableCollision()};
     }
 

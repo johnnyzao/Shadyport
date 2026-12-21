@@ -172,7 +172,7 @@ void AShadyportGallery::SettingsProbe(const FString& Path)
                 return FPointerEvent(0,FVector2D::ZeroVector,FVector2D::ZeroVector,TSet<FKey>(),Button,Wheel,FModifierKeysState());
             };
             const auto Edit=[&](EShadyportAction Action) { G.SettingsPanel.Keys.Row=int32(Action); G.Action(EKeys::Enter); };
-            Edit(EShadyportAction::Slide);
+            Edit(EShadyportAction::Slow);
             Widget->OnMouseButtonDown(Geo,Pointer(EKeys::ThumbMouseButton2,0));
             if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             Edit(EShadyportAction::Reload);
@@ -184,7 +184,7 @@ void AShadyportGallery::SettingsProbe(const FString& Path)
             Edit(EShadyportAction::Menu);
             G.Action(EKeys::F10);
             if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
-            const bool bPass=ShadyportKeys::Get(EShadyportAction::Slide)==EKeys::ThumbMouseButton2 &&
+            const bool bPass=ShadyportKeys::Get(EShadyportAction::Slow)==EKeys::ThumbMouseButton2 &&
                 ShadyportKeys::Get(EShadyportAction::Crouch)==EKeys::LeftControl &&
                 ShadyportKeys::Get(EShadyportAction::Reload)==EKeys::MouseScrollDown && ShadyportKeys::Get(EShadyportAction::NextItem)==EKeys::R &&
                 ShadyportKeys::Get(EShadyportAction::Map)==EKeys::One && ShadyportKeys::Get(EShadyportAction::Slot1)==EKeys::M &&

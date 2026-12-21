@@ -10,7 +10,7 @@ import wave
 from array import array
 
 ROOT = Path(__file__).resolve().parents[1]
-CUES = 'Walk Run Crouch Jump Land Slide Equip Pack Stop'.split()
+CUES = 'Walk Run Crouch Jump Land Equip Pack Stop'.split()
 FLOORS = ('Hard', 'Sand')
 PROBE = sys.argv[1:] if __name__ == '__main__' else []
 

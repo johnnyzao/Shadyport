@@ -23,7 +23,7 @@ Em **Ombro**, escolhes de que lado fica a câmara de terceira pessoa:
 
 A câmara não muda de ombro automaticamente junto a paredes ou esquinas. **N**, por defeito (reatribuível em **Teclas**), troca de ombro a qualquer momento, também a meio de um combate e com a mira ativa. A troca dura **180 ms** e mantém-se até ao fim da partida sem alterar a escolha guardada. Ao mudar de ombro, a mira continua sobre os alvos distantes. Junto a uma parede, a vista não roda para o obstáculo. O servidor recebe o lado da câmara com cada disparo.
 
-Em terceira pessoa, a personagem segura a arma do lado da câmara. Sobre o ombro direito, dispara com a mão direita. Sobre o ombro esquerdo, todo o corpo passa para a pose espelhada e a arma vai para a mão esquerda, com a coronha no ombro esquerdo e o cano junto da mira. As armas não se invertem: o modelo é o mesmo, empunhado por um canhoto. A passagem acompanha os 180 ms da câmara. Os deslizes e o andar lateral continuam a ler-se para o lado certo. Os consumíveis e a mala mantêm as poses da mão direita. Os outros jogadores veem o mesmo lado.
+Em terceira pessoa, a personagem segura a arma do lado da câmara. Sobre o ombro direito, dispara com a mão direita. Sobre o ombro esquerdo, todo o corpo passa para a pose espelhada e a arma vai para a mão esquerda, com a coronha no ombro esquerdo e o cano junto da mira. As armas não se invertem: o modelo é o mesmo, empunhado por um canhoto. A passagem acompanha os 180 ms da câmara. O andar lateral continua a ler-se para o lado certo. Os consumíveis e a mala mantêm as poses da mão direita. Os outros jogadores veem o mesmo lado.
 
 No carro, o condutor e os passageiros usam a vista exterior. Entrar cancela a mira, mesmo a meio da aproximação, e sair devolve a vista sobre o ombro.
 
@@ -47,7 +47,7 @@ As escolhas aplicam-se à Baía e à TestZone. **Trocar de ombro** (N) e a mira 
 2. Na Baía ou na TestZone, verificar que o botão esquerdo sozinho dispara com o campo de visão normal e que o botão direito aproxima a câmara sobre o ombro (85°) e a devolve ao largar.
 3. Experimentar **Alternar** com dois toques e **Segurar** com o botão premido.
 4. Entrar no carro sem mira e a meio da aproximação. Verificar condutor e passageiros, incluindo a saída em andamento e o regresso à vista sobre o ombro. Confirmar que a vista mantém a orientação e a inclinação com o rato parado, em repouso e em andamento, até voltar a mexer o rato.
-5. Confirmar que a câmara arranca sobre o ombro direito e se mantém desse lado junto a uma parede, sem trocar automaticamente. Trocar de ombro com **N** a pé, a correr e com a mira ativa, e confirmar que **Direito** e **Esquerdo** em **Definições** fixam o lado escolhido. Confirmar que a arma muda para a mão do lado da câmara, parado, a andar, a correr e a deslizar, e que outro cliente vê a mesma mão.
+5. Confirmar que a câmara arranca sobre o ombro direito e se mantém desse lado junto a uma parede, sem trocar automaticamente. Trocar de ombro com **N** a pé, a correr e com a mira ativa, e confirmar que **Direito** e **Esquerdo** em **Definições** fixam o lado escolhido. Confirmar que a arma muda para a mão do lado da câmara, parado, a andar e a correr, e que outro cliente vê a mesma mão.
 
 ## Ensaios no Unreal 5.9
 

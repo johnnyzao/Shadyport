@@ -114,7 +114,7 @@ def read_gesture():
         at += 2 + length
     width = 5 + 4 * bones
     clips = {}
-    for slot in [i for i in range(28) if i != 23]:
+    for slot in [i for i in range(28) if i not in (11, 12, 13, 23)]:
         cid, duration, frames = struct.unpack_from("<ifi", data, at)
         at += 12
         assert cid == slot

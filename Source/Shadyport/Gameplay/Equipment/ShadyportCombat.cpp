@@ -263,7 +263,6 @@ void AShadyportCharacter::ResetView_Implementation(FVector Place)
     Feedback.Reset();
     NextAttempt=0;
     NextAutoReload=0;
-    ResetLowMove();
     StopFire();
     EndAim();
     UnCrouch();
@@ -348,7 +347,6 @@ void AShadyportCharacter::UpdateState(float Dt)
         if (!OnFootNow())
         {
             StopReloadAudio();
-            ResetLowMove();
             const FVector Velocity=GetVelocity();
             Move->DisableMovement();
             GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);

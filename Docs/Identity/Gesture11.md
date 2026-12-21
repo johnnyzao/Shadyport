@@ -1,20 +1,20 @@
 # Gesto 11 no Shadyport
 
-A versão aprovada de 15 de dezembro de 2026 é a sequência de 28 ações de `output/gesto-11`, com Lastro, Eco, recuos independentes, salto em corrida e a última correção da perna que acompanha o deslize. O jogo lê `Content/Shadyport/Motion/Gesto11.bin` através do sistema de ficheiros do Unreal. A pasta está incluída em UFS. O jogo funciona sem Chrome e sem a pasta de estudo.
+O banco em jogo conserva 24 ações da galeria aprovada a 15 de dezembro de 2026. O jogo lê `Content/Shadyport/Motion/Gesto11.bin` através do sistema de ficheiros do Unreal. A pasta está incluída em UFS. O jogo funciona sem Chrome e sem a pasta de estudo.
 
 ## Reproduzir
 
-Com Unreal 5.9, Chrome e Playwright, executar `node Tools/Atelier/BakeGesture11.cjs` na raiz do Shadyport. O segundo argumento opcional é a pasta da galeria aprovada. O exportador usa a hierarquia real de SK_Ladrao, verifica as transformações e escreve 2 449 amostras incluindo os fins dos ciclos. SHA-256 da entrega aprovada `1bcbaa12742992adaccda871e17b823ef65d0f98269b8b99dc1c5faf2d92e2a7`.
+Com Unreal 5.9, Chrome e Playwright, executar `node Tools/Atelier/BakeGesture11.cjs` na raiz do Shadyport. O segundo argumento opcional é a pasta da galeria aprovada. O exportador usa a hierarquia real de SK_Ladrao e verifica as transformações. As 2 188 amostras mantêm os identificadores de origem.
 
 ## Reprodução e limites
 
-A animação em terceira pessoa com mãos livres usa as rotações locais e a posição da bacia. A transição normal dura 160 ms. O equipamento mantém a sua camada de tronco e braços. As velocidades de deslocação, a colisão e a altura dos saltos continuam a cargo do CharacterMovement. A fase aérea acompanha a velocidade vertical. O salto parado combina os segmentos de subida, queda e aterragem. O salto em corrida entra na impulsão da pista 27. Os deslizes entram no início do impulso físico e continuam a recuperação após a saída da cápsula baixa. Uma ordem nova pode interromper a recuperação.
+A animação em terceira pessoa com mãos livres usa as rotações locais e a posição da bacia. A transição normal dura 160 ms. O equipamento mantém a sua camada de tronco e braços. As velocidades de deslocação, a colisão e a altura dos saltos continuam a cargo do CharacterMovement. A fase aérea acompanha a velocidade vertical. O salto parado combina os segmentos de subida, queda e aterragem. O salto em corrida entra na impulsão da pista 27.
 
 O planeio e a natação correspondem aos modos de voo e natação do Unreal. Subir um obstáculo não tem ação de jogo dedicada. O recuo agachado usa a elevação do passo baixo com o pé dirigido para trás, porque não havia uma pista própria na galeria.
 
 ## Verificação
 
-Em desenvolvimento, no modo de jogo da Base e com as mãos livres, `-Gesture11Clip=N` reproduz uma das 28 ações completas no lugar, de 0 a 27, incluindo a altura visual do salto. Usar 11 para o deslize frontal, 12 e 13 para os laterais, 22 para a subida, 26 para o salto completo e 27 para o salto em corrida.
+Em Development, `-Gesture11Clip=N` reproduz uma das 24 ações. Os índices vão de 0 a 27, excluindo 11, 12, 13 e 23. Usar 22 para a subida, 26 para o salto completo e 27 para o salto em corrida.
 
 Na Baía, `-game -ShadyportWalkthrough -ShadyportLocomotionTest -ShadyportMotionCheck -ShadyportFreeHandsTest` verifica as amostras no esqueleto e o percurso de locomoção. Para um ensaio sem render adicionar `-nullrhi -benchmark -fps=90`. Procurar `Gesto11 parity` e `SHADYPORT_TEST` no log. O primeiro compara as pistas com o ficheiro exportado. O segundo avalia o jogo com os controlos e a física ativos.
 
@@ -39,9 +39,9 @@ O bake mantém as rotações dentro dos limites articulares, medidos pelo ângul
 
 Estudo A/B, ainda não aprovado. Só existe em desenvolvimento e o jogo arranca com o Gesto 11.
 
-**Locomoção.** `Content/Shadyport/Motion/LocomocaoGASP.bin` traz 16 ciclos Neutral do Game Animation Sample (Fab, UE 5.9, licença de conteúdo do Fab), adaptados ao SK_Ladrao nas pistas do Gesto 11 com o mesmo retarget e os mesmos limites do salto. Substituem Idle, Walk, Run, Sprint, Back, RunBack, Left, Right, as diagonais, Crouch, LowWalk, LowLeft, LowRight e as viragens no sítio. Cada ciclo é um passo completo que começa no apoio do pé esquerdo, para a fase passar de um andamento ao seguinte no mesmo pé. A cadência acompanha a velocidade da cápsula entre 0,75× e 1,4× da tomada original. O arranque e a paragem do Gesto 11 ficam de fora e os ciclos fazem a transição direta para o idle. Os deslizes, a subida, o planeio e o salto GASP aprovado não mudam. As velocidades das tomadas são: passo 200, corrida 500, sprint 700, laterais 350, trás 150/300 e agachado 225/200 cm/s.
+**Locomoção.** `Content/Shadyport/Motion/LocomocaoGASP.bin` traz 16 ciclos Neutral do Game Animation Sample (Fab, UE 5.9, licença de conteúdo do Fab), adaptados ao SK_Ladrao nas pistas do Gesto 11 com o mesmo retarget e os mesmos limites do salto. Substituem Idle, Walk, Run, Sprint, Back, RunBack, Left, Right, as diagonais, Crouch, LowWalk, LowLeft, LowRight e as viragens no sítio. Cada ciclo é um passo completo que começa no apoio do pé esquerdo, para a fase passar de um andamento ao seguinte no mesmo pé. A cadência acompanha a velocidade da cápsula entre 0,75× e 1,4× da tomada original. O arranque e a paragem do Gesto 11 ficam de fora e os ciclos fazem a transição direta para o idle. A subida, o planeio e o salto GASP aprovado não mudam. As velocidades das tomadas são: passo 200, corrida 500, sprint 700, laterais 350, trás 150/300 e agachado 225/200 cm/s.
 
-**Porte da arma (aprovado a 18 de dezembro de 2026).** Todas as armas vão para cima: a arma vai de pé, só na mão direita e ao lado da cabeça, com o punho à altura do ombro e o cano para o céu (`Shadyport.CarryUp`, 84°). O braço esquerdo fica solto e balança com a passada. Vale com o Gesto 11 e com o GASP. O porte antigo com uma mão ao lado da perna e os estudos de duas mãos em baixo e de pistola em cima foram retirados no mesmo dia. As transições seguem o relógio do gesto de sacar e guardar (Gesto10): ao guardar, a arma desce à medida que o gesto recua; ao sacar, sobe do coldre direto para cima no último terço do gesto. Ao trocar de arma, o gesto vira no coldre: uma arma entra e a outra sai no mesmo movimento, sem a mão vazia voltar ao repouso. Ao recarregar ou deslizar, desce em 0,2 s; ao apontar, sai do porte com a mesma curva com que entra a pose de mira (envelope de 215 ms). Agachado, ficam as camadas próprias dessa ação. Os testes oficiais fazem-se com a MK4-A; a pistola antiga (`SM_Carvao`) continua partida.
+**Porte da arma (aprovado a 18 de dezembro de 2026).** Todas as armas vão para cima: a arma vai de pé, só na mão direita e ao lado da cabeça, com o punho à altura do ombro e o cano para o céu (`Shadyport.CarryUp`, 84°). O braço esquerdo fica solto e balança com a passada. Vale com o Gesto 11 e com o GASP. O porte antigo com uma mão ao lado da perna e os estudos de duas mãos em baixo e de pistola em cima foram retirados no mesmo dia. As transições seguem o relógio do gesto de sacar e guardar (Gesto10): ao guardar, a arma desce à medida que o gesto recua; ao sacar, sobe do coldre direto para cima no último terço do gesto. Ao trocar de arma, o gesto vira no coldre: uma arma entra e a outra sai no mesmo movimento, sem a mão vazia voltar ao repouso. Ao recarregar, desce em 0,2 s; ao apontar, sai do porte com a mesma curva com que entra a pose de mira (envelope de 215 ms). Agachado, ficam as camadas próprias dessa ação. Os testes oficiais fazem-se com a MK4-A; a pistola antiga (`SM_Carvao`) continua partida.
 
 Para alternar na sessão Live, sem consola: `.\Tools\Atelier\Locomotion.ps1` alterna a locomoção. `GASP` liga a locomoção GASP e `Gesto11` volta ao aprovado. Na linha de comando, usar `-LocomotionGASP`.
 
@@ -67,12 +67,4 @@ Origem no Game Animation Sample da Epic (Fab, licença do conteúdo Fab), UEFN M
 
 Na TestZone, Development a 60 Hz, `-ShadyportPoseMotionTest -CrouchGASP -PoseSkin=<pasta>`, passaram pose_motion e as medições de articulações e colisões da pele em 288 amostras de low e low_walk (designs 0 e 1, dois ombros). A recolha guarda um fotograma em cada dois e não devolveu a malha das armas. Falta validar as pegas e os canos, os restantes sentidos, as transições, a mira em baixo e o corpo desarmado. Evidência local em `output/crouch-8way-1218/v6/`.
 
-## Estudo dos deslizes · 18 de dezembro de 2026
-
-Em revisão. O Gesto 11 continua ativo por defeito. A alternativa mistura a orientação da bacia com a pose, conserva a passada na entrada e acompanha o peito ao rodar com arma. As entradas duram 180 ms de frente e 205 ms de lado, com 235 ms no regresso à locomoção. O impulso da cápsula mantém os 540 ms.
-
-O frontal de mãos livres usa M_Relaxed_Slide_FootOut_Into_Lfoot, M_Relaxed_Slide_FootOut_Loop e M_Relaxed_Slide_FootOut_Out_Moving_Run do Game Animation Sample da Epic (Fab, licença de conteúdo do Fab). Tools/Atelier/SlideGASPExport.py e BakeSlideGASP.py produzem Content/Shadyport/Motion/SlideGASP.bin para o SK_Ladrao, 91 amostras a 60 Hz. A classificação das diagonais continua a seguir o impulso de jogo.
-
-Para QA em Development, Tools/Atelier/Slide.ps1 GASP e Tools/Atelier/Slide.ps1 Gesto11 selecionam o estudo e a referência. Na TestZone, usar -ShadyportPoseMotionTest -PoseSlides -PoseSkin=<pasta> a 60 Hz com Shadyport.SlideGASP a 0 e 1 em execuções separadas. Verificar com Tests/amplitudes.py e Tests/skin.py. A conclusão dos 15 gestos confirma apenas que os impulsos arrancaram.
-
-A comparação da DLL 7523 mediu 173,8° de rotação máxima da coluna na referência e 38,5° no estudo. A malha ainda falha a tolerância de 1,2 cm, sobretudo entre a canela e a coxa oposta nos laterais e entre o antebraço e a coxa no frontal sem arma. Rever também a anca na recuperação e o punho de apoio. A validação completa contra os objetos empunhados está pendente. Não promover esta versão.
+O [estudo dos deslizes](../Future/Slide/README.md) ficou em arquivo.

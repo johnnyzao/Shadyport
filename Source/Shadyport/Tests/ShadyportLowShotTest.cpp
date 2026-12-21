@@ -48,7 +48,7 @@ struct FShadyportLowShotTest
             }
             // Settle the crouch blend that sets the height of the shoulder camera.
             auto* Pose=CastChecked<UShadyportBodyMesh>(Runner->GetMesh());
-            Pose->UpdateLocomotion(EShadyportLowMove::None,bLow,0,0,0,FVector::ZeroVector,2.f);
+            Pose->UpdateLocomotion(bLow,0,0,FVector::ZeroVector,2.f);
             Pose->RefreshBoneTransforms();
             if (!FMath::IsNearlyEqual(Pose->ShoulderHeight(),bLow ? 139.f : 160.f,.1f)) bPassed=false;
             const double Half=Runner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();

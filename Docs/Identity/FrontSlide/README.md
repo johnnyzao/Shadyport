@@ -1,6 +1,6 @@
 # Deslize frontal · referência de movimento do FUGA
 
-Aprovado pelo jogador a 13 de dezembro de 2026. A referência é a forma como a personagem passa da corrida para os dois joelhos, conserva o impulso e volta a apoiar os pés. Preservar este gesto em próximas revisões de locomoção.
+Aprovado pelo jogador a 13 de dezembro de 2026. A referência é a forma como a personagem passa da corrida para os dois joelhos, conserva o impulso e volta a apoiar os pés. Referência histórica do [deslize retirado](../../Future/Slide/README.md).
 
 | Entrada | Descida |
 | --- | --- |
