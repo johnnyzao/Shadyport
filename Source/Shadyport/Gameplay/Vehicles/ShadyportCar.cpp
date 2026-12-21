@@ -392,6 +392,26 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
              H.GetComponent()->Mobility==EComponentMobility::Static ||
              H.GetComponent()->IsA<UInstancedStaticMeshComponent>());
     };
+    // The PortoGaia pavement rises 12 cm. Its vertical edge hits the
+    // bike's low chassis before the front wheel can sample the top.
+    if (IsMotorcycle() && !bAirborne && RoadContact(Hit) && Hit.ImpactPoint.Z<From.Z)
+    {
+        const auto* Surface=Cast<UStaticMeshComponent>(Hit.GetComponent());
+        if (Surface && Surface->GetStaticMesh() &&
+            Surface->GetStaticMesh()->GetFName()==TEXT("SM_Passeios"))
+        {
+            const int32 Saved=ContactShape;
+            const FVector Offset(0,0,13.);
+            FHitResult Above,Across;
+            // On descent the rear can still touch the pavement at time zero.
+            // Allow separation from that top face, never a ceiling or wall.
+            if ((!SweepShapes(Above,From,From+Offset) ||
+                 (Above.GetComponent()==Surface && Above.Time==0.f && Above.Normal.Z>.95)) &&
+                !SweepShapes(Across,From+Offset,To+Offset))
+                return To+Offset;
+            ContactShape=Saved;
+        }
+    }
     // At a change of grade the overhang can reach the next road slab
     // before the axle. Resolve only shallow upward contacts, preserving
     // the whole horizontal sweep against walls and other road users.
@@ -689,7 +709,18 @@ void AShadyportCar::Tick(float Dt)
                     ++Count;
                     Mean+=P;
                 }
-                if (IsMotorcycle() && Count==2)
+                // A tyre trace can miss at the seam between two inclined
+                // spans. Keep the bike on the centre plane in both directions
+                // so the uphill end cannot snap down into the asphalt.
+                if (IsMotorcycle() && Count<2 && !bAirborne && !WasSplit &&
+                    Ground.ImpactNormal.Z>.82 && Ground.ImpactNormal.Z<.9999 &&
+                    BahiaDeck(Ground))
+                {
+                    const double Grade=-Ground.ImpactNormal.Dot(Heading.Vector())/Ground.ImpactNormal.Z;
+                    Face.Pitch=FMath::RadiansToDegrees(FMath::Atan(Grade));
+                    To.Z+=73.*(FMath::Sqrt(1.+Grade*Grade)-1.);
+                }
+                else if (IsMotorcycle() && Count==2)
                 {
                     // Two inline contacts define pitch, never a four-wheel roll plane.
                     const FVector Delta=Samples[1]-Samples[0];

@@ -1,106 +1,59 @@
-"""Emit ASCII centreline segments in world metres for Shadyport's Bahia traffic tests."""
-from collections import defaultdict
-from math import cos, dist, hypot, isfinite, radians, sin
+"""Generate road centrelines from the same plan used by build_porto_gaia.py."""
+import argparse
+import json
+from math import hypot, isfinite
 from pathlib import Path
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Tools"))
-
-from foz_circuito import foz, marginal, route
-from foz_anel import trocos, retorno
-from foz_douro import margem
-from foz_marina import marina
+from unicodedata import normalize
 
 ROOT = Path(__file__).resolve().parents[1]
+FIVE = {"Marginal do Porto", "Marginal de Gaia", "Rua dos Tanoeiros",
+        "Subida da Ponte", "Rua das Caves"}
 
 
-def marina_roads():
-    """Recover the nodes used by spans(), removing the mesh seam overlap."""
-    roads = defaultdict(list)
-    names = {
-        "Alameda": ("Alameda", 4),
-        "Rua poente": ("Poente", 4),
-        "Rua do cais": ("Cais", 4),
-        "Caminho da península": ("Peninsula", 1.3),
-        "Via da encosta": ("Encosta", 1.3),
-        "Rua curva da colina": ("Colina", 1.3),
-        "Rua alta": ("Alta", 1.3),
-    }
-
-    def capture(label, x, y, z, dx, dy, dz, color, yaw=0, pitch=0, **kwargs):
-        if label not in names or (label == "Alameda" and x < 0):
-            return
-        name, overlap = names[label]
-        theta, slope = radians(yaw), radians(pitch)
-        r = (dx - overlap) / 2
-        h = z + dz * (.5 + .5 * cos(slope))
-        points = roads[name]
-        for t in (-r, r):
-            local = x + t*cos(theta)*cos(slope), y + t*sin(theta)*cos(slope)
-            node = (*foz.port(*local), h + t*sin(slope))
-            if t < 0 and points:
-                assert dist(points[-1], node) < .001, (name, node)
-            else:
-                points.append(node)
-
-    marina(capture)
-    assert len(roads) == len(names)
-    for name, points in roads.items():
-        # A straight line in plan can cross a grade change. Keep the local
-        # elevation samples, even if several have the same heading.
-        yield "Marina" + name, points
-
-
-def roads():
-    # The validated ring includes the lower deck, riversides and roundabout.
-    legs = route(retorno(foz.port))
-    for name, (_, points) in zip(("Porto", "FerroBaixa", "Gaia", "GaiaSaida",
-                                 "Luz", "MarinaRotunda"), legs):
-        if name == "MarinaRotunda":
-            points = [points[0], *points[1:20:3], *points[20:]]
-        yield name, points
-    yield from zip(("PontePorto", "Ilha", "PonteMarina", "MarinaAcesso"), trocos(foz.port))
-    yield "PortoEste", marginal(80, 313, 1)
-    yield "GaiaEste", marginal(80, 313, 2)
-    yield "GaiaOeste", marginal(-101, -345, 2)
-    yield "PortoEntrada", [(-101,185,0), (-101,225,4), (-101,margem(-101,1)-14,4)]
-    yield "GaiaTransversal", [(-212,754,4), (203,754,4)]
-    yield "FerroAlta", [(80,285,48), (80,705,48)]
-    for name, bank, sign, start, end in (("Porto",1,-1,272,285), ("Gaia",2,1,720,705)):
-        yield name+"Eixo", [(-210,margem(-210,bank)+sign*14,4), (-210,start,4)]
-        yield name+"Subida", [(-210,start,4),(-161,start,10),(-117,start+sign*9,17),
-                             (-83,start+sign*9,23),(-28,start,32),(13,end,39),
-                             (73,end,48),(80,end,48)]
-    yield "PortoRibeira", [(45,389,4),(36,380,4),(1,343,15.7),(-35,309,27.7)]
-    yield "GaiaMorro", [(23,612,4),(28,622,5.75),(62,694,46.15)]
-    yield from marina_roads()
-    # Core avenues have lampposts on the painted centreline, so exercise
-    # each side separately. Stop before the rise at the southern gate.
-    for x in (-101,36,125):
-        for lane in (-4,4):
-            yield f"BaixaX{x+lane}", [(x+lane,-203,0),(x+lane,185 if x==-101 else 204,0)]
-    # Stay clear of the steps by the exchange, the NW building and the
-    # southern ramp. Its centreline has a separate PortoEntrada test.
-    for y in (-206,-18.7,18.7,206):
-        x = -88 if y == 206 else -107
-        yield f"BaixaY{int(y)}", [(x,y,0),(134,y,0)]
-
-
-def main():
-    destination = ROOT / "output" / sys.argv[1] / "routes.txt"
-    if not destination.resolve().is_relative_to((ROOT / "output").resolve()):
-        raise ValueError("Choose a run directory under output")
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    lines = []
-    total = 0.
-    for name, nodes in roads():
-        for i, (a, b) in enumerate(zip(nodes, nodes[1:])):
-            assert all(map(isfinite, (*a, *b))) and hypot(b[0]-a[0], b[1]-a[1]) > .1
-            total += dist(a,b)
-            lines.append(f"{name}_{i:03d} " + " ".join(f"{p:.4f}" for p in (*a,*b)))
-    assert len(set(line.split()[0] for line in lines)) == len(lines)
-    destination.write_text("\n".join(lines)+"\n", encoding="ascii")
-    print(len(lines), round(total, 1), destination)
+def segments(five=False, network=False, kerb=False):
+    if kerb:
+        # Extend both waterfront segments past the 12 cm pavement edge.
+        rows = "PortoKerb 80 391 4.02 120.8 382.4090909 4.14\n"
+        rows += "GaiaKerb 137 592 4.02 192.5 572.47222 4.14\n"
+        if network:
+            rows += "PortoKerb_back 120.8 382.4090909 4.14 80 391 4.02\n"
+            rows += "GaiaKerb_back 192.5 572.47222 4.14 137 592 4.02\n"
+        return rows
+    plan = ROOT / "Assets/Mapas/PortoGaia/planta.json"
+    streets = json.loads(plan.read_text(encoding="utf-8"))["ruas"]
+    missing = FIVE - {r["nome"] for r in streets}
+    if five and missing:
+        raise ValueError(f"Missing regression streets: {missing}")
+    rows = []
+    for street in streets:
+        if five and street["nome"] not in FIVE:
+            continue
+        name = normalize("NFKD", street["nome"]).encode("ascii", "ignore").decode().replace(" ", "_")
+        points = street["pontos"]
+        if len(points) < 2:
+            raise ValueError(f"No segments for {name}")
+        for i, (a, b) in enumerate(zip(points, points[1:])):
+            if not all(map(isfinite, (*a, *b))) or hypot(b[0]-a[0], b[1]-a[1]) <= .1:
+                raise ValueError(f"Invalid segment {name}_{i}")
+            rows.append(f"{name}_{i} {a[0]} {a[1]} 4.02 {b[0]} {b[1]} 4.02")
+    if network:
+        # Solo reverses every segment in C++. Network drives each row once.
+        for line in rows.copy():
+            name, *coords = line.split()
+            rows.append(" ".join([name+"_back", *coords[3:], *coords[:3]]))
+    if not rows or len({row.split()[0] for row in rows}) != len(rows):
+        raise ValueError("Empty route list or duplicate segment names")
+    return "\n".join(rows)+"\n"
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("folder")
+    parser.add_argument("--five", action="store_true")
+    parser.add_argument("--network", action="store_true")
+    args = parser.parse_args()
+    destination = ROOT / "output" / args.folder / "routes.txt"
+    if not destination.resolve().is_relative_to((ROOT / "output").resolve()):
+        raise ValueError("Choose a run directory under output")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(segments(args.five, args.network), encoding="ascii")

@@ -199,4 +199,12 @@ Resolvidas as pendências de 19 de dezembro nos percursos ensaiados. Na montagem
 
 Development sem renderização, módulo 8536, dez veículos. Passaram os 437 troços a solo nos dois sentidos (8 740 tentativas). Em rede local, com um anfitrião e um cliente a acelerar, passaram 320 tentativas nas cinco zonas e 20 na ligação à subida de Gaia. A amostra do cliente mais próxima da chegada do servidor ficou a menos de 81 cm em cada caso. Esta medida não descreve a divergência durante o percurso.
 
-Usar `Tests/bahia_roads.py --five` e `Tests/bahia_roads.py --five --network` para repetir os 17 troços nos dois sentidos. Sem argumentos, o ensaio percorre os 437 troços a solo. Os testes começam cada troço separadamente.
+### PortoGaia · 21 de dezembro de 2026
+
+A planta de PortoGaia substituiu a Baía. Os 17 troços anteriores já não servem para testar este mapa. O gerador lê `Assets/Mapas/PortoGaia/planta.json`. A opção `--five` seleciona as marginais do Porto e de Gaia, a Rua dos Tanoeiros, a Subida da Ponte e a Rua das Caves. São 30 troços, percorridos separadamente nos dois sentidos por cada um dos dez veículos. Sem `--five`, o teste usa todas as ruas da planta.
+
+Usar `python Tools/Testar.py -n 1 -- Tests/bahia_roads.py --five` a solo e `python Tools/Testar.py -n 2 -- Tests/bahia_roads.py --five --network` em rede local. O teste lê os modelos da garagem e verifica contactos com a estrada antes da chegada em rede, mesmo quando não há danos.
+
+Com `--kerb` em vez de `--five`, o teste prolonga o último troço das duas marginais até ao passeio. O lancil de 12 cm atingia a parte inferior das motas. O jogo verifica a folga por cima e à frente antes de permitir a passagem. A descida admite o apoio da traseira no topo do mesmo passeio.
+
+A Spark 600 e a Wind RS perderam apoio em juntas inclinadas na antiga Baía. Quando falta uma leitura das rodas sobre um tabuleiro inclinado, a mota usa a inclinação do piso sob o centro. O teste nas ruas planas de PortoGaia não reproduz aquela inclinação. A extensão da curva de GaiaSubida_005 ficou de fora porque a rampa já não existe.

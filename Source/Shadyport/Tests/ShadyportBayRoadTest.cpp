@@ -190,8 +190,13 @@ namespace BahiaRoadTest
             auto State=MakeShared<Network>();
             FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([State](float){
                 auto* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
-                if (!W || !W->HasBegunPlay() || !W->GetMapName().EndsWith(TEXT("Baia")) || W->TimeSeconds<2) return true;
-                if (W->GetNetMode()!=NM_Client && State->Routes.IsEmpty() && !Load(State->Routes)) return false;
+                if (!W || !W->HasBegunPlay() || !W->GetMapName().EndsWith(TEXT("PortoGaia")) || W->TimeSeconds<2) return true;
+                if (W->GetNetMode()!=NM_Client && State->Routes.IsEmpty())
+                {
+                    if (!Load(State->Routes)) return false;
+                    for (int32 Variant:AShadyportCar::GarageCars)
+                        UE_LOG(LogTemp,Display,TEXT("BROAD_MODEL %d"),Variant);
+                }
                 if (W->GetNetMode()==NM_Standalone) Solo(W,State->Routes);
                 else if (State->Tick(W)) return true;
                 UE_LOG(LogTemp,Display,TEXT("BROAD_DONE"));
