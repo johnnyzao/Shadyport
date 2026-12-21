@@ -4,6 +4,7 @@ Escolhe a pasta de acordo com o trabalho. Cada uma contém as instruções, os s
 
 | Para quê | Skill |
 | --- | --- |
+| Preparar, criar, corrigir e validar animações, poses, contactos e IK | [Animação](shadyport-animation/SKILL.md) |
 | Criar ou reconstruir um objeto em 3D a partir de uma imagem | [Nano Banana → Blender PBR](nano-banana-blender-pbr/SKILL.md) |
 | Modelar roupa, ajustar acessórios e testar nos Humanoits | [Vestuário](shadyport-wardrobe/SKILL.md) |
 | Alterar apenas a superfície de uma peça aprovada | [Skins](shadyport-skins/SKILL.md) |
