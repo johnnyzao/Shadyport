@@ -361,15 +361,15 @@ static FDelayedAutoRegisterHelper GExitNetRegistration(EDelayedRegisterRunPhase:
         FWorldDelegates::OnWorldTickEnd.AddStatic(&FShadyportDoorTest::Network);
 });
 
-static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Shadyport.DoorLineup"),TEXT("Park the six door models in the standalone testzone."),
+static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Shadyport.DoorLineup"),TEXT("Park seven cars and two motorcycles in the standalone testzone."),
     FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
     {
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         auto* State=World->GetGameState<AShadyportGameState>();
         if (!State || !State->Block || !State->Block->Shop.bLab) return;
         const bool Bikes=FParse::Param(FCommandLine::Get(),TEXT("BikePair"));
-        const int32 First=Bikes ? 8 : 1, Last=Bikes ? 9 : 6;
-        auto Spot=[Bikes](int32 Model){return FShadyportBlock::Origin+FVector(-2300,Bikes ? (Model==8 ? -175 : 175) : 528*Model-1848,73);};
+        const int32 First=Bikes ? 8 : 1, Last=9;
+        auto Spot=[Bikes](int32 Model){return FShadyportBlock::Origin+FVector(-2300,Bikes ? (Model==8 ? -175 : 175) : 410*(Model-5),73);};
         FCollisionQueryParams Query(SCENE_QUERY_STAT(DoorLineup),false);
         for (int32 Model=First; Model<=Last; ++Model)
             if (AShadyportCar::IsParkingBlocked(*World,Model,Spot(Model),Query))
@@ -394,12 +394,11 @@ static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Shadyport.DoorLineup
             Car->ResetMotion();
             Row.Add(Car);
         }
-        if (Bikes)
-            if (auto* PC=World->GetFirstPlayerController(); PC && PC->GetPawn())
-            {
-                PC->GetPawn()->SetActorLocation(FShadyportBlock::Origin+FVector(-2660,0,110),false,nullptr,ETeleportType::TeleportPhysics);
-                PC->SetControlRotation(FRotator(-12,0,0));
-            }
+        if (auto* PC=World->GetFirstPlayerController(); PC && PC->GetPawn())
+        {
+            PC->GetPawn()->SetActorLocation(FShadyportBlock::Origin+FVector(Bikes ? -2660 : -2950,0,110),false,nullptr,ETeleportType::TeleportPhysics);
+            PC->SetControlRotation(FRotator(-12,0,0));
+        }
         for (auto* Car:Row)
         {
             State->Block->Shop.Fleet.Add(Car);

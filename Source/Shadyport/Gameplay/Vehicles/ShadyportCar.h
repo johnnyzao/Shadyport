@@ -98,6 +98,7 @@ public:
     // Keep the angle sent to the wheel available until the frame ends.
     float Handwheel=0;
     float RiderBank() const { return LeanRoll; }
+    const UStaticMeshComponent* RiderBar() const;
     float RiderPitch() const { return LeanPitch; }
     float SteeringPose() const { return SteeringFrame==GFrameCounter ? RenderedHandwheel : Handwheel; }
     USceneComponent* CabinFrame() const;

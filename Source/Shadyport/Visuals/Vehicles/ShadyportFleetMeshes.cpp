@@ -991,7 +991,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     uint32 Count=0;
     Reader << Count;
     const bool Bike=FName(Slug)=="vento" || FName(Slug)=="faisca";
-    if (Urus ? Count!=(Base==TEXT("urus") ? 11u : 5u) : (Bike ? (Count!=3 && Count!=4) : Count<5) || Count>(FString(Slug).EndsWith(TEXT("Bay")) ? 9u : 8u)) return false;
+    if (Urus ? Count!=(Base==TEXT("urus") ? 11u : 5u) : (Bike ? (Count<3 || Count>5) : Count<5) || Count>(FString(Slug).EndsWith(TEXT("Bay")) ? 9u : 8u)) return false;
     TArray<FPart> Loaded;
     FGeometry Mirrors;
     for (uint32 I=0;I<Count;++I)
@@ -1026,7 +1026,8 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     }
     if (Reader.Tell()!=Reader.TotalSize() || Loaded[0].Name!=TEXT("Body")) return false;
     // New motorcycles append a boot after the two wheels.
-    if (Bike && Count==4 && Loaded[3].Name!=TEXT("Boot")) return false;
+    if (Bike && Count==5 && Loaded[4].Name!=TEXT("Handlebar")) return false;
+    if (Bike && Count>=4 && Loaded[3].Name!=TEXT("Boot")) return false;
     if (FName(Slug)=="vertice" && !FitVerticeCabin(*Loaded[0].Geometry)) return false;
     for (auto& Part:Loaded)
     {

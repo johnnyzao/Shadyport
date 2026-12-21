@@ -263,6 +263,14 @@ if args.frames:
     report = open(args.frames, 'w', newline='', encoding='utf-8')
     writer = csv.writer(report)
     writer.writerow(['frame', 'case', 'design', 'seconds', 'contact', 'depth_cm'])
+# On a banked bike, the road is not horizontal in the rider's frame.
+from pathlib import Path
+road_file = Path(folder) / 'skin_road.txt'
+road_planes = {}
+if road_file.exists():
+    for row in road_file.read_text(encoding='utf-8').splitlines():
+        model, time, nx, ny, nz, offset = map(float, row.split())
+        road_planes[int(model), float(np.float32(time))] = (np.array([nx, ny, nz]), offset)
 previous_case = None
 transfer_start = -math.inf
 for case, design, age, floor, items, P, M in frames():
@@ -277,7 +285,8 @@ for case, design, age, floor, items, P, M in frames():
     hits = {}
     def put(key, d):
         if d > hits.get(key, 0): hits[key] = d
-    under = floor - P[:, 2]
+    plane = road_planes.get((design, age)) if case in ('Vento', 'Faisca') else None
+    under = plane[1] - P @ plane[0] if plane is not None else floor - P[:, 2]
     for s in set(vseg[under > TOL]): put('chao<-' + s, under[(vseg == s)].max())
     for k, (A, B) in caps.items():
         if k in ('tronco', 'bacia') or k not in R: continue

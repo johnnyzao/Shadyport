@@ -172,10 +172,24 @@ def convert(source, slug):
     # Keep the thick front edge of the lifted cushion clear of the bin rim.
     offsets = {'Body':(0,0,0), 'Boot':(-63,0,98) if slug=='vento' else (-56,0,97.6)}
 
+    # Keep dashboard and fork caps fixed. Rotate the complete controls around the stem.
+    parts['Handlebar'] = {}
+    offsets['Handlebar'] = (56.35, 0, 103.5)
+    controls = {
+        'Tubular bar', 'Clip on', 'Riser', 'Clamp bolt', 'Control pod', 'Selector ring',
+        'Grip flange', 'Grip', 'Grip grooves', 'Bar end collar', 'Bar weight', 'Bar plug',
+        'Thumb rocker', 'Control mark', 'Lever clamp', 'Pivot bolt', 'Forged lever',
+        'Lever end', 'Cable', 'Mirror mount', 'Mirror stem', 'Mirror pivot', 'Mirror shell',
+        'Mirror rim', 'Mirror lens', 'Throttle ferrule', 'Outer rubber lip', 'Stem locknut',
+        'Reach adjuster', 'Brake reservoir', 'Reservoir lid'
+    }
+
     def visit(i, parent, part):
         node = doc['nodes'][i]
         assert not any(key in node for key in ('translation','rotation','scale'))
         name = node.get('name','')
+        if name in controls:
+            part = 'Handlebar'
         if name in seats:
             part = 'Boot'
         local = node.get('matrix', identity)

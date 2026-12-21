@@ -375,6 +375,11 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     return true;
 }
 
+const UStaticMeshComponent* AShadyportCar::RiderBar() const
+{
+    return IsMotorcycle() && FleetParts.IsValidIndex(4) ? FleetParts[4].Get() : nullptr;
+}
+
 void AShadyportCar::MoveFleetParts(float Dt)
 {
     const double Heading=GetActorRotation().Yaw;
@@ -413,7 +418,16 @@ void AShadyportCar::MoveFleetParts(float Dt)
             Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(Travel/RadiusCm),360.);
         const float Lift=TyreLift.IsValidIndex(Index) ? TyreLift[Index] : 0.f;
         const FVector Centre=Hub+FVector(0,0,Lift+WheelStroke(Index));
-        const double Yaw=FMath::RadiansToDegrees(Steer);
+        double Yaw=FMath::RadiansToDegrees(Steer);
+        if (bFront && RiderBar())
+        {
+            // Share the visible steering stop. Keep the simulation and tyre travel independent.
+            const double Slow=1.-FMath::SmoothStep(950.,1800.,FMath::Abs(double(Speed)));
+            const double Road=Yaw/FMath::Sqrt(1.+FMath::Square(Yaw/10.5));
+            const double Parking=Yaw/FMath::Sqrt(1.+FMath::Square(Yaw/23.));
+            Yaw=FMath::Lerp(Road,Parking,Slow);
+            FleetParts[4]->SetRelativeRotation(FRotator(0,Yaw,0));
+        }
         Wheel->SetRelativeLocationAndRotation(Centre,FRotator(Pitch,Yaw,0));
         if (FleetBrakes.IsValidIndex(Index))
             FleetBrakes[Index]->SetRelativeLocationAndRotation(Centre,FRotator(0,Yaw,0));

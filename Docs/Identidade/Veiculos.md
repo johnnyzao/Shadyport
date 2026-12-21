@@ -1,5 +1,11 @@
 # Identidade dos veículos
 
+## Aterragem da Vento RS e da Faísca 600 · 21 de dezembro de 2026
+
+A suspensão reage ao contacto de cada roda. O condutor acompanha a compressão da forquilha e do amortecedor traseiro. Durante o cavalinho, a roda traseira mantém a direção limitada. Em voo, nenhum veículo pode mudar de direção com A/D.
+
+Em Development 5858, os 36 ensaios BIKEAIR a 30, 60 e 120 Hz confirmaram um único regresso ao solo e compressão nos dois eixos. O teste local com servidor e cliente verificou 266 fotogramas do condutor. Para testar em conjunto, o servidor e todos os clientes precisam da mesma versão de ServerDrive.
+
 ## Laterais das rampas e queda após recuperação · 21 de dezembro de 2026
 
 Na TestZone, a carroçaria encontra uma parede ao entrar de fora pela lateral das rampas. O tampo continua a ser resolvido pelos apoios das rodas e da carroçaria. A recuperação deixa de travar a rotação quando a queda já é mais rápida do que a assistência e larga o chassis aos cerca de 35° em piso plano.
@@ -14,7 +20,7 @@ Na TestZone, Development 3570, passaram 433 ensaios em `output/scrapeRamp4/patio
 
 ## Controlo em voo e recuperação em andamento · 21 de dezembro de 2026
 
-Nas duas motas, Shift levanta a frente e Ctrl baixa a frente em voo. Shift mantém a mesma força com ou sem W. As duas teclas de inclinação juntas anulam-se. W e S atuam nos pedais e A/D inclina para cada lado. Em andamento no chão, Shift pede o cavalinho quando a velocidade permite. Os comandos usam as ações reatribuíveis da condução. A velocidade angular responde progressivamente de acordo com a massa e a distância entre eixos. A inclinação está limitada a 34° no sentido longitudinal e 30° para cada lado. A trajetória do centro segue o salto. No contacto com o solo contam os pneus e os extremos da carenagem.
+Nas duas motas, Shift levanta a frente e Ctrl baixa a frente em voo. Shift mantém a mesma força com ou sem W. As duas teclas de inclinação juntas anulam-se. W e S atuam nos pedais e A/D só permite virar com apoio no chão. Em andamento no chão, Shift pede o cavalinho quando a velocidade permite. Os comandos usam as ações reatribuíveis da condução. A velocidade angular responde progressivamente de acordo com a massa e a distância entre eixos. A inclinação está limitada a 34° no sentido longitudinal e 30° para cada lado. A trajetória do centro segue o salto. No contacto com o solo contam os pneus e os extremos da carenagem.
 
 Nos carros, a direção atua nas rodas da frente e o acelerador move as rodas motrizes mesmo de lado ou invertido. A rotação livre é visual e não dá tração ao tejadilho. A recuperação pode ser pedida enquanto o carro já está de lado ou invertido, mesmo em movimento. A assistência precisa de contacto com o chão. Quando há deslizamento, a orientação do veículo pode mudar e a direção de rotação é relativa ao chassis.
 
