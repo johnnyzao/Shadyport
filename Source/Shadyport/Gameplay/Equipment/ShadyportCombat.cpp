@@ -443,8 +443,15 @@ void AShadyportCharacter::UpdateState(float Dt)
                 const bool bAccelerate=Down(EShadyportAction::Forward);
                 const bool bReverse=Down(EShadyportAction::Backward);
                 const int8 PitchInput=Ride->IsMotorcycle() ? int(Down(EShadyportAction::Run))-int(Down(EShadyportAction::Crouch)) : 0;
-                ServerDrive(bReverse ? -1 : int(bAccelerate),
-                    int(Down(EShadyportAction::Right))-int(Down(EShadyportAction::Left)),Down(EShadyportAction::Jump) || (bAccelerate && bReverse),PitchInput);
+                const int8 Pedal=bReverse ? -1 : int(bAccelerate);
+                const int8 Steering=int(Down(EShadyportAction::Right))-int(Down(EShadyportAction::Left));
+                const bool Hand=Down(EShadyportAction::Jump) || (bAccelerate && bReverse);
+                if (!Ride->HasAuthority())
+                {
+                    const uint32 Command=Ride->QueueRoadInput(Pedal,Steering,Hand,PitchInput);
+                    ServerRoadInput(Ride,Command,Pedal,Steering,Hand,PitchInput);
+                }
+                else ServerDrive(Pedal,Steering,Hand,PitchInput);
             }
         }
     }

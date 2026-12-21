@@ -8,6 +8,7 @@ param(
     [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
     [switch]$Menu,
     [switch]$TestZone,
+    [switch]$DriveRamps,
     [switch]$CarryLayers,
     [switch]$Fit12,
     [switch]$Urus,
@@ -216,7 +217,8 @@ if ($Action -eq 'Live') {
         }
         if ($Urus -or $UrusLab) { $options+=" -TestUrus" }
         if ($UrusLab) { $options+=" -UrusLab" }
-        if ($BikePair) { $options+=' -BikePair -ExecCmds="Shadyport.DoorLineup"' }
+        if ($DriveRamps) { $options+=' -ExecCmds="Shadyport.DriveRamps"' }
+        elseif ($BikePair) { $options+=' -BikePair -ExecCmds="Shadyport.DoorLineup"' }
         elseif ($DoorLineup) { $options+=' -DoorLineup -ExecCmds="Shadyport.DoorLineup"' }
     } elseif ($Menu) {
         $options+='/Game/Shadyport/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593'

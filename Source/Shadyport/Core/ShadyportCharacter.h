@@ -14,6 +14,7 @@
 #include "ShadyportHitFeedback.h"
 #include "ShadyportFootAudio.h"
 #include "ShadyportCarLook.h"
+#include "ShadyportRoadAck.h"
 #include "ShadyportCharacter.generated.h"
 
 class UAudioComponent;
@@ -276,6 +277,8 @@ private:
     double NextPingAt = 0.0;
     double ThinkAt = 0;
     double BotFireAt = 0;
+    UFUNCTION(Server,Unreliable) void ServerRoadInput(AShadyportCar* Vehicle,uint32 Command,int8 Pedal,int8 Steer,bool Hand,int8 Pitch);
+    UFUNCTION(Client,Unreliable) void ClientRoadAck(AShadyportCar* Vehicle,const FShadyportRoadAck& Ack);
     double SendAt = 0;
     FVector Goal = FVector::ZeroVector;
     FVector AimBot = FVector::ZeroVector;

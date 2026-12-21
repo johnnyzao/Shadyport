@@ -405,7 +405,7 @@ namespace ShadyportHUDCanvas
             if (P.Ride)
             {
                 // The cylinder is the gauge: a chamber lights up for every 25 km/h.
-                const float Kmh=FMath::Abs(P.Ride->Speed)*.036f;
+                const float Kmh=FMath::Abs(P.Ride->DriverSpeed())*.036f;
                 const float Top=H-100.f/ShadyportVideo::HudScale()-16-118,R=48;
                 const FDrum T{B};
                 B.Fade(W-470,Top,470,118,0,.78f,true);
@@ -497,7 +497,7 @@ namespace ShadyportHUDCanvas
             if (P.Ride)
             {
                 B.HazeIcon(EHazeIcon::Car,W-27,47,20);
-                B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->Speed)*.036),W-46,47,25,Sand,210,2);
+                B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->DriverSpeed())*.036),W-46,47,25,Sand,210,2);
             }
             PlateCapsules(B,P,GS,PC,45,H-94,142);
             B.Say(FString::Printf(TEXT("+ %d"),P.HP),45,H-62,32,Paper,142);

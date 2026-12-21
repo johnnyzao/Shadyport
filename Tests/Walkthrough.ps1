@@ -190,7 +190,7 @@ try {
         }
         if ((Get-Date) -gt $end) {throw 'Timed out'}
     } until ($passed.Count -eq $sessions.Count)
-    # Match ShadyportFleetNetTest's LastGarageCar + 1, including the base GT.
+    # Match ShadyportFleetNetTest's one-based GarageCars IDs.
     $fleetSize=10
     if ($Scenario -in 'FleetNet','FleetChain') {
         $chain=$Scenario -eq 'FleetChain'
@@ -203,7 +203,7 @@ try {
             if ($rows[$role].Count -ne $count) { throw "Incomplete fleet matrix on $role" }
         }
         for ($i=0; $i -lt $count; ++$i) {
-            $fleetPair=if ($chain) {"$i"} else {"$([math]::Floor($i/$fleetSize))/$($i%$fleetSize)"}
+            $fleetPair=if ($chain) {"$i"} else {"$([math]::Floor($i/$fleetSize)+1)/$(($i%$fleetSize)+1)"}
             if (!$rows.host[$i].StartsWith("SHADYPORT_FLEET_NET $label=$fleetPair ") -or $rows.host[$i] -cne $rows.client[$i]) {
                 throw "Fleet mismatch $fleetPair host=$($rows.host[$i]) client=$($rows.client[$i])"
             }

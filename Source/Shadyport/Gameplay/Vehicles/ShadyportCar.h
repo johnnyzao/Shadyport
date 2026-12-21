@@ -3,8 +3,10 @@
 #include "Engine/NetSerialization.h"
 #include "GameFramework/Actor.h"
 #include "ShadyportDriving.h"
+#include "ShadyportRoadDynamics.h"
 #include "ShadyportMotorGears.h"
 #include "ShadyportFieldGrid.h"
+#include "ShadyportRoadAck.h"
 #include "ShadyportCar.generated.h"
 class AShadyportCharacter;
 class UBoxComponent;
@@ -104,6 +106,17 @@ public:
     USceneComponent* CabinFrame() const;
     UPROPERTY(Replicated) float Gas = 0;
     bool Brake = false;
+    uint32 QueueRoadInput(int8 Pedal,int8 Steer,bool Hand,int8 Pitch);
+    bool AcceptRoadInput(uint32 Command,FShadyportRoadAck& Ack);
+    void ReceiveRoadAck(const FShadyportRoadAck& Ack);
+    float DriverSpeed() const { return Predicting ? Forecast.Speed : Speed; }
+#if !UE_BUILD_SHIPPING
+    bool HasPrediction() const { return Predicting; }
+    FVector DriverPosition() const { return Smooth; }
+    float LastCorrection() const { return CorrectionCm; }
+    uint32 LastRoadAck() const { return Checkpoint.Command; }
+    int32 ReplayCount() const { return PendingRoad.Num(); }
+#endif
     int8 BikePitchInput=0;
     UPROPERTY(Replicated) float WheeliePhase=0.f;
     float WheelieDisplay=0.f;
@@ -329,6 +342,19 @@ private:
     bool bRemoveWhenVacant=false;
     TOptional<FVector> GarageHome;
     ShadyportDriving::Motion DriveMotion;
+    ShadyportRoad::State RoadState;
+    void UpdateRoadPrediction(float Dt);
+    void AdvanceForecast(const FShadyportRoadCommand& Input,double Until);
+    TArray<FShadyportRoadCommand> PendingRoad;
+    FShadyportRoadForecast Forecast;
+    FShadyportRoadAck Checkpoint;
+    uint32 RoadSerial=0,AcceptedRoad=0;
+    double LastRoadReply=-1;
+    FVector Correction=FVector::ZeroVector;
+    float YawCorrection=0,CorrectionCm=0;
+    bool Predicting=false,Reconcile=false;
+    UPROPERTY(Replicated) bool bFullSupport=true;
+    UPROPERTY(Replicated) bool bBurnout=false;
     UPROPERTY(Replicated) bool bRearLocked=false;
     TArray<double> WheelAngles;
     double WheelLastYaw=0;

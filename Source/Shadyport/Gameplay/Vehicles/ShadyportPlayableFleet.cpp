@@ -258,6 +258,14 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     FleetHubs.Reset();
     TyreSink.Reset();
     DriveMotion={};
+    if (HasAuthority())
+    {
+        bBurnout=false;
+        PendingRoad.Reset();
+        Predicting=Reconcile=false;
+        bFullSupport=true;
+    }
+    RoadState={};
     LeanRoll=LeanPitch=LeanLastSpeed=0.f;
     WheelAngles.Reset();
     WheelLastYaw=GetActorRotation().Yaw;
@@ -382,7 +390,12 @@ const UStaticMeshComponent* AShadyportCar::RiderBar() const
 
 void AShadyportCar::MoveFleetParts(float Dt)
 {
-    const double Heading=GetActorRotation().Yaw;
+    const float VisibleSpeed=DriverSpeed();
+    const float VisibleRack=Predicting ? Forecast.Rack : Rack;
+    const float VisibleSlip=Predicting ? Forecast.Slip : Slip;
+    const bool Locked=Predicting ? PendingRoad.Last().Brake && !Forecast.Wheels.Burnout : bRearLocked;
+    const bool Spinning=Predicting ? Forecast.Wheels.Burnout : bBurnout;
+    const double Heading=Predicting ? SmoothYaw : GetActorRotation().Yaw;
     const double DeltaYaw=FMath::DegreesToRadians(FRotator::NormalizeAxis(Heading-WheelLastYaw));
     WheelLastYaw=Heading;
     WheelAngles.SetNumZeroed(FleetWheels.Num());
@@ -390,31 +403,40 @@ void AShadyportCar::MoveFleetParts(float Dt)
     const auto Tune=DriveTune();
     if (Free)
     {
-        const float Pedal=Driver && Running() && !bRearLocked ? Gas : 0.f;
+        const float Pedal=Driver && Running() && !Locked ? Gas : 0.f;
         const double Target=Pedal*(Pedal<0 ? 850. : 1700.);
         FreeDriveSpeed=FMath::FInterpConstantTo(FreeDriveSpeed,Target,double(Dt),
-            bRearLocked ? 6000. : Pedal!=0 ? 2850. : 1250.);
+            Locked ? 6000. : Pedal!=0 ? 2850. : 1250.);
     }
-    else FreeDriveSpeed=Speed;
+    else FreeDriveSpeed=VisibleSpeed;
     for (int32 Index=0;Index<FleetWheels.Num();++Index)
     {
         const auto& Wheel=FleetWheels[Index];
         const FVector Hub=WheelHub(Index);
         const bool bFront=Hub.X>0;
+        const double Lock=Driver && !Free && !IsMotorcycle() ?
+            (Predicting && Forecast.Wheels.Rolling ? Forecast.Wheels.Lock :
+            HasAuthority() && RoadState.Rolling ? RoadState.Lock :
+            (VisibleSpeed==0 ? Handwheel : VisibleRack)*ShadyportRoad::LockLimit(VisibleSpeed,
+                FMath::Clamp(FMath::Abs(VisibleSpeed)/(VisibleSpeed<0 ? Tune.ReverseSpeed : Tune.ForwardSpeed),0.f,1.f),
+                ShadyportRoad::Chassis(FleetVariant))) : 0.;
         const double Steer=!bFront ? 0. : IsMotorcycle()
-            ? ShadyportBike::Curve(Speed,Speed==0 ? Handwheel : Rack,DriveTune(),ShadyportBike::Grip(TyreFlats())).Fork
-                +FMath::DegreesToRadians(.65f*FMath::Clamp(Slip,-18.f,18.f))*FMath::Clamp(-Slip*Rack,0.f,1.f)
-            : (Free || Speed==0 ? Handwheel : Rack)*.54;
+            ? ShadyportBike::Curve(VisibleSpeed,VisibleSpeed==0 ? Handwheel : VisibleRack,DriveTune(),ShadyportBike::Grip(TyreFlats())).Fork
+                +FMath::DegreesToRadians(.65f*FMath::Clamp(VisibleSlip,-18.f,18.f))*FMath::Clamp(-VisibleSlip*VisibleRack,0.f,1.f)
+            : Driver && !Free ? FMath::Atan2(Tune.Wheelbase*FMath::Sin(Lock),Tune.Wheelbase*FMath::Cos(Lock)-Hub.Y*FMath::Sin(Lock))
+            : (Free || VisibleSpeed==0 ? Handwheel : VisibleRack)*.54;
         const float Sink=TyreSink.IsValidIndex(Index) ? TyreSink[Index] : 0.f;
         const double RadiusCm=FMath::Max(15.,Hub.Z+14.-Sink);
         // Project chassis translation and rotation onto this tyre's rolling direction.
-        const double Travel=Speed*Dt*FMath::Cos(FMath::DegreesToRadians(double(Slip))-Steer)
+        const double Travel=VisibleSpeed*Dt*FMath::Cos(FMath::DegreesToRadians(double(VisibleSlip))-Steer)
             +DeltaYaw*(Hub.X*FMath::Sin(Steer)-Hub.Y*FMath::Cos(Steer));
         double& Pitch=WheelAngles[Index];
         const bool Driven=bFront ? Tune.FrontDrive>0.f : Tune.FrontDrive<1.f;
         if (Free && Driven)
             Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(FreeDriveSpeed*Dt/RadiusCm),360.);
-        else if (!Free && (bFront || !bRearLocked) && Speed!=0)
+        else if (Spinning && !bFront)
+            Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(1350.*Dt/RadiusCm),360.);
+        else if (!Free && (bFront || !Locked) && VisibleSpeed!=0)
             Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(Travel/RadiusCm),360.);
         const float Lift=TyreLift.IsValidIndex(Index) ? TyreLift[Index] : 0.f;
         const FVector Centre=Hub+FVector(0,0,Lift+WheelStroke(Index));
@@ -422,7 +444,7 @@ void AShadyportCar::MoveFleetParts(float Dt)
         if (bFront && RiderBar())
         {
             // Share the visible steering stop. Keep the simulation and tyre travel independent.
-            const double Slow=1.-FMath::SmoothStep(950.,1800.,FMath::Abs(double(Speed)));
+            const double Slow=1.-FMath::SmoothStep(950.,1800.,FMath::Abs(double(VisibleSpeed)));
             const double Road=Yaw/FMath::Sqrt(1.+FMath::Square(Yaw/10.5));
             const double Parking=Yaw/FMath::Sqrt(1.+FMath::Square(Yaw/23.));
             Yaw=FMath::Lerp(Road,Parking,Slow);

@@ -425,9 +425,22 @@ namespace ShadyportWalkthrough
         const uint32 MeshA=FleetMeshCRC(*A),MeshB=FleetMeshCRC(*B);
         // The front of one car and the side of the other: equal meshes mean they share one.
         if (!MeshA || !MeshB || MeshA==BeforeA || MeshB==BeforeB || MeshA==MeshB) return Finish(false);
-        const float MassA=A->DriveTune().Mass,MassB=B->DriveTune().Mass;
-        if ((MassA==MassB && A->Integrity!=B->Integrity) ||
-            (MassA!=MassB && (MassA-MassB)*(int(A->Integrity)-int(B->Integrity))<=0)) return Finish(false);
+        // A nose and a side have different resistance even for equal masses.
+        // Check the actual contact on the authority. The harness compares both
+        // replicated health values and the mesh hashes on every client.
+        if (!Client)
+        {
+            const auto& Front=A->Contacts[0];
+            const auto& Side=B->Contacts[0];
+            if (Front.Panel!=0 || Side.Panel<2 || Front.Closing!=Side.Closing) return Finish(false);
+            const auto Expected=[](const AShadyportCar& Body,const AShadyportCar& Other,const FShadyportCarContact& Hit)
+            {
+                return Body.DriveTune().CollisionUnits(Hit.Closing,Other.DriveTune().Mass,Hit.Panel)/ShadyportDriving::DamageScale;
+            };
+            const int32 LossA=Expected(*A,*B,Front),LossB=Expected(*B,*A,Side);
+            if (Front.Loss!=LossA || Side.Loss!=LossB || A->Integrity!=100-LossA || B->Integrity!=100-LossB)
+                return Finish(false);
+        }
         // A second impact during the network round trip would compare different
         // events. Hold the resolved bodies until the client sees this collision.
         // Actor replication and client mesh updates remain active.

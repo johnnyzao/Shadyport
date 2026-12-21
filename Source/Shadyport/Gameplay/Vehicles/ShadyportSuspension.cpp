@@ -14,6 +14,7 @@ void AShadyportCar::ResetSuspension()
     bRecovering=bWaitForRelease=false;
     bTumbling=bOnRoof=false;
     SuspensionTilt=FVector2D::ZeroVector;
+    RoadState={};
     Springs.Reset();
     WheelTravel.Reset();
 }
@@ -72,6 +73,9 @@ void AShadyportCar::AdvanceSuspension(float Step,const FRotator& Pose,double Piv
         WheeliePeak=0.f;
     }
     bSpringsMoving=false;
+    bFullSupport=true;
+    const auto Chassis=ShadyportRoad::Chassis(FleetVariant);
+    int RearCount[2]={};
     for (int32 I=0;I<Count;++I)
     {
         const FVector H=WheelHub(I);
@@ -87,6 +91,13 @@ void AShadyportCar::AdvanceSuspension(float Step,const FRotator& Pose,double Piv
         const bool Settling=Bike && bBikeLanding;
         const double Reach=Settling ? 4. : Droop;
         const bool Supported=!bAirborne && Error>=-Reach;
+        const int Side=H.Y>0 && !Bike ? 1 : 0;
+        const int Corner=H.X>0 ? Side : 2+Side+(RearCount[Side]++ ? 2 : 0);
+        bFullSupport&=Supported;
+        const double Compression=FMath::Clamp(Error-S.Displacement,-8.,8.);
+        const double Damping=S.Velocity<0 ? .004 : .0025;
+        RoadState.Load[Corner]=Supported ?
+            FMath::Clamp(1.+.065*Compression-Damping*S.Velocity,.15,1.8) : 0.;
         const int32 FrontCount=Bike ? 1 : 2;
         const double Share=H.X>0 ? Front/FrontCount : (1.-Front)/FMath::Max(1,Count-FrontCount);
         const double Load=FMath::Clamp(Tune.Kilograms()*Share/Reference,.45,2.5);
@@ -116,7 +127,7 @@ void AShadyportCar::AdvanceSuspension(float Step,const FRotator& Pose,double Piv
         S.PreviousRate=Rate;
         const double Rest=Supported ? 0. : 4.;
         S.Velocity+=((Rest-S.Displacement)*Frequency*Frequency-
-            (Bike ? (S.Velocity<0. ? 1.18 : 1.38) : 22./18.)*Frequency*S.Velocity)*Step;
+            (Bike ? (S.Velocity<0. ? 1.18 : 1.38) : (S.Velocity<0. ? 1.46 : 1.10)*Chassis.Damping)*Frequency*S.Velocity)*Step;
         S.Displacement+=S.Velocity*Step;
         if (S.Displacement<-8. || S.Displacement>4.)
         {

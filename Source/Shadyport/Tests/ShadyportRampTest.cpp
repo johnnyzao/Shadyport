@@ -77,6 +77,65 @@ static FAutoConsoleCommand RampDriveCommand(TEXT("Shadyport.DriveRamps"),TEXT("S
         }),2.f);
     }));
 
+static FAutoConsoleCommand FleetDriveCommand(TEXT("Shadyport.TestRoadDynamics"),TEXT("Check driven vehicles on the TestZone straight."),
+    FConsoleCommandDelegate::CreateLambda([](){
+        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
+        {
+            UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
+            if (!W || !W->HasBegunPlay()) return true;
+            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
+            auto* PC=W->GetFirstPlayerController();
+            auto* P=PC ? Cast<AShadyportCharacter>(PC->GetPawn()) : nullptr;
+            auto* GS=W->GetGameState<AShadyportGameState>();
+            if (!P || !GS || GS->Elapsed()<0) return W->GetTimeSeconds()<30;
+            if (P->Ride) return false;
+            for (int32 Model:AShadyportCar::GarageCars)
+            for (int32 Hz:{30,60,120})
+            for (int32 Side:{-1,0,1})
+            {
+                const FVector Start=FShadyportBlock::Origin+FVector(-1700,8175,73);
+                FActorSpawnParameters Params;
+                Params.Owner=PC;
+                Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                auto* Car=W->SpawnActor<AShadyportCar>(Start,FRotator::ZeroRotator,Params);
+                if (!Car || !Car->SelectFleetCar(Model))
+                {
+                    if (Car) Car->Destroy();
+                    UE_LOG(LogTemp,Error,TEXT("ROAD FAIL spawn %d"),Model);
+                    continue;
+                }
+                Car->SetActorLocationAndRotation(Start,FRotator::ZeroRotator);
+                Car->Driver=P;
+                P->Ride=Car;
+                float Peak=0,Slip=0,Lift=0;
+                bool Ok=true;
+                for (int I=0;I<4*Hz;++I)
+                {
+                    const float T=float(I)/Hz;
+                    Car->InputTime=W->GetTimeSeconds();
+                    Car->Gas=T<2 ? 1 : -1;
+                    Car->Brake=T>=2;
+                    Car->Turn=T>1.3f && T<1.6f ? Side : 0;
+                    Car->BikePitchInput=!Side && T<1.8f ? 1 : 0;
+                    Car->Tick(1.f/Hz);
+                    Peak=FMath::Max(Peak,Car->Speed);
+                    Slip=FMath::Max(Slip,FMath::Abs(Car->Slip));
+                    Lift=FMath::Max(Lift,Car->WheeliePhase);
+                    Ok&=FMath::IsFinite(Car->Speed) && Car->Speed>=0 && !Car->IsAirborne() && !Car->IsOverturned();
+                }
+                const float Yaw=Car->GetActorRotation().Yaw;
+                Ok&=Peak>650 && Car->Speed==0 && Slip<45 && (Side ? Side*Yaw>1.f : FMath::Abs(Yaw)<.5f);
+                if (!Side && Car->IsMotorcycle()) Ok&=Lift>.7f && Car->WheeliePhase==0;
+                UE_LOG(LogTemp,Display,TEXT("ROAD %s model=%d hz=%d side=%d peak=%.1f yaw=%.1f slip=%.2f lift=%.2f end=%.1f"),
+                    Ok ? TEXT("PASS") : TEXT("FAIL"),Model,Hz,Side,Peak,Yaw,Slip,Lift,Car->Speed);
+                P->Ride=nullptr;
+                Car->Driver=nullptr;
+                Car->Destroy();
+            }
+            return false;
+        }),3.f);
+    }));
+
 static FAutoConsoleCommand RampThrottleCommand(TEXT("Shadyport.TestRampThrottle"),TEXT("Drive the Lambo from rest with throttle only."),
     FConsoleCommandDelegate::CreateLambda([](){
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)

@@ -950,6 +950,138 @@ namespace ShadyportWalkthrough
         const bool bCoast=FParse::Param(FCommandLine::Get(),TEXT("ShadyportCoast"));
         if (Now - Start < 2 && !(bCoast && World->GetNetMode()==NM_Client)) return;
         const bool bObserver = World->GetNetMode()==NM_ListenServer;
+        int32 RoadModel=0;
+        if (FParse::Value(Args,TEXT("RoadInput="),RoadModel))
+        {
+            static TWeakObjectPtr<AShadyportCar> Car;
+            const bool Client=World->GetNetMode()==NM_Client;
+            if (Step==0 && !Client)
+            {
+                if (GS->Elapsed()<200) return;
+                AShadyportCharacter* Pilot=&Runner;
+                if (bObserver)
+                {
+                    Pilot=nullptr;
+                    for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+                        if (*It!=&Runner && !It->IsBot() && It->GetController()) { Pilot=*It; break; }
+                    if (!Pilot) return;
+                }
+                const FVector StartAt=TestZoneRoad+FVector(-1700,0,73);
+                Car=PutTestCar(*World,StartAt);
+                if (!Car.IsValid() || !Car->SelectFleetCar(RoadModel)) return Finish(false);
+                Pilot->StartLife(StartAt+FVector(0,-180,25),FRotator::ZeroRotator);
+                Pilot->UseCar();
+                if (Car->Driver!=Pilot) return Finish(false);
+                Step=1;
+                Changed=Now;
+            }
+            if (Client && Step==0 && Runner.Ride && Runner.Ride->FleetIndex()==RoadModel && Runner.Ride->Driver==&Runner)
+            {
+                Car=Runner.Ride;
+                Step=1;
+                Changed=Now;
+            }
+            if (!Car.IsValid()) return;
+            if (Now-Changed>15.) return Finish(false);
+            if (FParse::Param(Args,TEXT("RoadLatency")))
+            {
+                // Both peers run on the same machine and share the platform clock.
+                const double Clock=FPlatformTime::Seconds();
+                const double V=Car->Speed;
+                const double Yaw=Car->GetActorRotation().Yaw;
+                static double Peak=0,Motion=0,Turn=0,Decel=0,Press=0;
+                auto Mark=[&](const TCHAR* Event)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK road=%d event=%s t=%.6f v=%.1f x=%.1f y=%.1f yaw=%.2f"),
+                        RoadModel,Event,Clock,V,Car->GetActorLocation().X,Car->GetActorLocation().Y,Yaw);
+                };
+                static bool Moved=false,Steered=false,Slowed=false,Stopped=false;
+                static double LocalPeak=0,MaxCorrection=0,TotalCorrection=0;
+                static uint32 Ack=0;
+                static int32 Samples=0,Replay=0;
+                if (Client && Car->HasPrediction())
+                {
+                    const double Speed=Car->DriverSpeed();
+                    const FVector Point=Car->DriverPosition();
+                    const double Heading=Car->CameraHeading();
+                    auto Local=[&](const TCHAR* Event)
+                    {
+                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK local=%s t=%.6f v=%.1f x=%.1f y=%.1f yaw=%.2f"),
+                            Event,Clock,Speed,Point.X,Point.Y,Heading);
+                    };
+                    if (Ack!=Car->LastRoadAck())
+                    {
+                        Ack=Car->LastRoadAck();
+                        ++Samples;
+                        Replay=FMath::Max(Replay,Car->ReplayCount()-1);
+                        TotalCorrection+=Car->LastCorrection();
+                        MaxCorrection=FMath::Max(MaxCorrection,double(Car->LastCorrection()));
+                    }
+                    LocalPeak=Step==5 ? FMath::Max(LocalPeak,Speed) : Speed;
+                    if (!Moved && Speed>10) { Moved=true; Local(TEXT("motion")); }
+                    if (!Steered && Speed>100 && FMath::Abs(Heading)>.5) { Steered=true; Local(TEXT("turn")); }
+                    if (!Slowed && Step==5 && Speed<LocalPeak-20) { Slowed=true; Local(TEXT("decel")); }
+                    if (!Stopped && Slowed && Speed<10) { Stopped=true; Local(TEXT("stop")); }
+                }
+                // A shift or corner can shed speed before either peer sees the brake.
+                const bool Braking=bObserver ? Car->Gas<0 : Step==5;
+                Peak=Braking ? FMath::Max(Peak,V) : V;
+                if (!Motion && V>10) { Motion=Clock; Mark(TEXT("motion")); }
+                if (!Turn && V>100 && FMath::Abs(Yaw)>.5) { Turn=Clock; Mark(TEXT("turn")); }
+                if (!Decel && Braking && Peak>600 && V<Peak-20) { Decel=Clock; Mark(TEXT("decel")); }
+                if (Decel && V<10)
+                {
+                    Mark(TEXT("stop"));
+                    if (Client)
+                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK acks=%d replay=%d meanCm=%.2f maxCm=%.2f finalCm=%.2f"),
+                            Samples,Replay,TotalCorrection/FMath::Max(1,Samples),MaxCorrection,
+                            FVector::Dist2D(Car->DriverPosition(),Car->GetActorLocation()));
+                    return Finish(Turn && V>=-1 && (bObserver || Step==5) &&
+                        (!Client || (Moved && Steered && Slowed && Samples>1)));
+                }
+                if (bObserver) return;
+                auto Send=[&](EShadyportAction Action,bool Down,const TCHAR* Event)
+                {
+                    Mark(Event);
+                    PC->InputKey(FInputKeyEventArgs::CreateSimulated(ShadyportKeys::Get(Action),
+                        Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f));
+                    ++Step;
+                };
+                if (Step==1 && Now-Changed>1.) Send(EShadyportAction::Forward,true,TEXT("gas"));
+                else if (Step==2 && V>650) { Press=Clock; Send(EShadyportAction::Right,true,TEXT("right")); }
+                else if (Step==3 && Clock-Press>.25) Send(EShadyportAction::Right,false,TEXT("release"));
+                else if (Step==4 && Clock-Press>.95) Send(EShadyportAction::Backward,true,TEXT("brake"));
+                return;
+            }
+            if (bObserver)
+            {
+                if (Step==1 && Car->Speed>700) Step=2;
+                if (Step==2 && Car->Speed<100) Finish(true);
+                return;
+            }
+            auto Key=[&](EShadyportAction Action,bool Down)
+            {
+                PC->InputKey(FInputKeyEventArgs::CreateSimulated(ShadyportKeys::Get(Action),
+                    Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f));
+            };
+            if (Step==1 && Now-Changed>1.)
+            {
+                Key(EShadyportAction::Forward,true);
+                Step=2;
+            }
+            else if (Step==2 && Car->Speed>850)
+            {
+                Key(EShadyportAction::Backward,true);
+                Step=3;
+            }
+            else if (Step==3 && Car->Speed<100)
+            {
+                Key(EShadyportAction::Backward,false);
+                Key(EShadyportAction::Forward,false);
+                Finish(Car->Speed>=0);
+            }
+            return;
+        }
         if (bSettingsTest)
         {
             using namespace ShadyportSettings;

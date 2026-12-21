@@ -1,5 +1,38 @@
 # Vehicle identity
 
+## Fleet driving · 21 December 2026
+
+The player selected Lambo B and requested the same driving model across the garage, including motorcycles. It is the default for all ten driven vehicles on every map. The temporary End binding and A/B speedometer suffix have been retired. Use `Tools/Shadyport.ps1 Live -TestZone -DoorLineup` for the first nine vehicles or the TestZone car catalogue for any model. `-DriveRamps` starts seated in the Lambo.
+
+The geometry and response coefficients in `ShadyportRoadDynamics.h` are gameplay tuning. `ShadyportRoadStep.h` advances the speed-dependent steering, three forward gears, braking, combined tyre forces, load transfer, drag and rear lock at up to 1/240 s per step. The previous suspension sample supplies the support and compression of each wheel. Thunder splits rear drive between tandem axles. Wind RS and Spark 600 use two contacts, the bike fork and bank geometry, a lateral demand limit and rear contact steering during a wheelie. Airborne input cannot redirect travel. Vehicle damage, occupancy, ejection and driverless coasting remain separate. The server owns movement, collision, contact, damage and occupancy. See the network section below for owner prediction.
+
+| Vehicle | Nominal km/h | Handling |
+| --- | ---: | --- |
+| Bica | 65 | Short wheelbase and fast steering |
+| Wharf | 75 | Rear drive and softer compression |
+| Thunder | 90 | Six wheels, longer steering response |
+| Apex | 110 | Front-biased static load |
+| Regent | 120 | Rear drive and greater yaw inertia |
+| Tidal GT | 130 | Rear drive and quick turn-in |
+| Lambo | 150 | Approved B calibration |
+| Wind RS | 135 | Longer wheelbase and steadier steering |
+| Spark 600 | 105 | Shorter wheelbase and faster steering |
+| Urus | 110 | Separate load and torque distribution from Apex |
+
+Development checks in TestZone include `Shadyport.TestRoadDynamics` (ten models, left/straight/right at 30, 60 and 120 Hz, brake to rest, wheelie on the straight), `Shadyport.TestRamps`, `Shadyport.TestRollRecovery` and `Shadyport.TestRampThrottle`. For keyboard input on a network client use `python Tools/RunTest.py -n 2 -- Tests/Walkthrough.ps1 -Scenario Coast -Pair -Render -NoCapture -Extra "-RoadInput=8"` with the garage ID. FleetNet compares panel-specific damage on the host and replicated health and mesh hashes across peers.
+
+Development DLL SHA-256 `68AFAB95349001844FE31F055288325FB99E84CE4621582B0DFAE2B92E4A46FA` passed 90 road cases, 98 ramp and obstacle cases, 294 recovery cases, 27 throttle cases, Drift and DriftExit. FleetNet matched all 100 ordered collision pairs. Local host/client acceleration and braking passed on Tidal GT, Wind RS and Spark 600. These checks do not measure handling under simulated packet loss or high latency.
+
+## Driver prediction and reconciliation
+
+The driving client sends numbered controls on the existing drive cadence. The host checks the active driver and vehicle, rejects older commands and applies the same input clamps and ignition rules. Only the owner receives the unreliable checkpoint at the boundary before the accepted command. No client position, speed, clock or integration step is trusted by the host. A later snapshot supersedes a lost reply.
+
+The client retains up to 32 controls for at most 650 ms. It restores the matching chassis state including wheel loads, tyre speeds, steering lock, shift, spin and motorcycle lift. It replays the acknowledged held input and newer commands in timestamp order with the same B solver. The camera, visible chassis, bank and speed readout use the local result. Collision geometry, other players and exit rules keep their server state. Corrections smaller than 2.5 m decay with a 62.5 ms time constant, capped at 1.5 m and 12 degrees. Larger discrepancies reset that offset. A static sweep limits visual travel. The owner falls back to replicated movement on stale input, loss of support, significant impacts or invalid vehicle state. This is a planar driving forecast, not speculative collision or suspension simulation.
+
+From the project root, run `python Tools/RunTest.py -n 2 -- Tests/Walkthrough.ps1 -Scenario Coast -Pair -NoCapture -Port 19621 -LagMs 150 -Extra "-RoadInput=7 -RoadLatency"`. Replace 7 with the garage ID. Lag is injected on both peers. Add `-Render` for an offscreen client. The walkthrough records the first local heading change above 0.5 degrees and the first speed drop above 0.2 m/s after pressing both pedals. It measures the game state, not display scanout. The correction metric is the distance between forecast states at reconciliation before smoothing, not visible displacement in a frame.
+
+On 21 December 2026 the ten-model headless matrix measured median local steering and braking of 146 / 56 ms without added lag and 147.5 / 58.5 ms at 300 ms added round trip. Replicated responses in the latter run took 476.5 / 388.5 ms. The previous experiment only measured replication. The 90 B physics cases matched the earlier logs. The Lambo, Wind RS and Spark 600 also finished with packet lag variance and loss. Rendered forecasts varied under load, with a peak 2.42 m correction before smoothing. Test traces and methodology are in `output/roadPrediction21/Report.md` on the test machine.
+
 ## Landing of the WindShape RS and the Spark 600 · 21 December 2026
 
 The suspension reacts to the contact of each wheel. The rider follows the compression of the fork and the rear shock absorber. During a wheelie, the rear wheel keeps the steering limited. In flight, no vehicle can change direction with A/D.

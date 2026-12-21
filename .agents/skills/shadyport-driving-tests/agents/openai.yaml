@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shadyport Driving Tests"
+  short_description: "Test handling, latency and replay across the Shadyport fleet"
+  default_prompt: "Use $shadyport-driving-tests to compare local handling with high-latency multiplayer driving in Shadyport."
