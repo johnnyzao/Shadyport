@@ -1,8 +1,9 @@
 """Geometry test of the pickup: same parts in every level, tyre room, and lids that move like in the game without crossing the body.
 
-python -B Tests/ironhorn_uv.py [--fleet FOLDER]      under a minute, reads only
+python -B Tests/ironhorn_uv.py [--fleet FOLDER]      about a minute, reads only
 """
 import argparse
+import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -10,8 +11,9 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "Tests")]
+sys.path[:0] = [str(ROOT / "Tests"), str(ROOT / "Tools/Atelier/CarBody")]
 import auroch_uv as shared  # noqa: E402
+from fvc import plain  # noqa: E402
 
 MAIN = ("Body", *shared.WHEELS, "Hood", "Front-1", "Front1", "Rear-1", "Rear1", "Boot")
 STEPS = np.linspace(0, 1, 23)
@@ -109,7 +111,7 @@ def level(job):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("--fleet", type=Path, default=ROOT / "output/ironhorn-body/carfleet")
+    a.add_argument("--fleet", type=Path, default=plain("ironhorn"), help="undressed files; the game files are then checked against them")
     fleet = str(a.parse_args().fleet)
     failed = []
     with ProcessPoolExecutor(6) as pool:
@@ -130,5 +132,7 @@ if __name__ == "__main__":
                 print("   travel, crossings, middle, from, to", *w)
             if worst:
                 failed.append(name)
+    if Path(fleet) == plain("ironhorn") and subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "ironhorn", "--check"]).returncode:
+        failed.append("the game files are not the dressed ones")
     print("\n".join(["FAILED", *failed]) if failed else "all passed")
     sys.exit(bool(failed))
