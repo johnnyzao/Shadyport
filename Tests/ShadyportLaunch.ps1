@@ -140,9 +140,10 @@ try {
     Confirm ($runs.Count -eq 2) 'An incompatible choice launched a process.'
 
     New-FixtureFile 'Source/Shadyport/UI/ShadyportMenu.cpp'
-    $failure = $null
-    try { & $launcher Live -Menu -EngineRoot $engine } catch { $failure = $_ }
-    Confirm ($runs.Count -eq 2 -and $failure.Exception.Message -match 'needs a rebuild') 'Stale source was not detected.'
+    & $launcher Live -Menu -EngineRoot $engine -WarningVariable staleWarnings -WarningAction SilentlyContinue
+    Confirm ($runs.Count -eq 3 -and "$staleWarnings" -match 'existing module UnrealEditor-Shadyport-7493\.dll') 'Busy sessions kept the last verified build from opening.'
+    $runs.RemoveAt(2)
+    $buildState.Polls--
 
     New-FixtureFile 'Source/Shadyport/UI/ShadyportMenu.cpp' -AgeMinutes 40
     Remove-Item -LiteralPath (Join-Path $fixture 'Content/Shadyport/Maps/Menu.umap')

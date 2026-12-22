@@ -182,8 +182,14 @@ if ($Action -eq 'Live') {
     if (!$module -or $newer) {
         $active=Get-CimInstance Win32_Process -Filter "Name LIKE 'UnrealEditor%.exe'" |
             Where-Object { $_.CommandLine -like "*$project*" }
-        if ($active -and $legacyTestZone -and $module) {
-            Write-Warning "Opening TestZone with the existing module $($module.Name). Pending source changes are not compiled."
+        # Other sessions may be testing or still editing. That never keeps the player out of the last verified build.
+        $busy=[bool]$active
+        if ($module -and !$busy) {
+            $null=& python (Join-Path $PSScriptRoot 'Bulk.py') check --root $root --pid $PID
+            $busy=$LASTEXITCODE -ne 0
+        }
+        if ($module -and $busy) {
+            Write-Warning "Opening with the existing module $($module.Name) ($($module.LastWriteTime)). Newer source changes are not compiled."
         } elseif ($active) {
             throw 'Shadyport Live needs a rebuild. Close the active session before relaunching.'
         } else {
