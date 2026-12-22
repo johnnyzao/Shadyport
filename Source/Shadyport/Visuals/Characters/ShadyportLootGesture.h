@@ -37,7 +37,10 @@ namespace ShadyportLootGesture
     constexpr double Stowed=.98/Duration;
 
     // Model of an inventory item. Items without one travel in a tied sack.
-    UStaticMesh* Model(uint8 Kind,int32 Count);
+    // Bottles come in five shapes, chosen by the place they stand in, so the one in the hand is the one from the shelf.
+    UStaticMesh* Model(uint8 Kind,int32 Count,const FVector& At=FVector::ZeroVector);
+    // Bottles, tins and boxes with a label on the front.
+    constexpr bool IsGoods(uint8 Kind) { return Kind==112 || Kind==113 || Kind==114 || Kind==119; }
     // A second item waits for its turn. Further ones replace the one that waits.
     void Play(AShadyportCharacter& Runner,uint8 Kind,int32 Count,const FTransform& Home,bool bInside);
     void Cancel(AShadyportCharacter& Runner);

@@ -156,7 +156,9 @@ if (Model==12)
 {
     Part(FVector(0,-73.5,47.5),FVector(62,3,95),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
     Part(FVector(0,73.5,47.5),FVector(62,3,95),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
-    Part(FVector(-29.5,0,47.5),FVector(3,144,95),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-29.5,0,30.5),FVector(3,144,61),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
+    Part(FVector(-29.5,36,77),FVector(1,72,30),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("glass"));
+    Part(FVector(-28.4,-36,77),FVector(1,72,30),FVector(-28.4,-36,77),FVector(0,68,0),0,0,false,TEXT("glass"));
     Part(FVector(1.5,0,1.5),FVector(59,144,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
     Part(FVector(1.5,0,93.5),FVector(59,144,3),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
     Part(FVector(29.5,0,47.5),FVector(3,144,89),FVector(29.5,0,47.5),FVector(0,0,0),0,0,true,TEXT("glass"));
@@ -260,7 +262,8 @@ if (Model==19)
     Part(FVector(0,27.72,16.0),FVector(42,2.56,32),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
     Part(FVector(-19.72,0,16.0),FVector(2.56,52.88,32),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("road"));
     Part(FVector(1.28,0,1.28),FVector(39.44,52.88,2.56),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
-    Part(FVector(1.28,0,30.72),FVector(39.44,52.88,2.56),FVector(-21.0,0,32),FVector(0,0,0),0,100,false,TEXT("floor"));
+    Part(FVector(1.28,0,30.72),FVector(39.44,52.88,2.56),FVector(0,0,0),FVector(0,0,0),0,0,false,TEXT("timber"));
+    Part(FVector(19.72,0,16.0),FVector(2.56,52.6,26.7),FVector(18.44,-26.4,16.0),FVector(0,0,0),-98,0,false,TEXT("floor"));
 }
 if (Model==20)
 {

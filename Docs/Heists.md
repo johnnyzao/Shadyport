@@ -150,7 +150,7 @@ The TestZone town has no draw: every piece that opens holds loot, the fridge inc
 
 ## How loot appears
 
-The furniture opens in the world while the player already has the window open. A set of three drawers opens one at a time from the bottom and stays stepped. Doors and lids open once, 16 degrees, so the inside does not show, and a single drawer opens halfway. They stay like that until the piece refills: taking things out moves nothing. What is open never blocks a player. Room doors, gates and the vault still open fully. Each item leaves the part that is open and flies to its cell. From Rare up the inside glows in the colour of its rarity first, which people nearby also see.
+The furniture opens in the world while the player already has the window open. A set of three drawers opens one at a time from the bottom and stays stepped. Doors and lids open once, 16 degrees, so the inside does not show, and a single drawer opens halfway. They stay like that until the piece refills: taking things out moves nothing. What is open never blocks a player. On a safe the dial, the wheel or lever and the bolts turn during the last five seconds of the wait, everybody nearby sees them, and they spin back if the player lets go. Room doors, gates and the vault still open fully. Each item leaves the part that is open and flies to its cell. From Rare up the inside glows in the colour of its rarity first, which people nearby also see.
 
 Closed means nobody touched it and open means somebody searched it. The furniture does not tell whether anything is left.
 
@@ -168,6 +168,6 @@ The server runs the search and everybody looking shares it. It stops when nobody
 
 The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption over the item in the crosshair says what it is. One press takes that item, which goes to the hand and into the backpack with the same gesture as the desk money, and leaves the board for everyone. With no room in the backpack it stays. An empty shelf has no caption.
 
-The server keeps the contents and publishes only number, kind and place (`AShadyportFieldCache::Expose`). `ServerTakeShown` runs the same checks as the window: reach, permission, alarm and space. Each item is one component, without shadow or collision, hidden beyond 18 m. Kinds without a model of their own show the tied sack.
+The server keeps the contents and publishes only number, kind and place (`AShadyportFieldCache::Expose`). `ServerTakeShown` runs the same checks as the window: reach, permission, alarm and space. Each item is one component, without shadow or collision, hidden beyond 18 m. Bottles, tobacco, perfume and medicine boxes have [their own models](../Assets/Environments/Interiors/ShelfGoods/README.md). Kinds without a model show the tied sack.
 
 [ShadyportLootReveal.h](../Source/Shadyport/Gameplay/ShadyportLootReveal.h) holds the times and shapes, and `python Tests/loot_reveal.py` checks them.

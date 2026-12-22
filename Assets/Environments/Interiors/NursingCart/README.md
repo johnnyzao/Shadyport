@@ -1,6 +1,26 @@
-# Nursing cart · technical block
+# Nursing cart
 
-Measurements W × D × H in cm · 80 × 54 × 95. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
+## Final model
+
+Approved by the player on 22 December 2026, from `final/concept.png`. W × D × H 80 × 54 × 95 cm, pivot on the floor, front −X in Blender and +X in Unreal. Exported and imported in Unreal on 22 December 2026, not checked in the game yet.
+
+| Mesh in `/Game/Shadyport/Environments/Interiors` | Triangles near / mid / far |
+|---|---|
+| `SM_NursingCart` | 728 / 358 / 106 |
+| `SM_NursingCart_Body` | 416 / 262 / 76 |
+| `SM_NursingCart_Drawer0` | 124 / 46 / 12 |
+| `SM_NursingCart_Drawer1` | 124 / 46 / 12 |
+| `SM_NursingCart_Drawer2` | 124 / 46 / 12 |
+
+**Opening:** Three separate drawers, from the bottom up.
+
+Sheet `T_SteelProps`, 1024, borrowed from [SteelProps](../../Shared/SteelProps/). Model 18 of the block kit, connected in [ShadyportFurnitureMeshes.h](../../../../Source/Shadyport/Gameplay/ShadyportFurnitureMeshes.h).
+
+From `final/`: `blender -b --factory-startup --python-exit-code 1 -P build.py`, then `export_prop.py` of the [decoration skill](../../../../.agents/skills/shadyport-decor/references/game.md). Differences from the image in [CONTROL.md](final/CONTROL.md).
+
+## Technical block
+
+Measurements W × D × H in cm · 80 × 54 × 95. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Replaced by the final model above.
 
 Blender 4.5.15 LTS · GLB reimported, 20 boxes, 240 triangles, maximum error 0.000003 cm. SHA-256 454b166d8d709f970da874e6a8be2ecb5f15fb532287448206d65179ce67ab6c.
 

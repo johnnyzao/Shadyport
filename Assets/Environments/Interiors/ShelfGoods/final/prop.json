@@ -1,0 +1,134 @@
+{
+ "id": "ShelfGoods",
+ "title": "Garrafas e embalagens",
+ "family": "SteelProps",
+ "sheet": "../../../Shared/SteelProps",
+ "atlas": 1024,
+ "size_cm": [
+  91.6,
+  13,
+  32
+ ],
+ "mount": "floor",
+ "budget": 1500,
+ "content": "Interiors",
+ "bevel_m": 1.2,
+ "moves": {},
+ "meshes": {
+  "_Whisky": {
+   "parts": [
+    "Whisky"
+   ],
+   "pivot_cm": [
+    0,
+    39,
+    0
+   ],
+   "collision": []
+  },
+  "_Wine": {
+   "parts": [
+    "Wine"
+   ],
+   "pivot_cm": [
+    0,
+    30,
+    0
+   ],
+   "collision": []
+  },
+  "_Rum": {
+   "parts": [
+    "Rum"
+   ],
+   "pivot_cm": [
+    0,
+    21,
+    0
+   ],
+   "collision": []
+  },
+  "_Gin": {
+   "parts": [
+    "Gin"
+   ],
+   "pivot_cm": [
+    0,
+    11.5,
+    0
+   ],
+   "collision": []
+  },
+  "_Flask": {
+   "parts": [
+    "Flask"
+   ],
+   "pivot_cm": [
+    0,
+    1.5,
+    0
+   ],
+   "collision": []
+  },
+  "_Tin": {
+   "parts": [
+    "Tin"
+   ],
+   "pivot_cm": [
+    0,
+    -10.5,
+    0
+   ],
+   "collision": []
+  },
+  "_Carton": {
+   "parts": [
+    "Carton"
+   ],
+   "pivot_cm": [
+    0,
+    -21,
+    0
+   ],
+   "collision": []
+  },
+  "_Bag": {
+   "parts": [
+    "Bag"
+   ],
+   "pivot_cm": [
+    0,
+    -30,
+    0
+   ],
+   "collision": []
+  },
+  "_Perfume": {
+   "parts": [
+    "Perfume"
+   ],
+   "pivot_cm": [
+    0,
+    -38.8,
+    0
+   ],
+   "collision": []
+  },
+  "_Can": {
+   "parts": [
+    "Can"
+   ],
+   "pivot_cm": [
+    0,
+    -44.9,
+    0
+   ],
+   "collision": []
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.07,
+  0.025
+ ]
+}

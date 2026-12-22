@@ -1,0 +1,152 @@
+{
+ "id": "NursingCart",
+ "title": "Carrinho de enfermagem",
+ "family": "SteelProps",
+ "sheet": "../../../Shared/SteelProps",
+ "atlas": 1024,
+ "size_cm": [
+  80,
+  54,
+  95
+ ],
+ "mount": "floor",
+ "budget": 900,
+ "content": "Interiors",
+ "bevel_m": 1.2,
+ "moves": {
+  "Drawer0": {
+   "offset_cm": [
+    36,
+    0,
+    0
+   ],
+   "label": "Gaveta 1"
+  },
+  "Drawer1": {
+   "offset_cm": [
+    36,
+    0,
+    0
+   ],
+   "label": "Gaveta 2"
+  },
+  "Drawer2": {
+   "offset_cm": [
+    36,
+    0,
+    0
+   ],
+   "label": "Gaveta 3"
+  }
+ },
+ "meshes": {
+  "": {
+   "hide": {
+    "Drawer0": {
+     "behind_cm": 22.3
+    },
+    "Drawer1": {
+     "behind_cm": 22.3
+    },
+    "Drawer2": {
+     "behind_cm": 22.3
+    }
+   },
+   "collision": [
+    {
+     "centre_cm": [
+      -1.2,
+      3.0,
+      47.5
+     ],
+     "size_cm": [
+      51.6,
+      74,
+      95
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1.2,
+      3.0,
+      47.5
+     ],
+     "size_cm": [
+      51.6,
+      74,
+      95
+     ]
+    }
+   ]
+  },
+  "_Drawer0": {
+   "parts": [
+    "Drawer0"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      23.45,
+      3.0,
+      25.5
+     ],
+     "size_cm": [
+      1.9,
+      73.2,
+      25.2
+     ]
+    }
+   ]
+  },
+  "_Drawer1": {
+   "parts": [
+    "Drawer1"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      23.45,
+      3.0,
+      51.1
+     ],
+     "size_cm": [
+      1.9,
+      73.2,
+      25.2
+     ]
+    }
+   ]
+  },
+  "_Drawer2": {
+   "parts": [
+    "Drawer2"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      23.45,
+      3.0,
+      76.7
+     ],
+     "size_cm": [
+      1.9,
+      73.2,
+      25.2
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

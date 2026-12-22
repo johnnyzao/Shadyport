@@ -1,0 +1,20 @@
+{
+ "SM_PharmacyCabinet_L0": 426,
+ "SM_PharmacyCabinet_L1": 183,
+ "SM_PharmacyCabinet_L2": 78,
+ "SM_PharmacyCabinet_Body_L0": 182,
+ "SM_PharmacyCabinet_Body_L1": 82,
+ "SM_PharmacyCabinet_Body_L2": 32,
+ "SM_PharmacyCabinet_DoorRight_L0": 136,
+ "SM_PharmacyCabinet_DoorRight_L1": 57,
+ "SM_PharmacyCabinet_DoorRight_L2": 28,
+ "SM_PharmacyCabinet_DoorLeft_L0": 108,
+ "SM_PharmacyCabinet_DoorLeft_L1": 44,
+ "SM_PharmacyCabinet_DoorLeft_L2": 18,
+ "SM_PharmacyCabinet_GlassRight_L0": 2,
+ "SM_PharmacyCabinet_GlassRight_L1": 2,
+ "SM_PharmacyCabinet_GlassRight_L2": 2,
+ "SM_PharmacyCabinet_GlassLeft_L0": 2,
+ "SM_PharmacyCabinet_GlassLeft_L1": 2,
+ "SM_PharmacyCabinet_GlassLeft_L2": 2
+}

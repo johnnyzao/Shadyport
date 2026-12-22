@@ -1,0 +1,225 @@
+{
+ "id": "SmallSafe",
+ "title": "Cofre pequeno",
+ "family": "SteelProps",
+ "sheet": "../../../Shared/SteelProps",
+ "atlas": 1024,
+ "size_cm": [
+  48,
+  38,
+  38
+ ],
+ "mount": "floor",
+ "budget": 700,
+ "content": "Interiors",
+ "bevel_m": 1.2,
+ "moves": {
+  "Door": {
+   "pivot_cm": [
+    16.9,
+    -20.8,
+    19
+   ],
+   "yaw": -90,
+   "phase": [
+    0.45,
+    1
+   ],
+   "label": "Porta"
+  },
+  "Dial": {
+   "pivot_cm": [
+    16,
+    -1,
+    19
+   ],
+   "roll": 300,
+   "parent": "Door",
+   "phase": [
+    0,
+    0.28
+   ],
+   "label": "Disco"
+  },
+  "Lever": {
+   "pivot_cm": [
+    16,
+    11.5,
+    19
+   ],
+   "roll": -80,
+   "parent": "Door",
+   "phase": [
+    0.24,
+    0.42
+   ]
+  },
+  "Bolts": {
+   "offset_cm": [
+    0,
+    -2.4,
+    0
+   ],
+   "parent": "Door",
+   "phase": [
+    0.28,
+    0.42
+   ],
+   "springs": [
+    0.86,
+    1
+   ],
+   "through": [
+    "Door",
+    "Body"
+   ]
+  }
+ },
+ "meshes": {
+  "": {
+   "hide": {
+    "Bolts": {
+     "behind_cm": 100
+    }
+   },
+   "collision": [
+    {
+     "centre_cm": [
+      -1.5,
+      0.0,
+      19.0
+     ],
+     "size_cm": [
+      35,
+      48,
+      38
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -17.5,
+      0.0,
+      19.0
+     ],
+     "size_cm": [
+      3,
+      48,
+      38
+     ]
+    },
+    {
+     "centre_cm": [
+      0.0,
+      -22.4,
+      19.0
+     ],
+     "size_cm": [
+      32,
+      3.2,
+      38
+     ]
+    },
+    {
+     "centre_cm": [
+      0.0,
+      22.4,
+      19.0
+     ],
+     "size_cm": [
+      32,
+      3.2,
+      38
+     ]
+    },
+    {
+     "centre_cm": [
+      0.0,
+      0.0,
+      36.4
+     ],
+     "size_cm": [
+      32,
+      41.6,
+      3.2
+     ]
+    },
+    {
+     "centre_cm": [
+      0.0,
+      0.0,
+      1.6
+     ],
+     "size_cm": [
+      32,
+      41.6,
+      3.2
+     ]
+    }
+   ]
+  },
+  "_Door": {
+   "parts": [
+    "Door"
+   ],
+   "pivot_cm": [
+    16.9,
+    -20.8,
+    19
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -2.4,
+      20.8,
+      0.0
+     ],
+     "size_cm": [
+      3,
+      41.6,
+      31.6
+     ]
+    }
+   ]
+  },
+  "_Dial": {
+   "parts": [
+    "Dial"
+   ],
+   "pivot_cm": [
+    16,
+    -1,
+    19
+   ],
+   "collision": []
+  },
+  "_Lever": {
+   "parts": [
+    "Lever"
+   ],
+   "pivot_cm": [
+    16,
+    11.5,
+    19
+   ],
+   "collision": []
+  },
+  "_Bolts": {
+   "parts": [
+    "Bolts"
+   ],
+   "collision": []
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.18,
+  0.07
+ ]
+}

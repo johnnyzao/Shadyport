@@ -128,6 +128,11 @@ private:
     uint8 Heard=0;
     int32 ModelId() const;
     ShadyportLootReveal::EShape Shape() const;
+    // Dial, wheel and bolts of a safe: 0 locked, 1 free. They run while somebody holds the key and spin back if it is let go.
+    double Turned=0;
+    bool HasLock() const;
+    // True while the lock still has something to do.
+    bool TendLock(float Delta);
     bool Settled(int32 Group) const { return Slid[Group]==Goal[Group]; }
     void LayOut();
     void SoundDrawer() const;

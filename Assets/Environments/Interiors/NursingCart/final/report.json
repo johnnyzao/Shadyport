@@ -1,0 +1,38 @@
+{
+ "LOD0": {
+  "SM_NursingCart_Body_LOD0": 416,
+  "SM_NursingCart_Drawer0_LOD0": 124,
+  "SM_NursingCart_Drawer1_LOD0": 124,
+  "SM_NursingCart_Drawer2_LOD0": 124,
+  "total": 788,
+  "size_cm": [
+   54.0,
+   80.0,
+   95.0
+  ]
+ },
+ "LOD1": {
+  "SM_NursingCart_Body_LOD1": 262,
+  "SM_NursingCart_Drawer0_LOD1": 46,
+  "SM_NursingCart_Drawer1_LOD1": 46,
+  "SM_NursingCart_Drawer2_LOD1": 46,
+  "total": 400,
+  "size_cm": [
+   54.0,
+   80.0,
+   95.0
+  ]
+ },
+ "LOD2": {
+  "SM_NursingCart_Body_LOD2": 76,
+  "SM_NursingCart_Drawer0_LOD2": 12,
+  "SM_NursingCart_Drawer1_LOD2": 12,
+  "SM_NursingCart_Drawer2_LOD2": 12,
+  "total": 112,
+  "size_cm": [
+   54.0,
+   80.0,
+   95.0
+  ]
+ }
+}

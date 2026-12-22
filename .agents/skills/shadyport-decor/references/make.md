@@ -26,7 +26,7 @@ Copy the [example](../assets/prop.json). Axes are Unreal: X forward out of the f
 | `mount` | `floor` by default, `wall` skips the floor check |
 | `budget` | Most triangles allowed in level 0, everything open |
 | `content` | Folder under `/Game/Shadyport/Environments`, `Interiors` by default |
-| `moves` | Per moving part: `offset_cm` for drawers and slides, `pivot_cm` and `yaw` for doors, `label` for the viewer button |
+| `moves` | Per moving part: `offset_cm` for drawers and slides, `pivot_cm` and `yaw` for doors, `roll` about X for dials and wheels, `label` for the viewer button. `parent` names the part that carries it, `phase` its share of the opening and `through` the parts it may cross, as a bolt does |
 | `meshes` | What the game receives. `""` is the closed piece in one mesh, with `hide` for faces nobody sees until it opens. The others split what stays from what moves. A door takes its hinge as `pivot_cm` |
 | `collision` | Boxes per mesh, `centre_cm` and `size_cm` |
 

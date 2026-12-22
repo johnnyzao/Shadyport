@@ -1,0 +1,41 @@
+{
+ "LOD0": {
+  "SM_LargeSafe_Body_LOD0": 142,
+  "SM_LargeSafe_Door_LOD0": 44,
+  "SM_LargeSafe_Dial_LOD0": 116,
+  "SM_LargeSafe_Wheel_LOD0": 160,
+  "SM_LargeSafe_Bolts_LOD0": 140,
+  "total": 602,
+  "size_cm": [
+   82.0,
+   95.0,
+   148.0
+  ]
+ },
+ "LOD1": {
+  "SM_LargeSafe_Body_LOD1": 62,
+  "SM_LargeSafe_Door_LOD1": 12,
+  "SM_LargeSafe_Dial_LOD1": 22,
+  "SM_LargeSafe_Wheel_LOD1": 66,
+  "SM_LargeSafe_Bolts_LOD1": 50,
+  "total": 212,
+  "size_cm": [
+   82.0,
+   95.0,
+   148.0
+  ]
+ },
+ "LOD2": {
+  "SM_LargeSafe_Body_LOD2": 20,
+  "SM_LargeSafe_Door_LOD2": 8,
+  "SM_LargeSafe_Dial_LOD2": 16,
+  "SM_LargeSafe_Wheel_LOD2": 23,
+  "SM_LargeSafe_Bolts_LOD2": 30,
+  "total": 97,
+  "size_cm": [
+   82.0,
+   95.0,
+   148.0
+  ]
+ }
+}

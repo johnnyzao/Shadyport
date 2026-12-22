@@ -1,0 +1,20 @@
+{
+ "SM_SmallSafe_L0": 346,
+ "SM_SmallSafe_L1": 90,
+ "SM_SmallSafe_L2": 40,
+ "SM_SmallSafe_Body_L0": 126,
+ "SM_SmallSafe_Body_L1": 48,
+ "SM_SmallSafe_Body_L2": 14,
+ "SM_SmallSafe_Door_L0": 44,
+ "SM_SmallSafe_Door_L1": 12,
+ "SM_SmallSafe_Door_L2": 8,
+ "SM_SmallSafe_Dial_L0": 116,
+ "SM_SmallSafe_Dial_L1": 22,
+ "SM_SmallSafe_Dial_L2": 16,
+ "SM_SmallSafe_Lever_L0": 60,
+ "SM_SmallSafe_Lever_L1": 8,
+ "SM_SmallSafe_Lever_L2": 2,
+ "SM_SmallSafe_Bolts_L0": 56,
+ "SM_SmallSafe_Bolts_L1": 20,
+ "SM_SmallSafe_Bolts_L2": 12
+}

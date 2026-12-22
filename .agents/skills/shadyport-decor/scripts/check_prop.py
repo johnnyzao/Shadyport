@@ -87,9 +87,13 @@ def crossings(a, b, depth=.03):
 
 
 def moved(t, m, k):
-    pivot, angle = np.array(m.get('pivot_cm', (0, 0, 0)), 'f8'), np.radians(m.get('yaw', 0)*k)
-    c, s = np.cos(angle), np.sin(angle)
-    return (t - pivot) @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + pivot + np.array(m.get('offset_cm', (0, 0, 0)), 'f8')*k
+    """roll turns about X, as a wheel on a door; yaw about Z."""
+    pivot, out = np.array(m.get('pivot_cm', (0, 0, 0)), 'f8'), t
+    out = out - pivot
+    c, s = np.cos(np.radians(m.get('roll', 0)*k)), np.sin(np.radians(m.get('roll', 0)*k))
+    out = out @ np.array([[1, 0, 0], [0, c, s], [0, -s, c]])
+    c, s = np.cos(np.radians(m.get('yaw', 0)*k)), np.sin(np.radians(m.get('yaw', 0)*k))
+    return out @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + pivot + np.array(m.get('offset_cm', (0, 0, 0)), 'f8')*k
 
 
 totals = []
@@ -106,11 +110,15 @@ for lod in range(3):
     check('budget', totals[0] <= S['budget'], f"{totals[0]} of {S['budget']} triangles")
     moves = S.get('moves', {})
     check('every moving part exists', not set(moves) - set(parts), sorted(parts))
+    # A part with a parent goes with it, after its own move: bolts are drawn back before the door turns.
     for name, m in moves.items():
-        rest = {k: v for k, v in parts.items() if k != name}
+        carried = [k for k, v in moves.items() if v.get('parent') == name]
+        whole = np.concatenate([parts[name]] + [moved(parts[k], moves[k], 1) for k in carried])
+        rest = {k: v for k, v in parts.items() if k != name and k not in carried and k not in m.get('through', [])}
+        if m.get('parent') and not set(m) & {'yaw', 'roll', 'offset_cm'}: rest = {m['parent']: parts[m['parent']]}
         found = []
         for k in np.linspace(0, 1, 13):
-            t = moved(parts[name], m, k)
+            t = moved(whole, m, k)
             for other, v in rest.items():
                 x = np.concatenate([crossings(t, v), crossings(v, t)])
                 if len(x): found.append((round(float(k), 2), other, x[0].round(1).tolist()))

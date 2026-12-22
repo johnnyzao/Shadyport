@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "SM_EvidenceBox_Body_LOD0": 158,
+  "SM_EvidenceBox_Door_LOD0": 202,
+  "total": 360,
+  "size_cm": [
+   42.0,
+   58.0,
+   32.0
+  ]
+ },
+ "LOD1": {
+  "SM_EvidenceBox_Body_LOD1": 74,
+  "SM_EvidenceBox_Door_LOD1": 26,
+  "total": 100,
+  "size_cm": [
+   42.0,
+   58.0,
+   32.0
+  ]
+ },
+ "LOD2": {
+  "SM_EvidenceBox_Body_LOD2": 18,
+  "SM_EvidenceBox_Door_LOD2": 16,
+  "total": 34,
+  "size_cm": [
+   42.0,
+   58.0,
+   32.0
+  ]
+ }
+}

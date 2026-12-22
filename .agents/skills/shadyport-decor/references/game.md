@@ -21,6 +21,7 @@ House and robbery furniture lives in `AShadyportFieldCache`. The block kit draws
 
 - Closed is one mesh. When it starts to open, the body and the moving part take its place.
 - Load the meshes softly. If one is missing the blocks come back, so the game never shows a hole.
+- A part carried by another, such as the dial of a safe or the pane of a glazed door, is an `FExtra` of the row. Those with a time turn while the key is held.
 - Late arrivals take the final position. Everyone else, the server included, runs the travel.
 - Only closed parts block. What is open never stands in a player's way.
 - Tick runs only while something moves.

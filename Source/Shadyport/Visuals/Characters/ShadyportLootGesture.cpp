@@ -124,7 +124,7 @@ namespace ShadyportLootGesture
         }
     };
 
-    UStaticMesh* Model(uint8 Kind,int32 Count)
+    UStaticMesh* Model(uint8 Kind,int32 Count,const FVector& At)
     {
         using namespace ShadyportTrade;
         const auto Load=[](const TCHAR* Path) { return LoadObject<UStaticMesh>(nullptr,Path,nullptr,LOAD_NoWarn|LOAD_Quiet); };
@@ -141,6 +141,17 @@ namespace ShadyportLootGesture
         case MedicKit: Mesh=Load(TEXT("/Game/Shadyport/Equipment/MedicKit/SM_MedicKit_Closed")); break;
         case Pills: Mesh=Load(TEXT("/Game/Shadyport/Equipment/Pills/SM_Pills")); break;
         case RepairKit: Mesh=Load(TEXT("/Game/Shadyport/Equipment/RepairKit/HD/SM_RepairKit_Case")); break;
+        case 112:
+        {
+            // Places on a board are 19 cm apart, so neighbours differ.
+            static const TCHAR* const Bottles[]={TEXT("Whisky"),TEXT("Wine"),TEXT("Rum"),TEXT("Gin"),TEXT("Flask")};
+            const int32 Place=FMath::RoundToInt32((At.X+At.Y)/19.)+2*FMath::RoundToInt32(At.Z/36.);
+            Mesh=Load(*FString::Printf(TEXT("/Game/Shadyport/Environments/Interiors/SM_ShelfGoods_%s"),Bottles[(Place%5+5)%5]));
+            break;
+        }
+        case 113: Mesh=Load(TEXT("/Game/Shadyport/Environments/Interiors/SM_ShelfGoods_Tin")); break;
+        case 114: Mesh=Load(TEXT("/Game/Shadyport/Environments/Interiors/SM_ShelfGoods_Perfume")); break;
+        case 119: Mesh=Load(TEXT("/Game/Shadyport/Environments/Interiors/SM_ShelfGoods_Carton")); break;
         case Syringe: Mesh=Load(TEXT("/Game/Shadyport/Equipment/Syringe/SM_Syringe")); break;
         }
         if (!Mesh) Mesh=Load(TEXT("/Game/Shadyport/Equipment/LootSack/SM_LootSack"));
@@ -188,7 +199,7 @@ namespace ShadyportLootGesture
     {
         if (Runner.GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !FClip::Get() || Busy(Runner)) return;
         FShadyportLootThrow::FItem Item;
-        Item.Mesh=Model(Kind,Count);
+        Item.Mesh=Model(Kind,Count,Home.GetLocation());
         Item.Home=Home;
         Item.bInside=bInside;
         if (!Item.Mesh.IsValid()) return;

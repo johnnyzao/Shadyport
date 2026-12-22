@@ -1,0 +1,11 @@
+{
+ "SM_ATM_L0": 610,
+ "SM_ATM_L1": 140,
+ "SM_ATM_L2": 40,
+ "SM_ATM_Body_L0": 422,
+ "SM_ATM_Body_L1": 78,
+ "SM_ATM_Body_L2": 14,
+ "SM_ATM_Door_L0": 188,
+ "SM_ATM_Door_L1": 62,
+ "SM_ATM_Door_L2": 26
+}

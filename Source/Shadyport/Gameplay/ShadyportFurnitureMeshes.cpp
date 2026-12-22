@@ -16,6 +16,7 @@ const ShadyportFurnitureMeshes::FPiece* ShadyportFurnitureMeshes::Find(int32 Mod
             };
             bool bAll=!Out.Contains(Piece.Model) && (!Piece.bClosedMesh || Has(TEXT(""))) && (!Piece.Body || Has(Piece.Body));
             for (const auto& Move : Piece.Moves) bAll=bAll && Has(Move.Suffix);
+            for (const auto& Extra : Piece.Extras) bAll=bAll && Has(Extra.Suffix);
             if (bAll) Out.Add(Piece.Model,&Piece);
         }
         return Out;

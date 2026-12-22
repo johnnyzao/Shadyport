@@ -1,0 +1,157 @@
+{
+ "id": "Fridge",
+ "title": "Frigorífico",
+ "family": "SteelProps",
+ "sheet": "../../../Shared/SteelProps",
+ "atlas": 1024,
+ "size_cm": [
+  74,
+  74,
+  185
+ ],
+ "mount": "floor",
+ "budget": 500,
+ "content": "Interiors",
+ "bevel_m": 1.2,
+ "moves": {
+  "Door": {
+   "pivot_cm": [
+    33.4,
+    -34.4,
+    97
+   ],
+   "yaw": -90,
+   "label": "Porta"
+  }
+ },
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      -2.25,
+      0.0,
+      92.5
+     ],
+     "size_cm": [
+      69.5,
+      74,
+      185
+     ]
+    }
+   ],
+   "parts": [
+    "Body",
+    "Door"
+   ],
+   "hide": {
+    "Door": {
+     "behind_cm": 28
+    }
+   }
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -36.0,
+      0.0,
+      92.5
+     ],
+     "size_cm": [
+      2,
+      74,
+      185
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.25,
+      -35.7,
+      92.5
+     ],
+     "size_cm": [
+      67.5,
+      2.6,
+      185
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.25,
+      35.7,
+      92.5
+     ],
+     "size_cm": [
+      67.5,
+      2.6,
+      185
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.25,
+      0.0,
+      183.5
+     ],
+     "size_cm": [
+      67.5,
+      68.8,
+      3
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.25,
+      0.0,
+      6.5
+     ],
+     "size_cm": [
+      67.5,
+      68.8,
+      13
+     ]
+    }
+   ]
+  },
+  "_Door": {
+   "parts": [
+    "Door"
+   ],
+   "pivot_cm": [
+    33.4,
+    -34.4,
+    97
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -2.9,
+      34.4,
+      0.5
+     ],
+     "size_cm": [
+      4.0,
+      68.8,
+      169
+     ]
+    }
+   ]
+  },
+  "_Glass": {
+   "parts": [
+    "Glass"
+   ],
+   "collision": [],
+   "glass": "M_ShopGlass"
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

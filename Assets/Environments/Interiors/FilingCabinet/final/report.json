@@ -1,0 +1,38 @@
+{
+ "LOD0": {
+  "SM_FilingCabinet_Body_LOD0": 70,
+  "SM_FilingCabinet_Drawer0_LOD0": 84,
+  "SM_FilingCabinet_Drawer1_LOD0": 84,
+  "SM_FilingCabinet_Drawer2_LOD0": 112,
+  "total": 350,
+  "size_cm": [
+   62.0,
+   48.0,
+   130.0
+  ]
+ },
+ "LOD1": {
+  "SM_FilingCabinet_Body_LOD1": 50,
+  "SM_FilingCabinet_Drawer0_LOD1": 30,
+  "SM_FilingCabinet_Drawer1_LOD1": 30,
+  "SM_FilingCabinet_Drawer2_LOD1": 43,
+  "total": 153,
+  "size_cm": [
+   62.0,
+   48.0,
+   130.0
+  ]
+ },
+ "LOD2": {
+  "SM_FilingCabinet_Body_LOD2": 18,
+  "SM_FilingCabinet_Drawer0_LOD2": 14,
+  "SM_FilingCabinet_Drawer1_LOD2": 14,
+  "SM_FilingCabinet_Drawer2_LOD2": 24,
+  "total": 70,
+  "size_cm": [
+   62.0,
+   48.0,
+   130.0
+  ]
+ }
+}

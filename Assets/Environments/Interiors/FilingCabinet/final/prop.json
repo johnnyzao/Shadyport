@@ -1,0 +1,152 @@
+{
+ "id": "FilingCabinet",
+ "title": "Arquivador",
+ "family": "SteelProps",
+ "sheet": "../../../Shared/SteelProps",
+ "atlas": 1024,
+ "size_cm": [
+  48,
+  62,
+  130
+ ],
+ "mount": "floor",
+ "budget": 700,
+ "content": "Interiors",
+ "bevel_m": 1.2,
+ "moves": {
+  "Drawer0": {
+   "offset_cm": [
+    45,
+    0,
+    0
+   ],
+   "label": "Gaveta 1"
+  },
+  "Drawer1": {
+   "offset_cm": [
+    45,
+    0,
+    0
+   ],
+   "label": "Gaveta 2"
+  },
+  "Drawer2": {
+   "offset_cm": [
+    45,
+    0,
+    0
+   ],
+   "label": "Gaveta 3"
+  }
+ },
+ "meshes": {
+  "": {
+   "hide": {
+    "Drawer0": {
+     "behind_cm": 28.2
+    },
+    "Drawer1": {
+     "behind_cm": 28.2
+    },
+    "Drawer2": {
+     "behind_cm": 28.2
+    }
+   },
+   "collision": [
+    {
+     "centre_cm": [
+      -0.5,
+      0.0,
+      65.0
+     ],
+     "size_cm": [
+      61,
+      48,
+      130
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -0.5,
+      0.0,
+      65.0
+     ],
+     "size_cm": [
+      61,
+      48,
+      130
+     ]
+    }
+   ]
+  },
+  "_Drawer0": {
+   "parts": [
+    "Drawer0"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      29.2,
+      0.0,
+      23.6
+     ],
+     "size_cm": [
+      1.6,
+      44,
+      40.8
+     ]
+    }
+   ]
+  },
+  "_Drawer1": {
+   "parts": [
+    "Drawer1"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      29.2,
+      0.0,
+      65.6
+     ],
+     "size_cm": [
+      1.6,
+      44,
+      40.8
+     ]
+    }
+   ]
+  },
+  "_Drawer2": {
+   "parts": [
+    "Drawer2"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      29.2,
+      0.0,
+      107.6
+     ],
+     "size_cm": [
+      1.6,
+      44,
+      40.8
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

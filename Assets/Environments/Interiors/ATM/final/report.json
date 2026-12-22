@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "SM_ATM_Body_LOD0": 422,
+  "SM_ATM_Door_LOD0": 188,
+  "total": 610,
+  "size_cm": [
+   68.0,
+   72.0,
+   158.0
+  ]
+ },
+ "LOD1": {
+  "SM_ATM_Body_LOD1": 78,
+  "SM_ATM_Door_LOD1": 62,
+  "total": 140,
+  "size_cm": [
+   68.0,
+   72.0,
+   158.0
+  ]
+ },
+ "LOD2": {
+  "SM_ATM_Body_LOD2": 14,
+  "SM_ATM_Door_LOD2": 26,
+  "total": 40,
+  "size_cm": [
+   68.0,
+   72.0,
+   158.0
+  ]
+ }
+}

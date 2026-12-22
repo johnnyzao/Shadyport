@@ -1,0 +1,87 @@
+{
+ "id": "Desk",
+ "title": "Secretária",
+ "family": "SteelProps",
+ "sheet": "../../../Shared/SteelProps",
+ "atlas": 1024,
+ "size_cm": [
+  140,
+  70,
+  76
+ ],
+ "mount": "floor",
+ "budget": 350,
+ "content": "Interiors",
+ "bevel_m": 1.2,
+ "moves": {
+  "Drawer0": {
+   "offset_cm": [
+    45,
+    0,
+    0
+   ],
+   "label": "Gaveta"
+  }
+ },
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      0.0,
+      0.0,
+      38.0
+     ],
+     "size_cm": [
+      70,
+      140,
+      76
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0.0,
+      0.0,
+      38.0
+     ],
+     "size_cm": [
+      70,
+      140,
+      76
+     ]
+    }
+   ]
+  },
+  "_Drawer0": {
+   "parts": [
+    "Drawer0"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      32.0,
+      23.3,
+      65.55
+     ],
+     "size_cm": [
+      2,
+      48.6,
+      14.1
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

@@ -14,7 +14,7 @@ Apply the [root rules](../../../AGENTS.md). Read [nano-banana-blender-pbr](../na
 - **One piece at a time.** Finish it in the game before starting another, unless the player asks for several.
 - **The player opens each gate.** Approval of a list, an image or a budget does not approve the model, and approval of the model does not approve the sound. Do not ask again for what is already approved.
 - **Light first.** Detail goes to the outline and to what the player opens. Screws, grain and wear stay in the texture. Budgets and order are in the [light world study](../../../Docs/Studies/World-Filling.md).
-- **Share the sheet.** Look for a material family that already covers the piece before painting a new one. `HouseFurniture` has slatted and plain wood, plywood, blackened steel, runner and dark interior.
+- **Share the sheet.** Look for a material family that already covers the piece before painting a new one. `HouseFurniture` has slatted and plain wood, plywood, blackened steel, runner and dark interior. `SteelProps` has painted steel in nine colours, brushed steel, brass, two woods and velvet.
 - **Nothing foreign.** Do not name, link or copy another game in files, commits or messages, and never bring its assets in.
 
 ## The path

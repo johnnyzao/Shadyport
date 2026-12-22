@@ -19,6 +19,9 @@ namespace ShadyportLootReveal
     inline constexpr int FirstGlow=2;
     inline constexpr int MostStages=3;
 
+    // Dial, wheel and bolts turn during the last seconds of the wait, so the door can follow at once.
+    inline constexpr double LockTime=5.;
+
     // Slot machine sounds. A reel spins during the glow of Epic, Covert and Legendary items.
     inline constexpr int FirstReel=3;
     // The item touches the grid a little before its flight ends, so the next one starts clean.
@@ -38,7 +41,7 @@ namespace ShadyportLootReveal
         {
         case 0: case 15: case 18: return EShape::Drawers;
         case 2: case 3: case 17: case 20: case 22: return EShape::Doors;
-        case 1: case 9: case 16: return EShape::Drawer;
+        case 1: case 9: case 12: case 16: return EShape::Drawer;
         case 4: case 6: case 7: case 8: case 13: case 14: case 19: case 21: case 23: case 31: case 34: return EShape::Door;
         case 24: case 26: case 27: case 28: case 30: return EShape::Passage;
         default: return EShape::Fixed;

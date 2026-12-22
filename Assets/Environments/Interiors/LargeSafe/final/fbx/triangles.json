@@ -1,0 +1,20 @@
+{
+ "SM_LargeSafe_L0": 462,
+ "SM_LargeSafe_L1": 162,
+ "SM_LargeSafe_L2": 67,
+ "SM_LargeSafe_Body_L0": 142,
+ "SM_LargeSafe_Body_L1": 62,
+ "SM_LargeSafe_Body_L2": 20,
+ "SM_LargeSafe_Door_L0": 44,
+ "SM_LargeSafe_Door_L1": 12,
+ "SM_LargeSafe_Door_L2": 8,
+ "SM_LargeSafe_Dial_L0": 116,
+ "SM_LargeSafe_Dial_L1": 22,
+ "SM_LargeSafe_Dial_L2": 16,
+ "SM_LargeSafe_Wheel_L0": 160,
+ "SM_LargeSafe_Wheel_L1": 66,
+ "SM_LargeSafe_Wheel_L2": 23,
+ "SM_LargeSafe_Bolts_L0": 140,
+ "SM_LargeSafe_Bolts_L1": 50,
+ "SM_LargeSafe_Bolts_L2": 30
+}

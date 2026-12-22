@@ -296,12 +296,13 @@ void FShadyportBlock::TendTown(AShadyportGameMode& GM,const AShadyportCharacter&
             Item.Count=Count;
             Stock.Add(Item);
         };
-        // Shelves show small things that fit in one hand.
+        // Shelves show small things that fit in one hand: 112 to 119 are bottles, tobacco, perfume and medicine.
         if (Model==5 || Model==10)
         {
             using namespace ShadyportTrade;
-            static constexpr int32 Shop[]={Pills,Syringe,Pills,Plate,Cocaine,Syringe,Pills,Plate,Syringe,Pills};
-            static constexpr int32 Home[]={Pills,ShadyportFieldGrid::Cash,Syringe,Cocaine,ShadyportFieldGrid::Cash};
+            static constexpr int32 Shop[]={112,112,112,112,112,113,114,119,114,113,
+                Pills,Syringe,Plate,Cocaine,Pills};
+            static constexpr int32 Home[]={112,112,114,113,ShadyportFieldGrid::Cash};
             const auto Goods=Model==10 ? MakeArrayView(Shop) : MakeArrayView(Home);
             for (const int32 Kind:Goods) Put(Kind,Kind==ShadyportFieldGrid::Cash ? FMath::RandRange(30,90) : 1);
             return Stock;

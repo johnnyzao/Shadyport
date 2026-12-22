@@ -1,0 +1,66 @@
+{
+ "id": "JewelryCounter",
+ "title": "Balcão de joalharia",
+ "family": "SteelProps",
+ "sheet": "../../../Shared/SteelProps",
+ "atlas": 1024,
+ "size_cm": [
+  150,
+  62,
+  95
+ ],
+ "mount": "floor",
+ "budget": 500,
+ "content": "Interiors",
+ "bevel_m": 1.2,
+ "moves": {
+  "Slider": {
+   "offset_cm": [
+    0,
+    68,
+    0
+   ],
+   "label": "Vidro de trás"
+  }
+ },
+ "meshes": {
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0.0,
+      0.0,
+      47.5
+     ],
+     "size_cm": [
+      62,
+      150,
+      95
+     ]
+    }
+   ]
+  },
+  "_Glass": {
+   "parts": [
+    "Glass"
+   ],
+   "collision": [],
+   "glass": "M_ShopGlass"
+  },
+  "_Slider": {
+   "parts": [
+    "Slider"
+   ],
+   "collision": [],
+   "glass": "M_ShopGlass"
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

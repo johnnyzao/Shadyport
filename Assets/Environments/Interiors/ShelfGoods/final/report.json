@@ -1,0 +1,56 @@
+{
+ "LOD0": {
+  "SM_ShelfGoods_Whisky_LOD0": 122,
+  "SM_ShelfGoods_Wine_LOD0": 132,
+  "SM_ShelfGoods_Rum_LOD0": 180,
+  "SM_ShelfGoods_Gin_LOD0": 180,
+  "SM_ShelfGoods_Flask_LOD0": 122,
+  "SM_ShelfGoods_Tin_LOD0": 112,
+  "SM_ShelfGoods_Carton_LOD0": 30,
+  "SM_ShelfGoods_Bag_LOD0": 10,
+  "SM_ShelfGoods_Perfume_LOD0": 86,
+  "SM_ShelfGoods_Can_LOD0": 156,
+  "total": 1130,
+  "size_cm": [
+   13.0,
+   91.6,
+   32.0
+  ]
+ },
+ "LOD1": {
+  "SM_ShelfGoods_Whisky_LOD1": 46,
+  "SM_ShelfGoods_Wine_LOD1": 88,
+  "SM_ShelfGoods_Rum_LOD1": 120,
+  "SM_ShelfGoods_Gin_LOD1": 120,
+  "SM_ShelfGoods_Flask_LOD1": 46,
+  "SM_ShelfGoods_Tin_LOD1": 56,
+  "SM_ShelfGoods_Carton_LOD1": 10,
+  "SM_ShelfGoods_Bag_LOD1": 10,
+  "SM_ShelfGoods_Perfume_LOD1": 32,
+  "SM_ShelfGoods_Can_LOD1": 104,
+  "total": 632,
+  "size_cm": [
+   13.0,
+   91.6,
+   32.0
+  ]
+ },
+ "LOD2": {
+  "SM_ShelfGoods_Whisky_LOD2": 46,
+  "SM_ShelfGoods_Wine_LOD2": 44,
+  "SM_ShelfGoods_Rum_LOD2": 60,
+  "SM_ShelfGoods_Gin_LOD2": 60,
+  "SM_ShelfGoods_Flask_LOD2": 46,
+  "SM_ShelfGoods_Tin_LOD2": 28,
+  "SM_ShelfGoods_Carton_LOD2": 10,
+  "SM_ShelfGoods_Bag_LOD2": 10,
+  "SM_ShelfGoods_Perfume_LOD2": 32,
+  "SM_ShelfGoods_Can_LOD2": 52,
+  "total": 388,
+  "size_cm": [
+   13.0,
+   91.6,
+   32.0
+  ]
+ }
+}

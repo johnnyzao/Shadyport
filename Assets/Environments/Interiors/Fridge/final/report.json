@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "SM_Fridge_Body_LOD0": 122,
+  "SM_Fridge_Door_LOD0": 134,
+  "SM_Fridge_Glass_LOD0": 16,
+  "total": 272,
+  "size_cm": [
+   74.0,
+   74.0,
+   185.0
+  ]
+ },
+ "LOD1": {
+  "SM_Fridge_Body_LOD1": 54,
+  "SM_Fridge_Door_LOD1": 32,
+  "SM_Fridge_Glass_LOD1": 8,
+  "total": 94,
+  "size_cm": [
+   74.0,
+   74.0,
+   185.0
+  ]
+ },
+ "LOD2": {
+  "SM_Fridge_Body_LOD2": 16,
+  "SM_Fridge_Door_LOD2": 10,
+  "SM_Fridge_Glass_LOD2": 2,
+  "total": 28,
+  "size_cm": [
+   74.0,
+   74.0,
+   185.0
+  ]
+ }
+}

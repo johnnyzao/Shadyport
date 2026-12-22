@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "SM_JewelryCounter_Body_LOD0": 210,
+  "SM_JewelryCounter_Glass_LOD0": 10,
+  "SM_JewelryCounter_Slider_LOD0": 2,
+  "total": 222,
+  "size_cm": [
+   62.0,
+   150.0,
+   95.0
+  ]
+ },
+ "LOD1": {
+  "SM_JewelryCounter_Body_LOD1": 98,
+  "SM_JewelryCounter_Glass_LOD1": 10,
+  "SM_JewelryCounter_Slider_LOD1": 2,
+  "total": 110,
+  "size_cm": [
+   62.0,
+   150.0,
+   95.0
+  ]
+ },
+ "LOD2": {
+  "SM_JewelryCounter_Body_LOD2": 50,
+  "SM_JewelryCounter_Glass_LOD2": 10,
+  "SM_JewelryCounter_Slider_LOD2": 2,
+  "total": 62,
+  "size_cm": [
+   62.0,
+   150.0,
+   95.0
+  ]
+ }
+}

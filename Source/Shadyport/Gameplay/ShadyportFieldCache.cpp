@@ -303,6 +303,28 @@ void AShadyportFieldCache::SoundDrawer() const
             FRotator::ZeroRotator,.14f,1.f,0.f,Room.Get());
 }
 
+bool AShadyportFieldCache::HasLock() const
+{
+    const int32 Model=ModelId();
+    const auto* Set=Model==INDEX_NONE ? nullptr : ShadyportFurnitureMeshes::Find(Model);
+    return Set && Set->HasLock();
+}
+
+bool AShadyportFieldCache::TendLock(float Delta)
+{
+    if (FurnitureState || GetNetMode()==NM_DedicatedServer || !HasLock()) return false;
+    if (OpeningUntil>0)
+    {
+        const auto* State=GetWorld()->GetGameState();
+        const double Now=State ? State->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
+        Turned=FMath::Clamp(1.-(OpeningUntil-Now)/FMath::Clamp(OpenSeconds(),.5,LootRules::LockTime),0.,1.);
+        return true;
+    }
+    // The door shuts before the bolts go home.
+    if (Slid[0]<=0) Turned=FMath::Max(0.,Turned-Delta*3.);
+    return Turned>0;
+}
+
 void AShadyportFieldCache::Tick(float Delta)
 {
     Super::Tick(Delta);
@@ -316,9 +338,11 @@ void AShadyportFieldCache::Tick(float Delta)
         const double T=(Now-PulledAt[Group])/LootRules::Travel;
         Slid[Group]=T>=1 ? Goal[Group] : FMath::Lerp(SlidFrom[Group],Goal[Group],LootRules::Ease(T));
     }
-    if (bMoving) LayOut();
+    const double Was=Turned;
+    const bool bLock=TendLock(Delta);
+    if (bMoving || Turned!=Was) LayOut();
     TendGlow(Delta);
-    if (!bMoving && !Glow && Shine<=0) SetActorTickEnabled(false);
+    if (!bMoving && !bLock && !Glow && Shine<=0) SetActorTickEnabled(false);
 }
 
 void AShadyportFieldCache::OnRep_Furniture()
@@ -328,6 +352,8 @@ void AShadyportFieldCache::OnRep_Furniture()
     const bool bAtOnce=!HasActorBegunPlay();
     if (Glow && !bAtOnce) SetActorTickEnabled(true);
     if (Piece==INDEX_NONE) return;
+    if (FurnitureState) Turned=1;
+    else if ((OpeningUntil>0 || Turned>0) && HasLock()) SetActorTickEnabled(true);
     const auto Way=Shape();
     const bool bJoined=Piece==0 && JoinedDrawers();
     for (int32 Group=0;Group<Groups;++Group)
@@ -454,7 +480,8 @@ void AShadyportFieldCache::LayOut()
             ++N;
             return Piece;
         };
-        bool bOpen=false;
+        const bool bLock=Set->HasLock();
+        bool bOpen=bLock && Turned>0;
         for (int32 Group=0;Group<Groups;++Group) bOpen|=Slid[Group]>0;
         const bool bParts=Set->Moves.Num() && (bOpen || !Set->bClosedMesh);
         const TCHAR* Still=bParts ? Set->Body : TEXT("");
@@ -468,6 +495,30 @@ void AShadyportFieldCache::LayOut()
         Body->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
         Body->SetRelativeLocationAndRotation(FVector(0,0,-FloorOffset),Facing);
         if (const UStaticMesh* Shown=Body->GetStaticMesh()) Whole+=Shown->GetBoundingBox();
+        const auto Carry=[&](const ShadyportFurnitureMeshes::FExtra& Extra)
+        {
+            const bool bShown=bParts || Extra.bAlways;
+            if (!bShown && !FurnitureParts.IsValidIndex(N)) return;
+            auto* Piece=Component(Extra.Suffix);
+            Piece->SetVisibility(bShown);
+            Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            double Done=Extra.From<Extra.To ? FMath::SmoothStep(Extra.From,Extra.To,Turned) : 0.;
+            const bool bRides=Set->Moves.IsValidIndex(Extra.Of);
+            if (bRides && !Extra.Slide.IsZero() && Goal[Extra.Of]>0) Done*=1.-FMath::SmoothStep(.7,1.,Slid[Extra.Of]/Goal[Extra.Of]);
+            FQuat Turn(FVector::XAxisVector,FMath::DegreesToRadians(Extra.Roll*Done));
+            FVector At=Extra.Pivot+Extra.Slide*Done;
+            if (bRides)
+            {
+                const auto& Move=Set->Moves[Extra.Of];
+                const double Out=Slid[Extra.Of];
+                const FQuat Swing=FRotator(Move.Pitch*Out,Move.Yaw*Out,0).Quaternion();
+                At=Move.Pivot+Swing.RotateVector(At-Move.Pivot)+Move.Slide*Out;
+                Turn=Swing*Turn;
+            }
+            Piece->SetRelativeTransform(FTransform(Facing.Quaternion()*Turn,Facing.RotateVector(At-FVector(0,0,FloorOffset))));
+        };
+        // Always in the same order, since each component keeps its place in the list.
+        for (const auto& Extra:Set->Extras) if (Extra.bAlways) Carry(Extra);
         for (int32 I=0;I<Set->Moves.Num();++I)
         {
             // Nobody has opened it yet: the parts are not even created.
@@ -476,7 +527,8 @@ void AShadyportFieldCache::LayOut()
             auto* Piece=Component(Move.Suffix);
             const double Out=Slid[I];
             Piece->SetVisibility(bParts && !(Move.bLifts && FurnitureState));
-            Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            // While the lock turns the door is still shut.
+            Piece->SetCollisionEnabled(bLock && bParts && Slid[I]<=0 && Goal[I]<=0 ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
             const FRotator Swing(Move.Pitch*Out,Move.Yaw*Out,0);
             Piece->SetRelativeTransform(FTransform(Facing.Quaternion()*Swing.Quaternion(),
                 Facing.RotateVector(Move.Pivot+Move.Slide*Out-FVector(0,0,FloorOffset))));
@@ -487,8 +539,10 @@ void AShadyportFieldCache::LayOut()
             const FBox Box=Panel->GetBoundingBox();
             const bool bDrawer=Move.Slide.X>0;
             const FVector Front=bDrawer ? FVector(Box.Max.X-1.5,Box.GetCenter().Y,Box.GetCenter().Z) : Box.GetCenter();
-            Place(Faces[I],Move.Pivot+Front,bDrawer ? FVector(3,Box.GetSize().Y,Box.GetSize().Z) : Box.GetSize(),Move.Slide,Move.Yaw!=0);
+            Place(Faces[I],Move.Pivot+Front,bDrawer ? FVector(3,Box.GetSize().Y,Box.GetSize().Z) : Box.GetSize(),
+                bDrawer ? Move.Slide : FVector::ZeroVector,Move.Yaw!=0 || Move.Slide.Y!=0);
         }
+        for (const auto& Extra:Set->Extras) if (!Extra.bAlways) Carry(Extra);
         if (Model==0)
             for (int32 Group=0;Group<Groups;++Group)
                 Place(Faces[Group],FVector(20,0,17+28*Group),FVector(3,74,26),Set->Moves[0].Slide,false);
@@ -559,7 +613,7 @@ void AShadyportFieldCache::OnRep_Shown()
     {
         auto& Part=ShownParts[I];
         const bool bThere=OnBoards.IsValidIndex(I) && OnBoards[I].Id;
-        UStaticMesh* Object=bThere ? ShadyportLootGesture::Model(OnBoards[I].Kind,OnBoards[I].bFull ? ShadyportFieldGrid::CashStack : 1) : nullptr;
+        UStaticMesh* Object=bThere ? ShadyportLootGesture::Model(OnBoards[I].Kind,OnBoards[I].bFull ? ShadyportFieldGrid::CashStack : 1,ShownCentre(I)) : nullptr;
         if (!Object)
         {
             if (Part) Part->SetVisibility(false);
@@ -583,8 +637,15 @@ void AShadyportFieldCache::OnRep_Shown()
         const bool bAlong=Box.GetSize().X>=Box.GetSize().Y;
         // Turn lays the long side on X. Boards run along Y.
         Lay=FQuat(FVector::UpVector,UE_DOUBLE_HALF_PI)*Lay;
-        const double Long=bAlong ? Box.GetSize().X : Box.GetSize().Y, Deep=bAlong ? Box.GetSize().Y : Box.GetSize().X;
-        const double Fit=FMath::Min(1.,FMath::Min3(17./FMath::Max(.1,Long),22./FMath::Max(.1,Deep),25./FMath::Max(.1,Box.GetSize().Z)));
+        double Long=bAlong ? Box.GetSize().X : Box.GetSize().Y, Deep=bAlong ? Box.GetSize().Y : Box.GetSize().X;
+        // Bottles and packages show their label, which is on the front of the mesh.
+        if (ShadyportLootGesture::IsGoods(OnBoards[I].Kind))
+        {
+            Lay=FRotator(0,FurnitureIndex==1 ? 180 : 0,0).Quaternion();
+            Long=Box.GetSize().Y;
+            Deep=Box.GetSize().X;
+        }
+        const double Fit=FMath::Min(1.,FMath::Min3(17./FMath::Max(.1,Long),22./FMath::Max(.1,Deep),31./FMath::Max(.1,Box.GetSize().Z)));
         const FVector Foot=ShelfPlace(I), Centre=Box.GetCenter();
         const FVector Middle=Lay.RotateVector(FVector(Centre.X,Centre.Y,0)*Fit);
         Part->SetRelativeTransform(FTransform(Lay,FVector(Foot.X-Middle.X,Foot.Y-Middle.Y,Foot.Z-Box.Min.Z*Fit),FVector(Fit)));

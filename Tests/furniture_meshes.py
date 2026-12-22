@@ -30,7 +30,7 @@ names = {int(n) - 1: name for n, name in re.findall(r"^\| (\d\d) \|.*?Interiors/
 props = {p.parent.parent.name: p for p in ENV.glob("*/*/final/prop.json")}
 
 rows = re.findall(r'\{(\d+),TEXT\("(\w+)"\),(nullptr|TEXT\("\w+"\)),(true|false),\{(.*?)\}\},?\n(?=\s*(?:\{\d|\}))', source, re.S)
-check(len(rows) == 17, "rows read:", len(rows))
+check(len(rows) == 27, "rows read:", len(rows))
 for model, name, body, closed, moves in rows:
     model = int(model)
     check(names[model] == name, model, name, "is", names[model], "in the inventory")
@@ -40,7 +40,8 @@ for model, name, body, closed, moves in rows:
             check((ENV / f"Interiors/DrawerChest/final/fbx/SM_DrawerChest{suffix}_L0.fbx").exists(), name, suffix)
         continue
     prop = json.loads(props[name].read_text(encoding="utf-8"))
-    wanted = ([""] if closed == "true" else []) + ([body[6:-2]] if body != "nullptr" else []) + [m[0] for m in found]
+    extras = re.findall(rf'\{{TEXT\("(\w+)"\),{vector},{vector},({number}),({number}),({number}),({number})(,true)?\}}', moves)
+    wanted = ([""] if closed == "true" else []) + ([body[6:-2]] if body != "nullptr" else []) + [m[0] for m in found + extras]
     check(sorted(wanted) == sorted(prop["meshes"]), name, "meshes", wanted, list(prop["meshes"]))
     block = re.search(rf"if \(Model=={model}\)\s*\{{(.*?)\n\}}", kit, re.S)[1]
     pivots = []
@@ -59,7 +60,29 @@ for model, name, body, closed, moves in rows:
             continue
         check(close(map(float, (sx, sy, sz)), move.get("offset_cm", (0, 0, 0))), name, suffix, "slide")
         check((float(yaw), float(pitch)) == (move.get("yaw", 0), move.get("pitch", 0)), name, suffix, "angle")
-        check((float(yaw), float(pitch)) == pivots[i][1:], name, suffix, "group", i, "turns the other way in the kit")
+        # Same hinge side as the blocks. The final angle is the one checked in the prop.json.
+        check(all((float(a) > 0) == (b > 0) and (float(a) < 0) == (b < 0) for a, b in zip((yaw, pitch), pivots[i][1:])),
+              name, suffix, "group", i, "turns the other way in the kit")
+    for suffix, px, py, pz, sx, sy, sz, roll, of, start, end, always in extras:
+        rule = prop["meshes"][suffix]
+        move = prop["moves"].get(rule["parts"][0], {})
+        parent = move.get("parent")
+        carrier = found[int(of)][0] if int(of) >= 0 else None
+        check((prop["meshes"][carrier]["parts"] == [parent]) if carrier else parent is None, name, suffix, "rides on the wrong part")
+        check(close(map(float, (px, py, pz)), rule.get("pivot_cm") or (0, 0, 0)), name, suffix, "pivot")
+        check(close(map(float, (sx, sy, sz)), move.get("offset_cm", (0, 0, 0))), name, suffix, "slide")
+        check(float(roll) == move.get("roll", 0), name, suffix, "roll")
+        # In the source the lock takes the first 42% of the whole opening. In the game it has its own time.
+        first, last = move.get("phase", (0, 0))
+        check(close((float(start), float(end)), (first / .42, last / .42)), name, suffix, "time")
+        # Glass left out of the closed mesh has to be drawn with it, unless a solid door hides it.
+        check(bool(always) == (rule.get("glass") is not None and name != "Fridge"), name, suffix, "drawn closed")
+goods = (ROOT / "Source/Shadyport/Visuals/Characters/ShadyportLootGesture.cpp").read_text(encoding="utf-8")
+bottles = re.search(r"Bottles\[\]=\{(.*?)\};", goods)[1]
+shown = re.findall(r'TEXT\("(\w+)"\)', bottles) + re.findall(r"SM_ShelfGoods_(\w+)\"", goods)
+check(len(shown) == 8, "goods read:", shown)
+for name in shown:
+    check((ENV / f"Interiors/ShelfGoods/final/fbx/SM_ShelfGoods_{name}_L0.fbx").exists(), "ShelfGoods", name)
 
 for name, path in props.items():
     prop, folder = json.loads(path.read_text(encoding="utf-8")), path.parent

@@ -1,0 +1,141 @@
+{
+ "id": "ATM",
+ "title": "Multibanco",
+ "family": "SteelProps",
+ "sheet": "../../../Shared/SteelProps",
+ "atlas": 1024,
+ "size_cm": [
+  72,
+  68,
+  158
+ ],
+ "mount": "floor",
+ "budget": 700,
+ "content": "Interiors",
+ "bevel_m": 1.2,
+ "moves": {
+  "Door": {
+   "pivot_cm": [
+    29.9,
+    -33,
+    79
+   ],
+   "yaw": -90,
+   "label": "Porta"
+  }
+ },
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      -2.5,
+      0.0,
+      79.0
+     ],
+     "size_cm": [
+      63,
+      72,
+      158
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -33.0,
+      0.0,
+      79.0
+     ],
+     "size_cm": [
+      2,
+      72,
+      158
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.5,
+      -34.5,
+      79.0
+     ],
+     "size_cm": [
+      61,
+      3,
+      158
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.5,
+      34.5,
+      79.0
+     ],
+     "size_cm": [
+      61,
+      3,
+      158
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.5,
+      0.0,
+      156.5
+     ],
+     "size_cm": [
+      61,
+      66,
+      3
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.5,
+      0.0,
+      1.5
+     ],
+     "size_cm": [
+      61,
+      66,
+      3
+     ]
+    }
+   ]
+  },
+  "_Door": {
+   "parts": [
+    "Door"
+   ],
+   "pivot_cm": [
+    29.9,
+    -33,
+    79
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -2.65,
+      33.0,
+      0.0
+     ],
+     "size_cm": [
+      3.5,
+      66,
+      152
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "SM_Desk_Body_LOD0": 130,
+  "SM_Desk_Drawer0_LOD0": 124,
+  "total": 254,
+  "size_cm": [
+   70.0,
+   140.0,
+   76.0
+  ]
+ },
+ "LOD1": {
+  "SM_Desk_Body_LOD1": 56,
+  "SM_Desk_Drawer0_LOD1": 46,
+  "total": 102,
+  "size_cm": [
+   70.0,
+   140.0,
+   76.0
+  ]
+ },
+ "LOD2": {
+  "SM_Desk_Body_LOD2": 26,
+  "SM_Desk_Drawer0_LOD2": 12,
+  "total": 38,
+  "size_cm": [
+   70.0,
+   140.0,
+   76.0
+  ]
+ }
+}

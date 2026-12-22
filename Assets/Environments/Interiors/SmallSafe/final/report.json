@@ -1,0 +1,41 @@
+{
+ "LOD0": {
+  "SM_SmallSafe_Body_LOD0": 126,
+  "SM_SmallSafe_Door_LOD0": 44,
+  "SM_SmallSafe_Dial_LOD0": 116,
+  "SM_SmallSafe_Lever_LOD0": 60,
+  "SM_SmallSafe_Bolts_LOD0": 56,
+  "total": 402,
+  "size_cm": [
+   38.0,
+   48.0,
+   38.0
+  ]
+ },
+ "LOD1": {
+  "SM_SmallSafe_Body_LOD1": 48,
+  "SM_SmallSafe_Door_LOD1": 12,
+  "SM_SmallSafe_Dial_LOD1": 22,
+  "SM_SmallSafe_Lever_LOD1": 8,
+  "SM_SmallSafe_Bolts_LOD1": 20,
+  "total": 110,
+  "size_cm": [
+   38.0,
+   48.0,
+   38.0
+  ]
+ },
+ "LOD2": {
+  "SM_SmallSafe_Body_LOD2": 14,
+  "SM_SmallSafe_Door_LOD2": 8,
+  "SM_SmallSafe_Dial_LOD2": 16,
+  "SM_SmallSafe_Lever_LOD2": 2,
+  "SM_SmallSafe_Bolts_LOD2": 12,
+  "total": 52,
+  "size_cm": [
+   38.0,
+   48.0,
+   38.0
+  ]
+ }
+}

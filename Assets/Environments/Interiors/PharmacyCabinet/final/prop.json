@@ -1,0 +1,219 @@
+{
+ "id": "PharmacyCabinet",
+ "title": "Armário de farmácia",
+ "family": "SteelProps",
+ "sheet": "../../../Shared/SteelProps",
+ "atlas": 1024,
+ "size_cm": [
+  100,
+  40,
+  168
+ ],
+ "mount": "floor",
+ "budget": 700,
+ "content": "Interiors",
+ "bevel_m": 1.2,
+ "moves": {
+  "DoorRight": {
+   "pivot_cm": [
+    17.4,
+    -47.2,
+    84
+   ],
+   "yaw": -90,
+   "label": "Porta direita"
+  },
+  "DoorLeft": {
+   "pivot_cm": [
+    17.4,
+    47.2,
+    84
+   ],
+   "yaw": 90,
+   "label": "Porta esquerda"
+  },
+  "GlassRight": {
+   "parent": "DoorRight",
+   "pivot_cm": [
+    15.5,
+    -23.6,
+    84
+   ]
+  },
+  "GlassLeft": {
+   "parent": "DoorLeft",
+   "pivot_cm": [
+    15.5,
+    23.6,
+    84
+   ]
+  }
+ },
+ "meshes": {
+  "": {
+   "parts": [
+    "Body",
+    "DoorRight",
+    "DoorLeft"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1.75,
+      0.0,
+      84.0
+     ],
+     "size_cm": [
+      36.5,
+      100,
+      168
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -19.0,
+      0.0,
+      84.0
+     ],
+     "size_cm": [
+      2,
+      100,
+      168
+     ]
+    },
+    {
+     "centre_cm": [
+      -0.75,
+      -48.6,
+      84.0
+     ],
+     "size_cm": [
+      34.5,
+      2.8,
+      168
+     ]
+    },
+    {
+     "centre_cm": [
+      -0.75,
+      48.6,
+      84.0
+     ],
+     "size_cm": [
+      34.5,
+      2.8,
+      168
+     ]
+    },
+    {
+     "centre_cm": [
+      -0.75,
+      0.0,
+      166.5
+     ],
+     "size_cm": [
+      34.5,
+      94.4,
+      3
+     ]
+    },
+    {
+     "centre_cm": [
+      -0.75,
+      0.0,
+      2.5
+     ],
+     "size_cm": [
+      34.5,
+      94.4,
+      5
+     ]
+    }
+   ]
+  },
+  "_DoorRight": {
+   "parts": [
+    "DoorRight"
+   ],
+   "pivot_cm": [
+    17.4,
+    -47.2,
+    84
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1.9,
+      23.6,
+      1.0
+     ],
+     "size_cm": [
+      2.0,
+      47.2,
+      160
+     ]
+    }
+   ]
+  },
+  "_DoorLeft": {
+   "parts": [
+    "DoorLeft"
+   ],
+   "pivot_cm": [
+    17.4,
+    47.2,
+    84
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1.9,
+      -23.6,
+      1.0
+     ],
+     "size_cm": [
+      2.0,
+      47.2,
+      160
+     ]
+    }
+   ]
+  },
+  "_GlassRight": {
+   "parts": [
+    "GlassRight"
+   ],
+   "pivot_cm": [
+    15.5,
+    -23.6,
+    84
+   ],
+   "collision": [],
+   "glass": "M_ShopGlass"
+  },
+  "_GlassLeft": {
+   "parts": [
+    "GlassLeft"
+   ],
+   "pivot_cm": [
+    15.5,
+    23.6,
+    84
+   ],
+   "collision": [],
+   "glass": "M_ShopGlass"
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}
