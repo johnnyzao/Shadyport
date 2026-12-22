@@ -218,7 +218,7 @@ The visit starts with the equipment from your vault. A new player has two pocket
 
 1. Enter Bahia as a thief. The silk and the watch yield 1 400 credits in two visits. You can also build up balance with arrests or deliveries.
 2. Stay on foot for two seconds on the marked strip of the loading wharf or next to the side counter. The host stays in the city and the client returns to the base.
-3. On the next visit find the **Tide House** opposite the West garage. Approach the green counter and use **E**. Choose the Bica and confirm the purchase. The balance drops 1 200 credits and the two slots become four. The backpack goes with the character.
+3. On the next visit find the **Tide House** opposite the West garage. Approach the green counter and use **E**. Choose the Bica and confirm the purchase. The balance drops 1 200 credits and a third quick slot becomes available. The backpack goes with the character.
 4. Check the cargo with **B**. You can use consumable items. In the shop, the **arrows** and the mouse wheel go through the pieces, **Tab** and **Shift+Tab** change category and **Enter** confirms. **Backspace** stores an item in the reserve or unequips the piece. **Esc** closes. You can also click on the item and the action.
 
 <a id="saque-e-venda"></a>
@@ -229,26 +229,24 @@ The visit starts with the equipment from your vault. A new player has two pocket
 | Fabric Shop | Silk | 1 | 450 cr |
 | Jewelry Store | Watch | 2 | 950 cr |
 
-Use **E** at the counter of a robbable shop with the thief profile. The server only grants the goods if they fit. The heist marks the player as wanted and depletes the counter for 60 seconds for the whole city. A watch and silk together take three slots and are worth 1 400 credits. The Bica can carry both and one Conserva.
+Use **E** at the counter of a robbable shop with the thief profile. The server only grants the goods if they fit. The heist marks the player as wanted and depletes the counter for 60 seconds for the whole city. A watch and silk together take three slots and are worth 1 400 credits. Both fit in the 30-cell grid.
 
 With no bag in hand, **G** drops the goods. If the player goes down on foot, the goods can stay in a box for two minutes. Another thief can use **E** to pick up what fits. An arrest seizes the loot. **Home** abandons the visit without a deposit. None of these actions removes the purchases. The yellow bag still uses the bank's own rules, including the trunk. There are no items scattered around the map and no crafting recipes.
 
 <a id="catálogo"></a>
 ## Catalogue
 
-| Backpack | Total slots | Purchase |
+| Backpack | Quick slots | Purchase |
 | --- | ---: | ---: |
-| Common (`Bica`) | 4 | 1 200 cr |
-| Uncommon (`Vazante`) | 5 | 5 000 cr |
-| Rare (`Giro`) | 6 | 9 000 cr |
-| Epic (`Mareta`) | 8 | 15 000 cr |
-| Legendary (`Calafate`) | 5 | 40 000 cr |
+| Common (`Bica`) | 3 | 1 200 cr |
+| Uncommon (`Vazante`) | 3 | 5 000 cr |
+| Rare (`Giro`) | 4 | 9 000 cr |
+| Epic (`Mareta`) | 5 | 15 000 cr |
+| Legendary (`Calafate`) | 6 | 40 000 cr |
 
-Identical consumables stack and each stack takes the space of one unit, both in the grid and in the cargo: 5 plates, 5 boxes of pills, 3 medic kits (Posto), 3 repair kits (Estiva) and 10 doses of cocaine. The syringe and the remaining items do not stack. You can carry up to 10 units of each consumable.
+All levels use the same 6 × 5 backpack grid. Fill a compatible partial stack first, then open another stack wherever its footprint fits. There is no separate per-item quota. Plates stack to 5, painkillers to 6, medic and repair kits to 3, cocaine to 10 and syringes to 1. Both kits and syringes require two adjacent horizontal cells. A stack moved to a quick slot frees its grid cells.
 
-Since 19 December 2026, the five levels are the same bag, the [Duffel bag](../Assets/Equipment/Backpacks/Duffel/README.md), and are told apart by the rarity colour. The prices, the slots and the identifiers are the same as always. The old models left the game.
-
-The first stack of Estivas takes only one slot in the Legendary. If the cargo exceeds the capacity of the new combination, the swap is blocked. Store items at the counter or sell the loot. A purchased piece can be equipped again without a new payment. Withdrawing a unit from the reserve takes priority over acquiring another.
+Since 19 December 2026 the five levels share the [Duffel bag](../Assets/Equipment/Backpacks/Duffel/README.md) model and use rarity colours. A purchased piece can be equipped again without a new payment. Withdrawing a unit from the reserve takes priority over acquiring another.
 
 The values of 5 000, 15 000 and 40 000, Bica, Giro, the shop heists and the remaining prices are initial values to test in Shadyport. The table used by the server is in [ShadyportTradeRules.h](../Source/Shadyport/Gameplay/ShadyportTradeRules.h).
 

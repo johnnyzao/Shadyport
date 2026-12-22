@@ -527,7 +527,7 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
     }
 
     case CalderaUtility:
-        if (PC.FieldReady() && !PC.CanSelectUtility(uint8(Entry.Index+1)) &&
+        if (PC.FieldReady() &&
             !PC.GrantHeistItem(uint8(ShadyportFieldGrid::UtilityBase+Entry.Index)))
         {
             Status = TEXT("No space in backpack");
@@ -559,17 +559,12 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         }
         else
         {
-            const int32 Have = ShadyportTrade::Amount(Kit.Carry, Entry.Index);
-            const int32 MaxStack = ShadyportTrade::MaxLoad;
-            auto Next = Kit;
-            if (Have < MaxStack) Next.Carry += ShadyportTrade::Unit(Entry.Index);
-            if (Have >= MaxStack)
-                Status = FString::Printf(TEXT("You already have the maximum of %s."), *Entry.Name);
-            else if (ShadyportAlpha::Active(World) ? !PC.FieldFitsTradeItem(uint8(Entry.Index)) : Next.Used() > Next.Capacity())
-                Status = FString::Printf(TEXT("No space in backpack (%d/%d). Equip a larger backpack."), Kit.Used(), Kit.Capacity());
+            if (!PC.FieldFitsTradeItem(uint8(Entry.Index)))
+                Status = TEXT("No space in backpack");
             else
             {
-                Kit.Carry = Next.Carry;
+                Kit.Carry += ShadyportTrade::Unit(Entry.Index);
+                PC.FieldTick(Runner);
                 Status = FString::Printf(TEXT("Added to cargo: %s"), *Entry.Name);
             }
         }

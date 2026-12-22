@@ -176,7 +176,8 @@ void AShadyportPlayerController::TradeInput(FKey Key)
         }
         // The server decides. The round only leaves when the same rules accept the order here.
         ShadyportTrade::Kit Trial=Wallet;
-        if (Key==EKeys::Enter && ShadyportTrade::Order(Trial,Id,Goods().Load())==ShadyportTrade::Ok) ShadyportStore::Fire();
+        if (Key==EKeys::Enter && (ShadyportTrade::Wear(Id) || FieldFitsTradeItem(uint8(Id))) &&
+            ShadyportTrade::Order(Trial,Id,Goods().Load(),false,FieldReady())==ShadyportTrade::Ok) ShadyportStore::Fire();
         ServerTrade(Id,Key==EKeys::BackSpace,false);
     }
     else if (Key==EKeys::Enter)
@@ -191,7 +192,7 @@ void ShadyportTrade::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPla
     using namespace ShadyportHUDCanvas;
     const auto& A=User.Wallet;
     const auto G=User.Goods();
-    const int32 Used=A.Used()+G.Load();
+    const int32 Used=User.FieldReady() ? ShadyportFieldGrid::Used(User.SeizablePack()) : A.Used()+G.Load();
     if (!User.Trading())
     {
         const auto Here=Runner->GetActorLocation();
@@ -279,7 +280,7 @@ void ShadyportTrade::Page(const AShadyportPlayerController& User,ShadyportStore:
     {
         Load.Cells=A.Capacity();
         Load.Own=A.Used();
-        Load.Used=Load.Own+G.Load();
+        Load.Used=User.FieldReady() ? ShadyportFieldGrid::Used(User.SeizablePack()) : Load.Own+G.Load();
         Load.Name=ItemName(A.Pack);
         Load.Value=FString::Printf(TEXT("Dock sale   ·   %d cr"),G.Value());
         Load.Goods=FString::Printf(TEXT("Silk × %d     Watches × %d"),G.Cloth,G.Watches);

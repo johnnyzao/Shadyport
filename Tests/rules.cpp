@@ -747,28 +747,28 @@ extern "C" int RunTests()
     {
         using namespace ShadyportTrade;
         Kit K;
-        CHECK(K.Check() && K.Capacity()==2 && K.Used()==0);
+        CHECK(K.Check() && K.Capacity()==30 && K.Used()==0);
         CHECK(Order(K,Duffel1,0)==Poor && K.Credits==0 && !K.Has(Duffel1));
         K.Credits=1200;
-        CHECK(Order(K,Duffel1,2)==Ok && K.Capacity()==4 && K.Credits==0);
+        CHECK(Order(K,Duffel1,2)==Ok && K.Capacity()==30 && K.Credits==0);
         CHECK(Order(K,Duffel1,2)==Ok && K.Credits==0);
-        CHECK(Order(K,Duffel1,3,true)==Full && K.Pack==Duffel1);
+        CHECK(Order(K,Duffel1,31,true)==Full && K.Pack==Duffel1);
         CHECK(Order(K,Duffel1,2,true)==Ok && K.Pack==0 && K.Has(Duffel1));
         CHECK(Order(K,Duffel1,0)==Ok && K.Pack==Duffel1);
         CHECK(Order(K,-1,0)==Invalid && Order(K,Count,0)==Invalid);
         K.Credits=100000;
-        CHECK(Order(K,Duffel4,0)==Ok && K.Capacity()==8);
-        CHECK(Order(K,RepairKit,0)==Ok && K.Used()==3);
-        CHECK(Order(K,RepairKit,0)==Ok && Order(K,RepairKit,0)==Ok && K.Used()==3); // Three repair kits share one stack.
-        CHECK(Order(K,RepairKit,0)==Ok && K.Used()==6);
-        CHECK(Order(K,Duffel5,0)==Ok && K.Used()==4 && K.Capacity()==5);
+        CHECK(Order(K,Duffel4,0)==Ok && K.Capacity()==30);
+        CHECK(Order(K,RepairKit,0)==Ok && K.Used()==2);
+        CHECK(Order(K,RepairKit,0)==Ok && Order(K,RepairKit,0)==Ok && K.Used()==2); // Three repair kits share one stack.
+        CHECK(Order(K,RepairKit,0)==Ok && K.Used()==4);
+        CHECK(Order(K,Duffel5,0)==Ok && K.Used()==4 && K.Capacity()==30);
         const int Before=K.Credits;
-        CHECK(Order(K,Duffel1,0)==Full && K.Pack==Duffel5 && K.Credits==Before);
-        CHECK(Order(K,Harbor,0)==Ok && K.Capacity()==5);
+        CHECK(Order(K,Duffel1,27)==Full && K.Pack==Duffel5 && K.Credits==Before);
+        CHECK(Order(K,Harbor,0)==Ok && K.Capacity()==30);
         CHECK(Order(K,RetiredRadio,0)==Invalid && Order(K,RetiredCompass,0)==Invalid);
         CHECK(Order(K,RetiredCanteen,0)==Invalid && Order(K,RetiredTin,0)==Invalid);
         CHECK(Order(K,Harbor,0,true)==Ok && !K.Vest);
-        CHECK(Order(K,RepairKit,1,true)==Ok && K.Used()==1);
+        CHECK(Order(K,RepairKit,1,true)==Ok && K.Used()==2);
         const int Held=K.Credits;
         CHECK(Order(K,RepairKit,0)==Ok && K.Credits==Held);
         CHECK(CanContinueUse(RepairKit,true,0.) && !CanContinueUse(RepairKit,true,1.) && !CanContinueUse(RepairKit,false,0.));
@@ -789,7 +789,7 @@ extern "C" int RunTests()
         CHECK(!Legacy.Check());
         UpgradeVest(Legacy);
         CHECK(Legacy.Check() && Legacy.Vest==Harbor && Legacy.Owned==(1<<Harbor));
-        CHECK(Legacy.Carry==2*Unit(Syringe) && Legacy.Reserve==Unit(Syringe));
+        CHECK(Legacy.Carry==3*Unit(Syringe) && !Legacy.Reserve);
         // Accounts saved before the radio, compass, canteen and sardines left the game load with a refund.
         Kit Retiring;
         Retiring.Credits=10;
@@ -803,28 +803,37 @@ extern "C" int RunTests()
         PlateStock.Owned=1<<Duffel1;
         PlateStock.Pack=Duffel1;
         CHECK(Stack(Plate)==5 && Stack(MedicKit)==3 && Stack(RepairKit)==3 && Stack(Cocaine)==10 && Stack(Syringe)==1 && Stack(Pills)==6);
-        // Five plates fill one space and the sixth opens another. Three goods leave room for a single stack.
+        // Five plates fill one space and the sixth opens another. Twenty-nine goods leave room for a single stack.
         PlateStock.Credits=6*Price[Plate];
-        for (int I=0;I<5;++I) CHECK(Order(PlateStock,Plate,3)==Ok && PlateStock.Used()==1);
-        CHECK(Order(PlateStock,Plate,3)==Full && PlateStock.Credits==Price[Plate]);
+        for (int I=0;I<5;++I) CHECK(Order(PlateStock,Plate,29)==Ok && PlateStock.Used()==1);
+        CHECK(Order(PlateStock,Plate,29)==Full && PlateStock.Credits==Price[Plate]);
         CHECK(Order(PlateStock,Plate,0)==Ok && PlateStock.Used()==2 && PlateStock.Check());
         // Syringes never share a space.
         Kit Doses;
         Doses.Credits=3*Price[Syringe];
-        CHECK(Order(Doses,Syringe,0)==Ok && Order(Doses,Syringe,0)==Ok && Doses.Used()==2 && Order(Doses,Syringe,0)==Full);
-        // A full cocaine stack is also the most a player can carry.
+        CHECK(Order(Doses,Syringe,0)==Ok && Order(Doses,Syringe,0)==Ok && Doses.Used()==4 && Order(Doses,Syringe,26)==Full);
+        // The eleventh unit opens a new stack.
         Kit Bags;
         Bags.Credits=11*Price[Cocaine];
         for (int I=0;I<10;++I) CHECK(Order(Bags,Cocaine,0)==Ok);
-        CHECK(Bags.Used()==1 && Amount(Bags.Carry,Cocaine)==10 && Order(Bags,Cocaine,0)==Full && Bags.Check());
+        CHECK(Bags.Used()==1 && Amount(Bags.Carry,Cocaine)==10 && Order(Bags,Cocaine,0)==Ok && Bags.Used()==2 && Bags.Check());
         CHECK(Order(PlateStock,Harbor,0)==Poor);
         PlateStock.Credits=Price[Harbor]+Price[Plate];
         CHECK(Order(PlateStock,Harbor,2)==Ok && Order(PlateStock,Plate,2)==Ok);
-        CHECK(Order(PlateStock,Harbor,3,true)==Full && PlateStock.Vest==Harbor);
+        CHECK(Order(PlateStock,Harbor,29,true)==Full && PlateStock.Vest==Harbor);
         PlateStock.Reserve=Unit(Plate);
         CHECK(PlateStock.Check() && Amount(PlateStock.Reserve,Plate)==1);
         PlateStock.Carry|=uint64_t(1)<<StockBits;
         CHECK(!PlateStock.Check());
+        Kit Quick;
+        Quick.Pack=Duffel5;
+        Quick.Owned=1<<Duffel5;
+        Quick.Credits=Price[MedicKit];
+        Quick.Carry=45*Unit(MedicKit);
+        CHECK(Order(Quick,MedicKit,0)==Full);
+        CHECK(Order(Quick,MedicKit,0,false,true)==Ok && Quick.Check());
+        CHECK(Quick.RestoreQuickSlots().Keys[5]==MedicKit && Quick.RestoreQuickSlots().Remaining==30);
+        CHECK(Order(Quick,Duffel5,0,true,true)==Full);
         const Goods Sale{1,1};
         CHECK(Sale.Load()==3 && Sale.Value()==1400);
         K.Pack=6;
@@ -844,16 +853,24 @@ extern "C" int RunTests()
             CHECK(Order(Sample,Id,0,true)==Ok && Sample.Check());
             CHECK(Order(Sample,Id,0)==Ok && !Sample.Credits && Sample.Check());
         }
-        Kit Packed;
-        Packed.Credits=200000;
-        CHECK(Order(Packed,Duffel4,0)==Ok && Order(Packed,Harbor,0)==Ok);
-        for (int J=0;J<10;++J) CHECK(Order(Packed,Pills,0)==Ok);
-        CHECK(Packed.Used()==2);
-        const int Saved=Packed.Credits;
-        CHECK(Order(Packed,Pills,0)==Full && Packed.Credits==Saved);
-        CHECK(Order(Packed,Shift,7)==Full && !Packed.Has(Shift) && Packed.Vest==Harbor);
-        CHECK(Order(Packed,Duffel3,7)==Full && !Packed.Has(Duffel3) && Packed.Pack==Duffel4);
-        CHECK(Packed.Credits==Saved && Packed.Check());
+        for (int Id=FirstStock;Id<Count;++Id)
+        {
+            if (!Valid(Id)) continue;
+            Kit Packed;
+            Packed.Credits=1000000;
+            const int Max=BackpackCells/Size[Id-FirstStock]*Stack(Id);
+            for (int J=1;J<=Max;++J)
+            {
+                CHECK(Order(Packed,Id,0)==Ok && Packed.Check());
+                CHECK(Amount(Packed.Carry,Id)==J && Packed.Carry==Unit(Id)*J);
+                uint64_t Restored=0;
+                CHECK(DecodeStock(EncodeStock(Packed.Carry),Restored) && Restored==Packed.Carry);
+                if (J<=15) CHECK(EncodeStock(Restored)==(uint64_t(J)<<((Id-FirstStock)*4)));
+            }
+            const int Saved=Packed.Credits;
+            CHECK(Packed.Used()==30 && Order(Packed,Id,0)==Full && Packed.Credits==Saved);
+            CHECK(Order(Packed,Id,0,true)==Ok && Order(Packed,Id,0)==Ok && Packed.Credits==Saved);
+        }
     }
     ShadyportRules::CaseState city;
     CHECK(city.Pickup(7,0));

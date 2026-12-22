@@ -293,6 +293,19 @@ void AShadyportPlayerController::BeginField(AShadyportCharacter& Runner)
         Vest.Cell=2;
         FieldEquipment.Add(Vest);
     }
+    const auto Plan=Wallet.RestoreQuickSlots();
+    uint64 RemainingStock=Wallet.Carry;
+    for (int32 Key=0;Key<FieldShortcuts.Num();++Key)
+    {
+        const uint8 Kind=uint8(Plan.Keys[Key]);
+        if (!Kind) continue;
+        auto Held=NewItem(*Game,Kind,true);
+        Held.Cell=HotbarCell;
+        Held.Count=FMath::Min(ShadyportTrade::Amount(RemainingStock,Kind),StackLimit(Kind));
+        RemainingStock-=ShadyportTrade::Unit(Kind)*Held.Count;
+        FieldShortcuts[Key]=Held.Id;
+        FieldPack.Add(Held);
+    }
     bFieldReady=true;
     SyncFieldPack(Runner);
     DeliverReservedPicks(Runner);
@@ -366,8 +379,8 @@ void AShadyportPlayerController::SyncFieldPack(AShadyportCharacter& Runner)
     };
     for (uint8 Kind=ShadyportTrade::FirstStock;Kind<ShadyportTrade::Count;++Kind)
         if (ShadyportTrade::Valid(Kind)) Sync(Kind,ShadyportTrade::Amount(Wallet.Carry,Kind));
-    Sync(Silk,Cloth);
     Sync(Watch,Watches);
+    Sync(Silk,Cloth);
     SyncCase(FieldPack,Runner.HasCase());
 }
 
@@ -605,7 +618,14 @@ bool AShadyportPlayerController::FieldFitsCase() const
 
 bool AShadyportPlayerController::FieldFitsTradeItem(uint8 Kind) const
 {
-    return !bFieldReady || FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE || FirstFit(FieldPack,{1,Kind,0,true})!=INDEX_NONE;
+    if (!Supplies(Kind) || ShadyportTrade::Amount(Wallet.Carry,Kind)>=ShadyportTrade::StockMask(Kind)) return false;
+    if (!bFieldReady)
+    {
+        auto Trial=Wallet;
+        Trial.Carry+=ShadyportTrade::Unit(Kind);
+        return Trial.Used()+Goods().Load()<=Capacity;
+    }
+    return FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE || FirstFit(FieldPack,{1,Kind,0,true})!=INDEX_NONE;
 }
 
 bool AShadyportPlayerController::FieldOwnsDesign(uint8 Design) const
@@ -690,7 +710,9 @@ bool AShadyportPlayerController::GrantHeistItem(uint8 Kind)
 {
     if (!HasAuthority() || !bFieldReady || (Kind<100 && !IsUtility(Kind) && Kind!=ShadyportFieldGrid::Silk && Kind!=ShadyportFieldGrid::Watch) || Kind==109 || Kind>137) return false;
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
-    if (!Game || !AddUnits(FieldPack,Kind,1,false,[Game]{return Game->AllocateFieldItem();})) return false;
+    // A partially used TestZone starter stack keeps its ownership when topped up from K.
+    const bool bTopUpKit=IsUtility(Kind) && FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE;
+    if (!Game || !AddUnits(FieldPack,Kind,1,bTopUpKit,[Game]{return Game->AllocateFieldItem();})) return false;
     ForceNetUpdate();
     return true;
 }

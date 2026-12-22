@@ -576,8 +576,6 @@
 {TEXT("Equipped: %s (Space spawns it on the ground)"),TEXT("Equipado: %s (Espaço gera no chão)")},
 {TEXT("Utility ready: %s"),TEXT("Utilitário pronto: %s")},
 {TEXT("Equipped: %s"),TEXT("Equipado: %s")},
-{TEXT("You already have the maximum of %s."),TEXT("Já tens o máximo de %s.")},
-{TEXT("No space in backpack (%d/%d). Equip a larger backpack."),TEXT("Sem espaço na mochila (%d/%d). Equipa uma mochila maior.")},
 {TEXT("Added to cargo: %s"),TEXT("Adicionado à carga: %s")},
 {TEXT("Item inventory"),TEXT("Inventário de itens")},
 {TEXT("%d items   ·   %d spawned"),TEXT("%d itens   ·   %d gerados")},

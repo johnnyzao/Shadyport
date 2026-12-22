@@ -816,6 +816,7 @@ def main():
     parser.add_argument("--fast-move", action="store_true")
     parser.add_argument("--sweep", action="store_true", help="Hold the quick move and pass over several objects")
     parser.add_argument("--supply-keys", action="store_true", help="Use each supply with one hotbar key press")
+    parser.add_argument("--pack-limits", action="store_true", help="Fill the TestZone backpack through the admin menu")
     parser.add_argument("--stacks", action="store_true", help="Exercise stack limits and transfers")
     parser.add_argument("--cash", action="store_true", help="Exercise cash stacks and their pictures")
     parser.add_argument("--painkillers", action="store_true", help="Check gradual recovery and the medical hotbar")
@@ -838,7 +839,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         # The tagged FieldTestHouse used by the pouch, drag and stack tests is spawned in Bahia.
-        testzone = args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
+        testzone = args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
         if not testzone and args.journey:
             journey_profile.seed(folder, "field", rifle=True, utility=True)
         command = [
@@ -893,6 +894,14 @@ def main():
                 exercise_container_hotbar(probe)
             elif args.supply_keys:
                 exercise_supply_keys(probe)
+            elif args.pack_limits:
+                probe.run("state", timeout=180)
+                probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+                probe.run("grenadekit testzone")
+                probe.run("grenadelimits", timeout=60)
+                probe.run("packlimits", timeout=60)
+                print("\n".join(line for line in probe.tail().splitlines() if "SHADYPORT_PACK_LIMIT" in line))
+                print("PASS / all supply stacks, full grid and profile round trip", flush=True)
             elif args.stacks:
                 exercise_stacks(probe, args.capture)
             elif args.cash:

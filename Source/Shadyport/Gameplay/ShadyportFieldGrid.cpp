@@ -15,7 +15,7 @@ namespace
         uint8 Height;
     };
 
-    // Dimensions are explicit per item. The old market capacity still uses ShadyportTrade::Kit.
+    static_assert(ShadyportFieldGrid::Capacity==ShadyportTrade::BackpackCells);
     constexpr FTraits TradeTraits[]={
         {TEXT(""),0,0,0},
         // One bag, five levels. The rarity tells them apart.
@@ -42,6 +42,11 @@ namespace
         {TEXT("Restores 50 HP over 4 s"),1,1,1}
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==ShadyportTrade::Count);
+    static_assert([] {
+        for (int Id=ShadyportTrade::FirstStock;Id<ShadyportTrade::Count;++Id)
+            if (ShadyportTrade::Valid(Id) && TradeTraits[Id].Width*TradeTraits[Id].Height!=ShadyportTrade::Size[Id-ShadyportTrade::FirstStock]) return false;
+        return true;
+    }());
     static_assert(ShadyportTrade::Count<=ShadyportFieldGrid::WeaponBase);
     static_assert(ShadyportFieldGrid::Cash<ShadyportFieldGrid::UtilityBase);
     static_assert(ShadyportFieldGrid::UtilityBase+Caldera::Count<=ShadyportFieldGrid::PouchBase);
@@ -263,7 +268,7 @@ int32 ShadyportFieldGrid::Used(const TArray<FShadyportFieldItem>& Items)
 
 int32 ShadyportFieldGrid::StackLimit(uint8 Kind)
 {
-    if (IsUtility(Kind)) return Kind==UtilityBase+Caldera::Shock ? 1 : 2;
+    if (IsUtility(Kind)) return 5;
     if (Kind==Cash) return CashStack;
     if (Kind==100) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;

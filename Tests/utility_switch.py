@@ -67,7 +67,7 @@ def exercise(probe, primary=4):
     leave("Two", 1)
     print("PASS / utility ready: 1 and 2 draw the weapon", flush=True)
 
-    for remaining in (1, 0):
+    for remaining in range(4 if primary == 6 else 1, -1, -1):
         take()
         deadline = time.monotonic() + 3
         while in_hand(probe) and time.monotonic() < deadline:
@@ -75,7 +75,7 @@ def exercise(probe, primary=4):
         probe.run("thrown")
         assert bool(probe.run("state")["hot3"]) == bool(remaining)
         if remaining:
-            probe.run("grenadenext")
+            probe.run(f"grenadenext {remaining}")
             first = time.monotonic()
     elapsed = time.monotonic() - first
     assert elapsed < 5, elapsed

@@ -252,18 +252,28 @@ bool AShadyportGameMode::TradeAction(AShadyportCharacter* Player,bool Drop)
         return true;
     }
     if (PS->Profile!=Thief) return false;
-    const int32 Free=PC->Wallet.Capacity()-PC->Wallet.Used()-PC->Goods().Load();
     if (auto* Box=AShadyportConsignment::Nearby(Player))
     {
-        if (Free<1 || (!Box->Contents.Cloth && Free<2))
+        // Simulate the same insertion order as SyncFieldPack, including fragmented rows.
+        PC->FieldTick(*Player);
+        auto Grid=PC->SeizablePack();
+        int32 TemporaryId=MAX_int32;
+        const auto Fit=[&](uint8 Kind,int32 Available)
+        {
+            int32 Taken=0;
+            while (Taken<Available && ShadyportFieldGrid::Insert(Grid,{TemporaryId--,Kind,0,true})) ++Taken;
+            return Taken;
+        };
+        const int32 W=Fit(ShadyportFieldGrid::Watch,Box->Contents.Watches);
+        const int32 C=Fit(ShadyportFieldGrid::Silk,Box->Contents.Cloth);
+        if (!C && !W)
         {
             PC->CityNotice(TEXT("No space for the goods"),true);
             return true;
         }
-        const int32 W=FMath::Min(Free/2,Box->Contents.Watches);
-        const int32 C=FMath::Min(Free-2*W,Box->Contents.Cloth);
         PC->Watches+=W;
         PC->Cloth+=C;
+        PC->FieldTick(*Player);
         Box->Contents.Watches-=W;
         Box->Contents.Cloth-=C;
         if (!Box->Contents.Any()) Box->Destroy();

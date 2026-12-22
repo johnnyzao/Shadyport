@@ -36,6 +36,7 @@
 
 struct FShadyportFieldProbeAccess
 {
+    static TArray<int32>& Keys(AShadyportPlayerController& PC) { return PC.FieldShortcuts; }
     static int32 NextRequest(AShadyportPlayerController& PC) { return ++PC.FieldRequest; }
     static TArray<FShadyportFieldItem>& Pack(AShadyportPlayerController& PC) { return PC.FieldPack; }
     static TArray<FShadyportFieldItem>& Equipment(AShadyportPlayerController& PC) { return PC.FieldEquipment; }
@@ -305,6 +306,75 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             Controller.UpdateMarketVest(*Runner,Harbor,true);
             Controller.FieldTick(*Runner);
             bOk=Controller.Wallet.Check();
+        }
+    }
+    else if (Verb==TEXT("packlimits") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        using namespace ShadyportTrade;
+        auto& Menu=Controller.AdminMenu();
+        Menu.RefreshCatalog();
+        auto& Grid=FShadyportFieldProbeAccess::Pack(Controller);
+        bOk=true;
+        for (int32 Kind=FirstStock;Kind<Count && bOk;++Kind)
+        {
+            if (!Valid(Kind)) continue;
+            const auto* Entry=Menu.Items.FindByPredicate([Kind](const FShadyportAdminMenu::FEntry& Item)
+                { return Item.Kind==FShadyportAdminMenu::TradeItem && Item.Index==Kind; });
+            if (!Entry) { bOk=false; break; }
+            Controller.Wallet.Carry=0;
+            Grid.Reset();
+            const int32 LimitInGrid=BackpackCells/Size[Kind-FirstStock]*Stack(Kind);
+            for (int32 N=1;N<=LimitInGrid+1;++N)
+            {
+                Menu.Apply(Controller,*Runner,FShadyportAdminMenu::FEntry(*Entry),false);
+                const int32 Wanted=FMath::Min(N,LimitInGrid);
+                bOk=Controller.Wallet.Carry==Unit(Kind)*Wanted && ShadyportFieldGrid::Units(Grid,uint8(Kind))==Wanted &&
+                    Grid.Num()==(Wanted+Stack(Kind)-1)/Stack(Kind) &&
+                    !Grid.ContainsByPredicate([Kind](const FShadyportFieldItem& Item){return Item.Count>Stack(Kind);});
+                if (!bOk) break;
+            }
+            ShadyportCity::FBase Restored;
+            bOk&=Restored.Decode(Controller.Wallet.Encode()) && Restored.Carry==Controller.Wallet.Carry;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PACK_LIMIT kind=%d count=%d cells=%d ok=%d"),
+                Kind,Amount(Controller.Wallet.Carry,Kind),ShadyportFieldGrid::Used(Grid),int32(bOk));
+        }
+    }
+    else if (Verb==TEXT("grenadelimits") && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        using namespace ShadyportFieldGrid;
+        auto& Menu=Controller.AdminMenu();
+        Menu.RefreshCatalog();
+        auto& Grid=FShadyportFieldProbeAccess::Pack(Controller);
+        auto& Keys=FShadyportFieldProbeAccess::Keys(Controller);
+        Controller.Wallet.Carry=0;
+        bOk=true;
+        for (const auto Type:Caldera::Active)
+        {
+            const uint8 Kind=UtilityBase+Type;
+            const auto* Entry=Menu.Items.FindByPredicate([Type](const FShadyportAdminMenu::FEntry& Item)
+                { return Item.Kind==FShadyportAdminMenu::CalderaUtility && Item.Index==Type; });
+            if (!Entry || !Keys.IsValidIndex(2)) { bOk=false; break; }
+            Grid.Reset();
+            FShadyportFieldItem Starter{World->GetAuthGameMode<AShadyportGameMode>()->AllocateFieldItem(),Kind,0,true};
+            Starter.Count=4;
+            Grid.Add(Starter);
+            for (int32 N=5;N<=Capacity*5+1 && bOk;++N)
+            {
+                Menu.Apply(Controller,*Runner,FShadyportAdminMenu::FEntry(*Entry),false);
+                const int32 Wanted=FMath::Min(N,Capacity*5);
+                bOk=Units(Grid,Kind)==Wanted && Grid.Num()==(Wanted+4)/5 &&
+                    Grid.Last().Count==(Wanted-1)%5+1;
+            }
+            if (!bOk) break;
+            const int32 Second=Grid[1].Id;
+            Keys[2]=Grid[0].Id;
+            Grid[0].Cell=HotbarCell;
+            for (int32 N=0;N<5;++N) bOk&=Controller.ConsumeFieldSupply(Kind);
+            bOk&=Keys[2]==Second && Grid.ContainsByPredicate([Second](const FShadyportFieldItem& Item)
+                {return Item.Id==Second && Item.Cell==HotbarCell && Item.Count==5;});
+            for (int32 N=5;N<Capacity*5;++N) bOk&=Controller.ConsumeFieldSupply(Kind);
+            bOk&=Grid.IsEmpty() && !Keys[2] && !Controller.ConsumeFieldSupply(Kind);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PACK_LIMIT grenade=%d units=%d refill=%d"),int32(Type),Capacity*5,int32(bOk));
         }
     }
     else if (Verb==TEXT("stacks") && Parts.Num()==2 && !Controller.Applying && !Controller.FieldOpen())
@@ -1056,7 +1126,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         for (const auto Type:Caldera::Active)
         {
             const uint8 Kind=UtilityBase+Type;
-            const int32 Limit=Type==Caldera::Shock ? 1 : 2;
+            constexpr int32 Limit=5;
             bOk&=StackLimit(Kind)==Limit && Units(Pack,Kind)==(bTestZone ? Limit : 0);
             const auto* Offer=Offers.FindByPredicate([Kind](const FOffer& O){ return O.Kind==Kind; });
             if (!Offer) { bOk=false; break; }
@@ -1083,8 +1153,9 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     else if (Verb==TEXT("grenadenext"))
     {
         const auto View=Controller.FieldView();
-        bOk=View.Hotbar.ContainsByPredicate([](const FItem& Item)
-            { return Item.UtilityIndex==Caldera::Mist && Item.Count==1 && Item.Wait==0; });
+        const int32 Remaining=Parts.Num()==3 ? FCString::Atoi(*Parts[2]) : 1;
+        bOk=View.Hotbar.ContainsByPredicate([Remaining](const FItem& Item)
+            { return Item.UtilityIndex==Caldera::Mist && Item.Count==Remaining && Item.Wait==0; });
     }
     else if (Verb==TEXT("idle")) bOk=Runner->Utility!=0 && !Runner->PreparingThrow();
     else if (Verb==TEXT("thrown")) bOk=!Runner->Utility && !Runner->PreparingThrow() && Runner->ThrowAt>=0;

@@ -122,7 +122,7 @@ The bank keeps the civilian job. The configured limit of 24 connections is provi
 
 The shortcut [Shadyport - Caldeira na Baia](Organization.md#atalhos-técnicos) opens Doca 09 as a thief in the main project. The [Caldera room](Organization.md#atalhos-técnicos) preserves the original study for comparing the models and the effects.
 
-In the utility selection, use **U** to equip or put away and **1–7** or the wheel to choose. With the field inventory active, use the shortcut assigned to the grenade.
+In the utility selection, use **U** to equip or put away and **1–7** or the wheel to choose. With the field inventory active, use the shortcut assigned to the grenade. Mist, Tremor, Glare and Kelp each stack to five per cell. Each K grant adds one grenade. Additional stacks use free backpack cells. When a shortcut runs out it takes another unbound stack of the same type, or clears if none remains.
 
 The right button brings the aim in over the shoulder. Hold the left one to prepare the grenade and release it to throw. You can release the right before the left without losing the preparation. A quick click also throws on release. The red trajectory appears when aiming or preparing the throw. The character turns to throw even when running sideways or backwards. The grenade leaves the hand at the end of the arm's forward swing.
 
