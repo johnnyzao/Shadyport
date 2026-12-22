@@ -45,9 +45,9 @@ namespace ShadyportFps
     constexpr double BurstInterval=.103;
     inline constexpr FPattern Patterns[]={
         {ETrigger::Repeat,MK4AInterval,1,.022}, {ETrigger::Tap,PX9SInterval,1,.010},
-        {ETrigger::Tap,.72,7,0},        {ETrigger::Tap,.82,1,0},
+        {ETrigger::Tap,.72,8,0},        {ETrigger::Tap,.82,1,0},
         {ETrigger::Repeat,KA47Interval,1,.015}, {ETrigger::Repeat,MX7Interval,1,.036},
-        {ETrigger::Tap,GR12Interval,7,0},        {ETrigger::Repeat,VX9Interval,1,.038},
+        {ETrigger::Tap,GR12Interval,8,0},        {ETrigger::Repeat,VX9Interval,1,.038},
         {ETrigger::Tap,DesertHawkInterval,1,.018}
     };
 
@@ -59,34 +59,71 @@ namespace ShadyportFps
     }
     inline float VisualKick(float Move) { return Move==0 ? .085f : FMath::Min(1.18f,.76f*Move+.2f); }
 
-    // R-880 and GR-12: one pellet on the centre and six on a ring, in radians.
-    // Each shot turns the ring by a fixed step, so server and client stay in step.
-    constexpr double R880ShotgunRing=.030, GR12ShotgunRing=.023, ShotgunTurn=23.;
     constexpr bool IsShotgun(int32 Index) { return Index==2 || Index==6; }
 
-    // Only motion shifts the centre. The authored side samples move as a group.
-    inline FVector SampleDirection(FRotator View,int32 Index,int32 Sample,int32 Sequence,float Move)
+    // Random spread, in radians to each side of the aim on each axis. Standing still has none.
+    // Crouched or walking slowly it is barely there. Running adds it to the weapon's own drift.
+    inline constexpr float SteadySpread=.003f, RunSpread=.015f, AirSpread=.065f;
+    struct FSpread
     {
-        static constexpr double Fan[][2]={{0,0},{-.305,.065},{.305,.065},
-            {-.156,-.062},{.156,-.062},{-.082,.097},{.082,.097}};
+        float Drift=0.f;  // Factor of the weapon's drift, from Movement.
+        float Random=0.f; // Radians.
+    };
+    // Aiming on the ground stays exact. The air opens every shot, aimed or not.
+    inline FSpread Spread(double Speed,float Drift,bool bAimed,bool bCrouched,bool bAir)
+    {
+        if (bAir) return {Drift,AirSpread};
+        if (Drift>0.f) return {Drift,RunSpread*Drift};
+        if (bAimed) return {};
+        return {0.f,bCrouched || Speed>10. ? SteadySpread : 0.f};
+    }
+    inline double DriftOf(int32 Index,float Move) { return Move*FMath::Max(.012,Patterns[Index].Drift); }
+
+    // The server and the owner build the same number from the shot they both know.
+    inline uint32 SpreadSeed(const FRotator& View,int32 Sequence)
+    {
+        return (uint32(FRotator::CompressAxisToShort(View.Pitch))<<16 | FRotator::CompressAxisToShort(View.Yaw))^
+            uint32(Sequence)*0x9E3779B9u;
+    }
+    // -1 to 1, evenly spread.
+    inline double SpreadRoll(uint32 Seed,uint32 Lane)
+    {
+        uint32 H=Seed+(Lane+1u)*0x9E3779B9u;
+        H^=H>>16; H*=0x85EBCA6Bu;
+        H^=H>>13; H*=0xC2B2AE35u;
+        H^=H>>16;
+        return double(H)/2147483647.5-1.;
+    }
+
+    // R-880 and GR-12: eight pellets on a ring with an empty centre, in radians from the hip and aimed.
+    // Every pellet also moves at random inside its own small square.
+    inline constexpr int32 Pellets=8;
+    struct FRing { double Side,Diagonal,Random; };
+    inline constexpr FRing HipRing{.041,.024,.02}, AimRing{.010,.0062,.0049};
+
+    // View is the direction already resolved for the shot. Seed comes from SpreadSeed.
+    inline FVector SampleDirection(FRotator View,int32 Index,int32 Sample,int32 Sequence,const FSpread& Open={},
+        float Aimed=0.f,uint32 Seed=0)
+    {
         static constexpr double Drift[][2]={{.36,-.28},{.4,.7},{-.65,.4},{.6,-.3},{-.25,.94},{.8,.2},{-.5,-.4}};
-        if (Move==0 && !Sample) return View.Vector();
-        const auto& P=Patterns[Index];
-        const double Offset=Move*FMath::Max(.012,P.Drift);
-        const auto& XY=Drift[Sequence%UE_ARRAY_COUNT(Drift)];
-        double X=Fan[Sample][0]*.31, Y=Fan[Sample][1]*.31;
+        double X=0,Y=0;
         if (IsShotgun(Index))
         {
-            X=Y=0;
-            if (Sample)
-            {
-                const double Angle=FMath::DegreesToRadians(30.+60.*(Sample-1)+ShotgunTurn*(Sequence%16));
-                const double Ring=Index==2 ? R880ShotgunRing : GR12ShotgunRing;
-                X=FMath::Cos(Angle)*Ring;
-                Y=FMath::Sin(Angle)*Ring;
-            }
+            static constexpr int32 Ring[Pellets][2]={{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1},{0,-1},{1,-1}};
+            const auto& Slot=Ring[Sample%Pellets];
+            const double Reach=Slot[0] && Slot[1] ? FMath::Lerp(HipRing.Diagonal,AimRing.Diagonal,double(Aimed)) :
+                FMath::Lerp(HipRing.Side,AimRing.Side,double(Aimed));
+            const double Loose=FMath::Lerp(HipRing.Random,AimRing.Random,double(Aimed));
+            X=Slot[0]*Reach+Loose*SpreadRoll(Seed,2+2*Sample);
+            Y=Slot[1]*Reach+Loose*SpreadRoll(Seed,3+2*Sample);
         }
-        return View.RotateVector(FVector(1,X+XY[0]*Offset,Y+XY[1]*Offset).GetSafeNormal());
+        // Drift and random spread move the whole shot, so pellets keep their ring.
+        const double Offset=DriftOf(Index,Open.Drift);
+        const auto& XY=Drift[Sequence%UE_ARRAY_COUNT(Drift)];
+        X+=XY[0]*Offset+Open.Random*SpreadRoll(Seed,0);
+        Y+=XY[1]*Offset+Open.Random*SpreadRoll(Seed,1);
+        if (X==0. && Y==0.) return View.Vector();
+        return View.RotateVector(FVector(1,X,Y).GetSafeNormal());
     }
 
     // After a shot the body keeps the sight heading and pose briefly.

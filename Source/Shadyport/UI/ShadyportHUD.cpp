@@ -70,7 +70,7 @@ namespace
         const float Dot=FMath::Min(Canvas.SizeX/1152.f,Canvas.SizeY/684.f);
 
         // The same spread the server applies to the shot, projected with the current field of view.
-        const double Spread=MoveSpread*FMath::Max(.012,ShadyportFps::Patterns[P.DesignIndex()].Drift);
+        const double Spread=MoveSpread;
         const float Fov=PC.PlayerCameraManager ? PC.PlayerCameraManager->GetFOVAngle() : 94.f;
         const float Target=float(Spread/FMath::Tan(FMath::DegreesToRadians(Fov*.5f))*Canvas.SizeX*.5/FMath::Max(.01f,Pixel));
         State.Move=FMath::FInterpTo(State.Move,Target,World->GetDeltaSeconds(),18.f);
@@ -546,25 +546,17 @@ void AShadyportHUD::DrawHUD()
             FRotator Look;
             PC->GetPlayerViewPoint(Lens,Look);
             const FVector Eye=P->ShotOrigin();
-            const FVector End=Lens+Look.Vector()*20000.;
             FCollisionQueryParams Query(SCENE_QUERY_STAT(ShadyportCoverHUD),false,P);
-            FHitResult Cover;
-            uint8 Kind=0;
-            uint64 Address=0;
-            ShadyportShoulderCover::FPath Path;
-            const bool Forward=ShadyportShoulderCover::ResolveView(*GetWorld(),*P,Eye,Lens,
-                FRotationMatrix(Look).GetUnitAxis(EAxis::Y),End,Query,Cover,Kind,Address,Path);
-            const bool Blocked=Forward && Cover.bBlockingHit && Kind!=ShadyportContact::Glass &&
-                !Cast<AShadyportCharacter>(Cover.GetActor()) &&
-                FVector::Distance(Path.Origin,Cover.ImpactPoint)+.1<FVector::Distance(Path.Origin,Path.Goal);
-            if (Blocked || !Forward)
+            const auto Path=ShadyportShoulderCover::Route(*GetWorld(),*P,Eye,Lens,Look,20000.,Query);
+            const FHitResult& Cover=Path.Obstacle;
+            if (Path.bBlocked && Path.Kind!=ShadyportContact::Glass && !Cast<AShadyportCharacter>(Cover.GetActor()))
             {
                 const float R=FMath::Max(4.f,Canvas->SizeY/135.f);
-                const FVector Screen=Canvas->Project(Blocked ? FVector(Cover.ImpactPoint) : Path.Goal);
+                const FVector Screen=Canvas->Project(FVector(Cover.ImpactPoint));
                 float BlockX=Screen.X,BlockY=Screen.Y;
                 const float CentreOfSightX=Canvas->SizeX*.5f,CentreOfSightY=Canvas->SizeY*.5f;
                 // Cars and low cover show the real contact, below the sight.
-                const bool SideWall=Blocked && !Path.Low && FMath::Abs(Cover.ImpactNormal.Z)<=.35 && Screen.Z>0 &&
+                const bool SideWall=!Path.Low && FMath::Abs(Cover.ImpactNormal.Z)<=.35 && Screen.Z>0 &&
                     BlockX>=R && BlockX<=Canvas->SizeX-R;
                 if (SideWall)
                 {

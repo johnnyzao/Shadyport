@@ -40,7 +40,7 @@ Removed on 22 December 2026 by decision of the player. A weapon that rested fold
 
 ## Origin of the shot in third person
 
-The shoulder camera is 172 cm from the ground standing and 151 cm crouched, always above the eyes. The crosshair chooses the aimed point and the server checks the cover from the body, at the height of the aim ray, standing or crouched. A car or a low wall that is below the crosshair does not receive the shot. Vehicles only receive the shot when they are under the crosshair: with the dot free in the opening of a window, the pillar beside it does not divert it. In the scenery, the shot leaves from the weapon line, inside the body, so a corner that covers it also blocks the shot, even if the shoulder is already exposed. With a ceiling just above the head, the check starts from the eyes. Since 20 December 2026, when crouched behind a car or a low wall, the shot leaves from the top of the exposed head, at most at the height of the camera, and whoever is on the other side can return fire. To repeat the trial, open the TestZone and run `Shadyport.TestLowShot`. Expect SHADYPORT_LOWSHOT PASS.
+The shoulder camera is 172 cm from the ground standing and 151 cm crouched, always above the eyes. The shot leaves from this camera along the crosshair. Since 22 December 2026, only an obstacle less than 3.5 m from the weapon, between it and the aim point, stops the shot there. A car or a low wall that covers the weapon at that distance also stops it when crouched. To repeat the trial, open the TestZone and run `Shadyport.TestLowShot`. Expect SHADYPORT_LOWSHOT PASS.
 
 ## Effective damage integrated
 

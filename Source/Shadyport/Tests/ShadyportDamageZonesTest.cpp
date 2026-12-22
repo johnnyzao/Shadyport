@@ -417,16 +417,35 @@ struct FShadyportDamageTest
         for (int Model : {2,6})
         {
             const auto& Pattern=ShadyportFps::Patterns[Model];
-            Falloff &= Pattern.Trigger==ShadyportFps::ETrigger::Tap && Pattern.Samples==7 &&
+            Falloff &= Pattern.Trigger==ShadyportFps::ETrigger::Tap && Pattern.Samples==8 &&
                 Pattern.Interval==(Model==2 ? .72 : .25);
             for (int Sequence=0;Sequence<16;++Sequence)
-            for (int Sample=0;Sample<7;++Sample)
+            for (int Sample=0;Sample<8;++Sample)
+            for (const float Aimed : {0.f,1.f})
             {
-                const FVector Ray=ShadyportFps::SampleDirection(FRotator::ZeroRotator,Model,Sample,Sequence,0.f);
+                const FVector Ray=ShadyportFps::SampleDirection(FRotator::ZeroRotator,Model,Sample,Sequence,{},Aimed,
+                    ShadyportFps::SpreadSeed(FRotator::ZeroRotator,Sequence));
                 const double Radius=FMath::Sqrt(Ray.Y*Ray.Y+Ray.Z*Ray.Z)/Ray.X;
-                Falloff &= FMath::IsNearlyEqual(Radius,Sample==0 ? 0. : (Model==2 ? .030 : .023),1.e-6);
+                // No pellet in the centre, and none beyond the ring plus its own square.
+                Falloff &= Aimed>0.f ? Radius>.0013 && Radius<.0158 : Radius>.0056 && Radius<.0643;
             }
         }
+        // Standing still and aiming are exact, slow and crouched almost, running and the air are not.
+        bool Spread=true;
+        for (int Sequence=0;Sequence<64;++Sequence)
+        {
+            const auto Off=[&](double Speed,float Drift,bool bAimed,bool bCrouched,bool bAir)
+            {
+                const auto Ray=ShadyportFps::SampleDirection(FRotator::ZeroRotator,0,0,Sequence,
+                    ShadyportFps::Spread(Speed,Drift,bAimed,bCrouched,bAir),0.f,ShadyportFps::SpreadSeed(FRotator::ZeroRotator,Sequence));
+                return FMath::Max(FMath::Abs(Ray.Y),FMath::Abs(Ray.Z))/Ray.X;
+            };
+            Spread&=Off(0,0,false,false,false)==0. && Off(295,0,true,false,false)==0. &&
+                Off(175,0,false,false,false)<=.0031 && Off(0,0,false,true,false)<=.0031 &&
+                Off(440,1,false,false,false)<=.0372 && Off(0,0,true,false,true)<=.0651;
+        }
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SPREAD %s"),Spread ? TEXT("PASS") : TEXT("FAIL"));
+        Falloff&=Spread;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FALLOFF %s"),Falloff ? TEXT("PASS") : TEXT("FAIL"));
         // Synthetic runners have no city profiles. Restore city rules when the command ends.
         TGuardValue<bool> Training(World->GetGameState<AShadyportGameState>()->bCity,false);
@@ -447,8 +466,8 @@ struct FShadyportDamageTest
         Target->Armor=0; // TestZone spawns wear a vest, these checks measure unarmoured damage.
         // Independent expected HP deltas in documentation order: head, chest, both arms, legs.
         constexpr int Expected[][5]={
-            {35,30,30,30,22},{16,12,12,12,9},{17,16,16,16,11},{150,95,95,95,62},
-            {35,28,28,28,21},{24,17,17,17,13},{10,8,8,8,6},{21,15,15,15,11},{90,48,48,48,34}
+            {35,30,30,30,22},{16,12,12,12,9},{15,14,14,14,10},{150,95,95,95,62},
+            {35,28,28,28,21},{24,17,17,17,13},{9,7,7,7,5},{21,15,15,15,11},{90,48,48,48,34}
         };
         int Passed=0;
         for (const float Half : {92.f,ShadyportLocomotion::CrouchHalfHeight})
@@ -526,7 +545,7 @@ struct FShadyportDamageTest
             auto* Cover=NewObject<UBoxComponent>(Obstacle);
             Obstacle->SetRootComponent(Cover);
             Cover->InitBoxExtent(FVector(9,3,150));
-            Cover->SetWorldLocation(Gun+(AimPoint-Gun)*.35);
+            Cover->SetWorldLocation(Gun+(AimPoint-Gun)*.2); // Within the blocking range of the weapon.
             Cover->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
             Cover->SetCollisionResponseToAllChannels(ECR_Block);
             Cover->RegisterComponent();
@@ -574,8 +593,8 @@ struct FShadyportDamageTest
         const bool Clearance=Close && AtWall;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CLEARANCE %s player=%d wall=%d ammo=%d/%d behind=%d"),
             Clearance ? TEXT("PASS") : TEXT("FAIL"),Close,AtWall,Source->Ammo(),Initial,int(Target->HP));
-        // Clear of the proximity threshold while retaining all seven torso contacts.
-        Source->SetActorLocationAndRotation(Centre-Facing.Vector()*100-FVector(0,0,68),Facing);
+        // Clear of the proximity threshold while retaining all eight torso contacts.
+        Source->SetActorLocationAndRotation(Centre-Facing.Vector()*100-FVector(0,0,43),Facing);
         for (const int Profile : {2,6})
         {
             Target->HP=200;
@@ -608,7 +627,7 @@ struct FShadyportDamageTest
         Target->HP=100;
         const FVector Mixed[]={Centre,Centre+FVector(0,0,75),Centre-FVector(0,0,40)};
         Source->HitRunner(Target,Mixed);
-        if (Target->HP==76 && Source->Feedback.Damage==24 && Source->Feedback.Head) ++Passed;
+        if (Target->HP==79 && Source->Feedback.Damage==21 && Source->Feedback.Head) ++Passed;
         GS->StartSeconds=SavedStart;
         // Distance falloff measured from the shooter to each contact.
         struct FRange { int Profile; double Metres; bool Head; int Expected; };

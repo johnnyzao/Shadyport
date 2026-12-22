@@ -1142,7 +1142,7 @@ extern "C" int RunTests()
     CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(15,HitZone::Head))==35);
     CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(40,HitZone::Head))==35);
     CHECK(DamageProfile::Round(Designs[0].At(HitZone::Head)*Designs[0].Scale(100,HitZone::Head))==26);
-    CHECK(DamageProfile::Round(7*Designs[2].At(HitZone::Upper)*Designs[2].Scale(30))==0);
+    CHECK(DamageProfile::Round(8*Designs[2].At(HitZone::Upper)*Designs[2].Scale(30))==0);
     CHECK(Designs[3].Scale(500)==1.);
     CHECK(VestPlates(6)==0 && VestPlates(7)==4 && VestPlates(8)==3 && VestPlates(9)==2 && VestPlates(10)==1);
     CHECK(VestPlates(0)==0 && ApplyPlate(0,0)==0);

@@ -16,17 +16,19 @@
 namespace
 {
     const FName ShotHead(TEXT("head"));
+    const FName ShotLegs(TEXT("legs"));
+    // Damage volumes in cm. They follow the animated bones, not the movement capsule.
+    constexpr double HeadRadius=14.5, TorsoRadius=26., LegsRadius=22.;
 
     struct FHeadVolume
     {
         FVector Centre;
         FQuat Rotation=FQuat::Identity;
-        double Scale=1.;
     };
 
     FHeadVolume HeadVolume(const AShadyportCharacter& Runner)
     {
-        if (Runner.Ride) return {Runner.SeatedHead(),Runner.Ride->GetActorQuat(),1.};
+        if (Runner.Ride) return {Runner.SeatedHead(),Runner.Ride->GetActorQuat()};
         const auto& Body=*Runner.GetMesh();
         const auto* Mesh=Body.GetSkeletalMeshAsset();
         const int32 Index=Body.GetBoneIndex(ShotHead);
@@ -40,7 +42,7 @@ namespace
             FVector Face=Bind.GetLocation();
             Face.Z=Bounds.Origin.Z+Bounds.BoxExtent.Z-11.2*Scale;
             return {Pose.TransformPosition(Bind.InverseTransformPosition(Face)),
-                Pose.GetRotation()*Bind.GetRotation().Inverse(),Scale};
+                Pose.GetRotation()*Bind.GetRotation().Inverse()};
         }
 
         const FVector Origin=Runner.GetCapsuleComponent()->GetComponentLocation();
@@ -48,10 +50,43 @@ namespace
         return {Origin+FVector(0,0,Height)};
     }
 
+    // Axis of a capsule, without the rounded ends.
+    struct FLimb { FVector Low=FVector::ZeroVector,High=FVector::ZeroVector; };
+    struct FBodyVolume { FLimb Torso,Legs; };
+
+    FBodyVolume BodyVolume(const AShadyportCharacter& Runner)
+    {
+        if (Runner.Ride) return {};
+        const auto& Body=*Runner.GetMesh();
+        const auto& Pose=Body.GetComponentSpaceTransforms();
+        static const FName Names[]={TEXT("pelvis"),TEXT("spine_05"),TEXT("foot_l"),TEXT("foot_r")};
+        FVector Bones[4];
+        bool Posed=true;
+        for (int32 I=0;I<4 && Posed;++I)
+        {
+            const int32 Index=Body.GetBoneIndex(Names[I]);
+            Posed=Pose.IsValidIndex(Index);
+            if (Posed) Bones[I]=Body.GetBoneTransform(Index).GetLocation();
+        }
+        if (!Posed)
+        {
+            const auto& C=*Runner.GetCapsuleComponent();
+            const FVector Origin=C.GetComponentLocation();
+            const double Half=C.GetScaledCapsuleHalfHeight();
+            Bones[0]=Origin+FVector(0,0,.05*Half);
+            Bones[1]=Origin+FVector(0,0,.48*Half);
+            Bones[2]=Bones[3]=Origin-FVector(0,0,.9*Half);
+        }
+        // The legs are one capsule between the hips and the middle of the feet, 70% of that length.
+        const FVector Feet=(Bones[2]+Bones[3])*.5;
+        return {{Bones[0],Bones[1]},{FMath::Lerp(Feet,Bones[0],.15),FMath::Lerp(Feet,Bones[0],.85)}};
+    }
+
     struct FShotPose
     {
         FTransform Capsule;
         FHeadVolume Head;
+        FBodyVolume Body;
         double Radius,HalfHeight;
         TWeakObjectPtr<AShadyportCar> Ride;
         uint8 Seat;
@@ -61,7 +96,7 @@ namespace
     FShotPose Capture(const AShadyportCharacter& Runner)
     {
         const auto& C=*Runner.GetCapsuleComponent();
-        return {C.GetComponentTransform(),HeadVolume(Runner),C.GetScaledCapsuleRadius(),
+        return {C.GetComponentTransform(),HeadVolume(Runner),BodyVolume(Runner),C.GetScaledCapsuleRadius(),
             C.GetScaledCapsuleHalfHeight(),Runner.Ride.Get(),Runner.RideSeat,!!Runner.bIsCrouched,
             Runner.Ride ? !Runner.Out() : Runner.Present() && Runner.GetActorEnableCollision()};
     }
@@ -133,6 +168,11 @@ namespace
         Result.Capsule=BlendShotTransform(A.Capsule,B.Capsule,T);
         Result.Head.Centre=FMath::Lerp(A.Head.Centre,B.Head.Centre,T);
         Result.Head.Rotation=FQuat::Slerp(A.Head.Rotation,B.Head.Rotation,T);
+        for (FLimb FBodyVolume::* Part : {&FBodyVolume::Torso,&FBodyVolume::Legs})
+        {
+            (Result.Body.*Part).Low=FMath::Lerp((A.Body.*Part).Low,(B.Body.*Part).Low,T);
+            (Result.Body.*Part).High=FMath::Lerp((A.Body.*Part).High,(B.Body.*Part).High,T);
+        }
         Result.HalfHeight=FMath::Lerp(A.HalfHeight,B.HalfHeight,T);
         Result.Radius=FMath::Lerp(A.Radius,B.Radius,T);
         return Result;
@@ -146,42 +186,33 @@ namespace
         return ShadyportRules::SegmentEllipsoid(From.X,From.Y,From.Z,Travel.X,Travel.Y,Travel.Z);
     }
 
-    double ShoulderHeight(const FHeadVolume& Head)
+    double LimbFraction(const FLimb& Limb,double Radius,const FVector& Start,const FVector& Delta)
     {
-        return Head.Centre.Z-16.*Head.Scale;
+        const FVector Axis=Limb.High-Limb.Low;
+        const FVector Middle=(Limb.Low+Limb.High)*.5;
+        const FQuat Upright=FQuat::FindBetweenNormals(Axis.GetSafeNormal(UE_SMALL_NUMBER,FVector::UpVector),FVector::UpVector);
+        const FVector From=Upright.RotateVector(Start-Middle)/Radius;
+        const FVector Travel=Upright.RotateVector(Delta)/Radius;
+        const double Half=Axis.Size()*.5/Radius;
+        return ShadyportRules::SegmentCapsule(From.X,From.Y,From.Z,Travel.X,Travel.Y,Travel.Z,-Half,Half);
     }
 
-    double BodyFraction(const FShotPose& Runner,const FHeadVolume& Head,
-                        const FVector& Start,const FVector& Delta)
+    // First contact with the body below the head, and the point its surface faces away from.
+    double BodyFraction(const FShotPose& Runner,const FVector& Start,const FVector& Delta,bool& bLegs,FVector& Core)
     {
+        bLegs=false;
         if (Runner.Ride.IsValid())
-            return EllipsoidFraction(Start,Delta,Head.Centre-FVector(0,0,40),Head.Rotation,FVector(15,22,30));
-        const FVector Origin=Runner.Capsule.GetLocation();
-        // Keep the full movement radius below the shoulders. Above it only
-        // the narrow neck and animated head can be struck.
-        const double Neck=Head.Centre.Z-9.*Head.Scale;
-        const double Shoulders=ShoulderHeight(Head);
-        const double Throat=EllipsoidFraction(Start,Delta,
-            FVector(Head.Centre.X,Head.Centre.Y,Neck-4.*Head.Scale),FQuat::Identity,
-            FVector(8.,8.,8.)*Head.Scale);
-        double Enter=0., Leave=1.;
-        if (Start.Z>Shoulders)
         {
-            if (Delta.Z>=0.) return Throat;
-            Enter=(Shoulders-Start.Z)/Delta.Z;
+            Core=Runner.Head.Centre-FVector(0,0,40);
+            return EllipsoidFraction(Start,Delta,Core,Runner.Head.Rotation,FVector(15,22,30));
         }
-        else if (Delta.Z>0.) Leave=FMath::Min(1.,(Shoulders-Start.Z)/Delta.Z);
-        if (Enter>Leave) return Throat;
-
-        const double Radius=Runner.Radius;
-        const double Axis=Runner.HalfHeight/Radius-1.;
-        const FVector From=(Start+Delta*Enter-Origin)/Radius;
-        const FVector Travel=Delta*(Leave-Enter)/Radius;
-        const double Top=FMath::Max(Axis,(Shoulders-Origin.Z)/Radius-.55);
-        const double Part=ShadyportRules::SegmentCapsule(From.X,From.Y,From.Z,Travel.X,Travel.Y,Travel.Z,-Axis,Top);
-        if (Part<0.) return Throat;
-        const double Torso=FMath::Lerp(Enter,Leave,Part);
-        return Throat<0. ? Torso : FMath::Min(Throat,Torso);
+        const double Torso=LimbFraction(Runner.Body.Torso,TorsoRadius,Start,Delta);
+        const double Legs=LimbFraction(Runner.Body.Legs,LegsRadius,Start,Delta);
+        bLegs=Legs>=0. && (Torso<0. || Legs<Torso);
+        const double First=bLegs ? Legs : Torso;
+        const FLimb& Limb=bLegs ? Runner.Body.Legs : Runner.Body.Torso;
+        Core=FMath::ClosestPointOnSegment(Start+Delta*FMath::Max(0.,First),Limb.Low,Limb.High);
+        return First;
     }
 }
 
@@ -201,9 +232,10 @@ FTransform ShadyportRewind::Chassis(AShadyportCar* Car,double Age)
 }
 
 bool ShadyportShot::IsHead(const FHitResult& Hit) { return Hit.BoneName==ShotHead; }
+bool ShadyportShot::IsLegs(const FHitResult& Hit) { return Hit.BoneName==ShotLegs; }
 
 void ShadyportShot::Resolve(UWorld* World,const FVector& Start,const FVector& End,FCollisionQueryParams Params,
-                       FHitResult& Hit,uint8& Kind,uint64& Address,double SecondsAgo)
+                       FHitResult& Hit,uint8& Kind,uint64& Address,double SecondsAgo,double SkipRunners)
 {
     struct FCandidate { AShadyportCharacter* Actor; FShotPose Pose; };
     TArray<FCandidate,TInlineAllocator<8>> Runners;
@@ -221,7 +253,7 @@ void ShadyportShot::Resolve(UWorld* World,const FVector& Start,const FVector& En
         {
             const auto Local=Runner->Ride->GetActorTransform().InverseTransformPosition(Runner->SeatedHead());
             const auto Past=ShadyportRewind::Chassis(Runner->Ride.Get(),SecondsAgo);
-            Pose.Head={Past.TransformPosition(Local),Past.GetRotation(),1.};
+            Pose.Head={Past.TransformPosition(Local),Past.GetRotation()};
         }
         Runners.Add(FCandidate{Runner,Pose});
     }
@@ -243,164 +275,62 @@ void ShadyportShot::Resolve(UWorld* World,const FVector& Start,const FVector& En
             UE_LOG(LogTemp,Display,TEXT("REWIND_RAY past=%s live=%s ray=%s"),
                 *Anchor.ToString(),*Live.ToString(),*FMath::ClosestPointOnSegment(Anchor,Start,End).ToString());
         }
-        const double Crown=EllipsoidFraction(Start,Delta,Head.Centre,Head.Rotation,FVector(11.5,11.5,13.3)*Head.Scale);
-        const double Body=BodyFraction(Candidate.Pose,Head,Start,Delta);
+        const double Crown=EllipsoidFraction(Start,Delta,Head.Centre,FQuat::Identity,FVector(HeadRadius));
+        bool bLegs=false;
+        FVector Core;
+        const double Body=BodyFraction(Candidate.Pose,Start,Delta,bLegs,Core);
         const bool bHead=Crown>=0. && (Body<0. || Crown<=Body);
         const double Fraction=bHead ? Crown : Body;
-        if (Fraction<0. || Fraction>=First) continue;
+        if (Fraction<0. || Fraction>=First || Fraction*Length<SkipRunners) continue;
 
         First=Fraction;
         const FVector Point=Start+Delta*Fraction;
-        const FVector Normal=(Point-(bHead ? Head.Centre : Runner->Ride ? Head.Centre-FVector(0,0,40) : Candidate.Pose.Capsule.GetLocation())).GetSafeNormal();
+        const FVector Normal=(Point-(bHead ? Head.Centre : Core)).GetSafeNormal();
         Hit=FHitResult(Runner,Runner->GetCapsuleComponent(),Point,Normal);
         Hit.TraceStart=Start;
         Hit.TraceEnd=End;
         Hit.Time=float(Fraction);
         Hit.Distance=float(Length*Fraction);
         Hit.bBlockingHit=true;
-        if (bHead) Hit.BoneName=ShotHead;
+        Hit.BoneName=bHead ? ShotHead : bLegs ? ShotLegs : NAME_None;
         Kind=ShadyportContact::Stone;
         Address=0;
     }
 }
 
-FVector ShadyportShoulderCover::Crown(const AShadyportCharacter& Shooter)
+// Decide where a shot leaves from. The camera normally fires it, and passes cover the weapon
+// would not clear. Only an obstacle close to the weapon stops it: the shot then leaves from the
+// weapon and lands there. Spread is applied afterwards and never changes this decision.
+ShadyportShoulderCover::FPath ShadyportShoulderCover::Route(UWorld& World,const AShadyportCharacter& Shooter,
+    const FVector& Eye,const FVector& Lens,const FRotator& View,double Reach,const FCollisionQueryParams& Query,double Age)
 {
-    // The hit volume reaches 13.3 cm above the centre, so 5 cm stay exposed over the line.
-    const auto Head=HeadVolume(Shooter);
-    FVector Top=Head.Centre+FVector(0,0,8.*Head.Scale);
-    // Never above the approved weapon and camera height, even with a stale bone pose.
-    const auto* Capsule=Shooter.GetCapsuleComponent();
-    const double Feet=Capsule->GetComponentLocation().Z-Capsule->GetScaledCapsuleHalfHeight();
-    if (const auto* Body=Cast<UShadyportBodyMesh>(Shooter.GetMesh())) Top.Z=FMath::Min(Top.Z,Feet+Body->ShoulderHeight());
-    return Top;
-}
+    FPath Path;
+    const FVector Look=View.Vector();
+    Path.Origin=Lens;
+    Path.Skip=FMath::Max(0.,FVector::DotProduct(Eye-Lens,Look));
+    Path.Goal=Lens+Look*(Reach+Path.Skip);
+    if (Lens.Equals(Eye)) return Path;
 
-bool ShadyportShoulderCover::Over(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,const FVector& Target,
-    const FCollisionQueryParams& Geometry,FVector& From,double Age)
-{
-    if (!Shooter.bIsCrouched || Shooter.Ride || !Shooter.Present() || !Shooter.GetActorEnableCollision()) return false;
-    From=Crown(Shooter);
-    if (From.Z<Eye.Z+1.) return false;
-    const FVector Above(Eye.X,Eye.Y,From.Z);
-    const FVector Goal=Target-(Target-From).GetSafeNormal()*.1;
-    return !World.LineTraceTestByChannel(Eye,Above,ECC_Visibility,Geometry)
-        && !World.LineTraceTestByChannel(Above,From,ECC_Visibility,Geometry)
-        && !World.LineTraceTestByChannel(Above,Goal,ECC_Visibility,Geometry)
-        && [&]
-        {
-            // The same contact resolver as the shot, with car panes and rewound chassis.
-            FHitResult Hit;
-            uint8 Kind=0;
-            uint64 Address=0;
-            ShadyportContact::Resolve(&World,From,Goal,Geometry,Hit,Kind,Address,false,Age);
-            return !Hit.bBlockingHit;
-        }();
-}
+    FHitResult Sight;
+    uint8 Kind=0;
+    uint64 Address=0;
+    ShadyportShot::Resolve(&World,Lens,Path.Goal,Query,Sight,Kind,Address,Age,Path.Skip);
+    if (Sight.bBlockingHit) Path.Goal=Sight.ImpactPoint;
 
-// Fix the corner ray against scenery before considering any damage volumes.
-// A player may shorten the ray, but cannot open a route around an obstacle.
-// The shot has a single origin, the gun line, and never moves sideways at a corner.
-bool ShadyportShoulderCover::ResolveView(UWorld& World,const AShadyportCharacter& Shooter,
-    const FVector& Eye,const FVector& Lens,const FVector& Right,const FVector& End,
-    const FCollisionQueryParams& Query,FHitResult& Hit,uint8& Kind,uint64& Address,FPath& Path,double Age)
-{
-    Path={Eye,End};
-    if (Lens.Equals(Eye))
-    {
-        ShadyportShot::Resolve(&World,Eye,End,Query,Hit,Kind,Address,Age);
-        return true;
-    }
-
+    // The gun line stays inside the body. Scenery inside that gap closes it.
     FCollisionQueryParams Geometry=Query;
     for (TActorIterator<AShadyportCharacter> It(&World);It;++It) Geometry.AddIgnoredActor(*It);
-    // The gun line stays inside the body. Scenery inside that gap closes it.
-    const FVector Origin=Gun(Eye,Lens,Right);
-    if (!World.LineTraceTestByChannel(Eye,Origin,ECC_Visibility,Geometry)) Path.Origin=Origin;
-    const FVector From=Path.Origin;
-    FHitResult Background,Obstacle;
-    uint8 Material=0;
-    uint64 Part=0;
-    uint8 BackgroundKind=0;
-    uint64 BackgroundPart=0;
-    ShadyportContact::Resolve(&World,Lens,End,Geometry,Background,BackgroundKind,BackgroundPart,true,Age);
-    if (Background.bBlockingHit) Path.Goal=Background.ImpactPoint;
-    // The sight can rest on scenery level with the body or behind it, as when leaning on a car.
-    // There is no line of fire ahead, but the round still lands on that surface, or on whatever
-    // covers it from the gun line. It never reaches anyone.
-    const auto Beside=[&]
-    {
-        Hit=Background;
-        Kind=BackgroundKind;
-        Address=BackgroundPart;
-        if (!Background.bBlockingHit) return false;
-        FHitResult Nearer;
-        uint8 NearKind=0;
-        uint64 NearPart=0;
-        ShadyportContact::Resolve(&World,From,Background.ImpactPoint,Geometry,Nearer,NearKind,NearPart,true,Age);
-        if (Nearer.bBlockingHit && !Nearer.bStartPenetrating)
-        {
-            Hit=Nearer;
-            Kind=NearKind;
-            Address=NearPart;
-        }
-        return false;
-    };
-    if (FVector::DotProduct(Path.Goal-Eye,End-Lens)<=0.) return Beside();
-    ShadyportContact::Resolve(&World,From,Path.Goal,Geometry,Obstacle,Material,Part,false,Age);
-    const bool Edge=Obstacle.bBlockingHit && !Obstacle.bStartPenetrating &&
-        Obstacle.Distance+.1<FVector::Distance(From,Path.Goal) && FMath::Abs(Obstacle.ImpactNormal.Z)<=.35 &&
-        !Cast<AShadyportCar>(Obstacle.GetActor());
-    FVector Top;
-    const bool Covered=Obstacle.bBlockingHit && !Obstacle.bStartPenetrating &&
-        Obstacle.Distance+.1<FVector::Distance(From,Path.Goal);
-    const bool Raised=Covered && Over(World,Shooter,From,Path.Goal,Geometry,Top,Age);
-    if (Raised) Path.Origin=Top;
-    Path.Low=Covered && (Cast<AShadyportCar>(Obstacle.GetActor()) ||
-        !World.LineTraceTestByChannel(FVector(From.X,From.Y,FMath::Max(From.Z,Lens.Z)),
-            Path.Goal-(Path.Goal-From).GetSafeNormal()*.1,ECC_Visibility,Geometry));
-    // Someone under the sight and in front of the obstruction is still the target.
-    bool Nearer=false;
-    if (Edge && !Raised)
-    {
-        FHitResult Sight;
-        uint8 SightKind=0;
-        uint64 SightPart=0;
-        ShadyportShot::Resolve(&World,Lens,End,Query,Sight,SightKind,SightPart,Age);
-        Nearer=Cast<AShadyportCharacter>(Sight.GetActor()) &&
-            FVector::Distance(From,Sight.ImpactPoint)<Obstacle.Distance;
-    }
+    FVector From=Gun(Eye,Lens,FRotationMatrix(View).GetUnitAxis(EAxis::Y));
+    if (World.LineTraceTestByChannel(Eye,From,ECC_Visibility,Geometry)) From=Eye;
 
-    if (Edge && !Raised && !Nearer)
-    {
-        ShadyportShot::Resolve(&World,Path.Origin,Path.Goal,Query,Hit,Kind,Address,Age);
-        if (!Hit.bBlockingHit && Background.bBlockingHit)
-        {
-            Hit=Background;
-            Kind=BackgroundKind;
-            Address=BackgroundPart;
-        }
-        return true;
-    }
-
-    // Preserve centre-screen aiming, nearby interceptors and vehicle windows
-    // when the scenery does not require the lateral cover path.
-    ShadyportShot::Resolve(&World,Lens,End,Query,Hit,Kind,Address,Age);
-    const FVector Visible=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
-    if (FVector::DotProduct(Visible-Eye,End-Lens)<=0.)
-    {
-        // Someone behind the body line is not a target.
-        Hit=FHitResult();
-        return false;
-    }
-    FHitResult Cover;
-    ShadyportShot::Resolve(&World,Path.Origin,Visible,Query,Cover,Material,Part,Age);
-    if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() ||
-        Cover.Distance+.1<FVector::Distance(Path.Origin,Visible)))
-    {
-        Hit=Cover;
-        Kind=Material;
-        Address=Part;
-    }
-    return true;
+    const FVector Way=(Path.Goal-From).GetSafeNormal();
+    ShadyportShot::Resolve(&World,From,Path.Goal+Way,Query,Path.Obstacle,Path.Kind,Address,Age);
+    Path.bBlocked=Path.Obstacle.bBlockingHit && Path.Obstacle.Distance<BlockRange &&
+        FVector::Distance(Path.Obstacle.ImpactPoint,Path.Goal)>SamePoint;
+    if (!Path.bBlocked) return Path;
+    Path.Origin=From;
+    Path.Skip=0.;
+    Path.Low=Cast<AShadyportCar>(Path.Obstacle.GetActor()) ||
+        !World.LineTraceTestByChannel(FVector(From.X,From.Y,FMath::Max(From.Z,Lens.Z)),Path.Goal-Way*.1,ECC_Visibility,Geometry);
+    return Path;
 }

@@ -9,22 +9,19 @@
 namespace ShadyportShoulderCover
 {
     // Lateral distance from the body axis to the held barrel. A fixed value keeps
-    // sway and animation out of the damage, and stays inside the damage capsule.
+    // sway and animation out of the damage, and stays inside the damage volume of the torso.
     inline constexpr double GunSide=14.;
 
-    // Every shoulder shot leaves from this line. The camera only selects the side.
+    // An obstacle between the weapon and the aim point stops the shot up to this distance from the weapon.
+    inline constexpr double BlockRange=350.;
+    // Contacts closer than this to the aim point are the aim point itself.
+    inline constexpr double SamePoint=3.16;
+
+    // Fixed weapon position of a shoulder shot. The camera only selects the side.
     inline FVector Gun(const FVector& Eye,const FVector& Camera,const FVector& Right)
     {
         return Eye+Right*FMath::Clamp(FVector::DotProduct(Camera-Eye,Right),-GunSide,GunSide);
     }
-
-    // Upper part of the damageable head, the highest point a crouched shooter exposes.
-    FVector Crown(const AShadyportCharacter& Shooter);
-
-    // Low cover blocks the eyes but leaves the head exposed. The line above the eyes must
-    // be free too, so a full-height corner never opens through a leaning head.
-    bool Over(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,const FVector& Target,
-        const FCollisionQueryParams& Geometry,FVector& From,double Age=0.);
 
     // The trail is always one straight segment. A barrel hidden by scenery, or poking
     // through it, starts at its own depth on the real shot line instead of bending round.
@@ -41,16 +38,15 @@ namespace ShadyportShoulderCover
     }
 
     // Shot origin rebuilt from a replicated endpoint, for the trails of other players.
+    // Camera: where their view is. A shot the weapon line cannot explain came from there.
     inline FVector RemoteOrigin(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,
-        const FVector& Contact,const FVector& Right,double Side)
+        const FVector& Camera,const FVector& Contact,const FVector& Right,double Side)
     {
         const FVector From=Eye+Right*GunSide*Side;
         FCollisionQueryParams Geometry(SCENE_QUERY_STAT(RemoteTrail),false,&Shooter);
         for (TActorIterator<AShadyportCharacter> It(&World);It;++It) Geometry.AddIgnoredActor(*It);
         const FVector Short=Contact-(Contact-From).GetSafeNormal()*2.;
-        FVector Top;
-        return World.LineTraceTestByChannel(From,Short,ECC_Visibility,Geometry) &&
-            Over(World,Shooter,From,Short,Geometry,Top) ? Top : From;
+        return World.LineTraceTestByChannel(From,Short,ECC_Visibility,Geometry) ? Camera : From;
     }
 
     inline bool Lane(UWorld& World,const FVector& Eye,const FVector& From,const FVector& Target,
@@ -65,11 +61,22 @@ namespace ShadyportShoulderCover
     struct FPath
     {
         FVector Origin,Goal;
+        // Characters nearer than this to the origin stand behind the weapon and are not targets.
+        double Skip=0.;
+        // Something near the weapon stops the shot. Obstacle and Kind say what.
+        bool bBlocked=false;
         // The obstruction sits below the sight: a car, or cover the raised line clears.
         bool Low=false;
+        FHitResult Obstacle;
+        uint8 Kind=0;
+
+        // Direction the spread is applied to.
+        FRotator Aim(const FRotator& View) const
+        {
+            return bBlocked && FVector::DistSquared(Origin,Goal)>1. ? (Goal-Origin).Rotation() : View;
+        }
     };
 
-    bool ResolveView(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,const FVector& Lens,
-        const FVector& Right,const FVector& End,const FCollisionQueryParams& Query,FHitResult& Hit,
-        uint8& Kind,uint64& Address,FPath& Path,double Age=0.);
+    FPath Route(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,const FVector& Lens,
+        const FRotator& View,double Reach,const FCollisionQueryParams& Query,double Age=0.);
 }

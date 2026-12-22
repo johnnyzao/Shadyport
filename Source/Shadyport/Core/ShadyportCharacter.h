@@ -91,7 +91,7 @@ public:
     float Aim = 0;
     // What opens a dynamic crosshair: the movement spread and the time since the last local shot.
     FVector ShotOrigin() const { return GetActorLocation()+FVector(0,0,LowEyeHeight()); }
-    float CrosshairSpread() const { return MovementSpread(); }
+    float CrosshairSpread() const;
     // Looking through the AWX's scope, and the mouse scale that goes with its zoom.
     bool ScopeView() const;
     void StepScopeZoom(int32 Direction);
@@ -177,7 +177,7 @@ public:
     int32 UseRevision = -1;
     bool bRagdoll = false;
     void StartLife(FVector Where, FRotator Facing);
-    void HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask=0x80,double ShotAge=0.);
+    void HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask=0x8000,double ShotAge=0.,uint16 LegMask=0x8000);
     friend struct FShadyportDamageTest;
     friend struct FShadyportDamageNet;
     friend struct FShadyportStreetRun;
@@ -402,6 +402,7 @@ private:
     void UpdateFacing();
     double LastShotAt=-10;
     float MovementSpread() const;
+    ShadyportFps::FSpread ShotSpread() const;
     void Forward();
     void Backward();
     void Left();

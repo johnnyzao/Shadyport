@@ -353,6 +353,17 @@ float AShadyportCharacter::MovementSpread() const
     const auto* Move=GetCharacterMovement();
     return ShadyportFps::Movement(GetVelocity().Size2D(),ShadyportFps::Pace(0),bIsCrouched || Move->MaxWalkSpeed<=300.f);
 }
+ShadyportFps::FSpread AShadyportCharacter::ShotSpread() const
+{
+    if (IsBot()) return {};
+    return ShadyportFps::Spread(GetVelocity().Size2D(),MovementSpread(),IsLocallyControlled() ? bAiming : bAimPose,
+        bIsCrouched,GetCharacterMovement()->IsFalling());
+}
+float AShadyportCharacter::CrosshairSpread() const
+{
+    const auto Open=ShotSpread();
+    return float(ShadyportFps::DriftOf(DesignIndex(),Open.Drift))+Open.Random;
+}
 void AShadyportCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_NetQuantize10 From)
 {
     ShadyportLootGesture::Play(*this,Kind,bFull ? ShadyportFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),true);
@@ -959,42 +970,38 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
     struct FContacts
     {
         AShadyportCharacter* Runner;
-        TArray<FVector,TInlineAllocator<7>> Points;
-        uint8 HeadMask=0;
+        TArray<FVector,TInlineAllocator<ShadyportFps::Pellets>> Points;
+        uint16 HeadMask=0,LegMask=0;
     };
     TArray<FContacts,TInlineAllocator<7>> Contacts;
     TArray<AActor*,TInlineAllocator<7>> Counted;
     TArray<const UPrimitiveComponent*,TInlineAllocator<7>> Struck;
     TArray<FVector_NetQuantize> Ends;
     Ends.Reserve(Pattern.Samples);
-    const float MoveSpread=IsBot() ? 0.f : MovementSpread();
+    const auto Open=ShotSpread();
+    const auto Path=ShadyportShoulderCover::Route(*GetWorld(),*this,Start,Camera,View,Reach,Params,Age);
+    const FRotator Line=Path.Aim(View);
+    // The aimed shotgun ring needs the aim pose the server knows, not only the zoom of the shot.
+    const float Aimed=(IsLocallyControlled() ? bAiming : bAimPose) ? ShoulderAim : 0.f;
+    const uint32 Seed=ShadyportFps::SpreadSeed(View,Sequence);
     for (int32 N=0;N<Pattern.Samples;++N)
     {
-        const FVector Direction=ShadyportFps::SampleDirection(View,DesignIndex(),N,Sequence,MoveSpread);
-        const FVector End=Camera+Direction*(Reach+FVector::DotProduct(Start-Camera,Direction));
+        const FVector Direction=ShadyportFps::SampleDirection(Line,DesignIndex(),N,Sequence,Open,Aimed,Seed);
+        const FVector End=Path.Origin+Direction*(Reach+Path.Skip);
         FHitResult Hit;
         uint8 Kind=ShadyportContact::Stone;
         uint64 Address=0;
-        const FVector Right=FRotationMatrix(View).GetUnitAxis(EAxis::Y);
-        ShadyportShoulderCover::FPath Path;
-        bool Blocked=false;
         for (;;)
         {
             Hit=FHitResult();
             Address=0;
-            if (!ShadyportShoulderCover::ResolveView(*GetWorld(),*this,Start,Camera,Right,End,Params,Hit,Kind,Address,Path,Age) &&
-                !Hit.bBlockingHit)
-            {
-                Blocked=true;
-                break;
-            }
+            ShadyportShot::Resolve(GetWorld(),Path.Origin,End,Params,Hit,Kind,Address,Age,Path.Skip);
             if (Visual || !Hit.bBlockingHit || Kind!=ShadyportContact::Glass) break;
             auto* Car=Cast<AShadyportCar>(Hit.GetActor());
             if (!Car || !Car->BreakPane(Address)) break;
             ++Panes;
             Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,false,true,false,false);
         }
-        if (Blocked) continue;
         const FVector Contact=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
         if (Visual)
         {
@@ -1012,7 +1019,8 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
             continue;
         }
         Ends.Emplace(Contact);
-        Caldera::Cut(GetWorld(),Path.Origin,Contact);
+        // Smoke opens from the shooter on, not from the camera behind them.
+        Caldera::Cut(GetWorld(),FMath::ClosestPointOnSegment(Start,Path.Origin,Contact),Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
         if (auto* SiteSecurity=Cast<AHeistSecurity>(Surface)) SiteSecurity->Shot(*this,Hit);
@@ -1020,18 +1028,16 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
         {
             if (ShadyportRewind::Testing())
             {
-                // Cover can be the winning ray. Compare both paths after pane penetration.
-                FHitResult Current,CurrentCover;
+                FHitResult Current;
                 uint8 Material=0;
                 uint64 Part=0;
-                ShadyportShot::Resolve(GetWorld(),Camera,End,Params,Current,Material,Part);
-                const FVector Visible=Current.bBlockingHit ? FVector(Current.ImpactPoint) : End;
-                ShadyportShot::Resolve(GetWorld(),Path.Origin,Visible,Params,CurrentCover,Material,Part);
-                LiveMiss=Current.GetActor()!=Enemy && CurrentCover.GetActor()!=Enemy;
+                ShadyportShot::Resolve(GetWorld(),Path.Origin,End,Params,Current,Material,Part,0.,Path.Skip);
+                LiveMiss=Current.GetActor()!=Enemy;
             }
             auto* Group=Contacts.FindByPredicate([Enemy](const FContacts& Item){ return Item.Runner==Enemy; });
             if (!Group) Group=&Contacts.Add_GetRef(FContacts{Enemy,{}});
-            if (ShadyportShot::IsHead(Hit)) Group->HeadMask|=uint8(1u<<Group->Points.Num());
+            if (ShadyportShot::IsHead(Hit)) Group->HeadMask|=uint16(1u<<Group->Points.Num());
+            if (ShadyportShot::IsLegs(Hit)) Group->LegMask|=uint16(1u<<Group->Points.Num());
             Group->Points.Add(Contact);
             continue;
         }
@@ -1064,7 +1070,7 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
     for (const auto& Group:Contacts)
     {
         const int32 Before=Group.Runner->HP;
-        HitRunner(Group.Runner,Group.Points,Group.HeadMask,Age);
+        HitRunner(Group.Runner,Group.Points,Group.HeadMask,Age,Group.LegMask);
         if (ShadyportRewind::Testing()) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REWIND_TEST loss=%d"),Before-Group.Runner->HP);
     }
     if (auto* CityMode=GetWorld()->GetAuthGameMode<AShadyportGameMode>())

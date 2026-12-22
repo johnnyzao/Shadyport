@@ -8,15 +8,15 @@ The values below are Shadyport balance decisions for characters with 100 health 
 | --- | --- | ---: | ---: | ---: | ---: |
 | MK4-A | Conventional rifle | 35 | 30 | 22 | 1 |
 | PX9-S | Support pistol | 16 | 12 | 9 | 1 |
-| R-880 | Conventional shotgun | 17 | 16 | 11 | up to 7 |
+| R-880 | Conventional shotgun | 15 | 14 | 10 | up to 8 |
 | AWX | Conventional sniper | 150 | 95 | 62 | 1 |
 | KA-47 | Automatic rifle, 400 rounds/min | 35 | 28 | 21 | 1 |
 | MX7 | Conventional SMG | 24 | 17 | 13 | 1 |
-| GR-12 | Semi-automatic shotgun | 10 | 8 | 6 | up to 7 |
+| GR-12 | Semi-automatic shotgun | 9 | 7 | 5 | up to 8 |
 | VX-9 | Suppressed SMG, 1000 rounds/min | 21 | 15 | 11 | 1 |
 | Desert Hawk | Heavy pistol | 90 | 48 | 34 | 1 |
 
-Each trajectory that hits a character contributes the value of its zone. The server adds up per character and issues a single confirmation. With seven contacts on the torso at point-blank range, the R-880 reaches the ceiling of 110 and the GR-12 adds up to 56. The GR-12 ceiling is 65. One contact on the head is enough for the confirmation to indicate a headshot. The confirmation uses the actual loss of vest and health. The X on the crosshair always keeps the size and thickness of the white cross. It turns orange on headshots and red on the shot that eliminates the opponent, even if it hits the head. Damage absorbed by the vest appears in blue and damage to health in white. When the same shot depletes the vest and takes health, the two values appear separated by a plus sign, first the vest and then the health. An exact break shows only the blue number. The sound priority stays the same.
+Each trajectory that hits a character contributes the value of its zone. The server adds up per character and issues a single confirmation. With eight contacts on the torso at point-blank range, the R-880 reaches the ceiling of 110 and the GR-12 adds up to 56. The GR-12 ceiling is 65. One contact on the head is enough for the confirmation to indicate a headshot. The confirmation uses the actual loss of vest and health. The X on the crosshair always keeps the size and thickness of the white cross. It turns orange on headshots and red on the shot that eliminates the opponent, even if it hits the head. Damage absorbed by the vest appears in blue and damage to health in white. When the same shot depletes the vest and takes health, the two values appear separated by a plus sign, first the vest and then the health. An exact break shows only the blue number. The sound priority stays the same.
 
 The server preserves the restrictions on teams, initial protection and civilian immunity in the city. Area effects, vehicles and scoring targets follow their own rules. This table expresses direct damage without distance modifiers or protective equipment.
 
@@ -56,9 +56,9 @@ Select the profile below or one of those already applied. Look for a variation o
 
 ## Zones and validation
 
-The server checks the head with its own volume that follows the pose. The body uses a simplified volume. Below −0.15 on the longitudinal axis the legs count. From there to the head the upper body counts, which joins torso and arms with the same damage. The player approved these three zones on 20 December 2026.
+The server checks three volumes that follow the pose: a sphere for the head, a capsule for the torso and another for the legs. The volume struck decides the zone. The torso includes the arms, with the same damage. The player approved these three zones on 20 December 2026.
 
-In third person, the server rebuilds the view with the orientation sent with the shot. The first surface under the reticle determines the aimed point. An obstacle between the character and that point can block the contact. The players' test range is 200 m. Bots keep 45 m. The resolution uses the server's current pose, without going back in time to compensate for latency.
+In third person, the server rebuilds the view with the orientation sent with the shot. The first surface under the reticle determines the aimed point. An obstacle between the weapon and that point blocks the shot only when it is less than 3.5 m from the weapon. The players' test range is 200 m. Bots keep 45 m. The resolution uses the server's current pose, without going back in time to compensate for latency.
 
 The `Tests/DamageNet.ps1` trial compares the health on the server, the confirmation on the HUD and the health replicated on two clients. It includes stationary targets at 5, 44, 46, 80 and 120 m, height differences and lateral misses. The `-LagMs` parameter asks Unreal for simulated latency.
 

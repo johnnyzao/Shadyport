@@ -11,8 +11,8 @@ int main()
 {
     using namespace ShadyportRules;
     constexpr int expected[][3]={
-        {35,30,22},{16,12,9},{17,16,11},{150,95,62},
-        {35,28,21},{24,17,13},{10,8,6},{21,15,11},{90,48,34}};
+        {35,30,22},{16,12,9},{15,14,10},{150,95,62},
+        {35,28,21},{24,17,13},{9,7,5},{21,15,11},{90,48,34}};
     constexpr int models=sizeof(Designs)/sizeof(Designs[0]);
     static_assert(models>=8 && models<=sizeof(expected)/sizeof(expected[0]));
     constexpr int armorLevels[]={0,25,33,50,67,75,100};
@@ -46,7 +46,7 @@ int main()
             assert(DamageProfile::Round(shot.Total)==(metres==18. ? close : distant)[zone]);
         }
     }
-    constexpr int knots[][4]={{0,40,35,30},{4,45,35,28},{5,15,24,17},{7,12,21,15},{2,8,17,16},{6,10,10,8}};
+    constexpr int knots[][4]={{0,40,35,30},{4,45,35,28},{5,15,24,17},{7,12,21,15},{2,8,15,14},{6,10,9,7}};
     for (const auto& k:knots)
         for (int zone=0;zone<2;++zone)
         {
@@ -82,24 +82,24 @@ int main()
     assert(ShadyportFps::VX9Interval==.060 && ShadyportFps::KA47Interval==.150);
 
     DamageEvent fan;
-    for(int i=0;i<7;++i) fan.Add(Designs[2],HitZone::Upper,25.);
+    for(int i=0;i<8;++i) fan.Add(Designs[2],HitZone::Upper,25.);
     assert(fan.Resolve({100,0},false,false).Applied==0);
     DamageEvent close;
-    for(int i=0;i<7;++i) close.Add(Designs[6],HitZone::Upper,5.);
+    for(int i=0;i<8;++i) close.Add(Designs[6],HitZone::Upper,5.);
     assert(close.Resolve({100,100},false,false).Applied==56);
     DamageEvent r880Close;
-    for(int i=0;i<7;++i) r880Close.Add(Designs[2],HitZone::Upper,5.);
+    for(int i=0;i<8;++i) r880Close.Add(Designs[2],HitZone::Upper,5.);
     assert(r880Close.Resolve({100,100},false,false).Applied==110);
     DamageEvent mixed;
     mixed.Add(Designs[6],HitZone::Upper,5.);
     mixed.Add(Designs[6],HitZone::Head,5.);
     mixed.Add(Designs[6],HitZone::Legs,5.);
-    assert(mixed.Head && mixed.Resolve({7,25},false,false).Applied==24);
+    assert(mixed.Head && mixed.Resolve({7,25},false,false).Applied==21);
     assert(mixed.Resolve({100,25},false,false).Remaining.HP==100);
     for (int model : {2,6})
     {
         DamageEvent shot;
-        for (int n=0;n<7;++n) shot.Add(Designs[model],HitZone::Head,0.);
+        for (int n=0;n<8;++n) shot.Add(Designs[model],HitZone::Head,0.);
         assert(shot.Resolve({100,100},false,false).Applied==(model==2 ? 110 : 65));
         for (int n=0;n<10;++n) shot.Add(Designs[model],HitZone::Head,0.);
         assert(shot.Resolve({100,100},false,false).Applied==(model==2 ? 110 : 65));

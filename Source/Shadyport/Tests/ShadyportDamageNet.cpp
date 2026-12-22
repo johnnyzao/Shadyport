@@ -57,15 +57,15 @@ namespace
         TArray<FDamageCase> Out;
         // Independent expected losses for the 17 m fixture. The torso surface
         // is at 16.6 m, the sides at ~16.75 m and the head near 17 m.
-        // Full magazines fix the first ring at 30 degrees. Sum the seven
-        // contacts at their individual ranges before rounding once.
+        // Shotgun pellets are random at that range, so both only appear up close, where all eight land.
         // Include both the camera ray and the sight line from the eyes.
-        constexpr int Values[][5]={{35,30,30,30,22},{16,12,12,12,9},{13,19,19,19,10},
-            {100,95,95,95,62},{35,28,28,28,21},{23,16,16,16,12},{19,27,20,20,18},{19,13,13,13,10},{55,36,36,36,26}};
+        constexpr int Values[][5]={{35,30,30,30,22},{16,12,12,12,9},{},
+            {100,95,95,95,62},{35,28,28,28,21},{23,16,16,16,12},{},{19,13,13,13,10},{55,36,36,36,26}};
         for (int Model=0;Model<9;++Model)
+            if (Model!=2 && Model!=6)
             for (int Zone=0;Zone<5;++Zone) Out.Add(FDamageCase{Model,Zone,Values[Model][Zone]});
         Out.Add(FDamageCase{2,1,110,200,true});
-        Out.Add(FDamageCase{6,1,105,200,true});
+        Out.Add(FDamageCase{6,1,56,200,true});
         Out.Add(FDamageCase{0,1,0,100,false,true});
         Out.Add(FDamageCase{0,1,7,7});
         Out.Add(FDamageCase{6,1,31,31,true});
@@ -520,7 +520,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         Wall=Box;
     }
     if (!C.Wall && Wall.IsValid()) Wall->DestroyComponent();
-    const double Side[]={0,0,-30,30,0}, Height[]={74,0,0,0,-45};
+    const double Side[]={0,0,-15,15,0}, Height[]={74,0,0,0,-45};
     const FRotator Look(C.Pitch,0,0);
     // Player RPCs always use the standing right shoulder. Keep the 82 cm
     // obstruction on the chest axis, not on the offset camera ray.

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,59)][int]$From=0,[ValidateRange(0,8)][int]$KillWeapon=0)
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,58)][int]$From=0,[ValidateRange(0,8)][int]$KillWeapon=0)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -90,7 +90,7 @@ try {
         }
         if ((Get-Date) -gt $end) { throw 'Damage test timeout' }
     } until ($done -eq 3)
-    $expectedCount=if ($Vest) {5} else {69-$From}
+    $expectedCount=if ($Vest) {5} else {59-$From}
     $matrix=@{}
     foreach ($role in $jobs.Keys) {
         $rows=Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'SHADYPORT_NET OK role=(\w+) case=(\d+) value=(\d+)'
@@ -120,7 +120,7 @@ try {
         Write-Output "REST $side $($samples -join ',')"
     }
     Write-Output "PASS $expectedCount/$expectedCount server = HUD = victim, requested lag $LagMs ms"
-    Write-Output (($From..68 | ForEach-Object { $matrix["server-$_"] }) -join ',')
+    Write-Output (($From..58 | ForEach-Object { $matrix["server-$_"] }) -join ',')
 } catch {
     $KeepLogs=$true
     foreach ($role in $jobs.Keys) {

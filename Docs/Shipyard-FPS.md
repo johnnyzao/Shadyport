@@ -6,7 +6,7 @@ FPS direction and integration pass to Fernando Pessoa. Animation and audio worke
 
 ## Accuracy in first person
 
-The central trajectory follows the aim when idle, crouched, walking slowly and in ADS, even during bursts. The variation of the normal walk increases when running. The spread of the R-880 and the group of the GR-12 keep the centre as their reference. The visual kick in a stable position is 8.5% of the base before the aim adjustment. The camera no longer receives the kick in that position.
+The trajectory follows the aim when idle and in ADS, even during bursts. Crouched and walking slowly add a very small random spread, and running adds more. The R-880 and the GR-12 fire a ring of eight pellets with an empty centre. The visual kick in a stable position is 8.5% of the base before the aim adjustment. The camera no longer receives the kick in that position.
 
 **Shift** keeps running without aiming. **Left Alt** allows walking slowly without aiming. The right button slows the movement and **Shift** with the sight open reduces the speed further. The Bay uses the same speed limits on the player and the server. The Dock measures the displacement after checking the limits of the room.
 
@@ -30,11 +30,11 @@ The only categories the previous implementation distinguished in a match were th
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 01 MK4-A | Continuous rifle | One event, hold to repeat | 146 ms, plate returns in 420 ms | 170 ms | 12 + 36 | 1.15 s or 1.43 s | 62°, open ring | Defined attack and medium body, A/B |
 | 02 PX9-S | Semi-automatic compact | One event, requires release | 50 ms, plate returns in 720 ms | 150 ms | 8 + 24 | 0.92 s or 1.15 s | 67°, open ring | Dry snap, synthesis |
-| 03 R-880 | Spread shotgun | One immediate action with seven trajectories in a cone, one in the centre and six in a ring of 0.065 rad | 720 ms, plates return in 1.25 s | 190 ms, wider arc | 4 + 12 | 0.55 s per unit, plus 0.15 s on the first when empty | 60°, open ring | Hollow body in the reference, A/B |
+| 03 R-880 | Spread shotgun | One immediate action with eight trajectories in a ring, none in the centre | 720 ms, plates return in 1.25 s | 190 ms, wider arc | 4 + 12 | 0.55 s per unit, plus 0.15 s on the first when empty | 60°, open ring | Hollow body in the reference, A/B |
 | 04 AWX | Precision rifle | One action per press | 820 ms, plate returns in 1.55 s | 270 ms | 5 + 15 | 1.49 s or 1.80 s | 45°, wide circle | Deep attack with rebound, synthesis |
 | 05 KA-47 | Burst carbine | Series of up to three events per press, even on release | 103 ms between events, recovery of 580 ms after the last | 210 ms per kick | 9 + 27 | 1.33 s or 1.56 s | 63°, open ring | Dense body and textured tail, synthesis |
 | 06 MX7 | Light automatic | One event, hold to repeat | 88 ms, plate returns in 320 ms | 130 ms | 16 + 48 | 0.81 s or 1.00 s | 65°, open ring | Short vibration, synthesis |
-| 07 GR-12 | Triple pulse | Immediate click with three close trajectories, requires release | 930 ms, plate returns in 1.83 s | 250 ms | 3 + 9 | 0.73 s per unit, plus 0.21 s on the first when empty | 66°, open ring | Deep thump and warm tail, synthesis |
+| 07 GR-12 | Triple pulse | Immediate click with eight trajectories in a ring, requires release | 930 ms, plate returns in 1.83 s | 250 ms | 3 + 9 | 0.73 s per unit, plus 0.21 s on the first when empty | 66°, open ring | Deep thump and warm tail, synthesis |
 
 ### Charges and interruptions
 

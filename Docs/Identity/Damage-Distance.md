@@ -23,14 +23,14 @@ The MK4-A favours close combat. The KA-47 has less spread and at 150 m needs fou
 
 ## Shotguns
 
-One central pellet and six in a rotating ring. The R-880 uses 0.030 rad and the GR-12 0.023 rad. The approximate radii at 10 m are 30 and 23 cm. The tighter spread of the GR-12 favours concentration at a distance. The server limits the trace of both to 20 m for players and bots. Damage per pellet drops linearly to zero at 20 m, including on the limbs. Rounding can cancel an impact shortly before the limit.
+Since 22 December 2026, both fire eight pellets in a ring with an empty centre. From the hip, the ring is 0.041 rad on the axes and 0.024 rad on the diagonals, plus up to 0.02 rad at random on each axis. Aimed, it is 0.010, 0.0062 and 0.0049 rad. The server limits the trace of both to 20 m for players and bots. Damage per pellet drops linearly to zero at 20 m, including on the limbs. Rounding can cancel an impact shortly before the limit.
 
-| Model | Head/torso per pellet | Full damage | Cap per target | 7 pellets at 5 m | 7 pellets at 12 m |
+| Model | Head/torso per pellet | Full damage | Cap per target | 8 pellets at 5 m | 8 pellets at 12 m |
 |---|---|---|---|---|---|
-| R-880 | 17/16 | up to 8 m | 110 | 110/110 | 79/75 |
-| GR-12 | 10/8 | up to 10 m | 65 | 65/56 | 56/45 |
+| R-880 | 15/14 | up to 8 m | 110 | 110/110 | 80/75 |
+| GR-12 | 9/7 | up to 10 m | 65 | 65/56 | 58/45 |
 
-Six pellets on the torso deal 96 with the R-880 and 48 with the GR-12. Seven from the R-880 can eliminate without a vest. The GR-12 needs two shots with all seven pellets, or three if any miss. The full damage distance does not guarantee seven contacts. The pose, the movement, the position of the aim and the silhouette change the result. A full vest prevents elimination in a single shot.
+Damage per pellet was lowered so that a full hit keeps the previous total. Six pellets on the torso deal 84 with the R-880 and 42 with the GR-12. All eight from the R-880 can eliminate without a vest. The GR-12 needs two shots with all eight pellets, or three if any miss. The full damage distance does not guarantee eight contacts. The pose, the movement, the position of the aim and the silhouette change the result. A full vest prevents elimination in a single shot.
 
 ## Secondary and precision
 

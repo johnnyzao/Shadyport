@@ -134,7 +134,7 @@ void AShadyportCharacter::RecordKill(const AShadyportCharacter& Victim,const FSh
         Credit.bHead,Credit.bSmoke,Credit.bBlind,Credit.WeaponId);
 }
 
-void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask,double ShotAge)
+void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask,double ShotAge,uint16 LegMask)
 {
     if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty() || Downed()) return;
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>(); GS && GS->bCity)
@@ -158,9 +158,12 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
         {
             const FVector& Contact=Points[Index];
             const double Along=(Contact.Z-Centre.Z)/HalfHeight;
-            const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
+            const bool bHead=HeadMask==0x8000 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
+            // A traced shot knows the volume it met. Other callers only have the height.
+            const auto Part=LegMask==0x8000 ? ShadyportRules::BodyZoneAt(Along) :
+                (LegMask&(1u<<Index)) ? ShadyportRules::HitZone::Legs : ShadyportRules::HitZone::Upper;
             const auto Zone=bHead ? ShadyportRules::HitZone::Head :
-                Other->Ride ? ShadyportRules::HitZone::Upper : ShadyportRules::BodyZoneAt(Along);
+                Other->Ride ? ShadyportRules::HitZone::Upper : Part;
             if (bHead && !Event.Head) Point=Contact;
             Event.Add(Profile,Zone,FVector::Dist(GetActorLocation(),Contact)*.01);
         }
