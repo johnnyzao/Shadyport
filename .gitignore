@@ -31,3 +31,6 @@ node_modules/
 /Content/Shadyport/People/Street/
 /Assets/Characters/Models/Street/fbx/
 /Assets/Characters/Models/Street/out/
+
+# Exclude old Raven card experiments and unreviewed private files.
+/Private/Raven/

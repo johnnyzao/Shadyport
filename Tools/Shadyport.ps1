@@ -209,7 +209,7 @@ if ($Action -eq 'Live') {
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($Fit12) {
-            $lab=Join-Path $HOME 'Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/Tactical/Optimized/FitLab'
+            $lab=Join-Path $root 'Private/Raven/FitLab'
             foreach ($file in 'Tactical.ready','FitLab.uplugin','Content/SK_Raven.uasset','Content/Groom_Raven_Wolfcut.uasset','Content/M_Raven_Cloth20.uasset') {
                 if (!(Test-Path -LiteralPath (Join-Path $lab $file))) { throw "Missing private Fit12 file $file" }
             }

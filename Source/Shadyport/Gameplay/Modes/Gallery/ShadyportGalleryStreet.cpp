@@ -19,6 +19,27 @@ namespace StreetPage
     constexpr int32 SheetRows=9;
 
     bool IsRaven(const FLook& Look) { return Look[Sex]==1; }
+    const TArray<int32>& HairChoices()
+    {
+        static const TArray<int32> Choices=[]{
+            TArray<int32> Result={INDEX_NONE};
+            for (int32 I=0;I<int32(UE_ARRAY_COUNT(RavenCuts));++I)
+                if (RavenCutAvailable(I)) Result.Add(I);
+            return Result;
+        }();
+        return Choices;
+    }
+    int32 CurrentHair(const FLook& Look)
+    {
+        return Look[HideHair] ? INDEX_NONE : HairChoices().Contains(Look[Cut]) ? Look[Cut] : 0;
+    }
+    FLook SelectHair(FLook Look,int32 Index)
+    {
+        Look[HideHair]=Index==INDEX_NONE;
+        if (Index!=INDEX_NONE) Look[Cut]=Index;
+        return Look;
+    }
+
     const TArray<int32>& RavenPages()
     {
         static const TArray<int32> Pages=[]{
@@ -174,7 +195,7 @@ void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Piec
         Pieces=bSwitchToRaven && StreetSection!=StreetPage::Clothing ? 0 : StreetPieces;
     }
     if (!StreetRig || (Next==Street && StreetPieces==Pieces)) return;
-    if (Pieces && Pieces!=StreetPieces && !StreetFitting::Installed())
+    if (Pieces && Pieces!=StreetPieces && !(StreetPage::IsRaven(Next) ? StreetFitting::RavenInstalled() : StreetFitting::Installed()))
     {
         Status=TEXT("Clothing is not installed on this PC");
         return;
@@ -253,6 +274,13 @@ bool AShadyportGallery::StreetKey(FKey Key)
     else if (Key==EKeys::Up || Key==EKeys::Down) OpenStreetSection(StreetSection+(Key==EKeys::Up ? -1 : 1));
     else if (Key==EKeys::Left || Key==EKeys::Right)
     {
+        if (IsRaven(Street) && StreetSection==Haircut)
+        {
+            const auto& Choices=HairChoices();
+            const int32 I=Choices.IndexOfByKey(CurrentHair(Street));
+            WearStreet(SelectHair(Street,Choices[(I+Choices.Num()+(Key==EKeys::Left ? -1 : 1))%Choices.Num()]));
+            return true;
+        }
         if (IsRaven(Street) && StreetSection==Scars && RavenScars::Installed())
         {
             const int32 Step=Key==EKeys::Left ? -1 : 1;
@@ -274,7 +302,7 @@ bool AShadyportGallery::StreetKey(FKey Key)
         const int32 Step=Key==EKeys::Left ? -1 : 1, Field=Main[StreetSection];
         if (StreetSection==Clothing)
         {
-            const int32 CountFits=StreetFitting::HasWave() ? 6 : 4;
+            const int32 CountFits=(IsRaven(Street) || StreetFitting::HasWave()) ? 6 : 4;
             WearStreet(Street,(StreetPieces+Step+CountFits)%CountFits);
             return true;
         }
@@ -374,6 +402,13 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
         for (int32 I=0;I<RavenFaceCount;++I)
             Chip(Grid+(I%2)*152,Top+(I/2)*36,144,I ? *FString::Printf(TEXT("R%d"),I) : TEXT("Original"),P.Street[Face]==I);
     }
+    else if (bRaven && Section==Haircut)
+    {
+        const auto& Choices=HairChoices();
+        for (int32 I=0;I<Choices.Num();++I)
+            Chip(Grid+(I%2)*152,Top+(I/2)*40,144,Choices[I]==INDEX_NONE ? TEXT("No hair") : RavenCuts[Choices[I]].Name,
+                CurrentHair(P.Street)==Choices[I]);
+    }
     else if (bRaven && Section==Scars && RavenScars::Installed())
     {
         for (int32 I=0;I<RavenScars::Choices;++I)
@@ -399,7 +434,7 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
     }
     else if (Section==Clothing)
     {
-        const bool bWave=StreetFitting::HasWave();
+        const bool bWave=bRaven || StreetFitting::HasWave();
         const float Width=bWave ? 94.f : 144.f;
         Chip(Grid,Top,Width,TEXT("Jacket"),(P.StreetPieces&StreetFitting::Jacket)!=0);
         Chip(Grid+Width+8,Top,Width,TEXT("Mask"),(P.StreetPieces&StreetFitting::Mask)!=0);
@@ -492,6 +527,17 @@ bool UShadyportGalleryUI::StreetClick(AShadyportGallery& P,FVector2D V)
         });
         if (bPicked || Section==Faces) return bPicked || V.X<600;
     }
+    if (bRaven && Section==Haircut)
+    {
+        const auto& Choices=HairChoices();
+        for (int32 I=0;I<Choices.Num();++I)
+            if (Hit(Grid+(I%2)*152,Top+(I/2)*40,144,28))
+            {
+                P.WearStreet(SelectHair(P.Street,Choices[I]));
+                return true;
+            }
+        return V.X<600;
+    }
     if (bRaven && Section==Scars && RavenScars::Installed())
     {
         for (int32 I=0;I<RavenScars::Choices;++I)
@@ -536,7 +582,7 @@ bool UShadyportGalleryUI::StreetClick(AShadyportGallery& P,FVector2D V)
 
     if (Section==Clothing)
     {
-        const bool bWave=StreetFitting::HasWave();
+        const bool bWave=bRaven || StreetFitting::HasWave();
         const float Width=bWave ? 94.f : 144.f;
         for (int32 I=0;I<(bWave ? 3 : 2);++I)
         {

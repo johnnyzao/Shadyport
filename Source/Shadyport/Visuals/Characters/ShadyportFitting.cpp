@@ -91,7 +91,7 @@ bool HasWave()
 
 bool RavenInstalled()
 {
-    static const bool Ready=ShadyportStreet::RavenAvailable() && Installed() && HasWave() &&
+    static const bool Ready=ShadyportStreet::RavenAvailable() &&
         FPackageName::DoesPackageExist(RavenPath(Jacket)) && FPackageName::DoesPackageExist(RavenPath(Mask)) &&
         FPackageName::DoesPackageExist(RavenPath(Wave)) && Samples(1).Num()==29;
     return Ready;
