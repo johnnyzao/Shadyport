@@ -70,7 +70,7 @@ python -B Tools/Atelier/CarBody/build.py auroch --install
 blender -b --factory-startup -P Tools/Atelier/AurochBlend.py
 ~~~
 
-The first command works in output/auroch-body, runs Tests/auroch_uv.py and copies the six files to Content/Shadyport/Fleet. It takes a little over a minute. The second refreshes Auroch.blend and Auroch.glb.
+The first command works in output/auroch-body, runs Tests/auroch_uv.py, keeps the undressed files in Plain and dresses the ones in Content/Shadyport/Fleet. It takes a little over a minute. The second refreshes Auroch.blend and Auroch.glb.
 
 | Level in the game | Previous body | Modelled body |
 | --- | ---: | ---: |
@@ -85,6 +85,44 @@ Doors, bonnet and boot pick their level of detail on their own, so the shut line
 The Bay mode of Tests/Auroch.ps1 cannot pass: its C++ only accepts the Bay map, deleted on 20 December 2026.
 
 Known small faults: a slit at the left corner of the open boot and a small paint step behind the rear wheel.
+
+## Shared surfaces, 22 December 2026
+
+The car wears the [shared finishes](../Surface/README.md). `Plain/` holds the eight undressed files, identical to the accepted car in Git, and is the source for the car's test, `fit.py` and `AurochBlend.py`. `dress.py` writes the game files. The geometry did not change.
+
+~~~powershell
+python -B Assets/Vehicles/Surface/dress.py auroch
+python -B Tests/auroch_uv.py
+~~~
+
+| Finish | Where |
+| --- | --- |
+| paint | body paint, the only part that takes the coat |
+| plastic | sills, arches, window frames, bumpers and grilles |
+| metal | rims, wheel centre, brake disc, exhausts, rails and door releases |
+| rubber | tyres (with tread), panel edges, handle recesses, mats, screens, boot floor |
+| gloss | lamps, tail lamps and instrument lights |
+| carpet | wheel wells |
+| leather | linings, dashboard, seat sides, steering wheel, red accents |
+| suede | seat and door centres |
+
+The `places` block of the same finish file gives the engine and the wheels their own finish for a shared colour, without touching the geometry: the bay lining (`Bay242932`), the engine covers (`Bay252D38`) and the vents (`Bay414D59`) are plastic, the red cap gloss, the struts and the inner barrel of the rims metal. Seen in Blender only, not yet in the game. The boot lid keeps the leather of the cabin lining.
+
+Checked without the game: `dress.py auroch --check` (135 425 dressed triangles in 8 files) and `Tests/auroch_uv.py` pass. In LOD0 the body file goes from 85 sections to 24 surfaces and the bay file from 14 to 5, glass panes apart. That is a count in the files, not draw calls: the undressed car already merged its flat colours in the game. `look_for_holes.py auroch` reports 18 holes and 6 specks, before and after dressing, with the same places and sizes. They belong to the accepted body and were not touched. Blender pictures of the five colours, with flat materials, show the coat on the body panels, mirrors, door handles and antenna, and on nothing else.
+
+**Not seen or measured in the game.** The player asked for no game launches, so the queued tests were withdrawn before they started. Still to run:
+
+~~~powershell
+python Tools/RunTest.py -n 1 -- Tests/CarSurface.ps1 -Car auroch -Coat 0
+python Tools/RunTest.py -n 1 -- Tests/CarSurface.ps1 -Car auroch -Coat 4 -Worn
+python Tools/RunTest.py -n 1 -- Tests/Auroch.ps1 -Mode Panels
+python Tools/RunTest.py -n 1 -- Tests/Auroch.ps1 -Mode Drive
+python Tools/RunTest.py -n 2 -- Tests/Auroch.ps1 -Mode Sides
+python Tools/RunTest.py -n 1 -- Tests/Auroch.ps1 -Mode Far
+python Tools/RunTest.py -n 4 -- Tests/CarSurface.ps1 -Car auroch -Compare
+~~~
+
+Repeat the first line with `-Coat 1` to `4`. The last one gives the draw calls and GPU time before and after.
 
 ## Reproduction at the Shadyport root
 

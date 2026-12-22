@@ -3,6 +3,8 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 import struct
+import subprocess
+import sys
 from runpy import run_path
 
 import numpy as np
@@ -191,7 +193,8 @@ def validate_level(directory, level):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fleet", type=Path, default=FLEET)
+    own = ROOT / "Assets/Vehicles/Auroch/Plain"
+    parser.add_argument("--fleet", type=Path, default=own, help="undressed files; the game files are checked against the installed ones")
     args = parser.parse_args()
     count, parts = validate_level(args.fleet, 0)
     assert 35_000 <= count <= 75_000, count
@@ -207,6 +210,8 @@ def main():
             extra = next_parts[key].sections.keys() - part.sections.keys()
             assert not extra, (level, key, extra)
         count = next_count
+    if args.fleet == own:  # the installed game files are these with shared surfaces
+        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "auroch", "--check"], check=True)
     print("AUROCH_FVC PASS")
 
 

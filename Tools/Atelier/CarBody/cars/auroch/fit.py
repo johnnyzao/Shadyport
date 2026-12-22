@@ -24,7 +24,7 @@ def collar(fixed,shell):
             q[:,0]=np.where(up,h+d[:,0]/r*44,h+np.sign(d[:,0])*44); q[:,2]=np.where(up,40+d[:,1]/r*44,np.maximum(p[:,2],28)); q[:,1]=np.sign(p[:,1])*92; return q
         w=U.strip(a,b,well(b),well(a)); r=w[:,::-1].copy(); r[:,:,3:6]*=-1; U.add(fixed,"Bay15181C",np.vstack([w,r]))
 def finish(body,groups,shell,lod):
-    old=read(f"../../Content/Shadyport/Fleet/auroch{'LOD%d'%lod if lod else ''}.fvc"); items=[]
+    old=read(f"../../Assets/Vehicles/Auroch/Plain/auroch{'LOD%d'%lod if lod else ''}.fvc"); items=[]
     for k,pv in PIVOTS.items():
         if k.startswith("Roda_"): body[k]={a:v.reshape(-1,3,8).astype(float)+np.r_[old[k][0],np.zeros(5)] for a,v in old[k][1]}
         items.append((k,pv,body[k]))

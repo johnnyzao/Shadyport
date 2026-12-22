@@ -43,7 +43,7 @@ def material_for(key,t):
  return material
 
 for name in ['auroch','aurochBay']:
- with open('Content/Shadyport/Fleet/'+name+'.fvc','rb') as f:
+ with open('Assets/Vehicles/Auroch/Plain/'+name+'.fvc','rb') as f:
   assert f.read(4)==b'FVC2'
   def num():return struct.unpack('<I',f.read(4))[0]
   def string():return f.read(num()).decode()
