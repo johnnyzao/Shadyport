@@ -8,6 +8,7 @@
 #include "../../../Commerce/ShadyportSCOutfits.h"
 #include "ShadyportIntro.h"
 #include "ShadyportMenuScene.h"
+#include "ShadyportWardrobeSet.h"
 #include "ShadyportBooking.h"
 #include "ShadyportConnection.h"
 #include "Engine/GameInstance.h"
@@ -277,7 +278,6 @@ void AShadyportGallery::SetMenuIdleLimit(bool Enable)
 
 void AShadyportGallery::EndPlay(const EEndPlayReason::Type Reason)
 {
-    SetPortraitLights(false);
     SetMenuIdleLimit(false);
     if (MenuAmbience) { MenuAmbience->Stop(); MenuAmbience=nullptr; }
     Super::EndPlay(Reason);
@@ -391,12 +391,7 @@ void AShadyportGallery::Action(FKey K)
     }
     if (bFitting)
     {
-        if (!StreetKey(K))
-        {
-            if (K==EKeys::MouseScrollUp) Zoom=FMath::Max(.135,Zoom/1.12);
-            else if (K==EKeys::MouseScrollDown) Zoom=FMath::Min(2.6,Zoom*1.12);
-            else if (K==EKeys::SpaceBar) Play();
-        }
+        if (!StreetKey(K) && K==EKeys::SpaceBar) Play();
         return;
     }
 #if WITH_EDITOR
@@ -449,18 +444,6 @@ void AShadyportGallery::Action(FKey K)
 void AShadyportGallery::UpdateCamera(float Dt)
 {
     auto* Cam=Lens->GetCameraComponent();
-    const bool bPortrait=RavenCloseUp();
-    // Lift deep facial shadows without changing the selected skin tint.
-    auto& Grade=Cam->PostProcessSettings;
-    Grade.bOverride_ColorContrast=Grade.bOverride_ColorGamma=bPortrait;
-    Grade.bOverride_ColorGammaShadows=Grade.bOverride_AmbientOcclusionIntensity=bPortrait;
-    if (bPortrait)
-    {
-        Grade.ColorContrast=FVector4(1,1,1,.86);
-        Grade.ColorGamma=FVector4(1,1,1,1.04);
-        Grade.ColorGammaShadows=FVector4(1,1,1,1.065);
-        Grade.AmbientOcclusionIntensity=.16f;
-    }
     if (Booking)
     {
         Booking->Tick(Dt);
@@ -546,37 +529,18 @@ void AShadyportGallery::UpdateCamera(float Dt)
         Lens->SetActorLocationAndRotation(Eye,Aim);
         return;
     }
-    // Use the Blender bind pose for static portraits only. The idle tilts the jaw.
-    const bool bStudyPose=bPortrait && ClipIndex<0;
+    // Raven uses the Blender bind pose for static portraits only. The idle tilts the jaw.
+    const bool bStudyPose=Street[ShadyportStreet::Sex]==1 && RavenCloseUp() && ClipIndex<0;
     if (StreetRig && StreetRig->bForceRefpose!=bStudyPose)
         StreetRig->SetForceRefPose(bStudyPose);
-    // Keep the framing and ease back to the standard lens when zooming out.
-    const double Dolly=bPortrait ? FMath::Clamp(.95/Zoom,1.,3.5) : 1.;
-    const float LensAngle=bPortrait ? FMath::RadiansToDegrees(2.*FMath::Atan(FMath::Tan(FMath::DegreesToRadians(10.))/Dolly)) : 54.f;
-    Cam->SetFieldOfView(LensAngle);
-    Pitch=FMath::Clamp(Pitch,bPortrait ? -18. : 1.,76.);
-    if (StreetFill)
-    {
-        const float Intensity=bPortrait ? 2.85f : 2.25f;
-        if (StreetFill->Intensity!=Intensity)
-        {
-            SetPortraitLights(bPortrait);
-            StreetFill->SetWorldLocation(bPortrait ? FVector(11882,-8,172) : FVector(11888,52,157));
-            StreetFill->SetIntensity(Intensity);
-            StreetFill->SetSourceRadius(bPortrait ? 56.f : 26.f);
-            StreetFill->SetSpecularScale(bPortrait ? .14f : .45f);
-        }
-    }
-    for (AActor* A : Display) A->SetActorRotation(FRotator(0,Yaw,0));
-    const FRotator Rot(-Pitch,0,0);
+    // The idle clip is barefoot. Hush stands on his soles, not through the floor.
+    if (StreetRig && bFitting)
+        StreetRig->SetRelativeLocation(FVector(0,0,!Street[ShadyportStreet::Sex] && ShadyportStreet::HushAvailable() ? 2.4 : 0));
+    if (!WardrobeSet) return;
+    WardrobeSet->Light(StreetChosen,WardrobeSet->Settled() ? StreetHover : INDEX_NONE);
     int32 W=0,H=0;
     GetViewportSize(W,H);
-    const double Aspect=W>0 && H>0 ? double(W)/H : 16./9.;
-    const double Frame=FMath::Max(1.,Aspect/(16./9.));
-    const double Distance=Radius*Zoom*Frame;
-    // Preserve the space reserved for the wardrobe controls at either focal length.
-    const double Centre=-Distance*.191/Frame*(bPortrait ? FMath::Tan(FMath::DegreesToRadians(10.))/FMath::Tan(FMath::DegreesToRadians(27.)) : 1.);
-    Lens->SetActorLocationAndRotation(FVector(12000,Centre,Lift)-Rot.Vector()*Distance*Dolly,Rot);
+    WardrobeSet->Advance(Dt,*Lens,Basement,FVector2D(W,H),Yaw);
 }
 
 void AShadyportGallery::PlayerTick(float Dt)

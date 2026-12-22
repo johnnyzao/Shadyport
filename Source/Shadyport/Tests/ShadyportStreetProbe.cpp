@@ -5,6 +5,7 @@
 #include "ShadyportFitting.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "Animation/Skeleton.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "HAL/PlatformMisc.h"
@@ -30,6 +31,58 @@ void AShadyportGallery::StreetProbe()
     const bool bOutfit=FParse::Value(FCommandLine::Get(),TEXT("StreetOutfitShots="),Folder);
     const bool bRaven=FParse::Value(FCommandLine::Get(),TEXT("RavenShots="),Folder);
     if (bDone || (!bRaven && !bOutfit && !bThumbs && !FParse::Value(FCommandLine::Get(),TEXT("StreetShots="),Folder))) return;
+    // Measure settled frames in the same Wardrobe camera, then repeat in reverse order.
+    if (bRaven && FParse::Param(FCommandLine::Get(),TEXT("RavenCost")))
+    {
+        if (!StreetRig) return;
+        static constexpr int32 Order[]={0,1,2,3,3,2,1,0};
+        static constexpr int32 Block=300;
+        static double Last=0;
+        static TArray<double> Times;
+        const double Current=FPlatformTime::Seconds();
+        const int32 At=Step%Block, Mode=Order[Step/Block];
+        if (!At)
+        {
+            auto Look=Hero(Mode ? 1 : 0);
+            if (Mode>=2)
+            {
+                Look[Face]=5;
+                Look[HideHeart]=Look[HideArm]=0;
+                Look=RavenScars::Select(RavenPaint::Select(Look,2),3);
+                Look[HideHair]=int32(Mode!=3);
+            }
+            WearStreet(Look,0);
+            OpenStreetSection(0);
+            Times.Reset();
+        }
+        if (At>=120 && At<280) Times.Add((Current-Last)*1000.);
+        Last=Current;
+        if (At==280)
+        {
+            auto* Mesh=StreetRig->GetSkeletalMeshAsset();
+            auto* Data=Mesh ? Mesh->GetResourceForRendering() : nullptr;
+            int32 HairCount=0;
+            for (USceneComponent* Part : StreetRig->GetAttachChildren())
+                if (Part && Part->ComponentHasTag(TEXT("RavenHair"))) ++HairCount;
+            Times.Sort();
+            const bool Valid=Mesh && Mesh->GetName()==(Mode ? RavenMeshName : TEXT("SK_Street_M")) &&
+                HairCount==int32(Mode==3) && (Mode<2 || (StreetRig->GetMorphTarget(TEXT("RavenFace05"))>.99f &&
+                RavenPaint::Installed() && RavenScars::Installed()));
+            if (!Valid) ++Failures;
+            UE_LOG(LogTemp,Display,TEXT("RAVEN_COST mode=%d valid=%d mesh=%s skeleton=%s bones=%d triangles=%d hair=%d samples=%d median=%.3f p95=%.3f"),
+                Mode,Valid,*GetNameSafe(Mesh),*GetNameSafe(Mesh ? Mesh->GetSkeleton() : nullptr),
+                Mesh ? Mesh->GetRefSkeleton().GetNum() : 0,Data && Data->LODRenderData.Num() ? Data->LODRenderData[0].GetTotalFaces() : 0,
+                HairCount,Times.Num(),(Times[79]+Times[80])*.5,Times[151]);
+            FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("look-%d.png"),Step/Block),true,false);
+        }
+        if (++Step==Block*UE_ARRAY_COUNT(Order))
+        {
+            bDone=true;
+            UE_LOG(LogTemp,Display,TEXT("RAVEN_COST failures=%d"),Failures);
+            FPlatformMisc::RequestExit(false);
+        }
+        return;
+    }
     const double Now=GetWorld()->GetTimeSeconds();
     if (Next==0) Next=Now+6;
     if (Now<Next || (!Step && !StreetRig)) return;
@@ -47,7 +100,7 @@ void AShadyportGallery::StreetProbe()
             Acts.Add([this]{ WearStreet(Hero(Heroes),0); OpenStreetSection(0); });
             Acts.Add([this,Expect,Shot]{
                 Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==TEXT("SK_Hush"),TEXT("Hush preset"));
-                Expect(HushPortrait!=nullptr && FString(HeroName(Heroes))==TEXT("Hush"),TEXT("Hush card"));
+                Expect(WardrobeSet!=nullptr && FString(HeroName(Heroes))==TEXT("Hush"),TEXT("Hush card"));
                 Shot(TEXT("wardrobeHush"),true);
             });
             Acts.Add([this]{ StreetKey(EKeys::Right); });
@@ -59,30 +112,114 @@ void AShadyportGallery::StreetProbe()
                 StreetKey(EKeys::Z);
                 Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==TEXT("SK_Hush"),TEXT("Hush undo"));
                 StreetKey(EKeys::Down);
-                Expect(StreetSection==2,TEXT("Hush face page"));
+                Expect(StreetSection==(HushCutAvailable(0) ? 3 : 0),TEXT("Hush hair page"));
             });
-            Acts.Add([Shot]{ Shot(TEXT("keel"),true); });
-            for (int32 I=1;I<=7;++I)
+            // Every cut: selection, one component, packet, saved profile, then bald again.
+            Acts.Add([this,Expect]{
+                Expect(Hero(Heroes)[Cut]==1,TEXT("Hush default cut"));
+                auto Bald=Hero(Heroes);
+                Bald[Cut]=0;
+                WearStreet(Bald,0);
+                OpenStreetSection(3);
+            });
+            for (int32 I=0;I<=int32(UE_ARRAY_COUNT(HushCuts));++I)
             {
-                Acts.Add([this,I]{
-                    OpenStreetSection(2);
-                    ChooseStreet(Face,I);
-                    ChooseStreet(Cut,I%6);
-                    ChooseStreet(Beard,I%7);
-                });
+                if (I) Acts.Add([this]{ StreetKey(EKeys::Right); });
+                // The first capture of a cut waits for its groom and shaders.
+                for (int32 Warm=0;Warm<(I==1 ? 12 : 2);++Warm) Acts.Add([]{});
                 Acts.Add([this,I,Expect,Shot]{
-                    Expect(StreetRig->GetMorphTarget(FName(*FString::Printf(TEXT("SevenFace%02d"),I)))>.99f,TEXT("Hush morph"));
+                    Expect(Street[Cut]==I && IsHush(Street),TEXT("Hush cut"));
                     int32 Parts=0;
-                    for (USceneComponent* C : StreetRig->GetAttachChildren()) if (C->ComponentHasTag(TEXT("SevenGroom"))) ++Parts;
-                    Expect(Parts==int32(I%6!=0)+int32(I%7!=0),TEXT("Hush independent hair and beard"));
-                    Shot(*FString::Printf(TEXT("seven-%d"),I),true);
+                    for (USceneComponent* Part : StreetRig->GetAttachChildren())
+                        if (Part->ComponentHasTag(TEXT("RavenHair")))
+                        {
+                            ++Parts;
+                            Expect(I && Part->ComponentHasTag(FName(HushCuts[FMath::Max(0,I-1)].Id)),TEXT("Hush cut asset"));
+                        }
+                    Expect(Parts==int32(I>0),TEXT("Hush cut count"));
+                    FLook Decoded;
+                    Expect(Unpack(Pack(Street),Decoded) && Decoded==Street,TEXT("Hush cut packet"));
+                    StreetKey(EKeys::Enter);
+                    Expect(ShadyportStreet::Read()==Street,TEXT("Hush saved cut"));
+                    Shot(FString::Printf(TEXT("cut%02d-front"),I),true);
                 });
+                for (const int32 Turn : {90,180,270})
+                {
+                    Acts.Add([this,Turn]{ Yaw=FMath::UnwindDegrees(28.+Turn); });
+                    Acts.Add([]{});
+                    Acts.Add([Shot,I,Turn]{ Shot(FString::Printf(TEXT("cut%02d-%d"),I,Turn),false); });
+                }
+                Acts.Add([this]{ FrameStreet(); });
             }
             Acts.Add([this,Expect]{
-                if (FParse::Param(FCommandLine::Get(),TEXT("HushProof")))
+                const auto Last=Street;
+                if (RavenAvailable())
                 {
-                    Expect(ShadyportStreet::Save(Street) && ShadyportStreet::Read()==Street,TEXT("Hush profile"));
+                    ChooseStreet(Sex,1);
+                    ChooseStreet(Sex,0);
+                    Expect(Street==Last,TEXT("Hush cut after Raven"));
                 }
+                OpenStreetSection(3);
+                StreetKey(EKeys::Right);
+                int32 Parts=0;
+                for (USceneComponent* Part : StreetRig->GetAttachChildren()) Parts+=Part->ComponentHasTag(TEXT("RavenHair"));
+                Expect(!Street[Cut] && !Parts,TEXT("Hush bald again"));
+                OpenStreetSection(0);
+            });
+            // Beards and scars: selection, one groom, packet and saved profile.
+            for (const int32 Field : {int32(ShadyportStreet::Beard),int32(ShadyportStreet::Mark)})
+            {
+                if (Field==Beard ? !HushFaceAvailable() : !HushScarsAvailable()) continue;
+                const int32 Page=Field==Beard ? 4 : 6,Last=Field==Beard ? UE_ARRAY_COUNT(HushBeards) : UE_ARRAY_COUNT(HushScars);
+                Acts.Add([this,Page]{ WearStreet(Hero(Heroes),0); OpenStreetSection(Page); });
+                for (int32 I=1;I<=Last;++I)
+                {
+                    Acts.Add([this]{ StreetKey(EKeys::Right); });
+                    for (int32 Warm=0;Warm<(I==1 ? 12 : 3);++Warm) Acts.Add([]{});
+                    Acts.Add([this,I,Field,Page,Expect,Shot]{
+                        Expect(StreetSection==Page && Street[Field]==I && IsHush(Street),TEXT("Hush face option"));
+                        int32 Parts=0;
+                        for (USceneComponent* Part : StreetRig->GetAttachChildren())
+                            if (Part->ComponentHasTag(TEXT("HushBeard")))
+                            {
+                                ++Parts;
+                                Expect(Field==Beard && Part->ComponentHasTag(FName(FString(TEXT("HushBeard"))+HushBeards[FMath::Min(I,int32(UE_ARRAY_COUNT(HushBeards)))-1].Id)),TEXT("Hush beard asset"));
+                            }
+                        Expect(Parts==int32(Field==Beard),TEXT("Hush beard count"));
+                        FLook Decoded;
+                        Expect(Unpack(Pack(Street),Decoded) && Decoded==Street,TEXT("Hush face packet"));
+                        StreetKey(EKeys::Enter);
+                        Expect(ShadyportStreet::Read()==Street,TEXT("Hush saved face"));
+                        Shot(FString::Printf(TEXT("%s%02d"),Field==Beard ? TEXT("beard") : TEXT("scar"),I),true);
+                    });
+                }
+                Acts.Add([this,Expect,Field]{ StreetKey(EKeys::Right); Expect(!Street[Field],TEXT("Hush face back to none")); });
+            }
+            // Skin tones and hair colours: selection, packet and saved profile, with a beard on.
+            for (const int32 Field : {int32(ShadyportStreet::Skin),int32(ShadyportStreet::Hair)})
+            {
+                if (!HushColoursAvailable()) break;
+                Acts.Add([this,Field]{
+                    auto Bearded=Hero(Heroes);
+                    Bearded[ShadyportStreet::Beard]=2;
+                    WearStreet(Bearded,0);
+                    OpenStreetSection(Field==ShadyportStreet::Skin ? 2 : 4);
+                });
+                for (int32 I=0;I<(Field==ShadyportStreet::Skin ? HushSkinTones : HushHairColours);++I)
+                {
+                    Acts.Add([this,Field,I]{ ChooseStreet(Field,I); });
+                    for (int32 Warm=0;Warm<3;++Warm) Acts.Add([]{});
+                    Acts.Add([this,Field,I,Expect,Shot]{
+                        Expect(Street[Field]==I && IsHush(Street),TEXT("Hush colour"));
+                        FLook Decoded;
+                        Expect(Unpack(Pack(Street),Decoded) && Decoded==Street,TEXT("Hush colour packet"));
+                        StreetKey(EKeys::Enter);
+                        Expect(ShadyportStreet::Read()==Street,TEXT("Hush saved colour"));
+                        Shot(FString::Printf(TEXT("%s%02d"),Field==ShadyportStreet::Skin ? TEXT("skin") : TEXT("hair"),I),true);
+                    });
+                }
+            }
+            Acts.Add([this,Expect]{
                 OpenStreetSection(0);
                 StreetKey(EKeys::Left);
                 StreetKey(EKeys::Left);
@@ -120,6 +257,26 @@ void AShadyportGallery::StreetProbe()
                 StreetKey(EKeys::Z);
                 Expect(Street==Last,TEXT("cut undo"));
             });
+        }
+        else if (bRaven && FParse::Param(FCommandLine::Get(),TEXT("RavenHairBench")))
+        {
+            for (int32 Mode : {0,1,2,2,1,0})
+            {
+                Acts.Add([this,Mode,Expect]{
+                    auto Look=Hero(1);
+                    Look[HideHair]=1;
+                    WearStreet(Look,0);
+                    auto* Cards=IConsoleManager::Get().FindConsoleVariable(TEXT("Shadyport.RavenCards"));
+                    Expect(Cards!=nullptr,TEXT("hair switch"));
+                    if (Cards) Cards->Set(int32(Mode==2),ECVF_SetByCode);
+                    Look[HideHair]=int32(Mode==0);
+                    WearStreet(Look,0);
+                    OpenStreetSection(2);
+                    UE_LOG(LogTemp,Display,TEXT("HAIR_SAMPLE %d"),Mode);
+                });
+                for (int32 I=0;I<8;++I) Acts.Add([]{});
+                Acts.Add([Shot,Mode]{ Shot(FString::Printf(TEXT("hair-%d"),Mode),true); });
+            }
         }
         else if (bRaven)
         {
@@ -405,7 +562,7 @@ void AShadyportGallery::StreetProbe()
                 for (int32 I : {0,1,4,2,3})
                 {
                     Acts.Add([this,I]{
-                        StreetKey(EKeys::Down);
+                        StreetKey(I==4 ? EKeys::Down : EKeys::Tab);
                         if (I==0) StreetKey(EKeys::Left);
                         else if (I==2 && RavenScars::Installed()) WearStreet(RavenScars::Select(Street,0));
                         else StreetKey(EKeys::Right);

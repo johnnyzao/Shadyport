@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/LightComponent.h"
+#include "Components/LocalLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -338,6 +339,18 @@ void AShadyportMenuScene::Lamps()
         const FVector At=Places[Map.Focus],Eye=At+FVector(-34,52,68);
         Spot.Light->SetWorldLocationAndRotation(MenuScene::Origin+Eye,UKismetMathLibrary::FindLookAtRotation(Eye,At));
     }
+}
+
+const FPostProcessSettings* AShadyportMenuScene::Studio(ELightUnits& Units) const
+{
+    if (!bReady) return nullptr;
+    for (const FLamp& Lamp : Room)
+        if (const auto* Light=Cast<ULocalLightComponent>(Lamp.Light.Get()))
+        {
+            Units=Light->IntensityUnits;
+            return &Camera->GetCameraComponent()->PostProcessSettings;
+        }
+    return nullptr;
 }
 
 bool AShadyportMenuScene::Where(int32 Place,FVector2D& At) const

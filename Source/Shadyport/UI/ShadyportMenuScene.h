@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimInstanceProxy.h"
+#include "Engine/Scene.h"
 #include "GameFramework/Actor.h"
 #include "ShadyportStreet.h"
 #include "ShadyportWorldMap.h"
@@ -55,6 +56,8 @@ public:
     // Takes over the view and the light of the level, or gives them back.
     void Show(bool bShow);
     bool Shown() const { return bShown; }
+    // Colour of the picture and units of the lamps, for the Wardrobe. Null while the level loads.
+    const FPostProcessSettings* Studio(ELightUnits& Units) const;
     // World map on the wall bench: the menu copies its state here and the camera and the lamps follow it.
     ShadyportWorldMap::FMap Map;
     // Where a destination is on screen, in the 1280 by 720 units of the menu.

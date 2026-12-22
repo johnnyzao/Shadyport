@@ -36,6 +36,25 @@ Approved by the player on 22 December 2026, chosen from five proposals. It repla
 
 The bench, the paper, the rounds and the lamps come from `world_map()` in `Tools/Menu/build_menu_basement.py`, with the originals in `Assets/Interface/Menu/Basement`. The camera and the light are in `ShadyportMenuScene.cpp` and the choice is in `ShadyportWorldMap.h/.cpp`. The position of each destination is only written in the Python file: the game reads it from the actors tagged `Map…`.
 
+# Wardrobe · Photos
+
+Chosen on 22 December 2026 and written the same day. **Not yet seen in the game.**
+
+A corner of the same basement, with the same light as the menu. Every choice of Hush and Raven is a photograph taped to the wall beside the character, and every colour is paint on a painter's palette on the same wall. The player asked for this one format in every section on 22 December 2026 and approved it in the preview the same day.
+
+- **Navigation.** Character tabs, a column of section icons and the name of the open section with its counter. The sheets keep the same places and size on screen in every section, and each new section slaps its own on the wall.
+- **Photographs.** Four in a row, up to twelve. The chosen one is framed in gold and brighter. In Tattoos and Clothing the gold frame means worn, and a click puts on or takes off.
+- **Full look.** One photograph for each section, with what is worn now. A click opens the section.
+- **Palettes.** Hair colour for Hush in Hair and Beard, skin for Raven in Face, eyeshadow and lipstick in Makeup. The name is on the tape, the chosen well is ringed in gold and the tip of the brush takes its colour. The two palettes of Makeup only hang with a style that can be coloured, not with Original or None.
+- **Keys.** There is no key bar. Each key sits beside what it controls: Tab under the icons, Q and E at the ends of the arrow around the feet, Z above the save button, Enter inside it and Esc in the corner.
+- **Mouse.** A photograph or a well chooses, dragging turns the character and the wheel goes through the photographs. In Full look, Tattoos and Clothing the wheel zooms.
+- **Hush.** Eight beards, ten new marks of his own plus the throat scar, eight skin tones and fourteen hair colours, approved on 22 December 2026. The marks sit where no beard covers them and none repeats one of Raven's. The hair colour also changes the beard and the brows, which stay dark with platinum and with red, blue and green. Each section only appears when all its assets are on the PC.
+- **Raven.** Her photographs come from the current model. They are taken again, with the same file names, when the new one arrives.
+
+The wall, lamps, photographs and palettes are built by `UI/ShadyportWardrobeSet.h/.cpp` when the page opens and leave with it. The pictures are read from the disk the first time their section opens. The colour of the picture and the light units come from the basement of the menu. The page is in `Gameplay/Modes/Gallery/ShadyportGalleryStreet.cpp`: `PageOf` lists the photographs and palettes of each section.
+
+The pictures are in `Content/Shadyport/People/Street/Photos`, kept out of Git like the characters: `<Hush or Raven><Hair, Beard, Skin, Mark, Face, Makeup, Tattoo or Clothing><place in the list>.jpg` and `Palette….png`. A choice without its file keeps the paper and the name. The places of the photographs are in `Pins` and those of the paint in `Wells`.
+
 # Settings · Drum
 
 Requested by the player on 16 December 2026: carry the language of the [entry](Entry.md) over to the Settings. **To be approved in game.** The image shows the previous main menu and the previous map.
