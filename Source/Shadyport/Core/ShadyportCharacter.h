@@ -43,7 +43,7 @@ public:
     // The object on its way to the backpack (ShadyportLootGesture.cpp). Only drawn, never decides what is taken.
     FShadyportLootThrow Loot;
     // An item left a container at this point. Full marks a complete stack of cash.
-    UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind,bool bFull,FVector_NetQuantize10 From,bool bInside=true);
+    UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind,bool bFull,FVector_NetQuantize10 From);
     int32 VisiblePack=0;
     virtual void Landed(const FHitResult& Hit) override;
     // Cars are floor like any other, never a base: a moving car drives out from under whoever stands on it.
@@ -214,12 +214,16 @@ public:
     void UtilityDamage(int32 Amount, AShadyportCharacter* Source, FVector Origin,uint8 Kind=255);
     bool PreparingThrow() const { return PreparedUtility!=0 && PreparedUtility==Utility; }
     UPROPERTY(Replicated) double ThrowReleaseAt=-1.;
-    static constexpr double ThrowWindup=.32;
+    static constexpr double ThrowWindup=.45;
     static constexpr double ThrowForward=.15;
+    // From the release: weapon ready again.
+    static constexpr double ThrowRecovery=.60;
     bool HoldingThrow() const { return HeldUtility && HeldUtility==Utility; }
     FVector GrenadeHandPosition() const;
     bool WindingUp() const { return Utility && ThrowReleaseAt>=0.; }
-    float ThrowPull=0, ThrowSwing=0;
+    float ThrowPull=0, ThrowSwing=0, ThrowRate=0;
+    // Hands empty before the grenade was taken out.
+    bool bThrowCarry=false;
     // Presentation only. Server time estimates can jump during the first seconds of a connection.
     double SeenThrowAt=-10., LocalSweepStart=-1., LocalReleaseTime=-10.;
     double ThrowPoseAge() const;

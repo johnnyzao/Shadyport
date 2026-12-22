@@ -336,13 +336,16 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const double Age=ThrowPoseAge();
     const bool Releasing=!Utility && !Carry && Age>=0. && Age<.36;
     // Keep the locomotion sample running. Only the arm layer follows the release clock.
+    double Swing=!Utility && Age>=0. && Age<ThrowRecovery ? ThrowForward+Age : -1.;
     if (WindingUp())
     {
         const double Phase=HasAuthority() ? ThrowWindup-FMath::Clamp(ThrowReleaseAt-Now,0.,ThrowWindup) :
             FMath::Clamp(LocalTime-LocalSweepStart,0.,ThrowWindup);
         const double Sweep=FMath::SmoothStep(ThrowWindup-ThrowForward,ThrowWindup,Phase);
-        ThrowPull=float(FMath::Max(double(ThrowPull),FMath::SmoothStep(0.,ThrowWindup-ThrowForward,Phase))*(1.-Sweep));
+        ThrowPull=float(FMath::Max(double(ThrowPull),FMath::Min(1.,Phase/(ThrowWindup-ThrowForward)))*(1.-Sweep));
         ThrowSwing=float(Sweep);
+        ThrowRate=0.f;
+        if (Phase>ThrowWindup-ThrowForward) Swing=Phase-(ThrowWindup-ThrowForward);
     }
     else if (Releasing)
     {
@@ -351,13 +354,31 @@ void AShadyportCharacter::UpdateRig(float Dt)
     }
     else
     {
-        ThrowPull=FMath::FInterpConstantTo(ThrowPull,HoldingThrow() ? 1.f : PreparingThrow() ? .82f : 0.f,Dt,5.9f);
+        // The arm starts at once, but takes 50 ms to turn round when a throw is cancelled halfway.
+        const float Target=HoldingThrow() ? 1.f : PreparingThrow() ? .82f : 0.f;
+        constexpr float Pace=float(1./(ThrowWindup-ThrowForward));
+        const float Way=Target>ThrowPull ? Pace : Target<ThrowPull ? -Pace : 0.f;
+        ThrowRate=ThrowPull<=0.f || ThrowPull>=1.f || Way==0.f ? Way : FMath::FInterpConstantTo(ThrowRate,Way,Dt,Pace/.05f);
+        const float Next=ThrowPull+ThrowRate*Dt;
+        ThrowPull=Way*ThrowRate>0.f && (Target-Next)*Way<=0.f ? Target : FMath::Clamp(Next,0.f,1.f);
         ThrowSwing=0.f;
     }
     // A supply in use stows the weapon and takes the free-hand pose of the compact clip.
     // Reviving a squad mate also stows the weapon and frees both hands.
     const bool bReviving=OnFootNow() && Patient!=nullptr;
     const bool bConsuming=ShowConsumeGesture() || bReviving;
+    auto& Throw=CastChecked<UShadyportBodyMesh>(GetMesh())->Throw;
+    {
+        const bool bBusy=!OnFootNow() || Downed() || HasCase() || bConsuming;
+        // Shooting, aiming or reloading takes the weapon at once.
+        const bool bWeapon=!Utility && (ReloadUntil>Now || Now-(Local ? LastShotAt : RemoteAt)<.3 || (Local ? (bFiring || bAiming) : bAimPose));
+        if (!Throw.Active()) Throw.bGun=!bThrowCarry;
+        if (Throw.Tick(Utility,Swing,ThrowPull,bBusy || (bWeapon && Swing<0.),Dt))
+            CastChecked<UShadyportBodyMesh>(GetMesh())->BeginPoseBlend(.14);
+        if (!Utility) bThrowCarry=Carry;
+    }
+    // The grenade is shown until the hand reaches the belt, also while it is being put away.
+    const uint8 Held=Throw.Shown;
     const int32 Model=Utility || Releasing || bConsuming || bCompact ? 1 : 0;
     const int32 Action=Releasing && !Running ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
     const int32 BasePose=Model*4;
@@ -367,7 +388,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const int32 Pose=bFreeHands ? (Speed>100 ? 9 : 8) : BasePose+Action;
     const int32 Design=DesignIndex();
     const auto& Style=Shipyard::Designs[Design];
-    const bool bGun=!Utility && !Releasing && !Carry && !bConsuming;
+    const bool bGun=!Utility && !Releasing && !Held && !Carry && !bConsuming;
     // The sights are up while firing or aiming, for the owner and for everyone watching.
     const bool bSightUp=!Sprinting() && (Now-(Local ? LastShotAt : RemoteAt)<ShadyportFps::ShotHoldSeconds(Design,bIsCrouched) ||
         (Local ? (bFiring || bAiming) : bAimPose));
@@ -395,11 +416,13 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const float ActionSeconds=Action==2 ? float(ShadyportFps::ReloadSeconds(Design)) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
-    const int32 DisplayId=Releasing ? 100 : Utility ? 100+Utility : Design;
-    const uint8 Kit=Utility || Releasing ? 0 : ActiveKit();
+    const int32 DisplayId=Releasing ? 100 : Held ? 100+Held : Design;
+    const uint8 Kit=Held || Releasing ? 0 : ActiveKit();
     auto& Gesture=CastChecked<UShadyportBodyMesh>(GetMesh())->HandGesture;
     const bool bWorldGesture=OnFootNow() && !HasCase() &&
-        !Utility && !Releasing && !bConsuming && Action!=2 && GetNetMode()!=NM_DedicatedServer;
+        !Utility && !Releasing && !Held && !bConsuming && Action!=2 && GetNetMode()!=NM_DedicatedServer;
+    // A grenade that interrupts a draw or a holster starts from the pose on screen.
+    if (Utility && Gesture.Active()) CastChecked<UShadyportBodyMesh>(GetMesh())->BeginPoseBlend(.14);
     if ((!bWorldGesture && Gesture.Initialized) || LastPose==INDEX_NONE)
     {
         Gesture={};
@@ -433,19 +456,18 @@ void AShadyportCharacter::UpdateRig(float Dt)
     // Keep the outgoing world mesh and its attachments until the hand is empty.
     const int32 WorldDesign=Gesture.Model==INDEX_NONE ? Design : Gesture.Model;
     const uint8 WorldKit=WorldDesign==Design ? Kit : ShadyportAccessories::Kit(AccessorySet,WorldDesign);
-    static const FRotator GrenadeRotation(5,104,-9);
-    static const FTransform GrenadeGrip(GrenadeRotation,FVector(3,0,4)+GrenadeRotation.RotateVector(FVector(0,-.5,0)));
+    const FTransform GrenadeGrip=Throw.Grip();
     if (DisplayId!=LastModel || Pendant!=LastPendant || LastKit!=Kit || Gesture.Shown!=WorldDesign)
     {
         Gesture.Shown=WorldDesign;
         OuterProp->SetStaticMesh(Models[WorldDesign]);
-        ShadyportSCView::Dress(*OuterProp,Utility || Releasing ? INDEX_NONE : WorldDesign,Local);
+        ShadyportSCView::Dress(*OuterProp,Held || Releasing ? INDEX_NONE : WorldDesign,Local);
         Shipyard::AttachModel(OuterProp,WorldDesign,true);
         Shipyard::SetTag(RemoteTag,WorldDesign,Pendant);
-        if (Utility || Releasing)
+        if (Held || Releasing)
         {
             RemoteTag->SetStaticMesh(nullptr);
-            OuterProp->SetStaticMesh(Releasing ? nullptr : Caldera::Model(Utility-1));
+            OuterProp->SetStaticMesh(Releasing ? nullptr : Caldera::Model(Held-1));
             OuterProp->SetRelativeTransform(GrenadeGrip);
         }
         if (GetNetMode()!=NM_DedicatedServer)
@@ -465,7 +487,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
         LastPose=Pose;
         // A new weapon clip (reload, equip, the other weapon model) starts in one frame. Ease the upper body
         // into it; the empty-handed carry clips are eased by the motion player.
-        if (PreviousPose>=0 && (PreviousPose<8 || Pose<8))
+        // The grenade's own layer already joins both holds.
+        if (PreviousPose>=0 && (PreviousPose<8 || Pose<8) && !Throw.Active())
             CastChecked<UShadyportBodyMesh>(GetMesh())->BeginPoseBlend(PreviousPose%4==2 && PreviousPose<8 ? .22 : .16);
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)
@@ -525,14 +548,12 @@ void AShadyportCharacter::UpdateRig(float Dt)
     // ~15 cm from where the shooter saw it and shots at its edge missed.
     if (bEvaluateBody || GetNetMode()==NM_DedicatedServer)
     {
-        CastChecked<UShadyportBodyMesh>(GetMesh())->bMotionFree=Carry && !HasCase() && !bConsuming && !Gesture.Active();
+        CastChecked<UShadyportBodyMesh>(GetMesh())->bMotionFree=Carry && !HasCase() && !bConsuming && !Gesture.Active() && !Throw.Active();
         // Empty hands and a lowered weapon share the gait's torso. Keeping it through the draw and the holster
         // stops the chest from swapping clips at the start of a draw and snapping back when the holster ends.
-        bool bUtilityCarry=false;
-#if !UE_BUILD_SHIPPING
-        bUtilityCarry=(Utility || Releasing) && !bConsuming && ShadyportCarryLayers::WeightFor(this)>.001;
-#endif
-        CastChecked<UShadyportBodyMesh>(GetMesh())->SetCarry((bGun || Carry || bUtilityCarry) && !HasCase() && Action!=2 && !bRagdoll,
+        // A grenade leaves the other arm free, so it takes the same gait instead of a two-handed clip.
+        const bool bThrowing=(Utility || Releasing || Held) && !bConsuming;
+        CastChecked<UShadyportBodyMesh>(GetMesh())->SetCarry((bGun || Carry || bThrowing) && !HasCase() && Action!=2 && !bRagdoll,
             // The GR-12's drum swings on a path tied to the weapon that would cross a leaning head.
             Utility || Releasing || (Action==2 && Design==ShadyportDrum::Design),Dt);
         UpdateLowPose(Dt);
@@ -555,25 +576,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
 #if !UE_BUILD_SHIPPING
         // The study calibrates both grips on the final pose, including the
         // right shoulder which normally bypasses PlaceHeldModel via its socket.
-        bPlaced|=(bGun || bUtilityCarry) && ShadyportCarryLayers::WeightFor(this)>.001;
+        bPlaced|=(bGun || bThrowing) && ShadyportCarryLayers::WeightFor(this)>.001;
 #endif
-        Body->HeldGrip=Utility || Releasing ? GrenadeGrip : Shipyard::BodyGrip(WorldDesign);
-#if !UE_BUILD_SHIPPING
-        if (bUtilityCarry && Utility)
-        {
-            // Centre each HD prop in the palm before reflecting the hand socket.
-            FVector Offset=FVector::ZeroVector;
-            switch (Utility-1)
-            {
-            case Caldera::Mist:  Offset=FVector(-.8304,-3.1515,-.2284); break;
-            case Caldera::Shock: Offset=FVector(.0875,-1.5441,-1.6459); break;
-            case Caldera::Light: Offset=FVector(-1.0032,-2.3325,.2376); break;
-            case Caldera::Gas:   Offset=FVector(-.6613,-2.8087,-.2023); break;
-            default: break;
-            }
-            Body->HeldGrip.AddToTranslation(GrenadeGrip.GetRotation().RotateVector(Offset)*ShadyportCarryLayers::WeightFor(this));
-        }
-#endif
+        Body->HeldGrip=Held || Releasing ? GrenadeGrip : Shipyard::BodyGrip(WorldDesign);
         Body->AimChest=Model ? 12.f : 30.f;
         if (bPlaced!=(OuterProp->GetAttachSocketName()==NAME_None))
         {
@@ -582,12 +587,12 @@ void AShadyportCharacter::UpdateRig(float Dt)
             else
             {
                 OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
-                if (Utility || Releasing) OuterProp->SetRelativeTransform(GrenadeGrip);
+                if (Held || Releasing) OuterProp->SetRelativeTransform(GrenadeGrip);
                 else Shipyard::AttachModel(OuterProp,WorldDesign,true);
             }
         }
         Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch),bReady ? 1.f : 0.f,
-            Body->HeldGrip.GetRotation(),Dt,Local);
+            Shipyard::BodyGrip(WorldDesign).GetRotation(),Dt,Local);
         Body->SightReach=SightReach;
         Body->SightBarrel=Barrel;
         Body->SightRoom=SightReach-DrawIn;
@@ -600,7 +605,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
         Body->SetShootPose(Motions[Model*4].Get(),bShooting ? 1.f : 0.f,Recoil,Dt);
         // Carry: the up carry lets go for reloads and the ragdoll. Draws and holsters follow the
         // world gesture's clock in the body (UShadyportBodyMesh, UpGesture).
-        Body->SetUpCarry((bGun || bUtilityCarry) && !bRagdoll && !HasCase() && Action!=2,Dt);
+        // After a throw it starts early, to be up when the arm gets there.
+        Body->SetUpCarry((bGun || (Held && !Utility && !Carry) || (Releasing && Age>.32)) && !bRagdoll && !HasCase() && Action!=2,Dt);
     }
     // The weapon comes back once the runner is up again, not while still on one knee.
     const bool bStow=Downed() || Tumbling() || bReviving || CastChecked<UShadyportBodyMesh>(GetMesh())->IsRising(Clock()+.15);
@@ -647,6 +653,9 @@ void AShadyportCharacter::UpdateRig(float Dt)
         else if (Stowing->bStowed) LastPose=INDEX_NONE;
         Stowing->bStowed=bStow;
     }
+    // Until the hand is at the belt the weapon stays in it, if there was one. A grenade put away goes back there.
+    if (!bStow && !bConsuming && (Held || Utility))
+        if (const bool bShow=Held || Throw.bGun; OuterProp->IsVisible()!=bShow) OuterProp->SetVisibility(bShow,true);
     // Knocked, reviving or rising: the draw gesture must not bring the weapon back early.
     if (bWorldGesture && !bStow && OuterProp->IsVisible()!=Gesture.Visible())
         OuterProp->SetVisibility(Gesture.Visible(),true);

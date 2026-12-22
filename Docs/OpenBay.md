@@ -126,6 +126,11 @@ In the utility selection, use **U** to equip or put away and **1–7** or the wh
 
 The right button brings the aim in over the shoulder. Hold the left one to prepare the grenade and release it to throw. You can release the right before the left without losing the preparation. A quick click also throws on release. The red trajectory appears when aiming or preparing the throw. The character turns to throw even when running sideways or backwards. The grenade leaves the hand at the end of the arm's forward swing.
 
+### Throw and flight
+
+- **Pose:** one hand holds the grenade high beside the shoulder and the other arm keeps the stride, standing or crouched and over both shoulders. The hand goes to the belt to take the grenade out, to change it and to put it away. In the throw the torso leads, then the collar, the elbow and the hand, and the arm follows through across the body before it returns to the weapon. A cancelled throw goes back to the hold.
+- **Code:** `ShadyportThrowPose.inl` writes the right arm in joint angles over the empty-handed gait and the left shoulder mirrors it. The release is solved so the grenade leaves where the aim line starts, so change its heights together with the ones in `UtilityTick`. Each body has its own closed palm.
+
 Each piece has its own recovery time. After the throw, the character goes back to the Shipyard equipment. The civilian profile keeps the job and the reports.
 
 | Key | Piece | Effect in the match |

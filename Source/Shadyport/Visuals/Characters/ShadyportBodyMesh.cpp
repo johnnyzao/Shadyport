@@ -979,6 +979,7 @@ namespace
 #include "ShadyportCarryStudy.h"
 #endif
 #include "ShadyportCarryLimits.inl"
+#include "ShadyportThrowPose.inl"
 namespace ShadyportReady
 {
 #if !UE_BUILD_SHIPPING
@@ -2068,13 +2069,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         Runner->OnFootNow() && !IsSimulatingPhysics())
     {
         if (Upper>0. && (bSampled || Motion.Sample(*Mesh)))
-        {
-            // The sight pose keeps the joints it was approved with, so they return as the weapon comes up. The
-            // weapon hand takes the grip's fingers before the model shows, at 36% of the gesture.
-            const double Open=HandGesture.Model==INDEX_NONE ? 1. : 1.-FMath::SmoothStep(.1,.34,HandGesture.Time/HandGesture.Gesture());
-            Motion.ApplyUpper(Mesh->GetRefSkeleton(),GetEditableComponentSpaceTransforms(),Upper,
-                Upper*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight))),Open);
-        }
+            Motion.ApplyUpper(Mesh->GetRefSkeleton(),GetEditableComponentSpaceTransforms(),Upper);
         // The eyes still follow the view while the weapon hangs.
         const int32 Neck=Mesh->GetRefSkeleton().FindBoneIndex(TEXT("neck_01"));
         const double LowTorso=double(LowTorsoShare)*CrouchUpper;
@@ -2201,7 +2196,8 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         }
         // Apply the weapon's sampled finger rotations before mirroring the hand.
         // Leave the authored socket transform unchanged for both shoulders.
-        if (ShootClip.Get() && !Runner->Utility && !Runner->ShowConsumeGesture() && !Runner->HasCase())
+        // They stay on it until the hand has left it for a grenade.
+        if (ShootClip.Get() && (!Runner->Utility || (Throw.bGun && Throw.Draw<.7)) && !Runner->ShowConsumeGesture() && !Runner->HasCase())
         {
             const bool Drum=(HandGesture.Active() ? HandGesture.Model : int32(Runner->DesignIndex()))==ShadyportDrum::Design;
             if (Drum && Runner->ReloadUntil<=Runner->Clock()) DrumCarry=UpGesture;
@@ -2342,45 +2338,14 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             DrawIn(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
         if (bOutside) EaseCollars<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     }
-    // Mesh space faces +Y. Solve before mirroring so the prop follows the throwing wrist.
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
-        (Runner->ThrowPull>0.f || Runner->ThrowSwing>0.f) && Runner->OnFootNow() &&
+    // The grenade: over the stride of the empty hands and before mirroring, so both shoulders share it.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Throw.Active() && Runner->OnFootNow() &&
         !Runner->HasCase() && !Runner->ShowConsumeGesture() && !IsSimulatingPhysics())
     {
-        auto& Bones=GetEditableComponentSpaceTransforms();
-        const auto& Skeleton=Mesh->GetRefSkeleton();
-        const int32 Chest=Skeleton.FindBoneIndex(TEXT("spine_03"));
-        const int32 Shoulder=Skeleton.FindBoneIndex(Arms[1].Upper);
-        const int32 Wrist=Skeleton.FindBoneIndex(Arms[1].End);
-        if (Bones.IsValidIndex(Chest) && Bones.IsValidIndex(Shoulder) && Bones.IsValidIndex(Wrist))
-        {
-            const double Back=FMath::SmoothStep(0.,1.,double(Runner->ThrowPull));
-            const double Forward=Runner->ThrowSwing;
-            const double Weight=FMath::Min(1.,Back+Forward);
-            const FQuat Twist(FVector::UpVector,FMath::DegreesToRadians(10.*Back-9.*Forward));
-            TransformBranch(Bones,Skeleton,Chest,Twist,Bones[Chest].GetLocation());
-            const int32 Collar=Skeleton.FindBoneIndex(TEXT("clavicle_r"));
-            if (Bones.IsValidIndex(Collar))
-            {
-                const FQuat Lift(FVector::RightVector,FMath::DegreesToRadians(12.*Back+6.*Forward));
-                const FQuat Lead(FVector::UpVector,FMath::DegreesToRadians(6.*Back-10.*Forward));
-                TransformBranch(Bones,Skeleton,Collar,Lead*Lift,Bones[Collar].GetLocation());
-            }
-            const FVector PivotPoint=Bones[Shoulder].GetLocation();
-            const double Sweep=Forward/Weight;
-            FVector Arc=FMath::Lerp(FVector(-20,-20,32),FVector(-4,54,10),Sweep);
-            Arc.Z+=24.*4.*Sweep*(1.-Sweep);
-            const FVector Pole(-1.,.28*Back,-.45-.5*Forward);
-            FBendMemory ArmBend;
-            // Take the hand around the outside of the shoulder instead of folding
-            // the elbow through the straight chord from the carry to the wind-up.
-            FVector Offset=FMath::Lerp(Bones[Wrist].GetLocation()-PivotPoint,Arc,Weight);
-            Offset.X-=18.*4.*Weight*(1.-Weight);
-            if (Offset.SizeSquared()<21.*21.) Offset=Offset.GetSafeNormal()*21.;
-            const FVector Target=PivotPoint+Offset;
-            Reach(Bones,Skeleton,Arms[1],Target,
-                Pole,float(Weight),0.,0.,ArmBend,0.,true);
-        }
+        static const FName Grip(TEXT("HandGrip_R"));
+        const USkeletalMeshSocket* Socket=Mesh->FindSocket(Grip);
+        ShadyportThrowPose::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Throw,Runner->GetVelocity().Size2D(),
+            CrouchUpper,1.-FMath::SmoothStep(0.,1.,double(ShootWeight)),Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity);
     }
     // Left shoulder: the torso, arms and head take the mirrored hold, after every procedural layer above.
     if (!(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && MirrorWeight>0.f &&
@@ -2937,112 +2902,6 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             const double Lift=FMath::RadiansToDegrees(Bolt.GetRotation().GetAngle());
             ShadyportSupportGrip::Bolt(Pose,Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),HeldGrip*GripRight*Pose[GripBone],
                 Bolt.TransformPosition(ShadyportBolt::Knob),50.+.5*Lift,Weight);
-        }
-    }
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !bDownPose &&
-        Runner->OnFootNow() && !IsSimulatingPhysics() && (Runner->Utility ||
-        (Runner->ThrowPoseAge()>=0. && Runner->ThrowPoseAge()<.45)))
-    {
-        auto& Pose=GetEditableComponentSpaceTransforms();
-        const auto& Ref=Mesh->GetRefSkeleton();
-        const int32 Hips=Ref.FindBoneIndex(TEXT("pelvis")),BackRoot=Ref.FindBoneIndex(TEXT("spine_01"));
-        const int32 Top=Ref.FindBoneIndex(TEXT("spine_05"));
-        if (Hips>0 && BackRoot>Hips && Top>BackRoot && Pose.Num()==Ref.GetNum())
-        {
-            const ShadyportCarryLimits::FRig Rig{Pose,Ref,Ref,1.};
-            const FQuat Base=Rig.Frame(Hips);
-            const FVector Heading=Base.UnrotateVector(Rig.Frame(Top).GetAxisY());
-            const double TwistAngle=FMath::Atan2(Heading.X,Heading.Y);
-            Rig.Rotate(BackRoot,FQuat(Base.GetAxisZ(),TwistAngle-FMath::Clamp(TwistAngle,-.67,.67)));
-            const double Floor=-FMath::Clamp(double(Runner->GetCharacterMovement()->CurrentFloor.GetDistanceToFloor()),0.,4.);
-            ShadyportCarryLimits::Apply(Pose,Ref,Ref,1.,0.,MirrorWeight>.5f,Floor);
-            const FQuat ThrowChest=Rig.Frame(Top);
-            const int32 ThrowNeck=Ref.FindBoneIndex(TEXT("neck_01"));
-            const int32 ThrowHead=Ref.FindBoneIndex(TEXT("head"));
-            if (ThrowNeck>Top && ThrowHead>ThrowNeck)
-            {
-                // Keep the underside of the chin above the collar as the torso leans.
-                const FVector NeckUp=ThrowChest.GetAxisZ();
-                const double Height=(Pose[ThrowHead].GetLocation()-Pose[Top].GetLocation())|NeckUp;
-                const double Lift=FMath::Clamp(23.-Height,0.,1.65);
-                TransformBranch(Pose,Ref,ThrowNeck,FQuat::Identity,Pose[ThrowNeck].GetLocation()+NeckUp*Lift);
-            }
-            for (int32 I=0;I<2;++I)
-            {
-                const int32 Collar=Ref.FindBoneIndex(I ? TEXT("clavicle_r") : TEXT("clavicle_l"));
-                const int32 Arm=Ref.FindBoneIndex(Arms[I].Upper),Bend=Ref.FindBoneIndex(Arms[I].Lower);
-                const int32 Hand=Ref.FindBoneIndex(Arms[I].End);
-                if (Collar<0 || Arm<0 || Bend<0 || Hand<0) continue;
-                // The compact carry normally closes both hands on one grip.
-                // Give the free hand its own path and keep low elbows outside the ribs.
-                const FQuat ChestFrame=Rig.Frame(Top);
-                const double SideSign=I ? -1. : 1.;
-                const int32 ThighId=Ref.FindBoneIndex(I ? TEXT("thigh_r") : TEXT("thigh_l"));
-                const int32 ShinId=Ref.FindBoneIndex(I ? TEXT("calf_r") : TEXT("calf_l"));
-                if (ThighId>0 && ShinId>ThighId)
-                {
-                    // Correct crossover only when the knees converge in the pelvis frame.
-                    const double Separation=SideSign*((Pose[ShinId].GetLocation()-Pose[Hips].GetLocation())|Base.GetAxisX());
-                    const double Widen=FMath::Clamp((10.5-Separation)/42.,0.,.068);
-                    if (Widen>0.) Rig.Rotate(ThighId,FQuat(Base.GetAxisY(),-SideSign*Widen));
-                }
-                const FVector Outward=ChestFrame.GetAxisX()*SideSign;
-                const FVector ShoulderPoint=Pose[Arm].GetLocation();
-                const FVector ArmVector=Pose[Bend].GetLocation()-ShoulderPoint;
-                const FVector HandVector=Pose[Hand].GetLocation()-ShoulderPoint;
-                const double Low=FMath::SmoothStep(0.,20.,-(ArmVector|ChestFrame.GetAxisZ()));
-                const bool FreeHand=(I==0)==(MirrorWeight<.5f);
-                const double Gap=FMath::Clamp(8.5-(ArmVector|Outward),0.,13.)*Low;
-                const double WristSide=(Pose[Hand].GetLocation()-Pose[Top].GetLocation())|Outward;
-                const double Open=FreeHand ?
-                    FMath::Clamp(14.-WristSide,0.,16.) : 0.;
-                if (Gap>0. || Open>0.)
-                {
-                    const FVector Lever=Open>Gap*1.6 ? HandVector : ArmVector;
-                    Rig.Rotate(Arm,FQuat::FindBetweenVectors(Lever,Lever+Outward*(Open>Gap*1.6 ? Open : Gap)));
-                }
-                if (FreeHand)
-                {
-                    const int32 OtherHand=Ref.FindBoneIndex(Arms[1-I].End);
-                    if (OtherHand>=0)
-                    {
-                        const FVector DeltaHand=Pose[Hand].GetLocation()-Pose[OtherHand].GetLocation();
-                        const double Extra=FMath::Clamp(21.-DeltaHand.Size(),0.,15.);
-                        const FVector Lever=Pose[Hand].GetLocation()-ShoulderPoint;
-                        if (Extra>0.) Rig.Rotate(Arm,FQuat::FindBetweenVectors(Lever,Lever+Outward*Extra));
-                    }
-                }
-                // In recovery the free wrist crosses the belt when the player
-                // strafes. Steer the whole arm outside it, leaving the grip and
-                // the release frame untouched. Ease out before the next draw.
-                const double RecoveryAge=Runner->ThrowPoseAge();
-                if (!Runner->Utility && FreeHand && RecoveryAge>0. && RecoveryAge<.45)
-                {
-                    const FVector WristDelta=Pose[Hand].GetLocation()-Pose[Top].GetLocation();
-                    const double Drop=FMath::SmoothStep(13.,26.,-(WristDelta|ChestFrame.GetAxisZ()));
-                    const double Recovery=FMath::SmoothStep(0.,.10,RecoveryAge)*(1.-FMath::SmoothStep(.39,.45,RecoveryAge));
-                    const double Clearance=FMath::Clamp(22.-(WristDelta|Outward),0.,8.)*Drop*Recovery;
-                    const FVector Lever=Pose[Hand].GetLocation()-ShoulderPoint;
-                    if (Clearance>0.) Rig.Rotate(Arm,FQuat::FindBetweenVectors(Lever,Lever+Outward*Clearance));
-                }
-                const FVector UpperArmDir=Rig.Dir(Arm,Bend),Lower=Rig.Dir(Bend,Hand);
-                const double Flexion=FMath::Acos(UpperArmDir|Lower);
-                if (Flexion>FMath::DegreesToRadians(143.))
-                    Rig.Rotate(Bend,FQuat((Lower^UpperArmDir).GetSafeNormal(),Flexion-FMath::DegreesToRadians(143.)));
-                // Distribute axial rotation without moving the elbow or losing the grip.
-                FQuat Rel=(Rig.Frame(Collar).Inverse()*Rig.Frame(Arm)).GetNormalized();
-                Rel.EnforceShortestArcWith(FQuat::Identity);
-                const FVector Axis=(Rig.Bind(Bend)-Rig.Bind(Arm)).GetSafeNormal();
-                const double Roll=2.*FMath::Atan2(FVector(Rel.X,Rel.Y,Rel.Z)|Axis,Rel.W);
-                const FQuat Fix(Rig.Dir(Arm,Bend),FMath::Clamp(Roll,-1.16,1.16)-Roll);
-                Rig.Rotate(Arm,Fix);
-                Rig.Rotate(Bend,Fix.Inverse());
-                const FQuat Palm=Rig.Frame(Hand), Forearm=Rig.Frame(Bend);
-                const double Turn=Palm.AngularDistance(Forearm);
-                if (Turn>1.10)
-                    Rig.Rotate(Hand,FQuat::Slerp(Forearm,Palm,1.10/Turn)*Palm.Inverse());
-            }
-            if (Runner->Utility) PlaceHeldModel(Pose,Ref);
         }
     }
     if (bLoot)

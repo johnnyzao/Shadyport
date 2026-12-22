@@ -97,6 +97,28 @@ public:
     TWeakObjectPtr<USceneComponent> HeldModel;
     // The model's own transform relative to the HandGrip_R socket.
     FTransform HeldGrip=FTransform::Identity;
+    // The grenade in the hand: taken from the belt, held, wound up and thrown (ShadyportThrowPose.inl).
+    struct FThrowPose
+    {
+        // Seconds. The swing lets go at Release and the arm is back at the weapon at End.
+        static constexpr double DrawSeconds=.25, Release=.15, End=.75;
+        // The hand is at the belt here: what it holds changes.
+        static constexpr double Fetch=.44;
+        // 0 the weapon's own hold, 1 the grenade beside the shoulder. Pull is how far the arm is wound up.
+        double Draw=0., Pull=0.;
+        // Seconds since the forward swing began, negative before it.
+        double Time=-1.;
+        // The utility in the hand as shown, one-based like AShadyportCharacter::Utility.
+        uint8 Shown=0;
+        // Bodies differ in the hand. bGun: a weapon was in it before the grenade.
+        bool bHush=false, bGun=false, bSwap=false;
+        bool Active() const { return Draw>0. || Time>=0.; }
+        // Swing is the time in the throw or negative. True when the pose is cut short and needs a blend.
+        bool Tick(uint8 Utility,double Swing,double InPull,bool bCut,double Dt);
+        // The shown grenade relative to the HandGrip_R socket.
+        FTransform Grip() const;
+    };
+    FThrowPose Throw;
     TWeakObjectPtr<AActor> RiderTickSource;
     float RiderSupport=0.f, RiderLiftLag=0.f, RiderCompression=0.f;
     bool bWasRefreshed=false;
