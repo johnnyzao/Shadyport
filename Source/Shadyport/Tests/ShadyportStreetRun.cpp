@@ -9,6 +9,8 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Engine/SkeletalMesh.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "TimerManager.h"
@@ -47,6 +49,26 @@ struct FShadyportStreetRun
         Lens->SetActorLocationAndRotation(Eye,(Body-FVector(0,0,bSeat || Step%10>7 ? 0 : 22)-Eye).Rotation());
         // Face the sun.
         if (Step%10<5) PC->SetControlRotation(FRotator(0,200,0));
+        if (Step>=3 && Step<=5 && FParse::Param(FCommandLine::Get(),TEXT("HushFitProbe")))
+        {
+            for (USceneComponent* Child : Runner.GetMesh()->GetAttachChildren())
+            {
+                auto* Worn=Cast<USkeletalMeshComponent>(Child);
+                if (!Worn || !GetNameSafe(Worn->GetSkeletalMeshAsset()).StartsWith(TEXT("SK_Hush"))) continue;
+                TArray<FMatrix44f> Bones;
+                Worn->GetCurrentRefToLocalMatrices(Bones,0);
+                if (Bones.IsEmpty()) continue;
+                FString Line;
+                for (int32 I=0;I<Bones.Num();++I)
+                {
+                    Line+=Worn->GetBoneName(I).ToString();
+                    for (int32 R=0;R<4;++R)
+                        for (int32 C=0;C<3;++C) Line+=FString::Printf(TEXT(" %.8g"),Bones[I].M[R][C]);
+                    Line+=TEXT("\n");
+                }
+                FFileHelper::SaveStringToFile(Line,*(Folder/FString::Printf(TEXT("pose-%d-%04d.txt"),Step,Frames)),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+            }
+        }
         if (Now<Next) return;
         Next=Now+1.2;
         const int32 Who=Step/10;
@@ -70,7 +92,11 @@ struct FShadyportStreetRun
                     FPlatformMisc::RequestExit(false);
                     return;
                 }
-                if (auto* PS=Runner.GetPlayerState<AShadyportPlayerState>()) PS->Street=ShadyportStreet::Pack(ShadyportStreet::Hero(Who));
+                if (auto* PS=Runner.GetPlayerState<AShadyportPlayerState>())
+                {
+                    const bool Trial=Who==0 && ShadyportStreet::Fit07FEnabled();
+                    PS->Street=ShadyportStreet::Pack(ShadyportStreet::Hero(Trial ? ShadyportStreet::Heroes : Who));
+                }
                 break;
             case 1: Shot(TEXT("front")); break;
             case 2: break;

@@ -86,6 +86,9 @@ namespace
 #if !UE_BUILD_SHIPPING
         FString Test;
         if (FParse::Value(FCommandLine::Get(),TEXT("RavenShots="),Test)) return Test/TEXT("Street.ini");
+#if WITH_EDITOR
+        if (FParse::Param(FCommandLine::Get(),TEXT("Fit07F"))) return FPaths::ProjectSavedDir()/TEXT("Street07F.ini");
+#endif
 #endif
         return ShadyportSavedFile::Find(FPaths::ProjectSavedDir(),TEXT("Street.ini"),TEXT("Rua.ini"));
     }
@@ -361,14 +364,34 @@ int32 Limit(int32 Field,int32 ForSex)
     return Options(Field).Num();
 }
 
+bool Fit07FEnabled()
+{
+#if WITH_EDITOR
+    static const bool Enabled=FApp::CanEverRender() && !IsRunningCommandlet() && !IsRunningDedicatedServer() &&
+        FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Hush"));
+    return Enabled;
+#else
+    return false;
+#endif
+}
+
 const TCHAR* HeroName(int32 Index)
 {
+    if (Index==Heroes && Fit07FEnabled()) return HushName;
     static const TCHAR* Names[Heroes]={TEXT("Inmate"),RavenName,TEXT("Locksmith")};
     return Names[FMath::Clamp(Index,0,Heroes-1)];
 }
 
 FLook Hero(int32 Index)
 {
+    // Keep the local 07F preset outside the legacy bot rotation and packet layout.
+    if (Index==Heroes && Fit07FEnabled())
+    {
+        FLook Trial;
+        for (int32& Field : Trial) Field=0;
+        Trial[Cut]=2;
+        return Trial;
+    }
     // Sex, body, face, skin, eyes, brows, cut, hair, tips, beard, beard colour, makeup, shadow, lips, mark, ink by area.
     static constexpr int32 Values[Heroes][Count]={
         {0,0,0,3,1,5, 4,5,5, 0,5, 0,0,3, 2, 1,1,1,1,3,4},
@@ -469,6 +492,20 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
     const bool bTint=bFaceMesh && (Look[Face] || Look[Skin]);
     auto* Mesh=bRaven ? LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Raven.SK_Raven")) :
         Load<USkeletalMesh>(TEXT("SK_Street_M"));
+#if WITH_EDITOR
+    // Local fitting session only. Never substitute a remote player's appearance.
+    USkeletalMesh* Trial=nullptr;
+    FLook Base=Look;
+    Base[Face]=Base[Beard]=0;
+    Base[Cut]=2;
+    if (Fit07FEnabled() && Base==Hero(Heroes))
+    {
+        const APawn* OwnerPawn=Cast<APawn>(Rig.GetOwner());
+        if (!Rig.LeaderPoseComponent.IsValid() || (OwnerPawn && OwnerPawn->IsPlayerControlled() && OwnerPawn->IsLocallyControlled()))
+            Trial=Load<USkeletalMesh>(TEXT("SK_Hush"));
+        if (Trial) Mesh=Trial;
+    }
+#endif
     if (!Mesh) return;
     if (Rig.GetSkeletalMeshAsset()!=Mesh)
     {
@@ -485,6 +522,11 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
 #if WITH_EDITOR
     auto* Leader=Cast<USkeletalMeshComponent>(Rig.LeaderPoseComponent.Get());
     auto& Mount=Leader ? *Leader : Rig;
+    for (int32 I=Mount.GetAttachChildren().Num()-1;I>=0;--I)
+    {
+        USceneComponent* Child=Mount.GetAttachChildren()[I];
+        if (Child && Child->ComponentHasTag(TEXT("SevenGroom"))) Child->DestroyComponent();
+    }
     UPrimitiveComponent* GroomPart=nullptr;
     for (USceneComponent* Child : Mount.GetAttachChildren())
         if (Child->ComponentHasTag(TEXT("RavenHair"))) GroomPart=Cast<UPrimitiveComponent>(Child);
@@ -661,6 +703,40 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
     }
     Rig.ComponentTags.Remove(TEXT("Fit12Body"));
     if (GroomPart) GroomPart->DestroyComponent();
+    if (Trial)
+    {
+        Rig.ClearMorphTargets();
+        Rig.SetRelativeScale3D(FVector::OneVector);
+        for (USceneComponent* Child : Mount.GetAttachChildren())
+            if (Child->ComponentHasTag(TEXT("StreetCut")) || Child->ComponentHasTag(TEXT("StreetBeard")))
+                if (auto* Part=Cast<USkeletalMeshComponent>(Child)) Part->SetSkeletalMesh(nullptr);
+        if (Look[Face]) Rig.SetMorphTarget(FName(*FString::Printf(TEXT("SevenFace%02d"),Look[Face])),1.f);
+        const auto& Ref=Mount.GetSkeletalMeshAsset()->GetRefSkeleton();
+        const int32 Head=Ref.FindBoneIndex(TEXT("head"));
+        auto Attach=[&](const FString& Asset)
+        {
+            auto* Groom=Load<UObject>(Asset);
+            auto* Type=LoadClass<UPrimitiveComponent>(nullptr,TEXT("/Script/HairStrandsCore.GroomComponent"));
+            if (!Groom || !Type || Head==INDEX_NONE) return;
+            auto* Part=NewObject<UPrimitiveComponent>(Rig.GetOwner(),Type);
+            Part->ComponentTags.Add(TEXT("SevenGroom"));
+            Part->ComponentTags.Add(WornTag);
+            Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Part->SetGenerateOverlapEvents(false);
+            Part->SetCanEverAffectNavigation(false);
+            Part->SetOwnerNoSee(Mount.bOwnerNoSee);
+            Part->SetupAttachment(&Mount,TEXT("head"));
+            const auto Rest=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Head);
+            Part->SetRelativeTransform(FTransform(FRotator(0,90,0))*FTransform(Rest.GetRotation().Inverse()));
+            Part->RegisterComponent();
+            Part->ProcessEvent(Part->FindFunctionChecked(TEXT("SetGroomAsset")),&Groom);
+            UE_LOG(LogTemp,Display,TEXT("SEVEN groom=%s face=%d"),*Asset,Look[Face]);
+        };
+        if (Look[Cut]) Attach(FString::Printf(TEXT("G07_H%d"),Look[Cut]));
+        if (Look[Beard]) Attach(FString::Printf(TEXT("G07_B%dF%d"),Look[Beard],Look[Face]));
+        UE_LOG(LogTemp,Display,TEXT("FIT07F mesh=%s match=%d slots=%d"),*Trial->GetName(),Leader!=nullptr,Rig.GetNumMaterials());
+        return;
+    }
 #endif
     const FString FaceId=Id(Look,Face);
     Shape(Rig,TEXT("Corpo_"),Id(Look,Body));
@@ -796,7 +872,7 @@ bool Unpack(const TArray<uint8>& Data,FLook& Look)
 
 FLook Read()
 {
-    FLook Look=Hero(0);
+    FLook Look=Hero(Fit07FEnabled() ? Heroes : 0);
 #if !UE_BUILD_SHIPPING
     // Lets a network test start two different characters, and the body tests pick a sex and a body.
     const auto Pick=[](FLook Chosen)
@@ -845,6 +921,17 @@ FLook Read()
         }
     }
     Check(Look);
+    if (Fit07FEnabled() && (!Look[Sex] || !RavenAvailable()))
+    {
+        Look=Hero(Heroes);
+        Profile.GetInt(TEXT("Wardrobe"),TEXT("SevenFace"),Look[Face]);
+        Profile.GetInt(TEXT("Wardrobe"),TEXT("SevenCut"),Look[Cut]);
+        Profile.GetInt(TEXT("Wardrobe"),TEXT("SevenBeard"),Look[Beard]);
+        Look[Cut]=FMath::Clamp(Look[Cut],0,5);
+        Look[Beard]=FMath::Clamp(Look[Beard],0,6);
+        Check(Look);
+        return Look;
+    }
     if (Look[Sex]==1 && !RavenAvailable()) return Hero(0);
     return Look;
 }
@@ -870,8 +957,9 @@ int32 Read()
         Profile.GetInt(TEXT("Wardrobe"),TEXT("RavenPieces"),Pieces);
         return RavenInstalled() ? Normalize(Pieces) : 0;
     }
+    if (Fit07FEnabled()) return 0;
     if (!Profile.GetInt(TEXT("Wardrobe"),TEXT("Pieces"),Pieces) &&
-        FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")) && Installed()) Pieces=Both;
+        FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")) && !FParse::Param(FCommandLine::Get(),TEXT("Fit07F")) && Installed()) Pieces=Both;
     return Normalize(HasWave() ? Pieces : (Pieces&Both));
 }
 
@@ -882,6 +970,12 @@ bool Save(const FLook& Input,int32 Pieces)
     FConfigFile Profile;
     Profile.Read(File());
     const bool bRaven=Look[Sex]==1 && RavenAvailable();
+    if (!Look[Sex] && Fit07FEnabled())
+    {
+        Profile.SetString(TEXT("Wardrobe"),TEXT("SevenFace"),*FString::FromInt(Look[Face]));
+        Profile.SetString(TEXT("Wardrobe"),TEXT("SevenCut"),*FString::FromInt(Look[Cut]));
+        Profile.SetString(TEXT("Wardrobe"),TEXT("SevenBeard"),*FString::FromInt(Look[Beard]));
+    }
     if (bRaven && RavenFacesAvailable())
     {
         Profile.SetString(TEXT("Wardrobe"),TEXT("RavenFace"),*FString::FromInt(Look[Face]));

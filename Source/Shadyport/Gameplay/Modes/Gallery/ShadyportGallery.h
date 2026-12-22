@@ -51,6 +51,7 @@ private:
     int32 StreetPieces=0, StreetPiecesSaved=0;
     UPROPERTY(Transient) TObjectPtr<class USkeletalMeshComponent> StreetRig;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> StreetSheet;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> HushPortrait;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> RavenPortrait;
     void OpenWardrobe();
     void FrameStreet();

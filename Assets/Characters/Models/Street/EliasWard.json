@@ -1,0 +1,27 @@
+{
+  "id": "EliasWard",
+  "fullName": "Elias “Hush” Ward",
+  "civilName": "Elias Ward",
+  "alias": "Hush",
+  "background": {
+    "role": "Former court interpreter",
+    "status": "Key cutter",
+    "story": "EliasWard.md",
+    "goal": "Confess how he sent an innocent man to prison to protect his brother."
+  },
+  "mesh": "SK_Hush",
+  "skeleton": "SK_Mannequin",
+  "driver": "SK_Driver",
+  "defaultMale": true,
+  "hair": "G07_H2",
+  "customization": "modular",
+  "layers": [
+    "face",
+    "hair",
+    "beard"
+  ],
+  "outfit": [
+    "Carbon quarter zip",
+    "Olive cargo shorts"
+  ]
+}

@@ -101,6 +101,11 @@ void AShadyportGallery::OpenWardrobe()
     bFitting=true;
     StreetSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/People/Street/Textures/T_Street_UI.T_Street_UI"),nullptr,LOAD_NoWarn);
 #if WITH_EDITOR
+    if (!HushPortrait && ShadyportStreet::Fit07FEnabled())
+    {
+        const FString Photo=FPaths::Combine(FPlatformProcess::UserHomeDir(),TEXT("Humanoit/PrivateAssets/Shadyport/Hush/EliasWard.png"));
+        if (FPaths::FileExists(Photo)) HushPortrait=FImageUtils::ImportFileAsTexture2D(Photo);
+    }
     if (!RavenPortrait && ShadyportStreet::RavenAvailable())
     {
         const FString Photo=FPaths::Combine(FPlatformProcess::UserHomeDir(),
@@ -111,8 +116,7 @@ void AShadyportGallery::OpenWardrobe()
     Street=StreetSaved=ShadyportStreet::Read();
     StreetHistory.Reset();
     StreetPieces=StreetPiecesSaved=StreetFitting::Read();
-    OpenStreetSection(FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")) &&
-        StreetFitting::Installed() && !FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ? 8 : 0);
+    OpenStreetSection(0);
     if (ShadyportStreet::Available())
     {
         StreetRig=ShadyportStreet::Spawn(*A);

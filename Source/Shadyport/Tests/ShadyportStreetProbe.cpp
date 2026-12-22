@@ -42,7 +42,54 @@ void AShadyportGallery::StreetProbe()
     if (Acts.IsEmpty())
     {
         if (!bOutfit) WearStreet(Street,0);
-        if (bRaven)
+        if (Fit07FEnabled() && FParse::Param(FCommandLine::Get(),TEXT("Fit07FProof")))
+        {
+            Acts.Add([this]{ WearStreet(Hero(Heroes),0); OpenStreetSection(0); });
+            Acts.Add([this,Expect,Shot]{
+                Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==TEXT("SK_Hush"),TEXT("Hush preset"));
+                Expect(HushPortrait!=nullptr && FString(HeroName(Heroes))==TEXT("Hush"),TEXT("Hush card"));
+                Shot(TEXT("wardrobeHush"),true);
+            });
+            Acts.Add([this]{ StreetKey(EKeys::Right); });
+            Acts.Add([this,Expect,Shot]{
+                Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==(RavenAvailable() ? RavenMeshName : TEXT("SK_Hush")),TEXT("second character"));
+                Shot(TEXT("second-character"),true);
+            });
+            Acts.Add([this,Expect]{
+                StreetKey(EKeys::Z);
+                Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==TEXT("SK_Hush"),TEXT("Hush undo"));
+                StreetKey(EKeys::Down);
+                Expect(StreetSection==2,TEXT("Hush face page"));
+            });
+            Acts.Add([Shot]{ Shot(TEXT("keel"),true); });
+            for (int32 I=1;I<=7;++I)
+            {
+                Acts.Add([this,I]{
+                    OpenStreetSection(2);
+                    ChooseStreet(Face,I);
+                    ChooseStreet(Cut,I%6);
+                    ChooseStreet(Beard,I%7);
+                });
+                Acts.Add([this,I,Expect,Shot]{
+                    Expect(StreetRig->GetMorphTarget(FName(*FString::Printf(TEXT("SevenFace%02d"),I)))>.99f,TEXT("Hush morph"));
+                    int32 Parts=0;
+                    for (USceneComponent* C : StreetRig->GetAttachChildren()) if (C->ComponentHasTag(TEXT("SevenGroom"))) ++Parts;
+                    Expect(Parts==int32(I%6!=0)+int32(I%7!=0),TEXT("Hush independent hair and beard"));
+                    Shot(*FString::Printf(TEXT("seven-%d"),I),true);
+                });
+            }
+            Acts.Add([this,Expect]{
+                if (FParse::Param(FCommandLine::Get(),TEXT("Fit07F")))
+                {
+                    Expect(ShadyportStreet::Save(Street) && ShadyportStreet::Read()==Street,TEXT("Hush profile"));
+                }
+                OpenStreetSection(0);
+                StreetKey(EKeys::Left);
+                StreetKey(EKeys::Left);
+                Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==TEXT("SK_Hush"),TEXT("Hush wrap"));
+            });
+        }
+        else if (bRaven)
         {
             const auto Verify=[this,Expect](bool Female)
             {

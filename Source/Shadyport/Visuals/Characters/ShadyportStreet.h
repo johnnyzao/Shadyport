@@ -23,9 +23,11 @@ namespace ShadyportStreet
     inline constexpr int32 Heroes=3, InkSets=3, InkAreas=6, Tones=6, HairTones=30;
 
     bool Available();
+    bool Fit07FEnabled();
     bool RavenAvailable();
     bool RavenLayersAvailable();
     bool RavenArmAvailable();
+    inline constexpr const TCHAR* HushName=TEXT("Hush");
     inline constexpr const TCHAR* RavenName=TEXT("Raven");
     // Choices of a field for the man. Cut, beard, makeup, marks and ink start with "None".
     inline constexpr int32 RavenFaceCount=8;
