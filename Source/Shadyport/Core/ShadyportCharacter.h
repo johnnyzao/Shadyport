@@ -46,6 +46,9 @@ public:
     UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind,bool bFull,FVector_NetQuantize10 From);
     int32 VisiblePack=0;
     virtual void Landed(const FHitResult& Hit) override;
+    // Cars are floor like any other, never a base: a moving car drives out from under whoever stands on it.
+    using ACharacter::SetBase;
+    virtual void SetBase(FMovementBaseInterfaceData* Base,const FName Bone=NAME_None,bool bNotify=true) override;
     virtual void PostNetReceiveLocationAndRotation() override;
     void ApplyImpactLoss(int32 Loss);
     float SprintSpeed() const;

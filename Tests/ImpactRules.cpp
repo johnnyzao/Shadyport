@@ -17,14 +17,18 @@ constexpr bool CheckCurve()
 }
 static_assert(CheckCurve());
 
-// Run-over: flattened on the spot, no damage, no push.
+// Run-over: the direction of the contact decides. No damage.
 namespace RunOverChecks
 {
     using namespace ShadyportImpact::RunOver;
-    // Anything faster than a crawl flattens; slower, the person holds the car.
-    static_assert(!Knocks(KnockAt - 1) && Knocks(KnockAt) && Knocks(200 / .036) && !Knocks(-500));
-    // Flat at once, a moment down, then the study's "Levantar sozinho": 4.2 s out of action.
-    static_assert(OutSeconds > 1.99 && OutSeconds < 2.01 && At(0) == Phase::Falling && At(.1) == Phase::Ground && At(.4) == Phase::Rising);
+    // 25 km/h along the nose or the tail. A door, a slope or a slower car does not knock.
+    static_assert(Hits(1, 700) && Hits(-1, 700) && !Hits(1, 699) && !Hits(1, -900));
+    static_assert(!Hits(.7, 5000) && Hits(.71, 700) && !Hits(0, 5000));
+    // A car on top only crushes someone supported.
+    static_assert(Crushes(-1, 10, true) && !Crushes(-1, 10, false) && !Crushes(-1, 9, true) && !Crushes(-.7, 50, true) && !Crushes(1, 50, true));
+    static_assert(Pins(-1, 12) && !Pins(-1, 11) && !Pins(-.7, 50) && !Pins(1, 50));
+    // .8 s down, .2 s on the ground, 1 s back up.
+    static_assert(OutSeconds > 1.99 && OutSeconds < 2.01 && At(0) == Phase::Falling && At(.79) == Phase::Falling && At(.9) == Phase::Ground && At(1.1) == Phase::Rising);
     static_assert(At(2.01) == Phase::Standing && At(-1) == Phase::Standing);
-    static_assert(Flat(0) == 0 && Flat(.1) == 1 && Flat(.39) == 1 && Flat(1.2) > .49 && Flat(1.2) < .51 && Flat(2.01) == 0);
+    static_assert(Flat(0) == 0 && Flat(.4) > .24 && Flat(.4) < .26 && Flat(.9) == 1 && Flat(1.5) > .49 && Flat(1.5) < .51 && Flat(2.01) == 0);
 }

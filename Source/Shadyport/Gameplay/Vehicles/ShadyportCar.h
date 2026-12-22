@@ -258,7 +258,9 @@ private:
     TWeakObjectPtr<AShadyportCharacter> LastDriver;
     double LastDriverAt=-10;
     AShadyportCharacter* Culprit() const;
-    void RunOver(AShadyportCharacter& Runner,const FHitResult& Hit,const FVector& Velocity);
+    // Shape: the box that met the person. Motion: what the car still travels this step after the contact.
+    void RunOver(AShadyportCharacter& Runner,const FHitResult& Hit,const FVector& Velocity,
+                 const FVector& Motion,int32 Shape,const FRotator& Facing);
     friend struct FShadyportRunOverTest;
     friend struct FShadyportRunOverDrive;
     FVector ResolvePair(AShadyportCar& Other,const FHitResult& Hit,const FShadyportCarShape& Shape,

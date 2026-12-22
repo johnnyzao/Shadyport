@@ -408,19 +408,18 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
         }
         return Blocked;
     };
-    // A car moving into someone on foot flattens them on the spot and rolls on over them.
-    // Nobody is ever pushed. Someone a crawling car meets holds it like a wall.
+    // People on foot never hold a car: RunOver knocks them down or shoves them out of its way.
     // Riders, knocked and flattened bodies are ignored.
     auto Sweep=[&](FHitResult& Hit,const FVector& Start,const FVector& End)
     {
         for (int32 Passed=0;SweepShapes(Hit,Start,End);++Passed)
         {
             auto* Runner=Cast<AShadyportCharacter>(Hit.GetActor());
-            if (!Runner || Passed>=6) return true;
+            if (!Runner || Passed>=32) return true;
             if (Runner->OnFootNow() && !JustLeft(*Runner,*this))
             {
-                if (!Struck.Contains(Runner)) RunOver(*Runner,Hit,Velocity);
-                if (Runner->OnFootNow()) return true;
+                const FVector Motion=(End-Start)*(Hit.bStartPenetrating ? 1. : 1.-Hit.Time);
+                RunOver(*Runner,Hit,Velocity,Motion,ContactShape,Facing);
             }
             Query.AddIgnoredActor(Runner);
         }

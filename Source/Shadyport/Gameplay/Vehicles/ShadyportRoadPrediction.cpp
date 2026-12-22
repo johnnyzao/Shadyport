@@ -187,8 +187,19 @@ void AShadyportCar::UpdateRoadPrediction(float Dt)
         Query.AddIgnoredActor(Driver);
         FVector Extent=CollisionExtent()*.9;
         Extent.Z=FMath::Min(Extent.Z,24.);
-        if (GetWorld()->SweepSingleByChannel(Hit,Origin,Target,FRotator(0,Heading,0).Quaternion(),
-            ECC_WorldStatic,FCollisionShape::MakeBox(Extent),Query))
+        const auto Sweep=[&]
+        {
+            return GetWorld()->SweepSingleByChannel(Hit,Origin,Target,FRotator(0,Heading,0).Quaternion(),
+                ECC_WorldStatic,FCollisionShape::MakeBox(Extent),Query);
+        };
+        bool bBlocked=Sweep();
+        // People never hold the car on the server either.
+        for (int32 Passed=0;bBlocked && Passed<32 && Cast<APawn>(Hit.GetActor());++Passed)
+        {
+            Query.AddIgnoredActor(Hit.GetActor());
+            bBlocked=Sweep();
+        }
+        if (bBlocked)
             Target=Hit.bStartPenetrating ? Origin : Hit.Location;
     }
     Smooth=Target;
