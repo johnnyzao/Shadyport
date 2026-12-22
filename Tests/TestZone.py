@@ -11,6 +11,13 @@ from simulation import check
 POSTS = [(7900, y) for y in (-740, 0, 740, -1480, 1480)] + \
         [(7200, y) for y in (-1110, -370, 370, 1110)] + [(8600, y) for y in (-1110, 0, 1110)]
 
+def garage():
+    """IDs of the cars the TestZone desk sells, in the order of its cards."""
+    source = (b.Path(__file__).resolve().parents[1] / "Source/Shadyport/Gameplay/Vehicles/ShadyportCar.h").read_text(encoding="utf-8")
+    variants = {n: int(v) for n, v in re.findall(r"(\w+)=(\d+)", source)}
+    listed = re.search(r"GarageCars\[[^]]*\]\s*=?\s*\{([^}]*)\}", source)[1]
+    return [int(n) if n.isdigit() else variants[n] for n in re.findall(r"\w+", listed)]
+
 KIT = "SHADYPORT_ALPHA kit .*pack=11 equipment=3 armor=100"
 
 def roaming():
@@ -48,6 +55,7 @@ def run():
     b.frame("mochila")
     key("Escape")
     state("view=0 .*cursor=0")
+    cars = garage()
     for model, bay in enumerate([3, 2, 4, 1, 5]):
         key("F2")
         state("view=3 ")
@@ -57,7 +65,7 @@ def run():
             key("Right")
             send("shop key LeftShift")
         key("Enter")
-        b.wait("thief", f"SHADYPORT_TESTZONE car={model + 1} bay={bay}", 10)
+        b.wait("thief", f"SHADYPORT_TESTZONE car={cars[model]} bay={bay}", 10)
         state("view=0 ")
     b.frame("entrega")
     key("F2")
