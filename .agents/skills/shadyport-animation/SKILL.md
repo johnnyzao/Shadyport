@@ -18,6 +18,6 @@ Fill in the [preparation sheet](references/preparation.md) in the work plan. For
 ## Build and fix
 
 1. Mark the game events and the contact instants. First try the most constrained pose with the real proportions. If it is impossible, change the support, the reach or the trajectory before polishing.
-2. For hands, floor, objects and pairs of characters apply [Contacts and IK](references/contacts-ik.md). For simultaneous movement, retargeting or unexpected rotations use [Layers](references/locomotion-layers.md). If the action occupies the hands with a weapon equipped, follow [Weapon transitions](references/weapon-transitions.md).
+2. For hands, floor, objects and pairs of characters apply [Contacts and IK](references/contacts-ik.md). For anything held, thrown, caught or turned in the hand, also follow [Hands and held objects](references/handcraft.md). For simultaneous movement, retargeting or unexpected rotations use [Layers](references/locomotion-layers.md). If the action occupies the hands with a weapon equipped, follow [Weapon transitions](references/weapon-transitions.md).
 3. Connect the phases. Watch the movement at game speed and then go through the frames, including the blends. Locate the first divergence, fix the source and repeat the complete sequence and the affected cases.
 4. Follow the [validation](references/validation.md). Distinguish preparation, study, integration in the root, verification in Unreal and the player's approval. Deliver the observed result, the evidence and the gaps.
