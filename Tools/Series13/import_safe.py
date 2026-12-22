@@ -11,7 +11,7 @@ def load(name, target, cls):
     return a
 with wave.open(str(src/'Series13_Safe.wav')) as w:
     assert (w.getframerate(),w.getnchannels(),w.getsampwidth(),w.getnframes())==(48000,1,2,17280)
-for name in ('BleedFall.png','PierceShield.png'):
+for name in ('BoneKill.png','CeramicBreak.png'):
     assert struct.unpack('>IIBB',(src/name).read_bytes()[16:26])==(2048,2048,8,6)
     tex=load(name,'Art/Clay/HUD',u.Texture2D)
     for k,v in dict(compression_settings=u.TextureCompressionSettings.TC_EDITOR_ICON,lod_group=u.TextureGroup.TEXTUREGROUP_UI,mip_gen_settings=u.TextureMipGenSettings.TMGS_NO_MIPMAPS,never_stream=True,srgb=True).items():

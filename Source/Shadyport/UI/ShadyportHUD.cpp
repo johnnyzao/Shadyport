@@ -620,7 +620,7 @@ void AShadyportHUD::DrawHUD()
                 FLinearColor::White);
         });
         static TStrongObjectPtr<UTexture2D> PlateSheet(LoadObject<UTexture2D>(
-            nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/PierceShield.PierceShield")));
+            nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/CeramicBreak.CeramicBreak")));
         // Follow the breaking hit's trajectory on its own clock, even during a burst.
         const float BreakAge=float(Now-P->Feedback.ArmorBreakAt);
         constexpr float BreakDuration=.820f;

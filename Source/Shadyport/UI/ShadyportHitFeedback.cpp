@@ -18,8 +18,8 @@ struct FShadyportSeriesMedia
     // Keep the existing bank layout for live sessions. Prestige slots remain empty.
     void PrepareBase()
     {
-        if (!Sheets[0].IsValid() || Sheets[0]->GetFName()!=FName(TEXT("BleedFall")))
-            Sheets[0].Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/BleedFall.BleedFall")));
+        if (!Sheets[0].IsValid() || Sheets[0]->GetFName()!=FName(TEXT("BoneKill")))
+            Sheets[0].Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/BoneKill.BoneKill")));
         if (!Voices[0].IsValid() || Voices[0]->GetFName()!=FName(TEXT("Series13_Safe")))
             Voices[0].Reset(ShadyportSfx::Load(TEXT("Series13_Safe")));
     }
