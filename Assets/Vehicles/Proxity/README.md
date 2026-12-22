@@ -23,3 +23,27 @@ The lines are in `Tools/Atelier/CarBody/cars/proxity/`. How to bring it into the
 - At 13 to 45 m, where the lower levels are drawn, no background shows through.
 - `STEERING` still prints FAIL for the fingers on the rim (about -1.9 cm), the same as the other cars with this steering wheel.
 - Not tested: packet loss, a packaged build and the opinion of a player.
+
+## Shared surfaces, 22 December 2026
+
+The game files are dressed with the [shared car surfaces](../Surface/README.md). `Plain` holds the eight undressed files, identical to the accepted car, and is the source of the tools. The finishes are in `../Surface/cars/proxity.json`. There is no `rim` or `amber` slot.
+
+| Finish | Where |
+| --- | --- |
+| paint | body, doors, roof ribs |
+| plastic | bumpers, mouldings, mirrors, handles, wheel wells, cabin lining, bulkhead, cargo panels |
+| leather | dash, seat bolsters, steering wheel, red trim |
+| suede | seat centres, door inserts |
+| rubber | tyres, seals, floor mats, cargo floor |
+| metal | steel wheels, struts |
+| gloss | lamps, displays, number plates, mirror glass, bright trim |
+
+The `places` block of the same finish file gives the engine and the wheels their own finish for a shared colour, without touching the geometry: the engine cover and ribs are plastic, the rails and struts metal, the red cap gloss. Seen in Blender only, not yet in the game. In the cabin the centre screen and the vents still share the suede of the seat centres (`Bay414D59`). The cargo floor is brown and has no wood finish to use.
+
+Checked without opening the game:
+
+- `Tests/proxity_uv.py` reads `Plain`, passes in LOD0 to LOD2, and also runs `dress.py proxity --check`: 126 212 dressed triangles in eight files, the same solid as before.
+- `look_for_holes.py`: 0 holes and 0 specks in LOD0. LOD1 and LOD2 give exactly the same findings before and after.
+- Surfaces, panes apart: 88 to 23 in the main file and 15 to 5 in the bay. This counts slots in the files. It is not a draw call measurement, because the loader already merged the flat colours.
+
+Not done, the user asked for the game not to be opened: the five colours, broken glass and tyres, the doors (`Panels`, `Drive`, `Sides`), the far view, the other modes, the parked van of the missions, and draw calls and GPU time before and after. The parked van loads the same files through the same loader, but nobody has looked at it dressed.
