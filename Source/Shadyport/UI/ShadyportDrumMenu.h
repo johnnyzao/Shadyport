@@ -73,18 +73,11 @@ namespace ShadyportDrumMenu
         void Paint(const FPen& Pen) const;
     };
 
-    // Where the cylinder of the main menu sits and the edge its rows follow.
-    constexpr float HubX=100,HubY=430,HubR=226;
-    float RowLeft(float Middle);
-    float RowSpin(int32 Row,float Middle);
-
     struct FMenu
     {
         FClock Clock;
-        FSpring Spin,PlateY,PlateW;
         FShot Shot;
         float Entered=10;   // seconds since the menu page came into view
-        float Moved=10;     // seconds since the last change of row
-        int32 Row=INDEX_NONE,Page=INDEX_NONE,Fired=INDEX_NONE;
+        int32 Page=INDEX_NONE;
     };
 }

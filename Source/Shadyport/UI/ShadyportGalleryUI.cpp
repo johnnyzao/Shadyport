@@ -5,6 +5,8 @@
 #include "ShadyportTrade.h"
 #include "ShadyportHaze.h"
 #include "ShadyportMenu.h"
+#include "ShadyportMenuScene.h"
+#include "ShadyportProfile.h"
 #include "ShadyportPremiumStore.h"
 #include "../Commerce/ShadyportLocalCommerce.h"
 #include "ShadyportDrumMenu.h"
@@ -33,6 +35,14 @@
 
 namespace GalleryUI
 {
+    // Nine rows fit above the Back button. Longer garages use two columns.
+    FBox2f GarageTile(int32 Row)
+    {
+        constexpr int32 Rows=9;
+        const bool Pair=AShadyportCar::GarageCount>Rows;
+        const FVector2f At(ShadyportMenu::Left+(Row/Rows)*192,192+(Row%Rows)*32);
+        return FBox2f(At,At+FVector2f(Pair ? 186 : 378,29));
+    }
     float Scale(const FGeometry& G)
     {
         const auto Size=G.GetLocalSize();
@@ -119,8 +129,18 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
     }
     const float SceneA=bShowBoot ? Smooth(.02f,.62f,RevealT) : 1.f;
 
-    // 1. Live Lighthouse · Sol da Foz full-bleed backdrop with breathing & cursor parallax
-    if (Player.MenuArt)
+    // 1. The basement is rendered behind this panel. Until it is ready the picture stays black.
+    const bool bScene=!Player.bBase;
+    if (bScene)
+    {
+        const bool bReady=Player.Basement && Player.Basement->Shown();
+        const float Black=bShowBoot && !bReady ? Smooth(0.f,ShadyportMenu::SceneAt,RevealT) :
+            !bReady ? 1.f : bShowBoot ? 1.f-Smooth(ShadyportMenu::SceneAt+.05f,1.25f,RevealT) : 0.f;
+        if (Black>.005f) FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
+            ESlateDrawEffect::None,FLinearColor(0,0,0,Black));
+    }
+    // The bay stays behind My Base.
+    else if (Player.MenuArt)
     {
         FSlateBrush BgBrush;
         BgBrush.SetResourceObject(Player.MenuArt);
@@ -140,44 +160,36 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,CobaltDeep.CopyWithNewOpacity(SceneA));
     }
 
-    // Subtle Sol da Foz coastal mist & sunlit dust motes
-    for (int32 M=0;M<4;++M)
-    {
-        const float MX=FMath::Fmod(T*(14.f+M*5.f)+M*390.f,1680.f)-200.f;
-        const float MY=360.f+(M%2)*115.f+FMath::Sin(T*.4f+M)*14.f;
-        Round(MX,MY,420.f,92.f,46.f,Color(224,242,250,.045f*SceneA));
-    }
-    for (int32 P=0;P<18;++P)
-    {
-        const float Seed=float(P)*1.73f;
-        const float PX=FMath::Fmod(T*(9.f+(P%4)*4.f)+P*79.f,1320.f)-20.f;
-        const float PY=FMath::Fmod(740.f-T*(3.f+(P%3)*2.f)+P*47.f+FMath::Sin(T+Seed)*12.f,740.f);
-        const float Twinkle=.22f+.28f*FMath::Sin(T*1.6f+Seed);
-        const float Rad=1.4f+(P%3)*.8f;
-        Round(PX,PY,Rad*2.f,Rad*2.f,Rad,Color(255,252,240,Twinkle*SceneA));
-    }
-
     if (const UShadyportGuild* GuildAlert=Player.GetGameInstance()->GetSubsystem<UShadyportGuild>();
         GuildAlert && !GuildAlert->Notice.IsEmpty() && GuildAlert->AlertUntil>FPlatformTime::Seconds())
     {
         const auto AlertFill=Color(12,23,38,.96f);
-        Round(810,139,394,48,8,AlertFill,Gold.CopyWithNewOpacity(.55f),1.f);
-        Text(832,151,13,*GuildAlert->Notice,White,FName("Bold"));
+        const float W=ShadyportDrumMenu::FPen::Width(GuildAlert->Notice,13/.75f)+44;
+        Round(ShadyportMenu::Right-W,162,W,44,8,AlertFill,Gold.CopyWithNewOpacity(.55f),1.f);
+        Text(ShadyportMenu::Right-W+22,172,13,*GuildAlert->Notice,White,FName("Bold"));
     }
 
     const float MenuMaster=bShowBoot ? EaseOut(.15f,1.05f,RevealT) : 1.f;
 
-    // Lighthouse left architectural readability gradient (fades in with the menu UI)
+    // Dark towards the text. The pages cover more of the picture than the menu.
     const bool bPage=Player.bBase || Player.bSettings || Player.GuildPage.bOpen;
     if (MenuMaster>.005f || bPage)
     {
         const float GA=bPage ? 1.f : MenuMaster;
+        const auto Shade=[&](float Alpha) { return Color(6,10,18,Alpha*GA); };
+        if (bPage && bScene) FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
+            ESlateDrawEffect::None,Shade(.5f));
         FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
-            {FVector2f::ZeroVector,Color(8,17,30,.86f*GA)},
-            {FVector2f(Origin.X+420*S,0),Color(10,20,34,.68f*GA)},
-            {FVector2f(Origin.X+820*S,0),Color(10,20,34,.12f*GA)},
-            {FVector2f(ViewSize.X,0),Color(10,20,34,.22f*GA)}
+            {FVector2f::ZeroVector,Shade(.88f)},
+            {FVector2f(Origin.X+307*S,0),Shade(.6f)},
+            {FVector2f(Origin.X+(bPage ? 900 : 614)*S,0),Shade(0)},
+            {FVector2f(ViewSize.X,0),Shade(0)}
         },Orient_Vertical);
+        FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
+            {FVector2f::ZeroVector,Shade(0)},
+            {FVector2f(0,ViewSize.Y*.74f),Shade(0)},
+            {FVector2f(0,ViewSize.Y),Shade(.7f)}
+        },Orient_Horizontal);
     }
 
     const float X=ShadyportMenu::Left;
@@ -464,11 +476,13 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
             for (int32 GarageRow=0;GarageRow<AShadyportCar::GarageCount;++GarageRow)
             {
                 const int32 Variant=AShadyportCar::GarageCars[GarageRow];
-                const float Y=192+GarageRow*32;
+                const FBox2f Tile=GalleryUI::GarageTile(GarageRow);
+                const float Left=Tile.Min.X,Y=Tile.Min.Y,Wide=Tile.Max.X-Left;
                 const bool Focus=Player.GarageFocus==Variant,Active=Player.GarageCarIndex==Variant;
-                Round(X,Y,378,29,8,Focus ? Gold : Dark,Active ? Lime : Dark,Active ? 2 : 0);
-                Text(X+20,Y+1,16,AShadyportCar::FleetName(Variant),Focus ? Cobalt : White,FName("Bold"));
-                if (Active) Text(X+302,Y+6,10,TEXT("ACTIVE"),Focus ? Cobalt : Lime,FName("Bold"));
+                Round(Left,Y,Wide,29,8,Focus ? Gold : Dark,Active ? Lime : Dark,Active ? 2 : 0);
+                Text(Left+20,Y+1,16,AShadyportCar::FleetName(Variant),Focus ? Cobalt : White,FName("Bold"));
+                // A dot fits beside the longest name, the word does not.
+                if (Active) Round(Left+Wide-15,Y+11.5f,6,6,3,Focus ? Cobalt : Lime);
             }
             Round(X,483,146,40,6,Dark);
             Text(X+18,491,14,TEXT("Back"),White,FName("Bold"));
@@ -537,85 +551,59 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         return Layer;
     }
 
-    // 2. The cylinder holds one round for each row. The chosen round sits in front of its chamber.
+    // 2. The rows, what the chosen one does and the player's own data.
+    using ShadyportType::EFace;
     auto& Stage=Player.Stage;
+    const float Dt=Stage.Clock.Tick();
+    if (Stage.Page!=0) { Stage.Page=0; Stage.Entered=0; }
+    // The first entry follows the name.
+    Stage.Entered=bShowBoot ? FMath::Max(0.f,(RevealT-.8f)*.8f) : Stage.Entered+Dt;
+    const float Enter=Stage.Entered;
+    const int32 Row=FMath::Clamp(Player.MenuRow,0,ShadyportMenu::Count-1);
+    for (int32 I=0;I<ShadyportMenu::Count;++I)
     {
-        using namespace ShadyportDrumMenu;
-        const float Dt=Stage.Clock.Tick();
-        if (Stage.Page!=0) { Stage.Page=0; Stage.Entered=0; Stage.Row=INDEX_NONE; }
-        Stage.Entered=bShowBoot ? RevealT : FMath::Max(Stage.Entered+Dt,0.f);
-        // The first entry follows the name. Coming back from a page is quicker.
-        const float Enter=bShowBoot ? FMath::Max(0.f,(RevealT-.35f)*.62f) : Stage.Entered;
-        const int32 Row=FMath::Clamp(Player.MenuRow,0,ShadyportMenu::Count-1);
-        const float Mid=ShadyportMenu::RowMiddle(Row);
-        const float PlateGoal=42+FPen::Width(ShadyportMenu::Names[Row],34)+62;
-        if (Stage.Row==INDEX_NONE)
-        {
-            Stage.Spin.Set(RowSpin(Row,Mid));
-            Stage.PlateY.Set(Mid);
-            Stage.PlateW.Set(0);
-            Stage.Moved=10;
-            Stage.Row=Row;
-        }
-        if (Stage.Row!=Row)
-        {
-            Stage.Row=Row;
-            Stage.Moved=0;
-            Stage.PlateW.X=FMath::Min(Stage.PlateW.X,PlateGoal)*.5f;
-        }
-        Stage.Moved+=Dt;
-        // Shortest way around to the chamber of the row.
-        const float Goal=RowSpin(Row,Mid);
-        Stage.Spin.To(Stage.Spin.X+FMath::FindDeltaAngleRadians(Stage.Spin.X,Goal),Dt,430,23);
-        Stage.PlateY.To(Mid,Dt,900,44);
-        if (Enter>.22f) Stage.PlateW.To(PlateGoal,Dt,620,32);
-
-        const float Roll=ShadyportDrumMenu::Out(Enter,0,.62f),Kick=Stage.Shot.T<.4f ? FMath::Exp(-Stage.Shot.T*13)*13 : 0.f;
-        const FVector2f Hub(HubX-(1-Roll)*430-Kick+NormX*5,HubY+NormY*3);
-        const float Idle=.012f*FMath::Sin(T*.7f);
-        const bool bGone=Stage.Shot.T<1.f && Stage.Fired==Row;
-        Pen.Wheel(Hub,HubR,Stage.Spin.X-(1-Roll)*3.4f+Idle,255&~(Enter>.22f ? 1u<<Row : 0u),ShadyportDrumMenu::Smooth(Enter,0,.2f));
-
-        // The chosen row, then the others on top of the photo.
-        const float PlateA=bGone ? 0.f : ShadyportDrumMenu::Smooth(Enter,.2f,.3f);
-        const float PlateX=RowLeft(Stage.PlateY.X)-14-Kick+NormX*5;
-        if (PlateA>0)
-        {
-            Pen.Box(PlateX+6,Stage.PlateY.X-18,FMath::Max(0.f,Stage.PlateW.X-30),48,Deep.CopyWithNewOpacity(.35f*PlateA),10);
-            Pen.Round(PlateX,Stage.PlateY.X-24,Stage.PlateW.X,48,PlateA);
-        }
-        for (int32 I=0;I<ShadyportMenu::Count;++I)
-        {
-            const float A=ShadyportDrumMenu::Out(Enter,.16f+I*.05f,.48f+I*.05f);
-            if (A<=.005f) continue;
-            const float Middle=ShadyportMenu::RowMiddle(I),Start=ShadyportMenu::RowLeft(I)+(1-A)*-46+NormX*5;
-            // The lettering turns dark where the round covers it.
-            const float Pop=bGone ? 0.f : 1-ShadyportDrumMenu::Smooth(FMath::Abs(Stage.PlateY.X-Middle),4,22);
-            if (I==Row && bGone) continue;
-            Pen.Label(Start+12*Pop,Middle,30+4*Pop,ShadyportMenu::Names[I],
-                FMath::Lerp(White,Ink,Pop*PlateA).CopyWithNewOpacity(FMath::Lerp(.88f,1.f,Pop)*A),0,false,Pop<.2f);
-        }
-        const float WalletAlpha=ShadyportDrumMenu::Out(Enter,.5f,.9f);
-        Pen.Box(1020,48,184,44,Deep.CopyWithNewOpacity(.82f*WalletAlpha),6);
-        Pen.Label(1112,70,23,FString::Printf(TEXT("%d SC   +"),ShadyportSC::Get().Balance()),
-            ShadyportDrumMenu::Gold.CopyWithNewOpacity(WalletAlpha),166,true);
-        constexpr FHint Keys[]={{TEXT("↑ ↓"),TEXT("Navigate")},{TEXT("Enter"),TEXT("Confirm")}};
-        Pen.Hints(1204,676,Keys,true,ShadyportDrumMenu::Out(Enter,.5f,.9f));
+        const float A=ShadyportDrumMenu::Out(Enter,I*.04f,.32f+I*.04f);
+        if (A<=.005f) continue;
+        const float Start=ShadyportMenu::Edge-16.f*(1.f-A),Middle=ShadyportMenu::RowMiddle(I);
+        const auto Ink=(I==Row ? Gold : White).CopyWithNewOpacity((I==Row || I==0 ? 1.f : .72f)*A);
+        // Nominal sizes. The condensed face is drawn 12 % larger, which gives the approved height.
+        if (I==0) Pen.Title(Start,Middle,74.7f,ShadyportMenu::Names[I],Ink);
+        else Pen.Label(Start,Middle,27.4f,ShadyportMenu::Names[I],Ink);
     }
+    const float Late=ShadyportDrumMenu::Out(Enter,.3f,.7f);
+    Pen.Note(ShadyportMenu::Edge,667,15.2f,ShadyportMenu::Hints[Row],White.CopyWithNewOpacity(.82f*Late));
 
-    // 3. The finished name lands from the opening and stays as the menu title
+    const auto RightLabel=[&](float Middle,float Px,const FString& Value,FLinearColor Tint)
+    {
+        // Measured at the size on screen, so the three lines end on the same edge.
+        const float W=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Value,ShadyportType::Font(EFace::Label,Px*.75f),S).X/S;
+        Pen.Label(ShadyportMenu::Right-W,Middle,Px,Value,Tint.CopyWithNewOpacity(Late),0,false,true);
+    };
+    const auto* Guild=Player.GetGameInstance()->GetSubsystem<UShadyportGuild>();
+    if (Guild && !Guild->Alias.IsEmpty()) RightLabel(60,23.8f,Guild->Alias,White);
+    FString Money=FString::FromInt(ShadyportProfile::Local().Credits);
+    for (int32 At=Money.Len()-3;At>0;At-=3) Money.InsertAt(At,TEXT(" "));
+    RightLabel(92,23.8f,TEXT("$ ")+Money,Gold);
+    RightLabel(ShadyportMenu::WalletY+ShadyportMenu::WalletH*.5f,17.f,FString::Printf(TEXT("%d SC   +"),ShadyportSC::Get().Balance()),White);
+
+    // 3. The finished name, with the Lookout coin as its O, lands from the opening and stays as the title.
     if (Player.NameArt)
     {
         const float Glide=bShowBoot ? Smooth(.18f,1.02f,RevealT) : 1.f;
-        const float W=FMath::Lerp(AShadyportIntro::NameWidth,430.f,Glide), H=W*AShadyportIntro::NameHeight/AShadyportIntro::NameWidth;
-        const float NameX=FMath::Lerp(640.f-AShadyportIntro::NameWidth*.5f,X,Glide);
-        const float NameY=FMath::Lerp(360.f,134.f,Glide)-H*.5f;
+        const float W=FMath::Lerp(AShadyportIntro::NameWidth,330.f,Glide), H=W*AShadyportIntro::NameHeight/AShadyportIntro::NameWidth;
+        const float NameX=FMath::Lerp(640.f-AShadyportIntro::NameWidth*.5f,ShadyportMenu::Edge,Glide);
+        const float NameY=FMath::Lerp(360.f,66.f,Glide)-H*.5f;
         const float NameA=bShowBoot ? Smooth(0.f,.14f,RevealT) : 1.f;
         FSlateBrush NameBrush;
         NameBrush.SetResourceObject(Player.NameArt);
         if (NameA>.005f)
             FSlateDrawElement::MakeBox(Out,++Layer,Geo(NameX,NameY,W,H),&NameBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(NameA));
     }
+
+    // Leaving for another level: the picture goes dark while the choice is heard.
+    if (const float Gone=Player.GetWorldTimerManager().GetTimerElapsed(Player.Leaving);Gone>0.f)
+        FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
+            ESlateDrawEffect::None,FLinearColor(0,0,0,Smooth(0.f,.28f,Gone)));
 
     Out.PopClip();
     return Layer;
@@ -645,7 +633,6 @@ int32 UShadyportGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G
         if (bMap && Shot.T<.75f)
             Pen.Barrel({FMath::Lerp(Shot.X+90,640.f,ShadyportDrumMenu::Smooth(Shot.T,0,.4f)),FMath::Lerp(Shot.Y+24,360.f,ShadyportDrumMenu::Smooth(Shot.T,0,.4f))},
                 30+3300*FMath::Pow(Shot.T/.75f,2.6f));
-        Shot.Paint(Pen);
         return Layer;
     }
     return Layer;
@@ -775,8 +762,8 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
             for (int32 GarageRow=0;GarageRow<AShadyportCar::GarageCount;++GarageRow)
             {
                 const int32 Variant=AShadyportCar::GarageCars[GarageRow];
-                const float Top=192+GarageRow*32;
-                if (!ShadyportHaze::In(V,ShadyportMenu::Left,Top,378,29)) continue;
+                const FBox2f Tile=GalleryUI::GarageTile(GarageRow);
+                if (!ShadyportHaze::In(V,Tile.Min.X,Tile.Min.Y,Tile.Max.X-Tile.Min.X,29)) continue;
                 P->GarageFocus=Variant;
                 P->BaseAction(EKeys::Enter);
                 return FReply::Handled();
@@ -821,7 +808,7 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
         bSpinning=!StreetClick(*P,V);
         return FReply::Handled();
     }
-    if (P->View==EGalleryView::Menu && ShadyportHaze::In(V,1020,48,184,44))
+    if (P->View==EGalleryView::Menu && ShadyportHaze::In(V,ShadyportMenu::WalletX,ShadyportMenu::WalletY,ShadyportMenu::WalletW,ShadyportMenu::WalletH))
     {
         ShadyportPremiumStore::Open(*P,6);
         return FReply::Handled();

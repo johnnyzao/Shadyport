@@ -102,6 +102,7 @@ private:
 #if !UE_BUILD_SHIPPING
     void SettingsProbe(const FString& Path);
     void MenuProbe(const FString& Folder);
+    void BasementProbe(const FString& Folder);
     void DisplayProbe(const FString& Path);
     void CrosshairProbe(const FString& Path);
 #endif
@@ -130,6 +131,9 @@ private:
     UPROPERTY() TObjectPtr<class UTexture2D> MenuArt;
     UPROPERTY() TObjectPtr<class UTexture2D> NameArt;
     UPROPERTY() TObjectPtr<class AShadyportIntro> Intro;
+    // The basement with the player's character behind the menu.
+    UPROPERTY() TObjectPtr<class AShadyportMenuScene> Basement;
+    void UpdateBasement();
     // First-entry cinematic (UI/ShadyportBooking.cpp). It plays before the Drum menu opening and hands over to it.
     TSharedPtr<class FShadyportBooking> Booking;
     void StartOpening();

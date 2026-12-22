@@ -4,7 +4,7 @@ Chosen by the player on 16 December 2026, in [entry study 02](../../.runtime/pre
 
 ![Bullets going in, shots, banknotes and menu](Entry/Drum.jpg)
 
-Eight bullets enter the drum, one for each part of the arsenal that has just loaded: the seven weapons and the charms. Each shot drives in a letter and releases banknotes. The Lookout coin comes out of the centre and turns to become the O. The name slides to the place of the menu title.
+Eight bullets enter the drum, one for each part of the arsenal that has just loaded: the seven weapons and the charms. Each shot drives in a letter and releases banknotes. The Lookout coin comes out of the centre and turns to become the O. The name slides to the top left corner of the [menu](Menu.md) and stays there as its title, while the basement appears behind it.
 
 - The scene is 3D and runs in the game: `Source/Shadyport/UI/ShadyportIntro.cpp`. The menu panel only draws once the name is complete.
 - Any key or click skips to the name, as soon as the arsenal is loaded.

@@ -7,6 +7,7 @@
 #include "ShadyportPremiumStore.h"
 #include "../../../Commerce/ShadyportSCOutfits.h"
 #include "ShadyportIntro.h"
+#include "ShadyportMenuScene.h"
 #include "ShadyportBooking.h"
 #include "ShadyportConnection.h"
 #include "Engine/GameInstance.h"
@@ -189,6 +190,8 @@ void AShadyportGallery::BeginPlay()
         SettingsProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportMenuProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         MenuProbe(SettingsShots);
+    if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportBasementProbe="),SettingsShots) && !SettingsShots.IsEmpty())
+        BasementProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportDisplayProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         DisplayProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportCrosshairProbe="),SettingsShots) && !SettingsShots.IsEmpty())
@@ -270,18 +273,34 @@ void AShadyportGallery::SwitchView(EGalleryView Next)
             FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportSettingsProbe=")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportMenuProbe=")) ||
+            FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportBasementProbe=")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportCrosshairProbe="));
         bMenuBootDone=bAutoSkip;
         // A profile's first entry passes through the custody room before the opening.
         if (!bMenuBootDone && !Intro && !Booking && FShadyportBooking::Wanted()) Booking=MakeShared<FShadyportBooking>(this);
         if (!Booking) StartOpening();
+        if (!bBase)
+        {
+            // Another scene on every entry, with the look the player has now.
+            if (!Basement) Basement=GetWorld()->SpawnActor<AShadyportMenuScene>();
+            Basement->Enter();
+        }
     }
     else if (MenuAmbience)
     {
         MenuAmbience->Stop();
         MenuAmbience=nullptr;
     }
+    UpdateBasement();
     SetCursorMode(View==EGalleryView::Menu || bFitting);
+}
+
+// On screen behind the menu, Settings and Guild. The map covers it and the other places have their own light.
+void AShadyportGallery::UpdateBasement()
+{
+    if (!Basement) return;
+    const bool bOpened=!IsMenuLoading() || (Intro && Intro->Reveal()>=ShadyportMenu::SceneAt);
+    Basement->Show(View==EGalleryView::Menu && !bBase && !bMap && !Booking && bOpened);
 }
 
 void AShadyportGallery::StartOpening()
@@ -323,9 +342,8 @@ bool AShadyportGallery::InputKey(const FInputKeyEventArgs& Args)
 
 void AShadyportGallery::FireRow()
 {
-    const float Middle=ShadyportMenu::RowMiddle(MenuRow);
-    Stage.Shot.Fire(ShadyportMenu::RowLeft(MenuRow)-14,Middle-24,FMath::Max(150.f,Stage.PlateW.X),48);
-    Stage.Fired=MenuRow;
+    // The map opens from here.
+    Stage.Shot.Fire(ShadyportMenu::Edge,ShadyportMenu::RowMiddle(MenuRow)-24,150,48);
 }
 
 // The shot is seen before the level changes or the game closes.
@@ -388,7 +406,7 @@ void AShadyportGallery::Action(FKey K)
         if (K==EKeys::Enter)
         {
             FireRow();
-            ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Fire,true);
+            ShadyportSfx::Menu(this,MenuRow==ShadyportMenu::Map ? ShadyportSfx::EMenu::Fire : ShadyportSfx::EMenu::Latch,true);
             if (MenuRow==ShadyportMenu::Outfit) OpenWardrobe();
             else if (MenuRow==ShadyportMenu::Premium) ShadyportPremiumStore::Open(*this);
             else if (MenuRow==ShadyportMenu::Settings) OpenSettings();
@@ -457,7 +475,7 @@ void AShadyportGallery::UpdateCamera(float Dt)
         if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportIntroProbe="),Folder))
         {
             static int32 Shot=0;
-            if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportIntroSkip")) && Intro->Elapsed()>.5f) Action(EKeys::Enter);
+            if (!bMenuBootDone && FParse::Param(FCommandLine::Get(),TEXT("ShadyportIntroSkip")) && Intro->Elapsed()>.5f) Action(EKeys::Enter);
             if (bMenuBootDone || Intro->Elapsed()>=Shot*.1f)
                 FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,FString::Printf(TEXT("%03d.png"),Shot++)),true,false);
             if (bMenuBootDone)
@@ -548,6 +566,7 @@ void AShadyportGallery::PlayerTick(float Dt)
     if (bFitting && StreetRig && (StreetPieces&StreetFitting::Jacket))
         StreetFitting::Update(*StreetRig,Street[ShadyportStreet::Sex]);
     UpdateCamera(Dt);
+    UpdateBasement();
     ShadyportSfx::Menu(this,WorldMap.TakeCue(),true);
     if (bMap && !bBase && View==EGalleryView::Menu) MapResult(ShadyportWorldMap::Tick(WorldMap,Dt));
     GuildTick(Dt);

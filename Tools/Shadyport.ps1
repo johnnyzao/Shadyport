@@ -277,7 +277,7 @@ switch ($Action) {
     }
     'Package' {
         # Build-ShadyportEditor has just run. A second editor build would fail with a Live window open.
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Shadyport/Maps/PortoGaia+/Game/Shadyport/Maps/Marina+/Game/Shadyport/Maps/Menu+/Game/Shadyport/Maps/TestZone -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Shadyport/Maps/PortoGaia+/Game/Shadyport/Maps/Marina+/Game/Shadyport/Maps/Menu+/Game/Shadyport/Maps/MenuBasement+/Game/Shadyport/Maps/TestZone -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Shadyport.ps1')

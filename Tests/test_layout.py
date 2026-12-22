@@ -39,7 +39,7 @@ class ProjectLayout(unittest.TestCase):
                        "Characters", "Vehicles", "Wardrobe", "Equipment",
                        "Environments/Foz", "Interface", "Shared"):
             self.assertTrue((ASSETS / family).is_dir(), family)
-        for name in ("PortoGaia", "Marina", "Menu", "TestZone"):
+        for name in ("PortoGaia", "Marina", "Menu", "MenuBasement", "TestZone"):
             self.assertTrue((ROOT / "Content/Shadyport/Maps" / f"{name}.umap").is_file(), name)
 
     def test_continuous_session(self):

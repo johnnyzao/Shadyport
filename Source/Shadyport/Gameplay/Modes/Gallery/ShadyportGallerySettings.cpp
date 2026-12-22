@@ -4,6 +4,9 @@
 #include "ShadyportDisplay.h"
 #include "ShadyportSfx.h"
 #include "Engine/World.h"
+#include "RHI.h"
+#include "ShadyportMenuScene.h"
+#include "UnrealClient.h"
 
 void AShadyportGallery::OpenSettings()
 {
@@ -102,6 +105,53 @@ void AShadyportGallery::MenuProbe(const FString& Folder)
         FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,FString::Printf(TEXT("%05d.png"),
             FMath::RoundToInt32(GetWorld()->GetTimeSeconds()*1000))),true,false);
     }),.05f,true);
+}
+
+// -ShadyportBasementProbe=<folder>: the five scenes behind the menu, three frames of each, then Settings, Guild, the map
+// and the Wardrobe. It also writes the average frame time of each scene, then quits.
+void AShadyportGallery::BasementProbe(const FString& Folder)
+{
+    constexpr float First=6,Each=7;
+    const auto At=[this](float Time,TFunction<void(AShadyportGallery&)> Run)
+    {
+        FTimerHandle Timer;
+        GetWorldTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(this,[this,Run]{ Run(*this); }),Time,false);
+    };
+    const auto Shot=[Folder](const FString& Name)
+    {
+        return [File=FPaths::Combine(Folder,Name+TEXT(".png"))](AShadyportGallery&) { FScreenshotRequest::RequestScreenshot(File,true,false); };
+    };
+    for (int32 I=0;I<AShadyportMenuScene::Scenes;++I)
+    {
+        const float Start=First+I*Each;
+        const auto Clock=MakeShared<TPair<double,uint64>>();
+        At(Start,[I](AShadyportGallery& G) { G.Basement->Enter(I); G.MenuRow=I; });
+        At(Start+1.2f,Shot(FString::Printf(TEXT("%d-a"),I)));
+        At(Start+1.8f,[Clock](AShadyportGallery&) { *Clock={FPlatformTime::Seconds(),GFrameCounter}; });
+        At(Start+4.2f,[Clock,I](AShadyportGallery&)
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BASEMENT scene=%d ms=%.2f gpu=%.2f"),I,
+                (FPlatformTime::Seconds()-Clock->Key)*1000./FMath::Max<uint64>(1,GFrameCounter-Clock->Value),
+                FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+        });
+        At(Start+4.6f,Shot(FString::Printf(TEXT("%d-b"),I)));
+        At(Start+6.4f,Shot(FString::Printf(TEXT("%d-c"),I)));
+    }
+    At(First+2*Each+5,[](AShadyportGallery& G) { G.ConsoleCommand(TEXT("ProfileGPU")); });
+    float Time=First+AShadyportMenuScene::Scenes*Each;
+    const auto Page=[&](const TCHAR* Name,int32 Row)
+    {
+        At(Time,[Row](AShadyportGallery& G) { G.MenuRow=Row; G.Action(EKeys::Enter); });
+        At(Time+2.2f,Shot(Name));
+        At(Time+2.6f,[](AShadyportGallery& G) { G.Action(EKeys::Escape); });
+        Time+=3.4f;
+    };
+    Page(TEXT("settings"),ShadyportMenu::Settings);
+    Page(TEXT("guild"),ShadyportMenu::Guild);
+    Page(TEXT("map"),ShadyportMenu::Map);
+    Page(TEXT("wardrobe"),ShadyportMenu::Outfit);
+    At(Time+1.f,Shot(TEXT("back")));
+    At(Time+2.f,[](AShadyportGallery&) { FPlatformMisc::RequestExit(false); });
 }
 
 // -ShadyportSettingsProbe=<path>: opens Settings from the menu row, binds a side button and
