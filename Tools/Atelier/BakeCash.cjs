@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Records «Por cima do ombro» of the shadyport-dinheiro-01 preview for the game, without opening Unreal:
 //   node Tools/Atelier/BakeCash.cjs [--check]      destino: Motion/ShoulderCash.bin
-// Six variants, in this order: near and far on the table, at 0, 9 and 18 cm from the top. The game blends near and far.
+// One variant for every object, place and height: the game moves the object to the hand.
 // CASH v1 LE: magic, u32 version/bones/frames/variants, f32 Hz/duration/grab/release/stow, names
-// (u16 + ASCII) and, per variant and frame, the bundle followed by the bones: int16 XYZ in 0.1 mm and XYZW in SNORM16.
+// (u16 + ASCII) and, per variant and frame, the object in the hand followed by the bones: int16 XYZ in 0.1 mm and XYZW in SNORM16.
 // Positions in component space, with rotations relative to the bind pose. Three -> Unreal: (X, Z, Y).
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http');
@@ -14,8 +14,7 @@ const root=path.resolve(__dirname,'../..');
 const study=path.join(root,'.runtime/previews/shadyport-dinheiro-01');
 const target=path.join(root,'Assets/Characters/Motion/ShoulderCash.bin');
 const HZ=60,ACTION=3;
-// The distance follows Reach in ShadyportCashCadence.cpp: the player moves away from the tall stacks to stretch the arm.
-const VARIANTS=[0,.09,.18].flatMap((y,h)=>[{id:'p'+h,z:[.12,.20,.30][h],y},{id:'l'+h,z:[.21,.24,.34][h],y}]);
+const VARIANTS=[{id:'p0',z:.12,y:0}];
 
 async function record(names,variants,index,hz){
   const {stage}=await import('./cena.js'),{acoes,LISTA}=await import('./acoes.js');

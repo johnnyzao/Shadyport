@@ -1,6 +1,5 @@
 #include "ShadyportConnection.h"
-#include "ShadyportCashCadence.h"
-#include "ShadyportWearPack.h"
+#include "ShadyportLootGesture.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportHomeMode.h"
 #include "ShadyportText.h"
@@ -43,23 +42,13 @@ namespace CashDeskSim
             Mesh.AddInstance(FTransform(FRotator(0,90.+Random.FRandRange(-2.f,2.f),0),Base+Shift,FVector(1,1,Scale)));
         }
     }
-    // A full stack on the table is one light mesh. The detailed bundles stay for the hand and the remainder.
+    // A full stack on the table is one light mesh. The detailed bundles stay for the remainder.
     void AddBrick(UInstancedStaticMeshComponent& Mesh,int32 Index)
     {
         FRandomStream Random(412+Index*31);
         const FVector Shift(Random.FRandRange(-.1f,.1f),Random.FRandRange(-.12f,.12f),0);
         Mesh.AddInstance(FTransform(FRotator(0,(Index%2 ? 270. : 90.)+Random.FRandRange(-.8f,.8f),0),Slot(Index)+Shift));
     }
-}
-
-bool AShadyportCharacter::CashGrip(FTransform& Centre,float& HeightCm,float& Weight) const
-{
-    const auto* PC=Cast<AShadyportPlayerController>(GetController());
-    if (!PC || PC->CashWeight<=0 || PC->GetPawn()!=this) return false;
-    Centre=PC->CashCentre;
-    HeightCm=PC->CashHeight;
-    Weight=PC->CashWeight;
-    return true;
 }
 
 int32 AShadyportPlayerController::PocketCash() const
@@ -157,8 +146,6 @@ void AShadyportPlayerController::CashTick(AShadyportCharacter& Runner)
         };
         CashPile=Make(Brick);
         CashLoose=Make(Notes);
-        CashHand=Make(Notes);
-        CashHand->SetVisibility(false);
         CashDesk=Desk;
         CashStart=0;
         UE_LOG(LogTemp,Display,TEXT("CASH_DESK ready %s"),*Origin.ToString());
@@ -172,12 +159,14 @@ void AShadyportPlayerController::CashTick(AShadyportCharacter& Runner)
         FVector::DotProduct(GetControlRotation().Vector(),Desk.GetUnitAxis(EAxis::X))>.45;
     auto Stop=[&]()
     {
-        CashHand->ClearInstances();
-        CashWeight=0;
         CashAmount=0;
         bCashTaking=bCashHeld=false;
     };
-    if (!bCashNear && (bCashTaking || bCashHeld || CashAmount)) Stop();
+    if (!bCashNear && (bCashTaking || bCashHeld || CashAmount))
+    {
+        if (CashAmount && !bCashDone) ShadyportLootGesture::Cancel(Runner);
+        Stop();
+    }
     if (bCashTaking && !CashAmount)
     {
         CashAmount=FMath::Min(Stack,CashBalance);
@@ -186,63 +175,25 @@ void AShadyportPlayerController::CashTick(AShadyportCharacter& Runner)
         {
             CashStart=Now;
             bCashDone=false;
-            CashHeight=Height(CashAmount);
             CashSlot=CashLayout.Target();
-            ShadyportCashCadence::ChooseHand(Runner);
-            CashHand->SetVisibility(false);
-            CashHand->ClearInstances();
-            Add(*CashHand,CashAmount,CashSlot,FVector(0,0,-CashHeight*.5));
+            const FTransform Seat(FRotator(0,90,0),Slot(CashSlot)+FVector(0,0,Height(CashAmount)*.5));
+            ShadyportLootGesture::Play(Runner,ShadyportFieldGrid::Cash,CashAmount,Seat*Desk,false);
         }
     }
     if (CashAmount)
     {
-        const FVector Target=Slot(CashSlot);
-        const bool bMirror=ShadyportCashCadence::Mirrored(Runner);
-        const FVector Stand(ShadyportCashCadence::Stand(Target,bMirror),Local.Z);
-        const FVector Delta=Stand-Local;
-        if (!bCashDone && Delta.Size()>3. && CashWeight==0)
-        {
-            // Drive the normal locomotion layer during the short step to the selected pile.
-            const double Dt=FMath::Max(.001,double(World->GetDeltaSeconds()));
-            if (Delta.Size()<=135.*Dt)
-            {
-                // Slow frames overshoot the tolerance, so a rest that fits in one frame is closed directly.
-                Runner.GetCharacterMovement()->StopMovementImmediately();
-                Runner.SetActorLocation(Desk.TransformPosition(Stand),true);
-                if (Now-CashStart>1.8 && FVector::Dist(Desk.InverseTransformPosition(Runner.GetActorLocation()),Stand)>3.) Stop();
-                return;
-            }
-            Runner.GetCharacterMovement()->Velocity=Desk.TransformVectorNoScale(Delta/Dt).GetClampedToMaxSize(135.);
-            Runner.AddMovementInput(Desk.TransformVectorNoScale(Delta.GetSafeNormal()),.24f);
-            if (Now-CashStart>1.8) Stop();
-            return;
-        }
-        if (!CashWeight && !bCashDone) CashStart=Now;
-        Runner.GetCharacterMovement()->StopMovementImmediately();
-        Runner.SetActorRotation(Desk.Rotator());
-        const double T=FMath::Clamp((Now-CashStart)/ShadyportCashCadence::Duration,0.,1.);
-        const FVector Seat=Target+FVector(0,0,CashHeight*.5);
-        const FTransform Anchor(FRotator(0,-90,0),FVector(Local.X,Local.Y,-78.));
-        FVector Mouth;
-        const bool bBag=ShadyportWearPack::Mouth(Runner,Mouth);
-        if (bBag) Mouth=(Anchor*Desk).InverseTransformPosition(Mouth);
-        // Seat of the stack seen from the runner: X left, Y forward, Z above the floor.
-        const FTransform Clip=ShadyportCashCadence::Carry(T,Target,FVector(Local.Y-Target.Y,Target.X-Local.X,78.+Seat.Z),bBag ? &Mouth : nullptr,bMirror);
-        // Each instance already has a quarter turn in Add. Keep the table orientation at pickup.
-        CashCentre=FTransform(FRotator(0,90,0))*Clip*Anchor*Desk;
-        CashWeight=FMath::Max(.001,ShadyportCashCadence::Blend(T));
-        CashHand->SetWorldTransform(CashCentre);
-        if (!bCashDone && T>=ShadyportCashCadence::Take)
+        // The money leaves the table as the object starts its jump to the hand. The gesture itself is only drawn.
+        const double T=(Now-CashStart)/ShadyportLootGesture::Duration;
+        if (!bCashDone && T>=ShadyportLootGesture::Leave)
         {
             if (!TakeCash(CashAmount))
             {
                 ClientMessage(ShadyportText::Show(TEXT("No room for the cash")));
+                ShadyportLootGesture::Cancel(Runner);
                 Stop();
-                return;
             }
             bCashDone=true;
         }
-        CashHand->SetVisibility(bCashDone && T<ShadyportCashCadence::Stowed);
         if (T>=1.)
         {
             const bool bRepeat=bCashHeld;

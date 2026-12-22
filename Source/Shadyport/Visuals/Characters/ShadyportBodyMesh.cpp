@@ -1,5 +1,5 @@
 #include "ShadyportBodyMesh.h"
-#include "ShadyportCashCadence.h"
+#include "ShadyportLootGesture.h"
 #include "ShadyportSupportGrip.h"
 #include "Components/StaticMeshComponent.h"
 #include "ShadyportSoles.h"
@@ -1790,11 +1790,9 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         for (int I=0;I<2;++I) Knees[I].bValid=false;
     const auto* Mesh=GetSkeletalMeshAsset();
     const auto* Runner=Cast<AShadyportCharacter>(GetOwner());
-    FTransform CashCentre;
-    float CashHeight=0.f, CashWeight=0.f;
-    const bool bCash=bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
+    const bool bLoot=bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
         Runner->OnFootNow() && !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics() &&
-        Runner->CashGrip(CashCentre,CashHeight,CashWeight);
+        ShadyportLootGesture::Phase(*Runner)>=0.;
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Ride &&
         !Runner->Out() && !IsSimulatingPhysics())
     {
@@ -3204,49 +3202,23 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             if (Runner->Utility) PlaceHeldModel(Pose,Ref);
         }
     }
-    if (bCash)
+    if (bLoot)
     {
-        const double T=ShadyportCashCadence::Phase(*Runner);
         auto& Animated=GetEditableComponentSpaceTransforms();
         const auto& Ref=Mesh->GetRefSkeleton();
-        if (T>=0.)
+        const double Floor=-FMath::Clamp(double(Runner->GetCharacterMovement()->CurrentFloor.GetDistanceToFloor()),0.,4.);
+        const int32 Holding=Ref.FindBoneIndex(Arms[Runner->Loot.bMirror ? 0 : 1].End);
+        auto* Held=HeldModel.Get();
+        const bool bPlaced=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Animated.IsValidIndex(Holding);
+        const FTransform Model=bPlaced ? Held->GetRelativeTransform().GetRelativeTransform(Animated[Holding]) : FTransform::Identity;
+        ShadyportLootGesture::Apply(Animated,Ref,*Runner,Floor);
+        // Already placed by the layers above: it goes with the hand that holds it.
+        if (bPlaced)
         {
-            const double Floor=-FMath::Clamp(double(Runner->GetCharacterMovement()->CurrentFloor.GetDistanceToFloor()),0.,4.);
-            const FVector Spot=ShadyportCashCadence::Spot(*Runner);
-            const bool bMirror=ShadyportCashCadence::Mirrored(*Runner);
-            const int32 Holding=Ref.FindBoneIndex(Arms[bMirror ? 0 : 1].End);
-            auto* Held=HeldModel.Get();
-            const bool bPlaced=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Animated.IsValidIndex(Holding);
-            const FTransform Model=bPlaced ? Held->GetRelativeTransform().GetRelativeTransform(Animated[Holding]) : FTransform::Identity;
-            ShadyportCashCadence::Apply(Animated,Ref,T,Floor,Spot,bMirror);
-            // Already placed by the layers above: it goes with the hand that holds it.
-            if (bPlaced)
-            {
-                const FTransform Moved=Model*Animated[Holding];
-                Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
-            }
-            // The stack starts at its real place on the table. Only the free arm follows that offset,
-            // keeping the recorded elbow pole and hand rotation.
-            const double Contact=ShadyportCashCadence::Follow(T);
-            const FLimb& Arm=Arms[bMirror ? 1 : 0];
-            const int32 Wrist=Ref.FindBoneIndex(Arm.End),Elbow=Ref.FindBoneIndex(Arm.Lower);
-            const int32 Shoulder=Ref.FindBoneIndex(Arm.Upper);
-            if (Contact>0. && Animated.IsValidIndex(Wrist) && Animated.IsValidIndex(Elbow) && Animated.IsValidIndex(Shoulder))
-            {
-                const FVector Shift=GetComponentTransform().InverseTransformPosition(CashCentre.GetLocation())
-                    -ShadyportCashCadence::Bundle(T,Spot,bMirror).GetLocation()-FVector(0,0,Floor);
-                const FVector Target=Animated[Wrist].GetLocation()+Shift*Contact;
-                const FQuat Grip=Animated[Wrist].GetRotation();
-                const FVector Pole=Animated[Elbow].GetLocation()-Animated[Shoulder].GetLocation();
-                FBendMemory Bend;
-                Reach(Animated,Ref,Arm,Target,Pole,1.f,0.,0.,Bend,0.,true);
-                TransformBranch(Animated,Ref,Wrist,Grip*Animated[Wrist].GetRotation().Inverse(),Animated[Wrist].GetLocation());
-                // Protract the shoulder for the far row without stretching the forearm.
-                const FVector Residual=(Target-Animated[Wrist].GetLocation()).GetClampedToMaxSize(5.);
-                for (int32 I=0;I<Animated.Num();++I)
-                    if (I==Shoulder || Ref.BoneIsChildOf(I,Shoulder)) Animated[I].AddToTranslation(Residual);
-            }
+            const FTransform Moved=Model*Animated[Holding];
+            Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
         }
+        ShadyportLootGesture::Place(Animated,Ref,*Runner,Floor);
     }
     Super::FinalizeBoneTransform();
 }

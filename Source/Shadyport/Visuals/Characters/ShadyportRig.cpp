@@ -16,7 +16,7 @@
 #include "ShadyportPlateMotion.h"
 #include "ShadyportConsume.h"
 #include "ShadyportMedkit.h"
-#include "ShadyportCashCadence.h"
+#include "ShadyportLootGesture.h"
 #include "ShadyportWearPack.h"
 #include "ShadyportCarryStudy.h"
 #include "ShadyportRunnerAppearance.h"
@@ -293,19 +293,20 @@ void AShadyportCharacter::UpdateRig(float Dt)
     if (bStreet) UpdateStreet(Local);
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
-        // A withdrawal at the home desk can start without an equipped backpack.
+        ShadyportLootGesture::Update(*this,Dt);
+        // Loot can be taken without an equipped backpack.
         // Borrow the same visual only, without modifying inventory or player state.
-        const bool bWithdraw=Local && ShadyportCashCadence::Phase(*this)>=0.;
+        const bool bLooting=ShadyportLootGesture::Phase(*this)>=0.;
         const uint8 Equipped=Identity ? Identity->MarketPack : 0;
-        const uint8 DisplayPack=bWithdraw && !Equipped ? uint8(ShadyportTrade::Duffel1) : Equipped;
-        if ((Identity || bWithdraw) && VisiblePack!=DisplayPack)
+        const uint8 DisplayPack=bLooting && !Equipped ? uint8(ShadyportTrade::Duffel1) : Equipped;
+        if ((Identity || bLooting) && VisiblePack!=DisplayPack)
         {
             ShadyportWearPack::Apply(this,DisplayPack);
             VisiblePack=DisplayPack;
             if (Local && Equipped && FootAudio.Started)
                 FootAudio.Play(this,FShadyportFootAudio::Pack);
         }
-        if (bWithdraw)
+        if (bLooting)
             if (auto* Duffel=FindComponentByClass<UShadyportDuffelPart>(); Duffel && Duffel->GetComponentTickInterval()>0)
                 Duffel->SetComponentTickIntervalAndCooldown(0.f);
         if (Local) ShadyportRunnerAppearance::Atelier(Eyes.Get());
@@ -549,9 +550,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
         auto* Body=CastChecked<UShadyportBodyMesh>(GetMesh());
         // Over the left shoulder the body holds the weapon left-handed. Consumables and the case keep their right-hand poses.
         const bool bHandHold=!ShowConsumeGesture() && !HasCase();
-        // A cash pickup keeps the weapon in the hand it started with.
-        const auto* Taker=Cast<AShadyportPlayerController>(GetController());
-        const float LeftHold=Taker && Taker->CashAmount>0 ? (Body->bCashMirror ? 1.f : 0.f) : bHandHold ? (Local ? .5f*(1.f-Shoulder.Side()) : bLeftHold ? 1.f : 0.f) : 0.f;
+        // A loot gesture keeps the weapon in the hand it started with.
+        const float LeftHold=ShadyportLootGesture::Phase(*this)>=0. && !Body->bMotionFree ? (Loot.bMirror ? 1.f : 0.f) : bHandHold ? (Local ? .5f*(1.f-Shoulder.Side()) : bLeftHold ? 1.f : 0.f) : 0.f;
         Body->SetHandMirror(LeftHold,Dt,false);
         // While mirrored the body places the model itself (see UShadyportBodyMesh::HeldModel).
         bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
@@ -811,6 +811,7 @@ void AShadyportCharacter::EmitPulse()
 void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuantize>& EndPoints)
 {
     if (GetNetMode()==NM_DedicatedServer) return;
+    ShadyportLootGesture::Cancel(*this);
     const bool Local=IsLocallyControlled() && !IsBot();
     if (FApp::CanEverRender())
     {

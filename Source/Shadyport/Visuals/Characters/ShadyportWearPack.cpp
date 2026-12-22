@@ -4,7 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
-#include "ShadyportCashCadence.h"
+#include "ShadyportLootGesture.h"
 #include "ShadyportCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ShadyportCar.h"
@@ -205,10 +205,10 @@ void UShadyportDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FAc
         if (auto* Top=Lid.Get()) Top->SetHiddenInGame(bStowed);
     }
     if (bStowed) return;
-    // A cash pickup raises the rate so the bag follows the back. Drop it again afterwards.
-    const double T=Runner ? ShadyportCashCadence::Phase(*Runner) : -1.;
+    // A loot gesture raises the rate so the bag follows the back. Drop it again afterwards.
+    const double T=Runner ? ShadyportLootGesture::Phase(*Runner) : -1.;
     Fit(*Driver);
-    // Opens as the pickup starts and closes once the stack is inside. Stays open between stacks while the key is held.
-    Unzip(*Driver,DeltaTime,T>=0. && (T<ShadyportCashCadence::Stowed || ShadyportCashCadence::Held(*Runner)));
+    // Opens as the gesture starts and closes once the object is inside, unless another one follows.
+    Unzip(*Driver,DeltaTime,T>=0. && (T<ShadyportLootGesture::Stowed || ShadyportLootGesture::Waiting(*Runner)));
     if (GetComponentTickInterval()==0.f && T<0. && Open<=0.f) SetComponentTickInterval(.5f);
 }

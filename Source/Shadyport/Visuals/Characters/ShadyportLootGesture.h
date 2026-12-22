@@ -1,0 +1,55 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class AShadyportCharacter;
+class UStaticMesh;
+class UStaticMeshComponent;
+struct FReferenceSkeleton;
+
+// One item on its way to the backpack. Every client draws its own.
+struct FShadyportLootThrow
+{
+    struct FItem
+    {
+        TWeakObjectPtr<UStaticMesh> Mesh;
+        FTransform Home;       // Where it lies in the world. The location is its centre.
+        bool bInside=false;    // It comes out of a drawer, so it grows on the way to the hand.
+    };
+    FItem Item;
+    TOptional<FItem> Next;
+    TWeakObjectPtr<UStaticMeshComponent> Object;
+    double Start=-1,Cancelled=-1;
+    float Legs=1.f;
+    bool bMirror=false;
+};
+
+namespace ShadyportLootGesture
+{
+    // Over the shoulder, recorded by Tools/Atelier/BakeCash.cjs in Motion/ShoulderCash.bin.
+    // One take for every object, place and height: the object jumps to the hand, shrinks to fit it and flies into the bag.
+    // The free arm reaches out and throws, the other keeps the weapon. With the weapon over the left shoulder
+    // everything is mirrored. Times are normalised, except for the duration in seconds.
+    constexpr double Duration=66./60.;
+    constexpr double Leave=.18/Duration;
+    constexpr double Take=.32/Duration;
+    constexpr double Drop=.64/Duration;
+    constexpr double Stowed=.98/Duration;
+
+    // Model of an inventory item. Items without one travel in a tied sack.
+    UStaticMesh* Model(uint8 Kind,int32 Count);
+    // A second item waits for its turn. Further ones replace the one that waits.
+    void Play(AShadyportCharacter& Runner,uint8 Kind,int32 Count,const FTransform& Home,bool bInside);
+    void Cancel(AShadyportCharacter& Runner);
+    void Update(AShadyportCharacter& Runner,float Dt);
+    // Negative outside a gesture.
+    double Phase(const AShadyportCharacter& Runner);
+    // Another item follows, so the bag stays open.
+    bool Waiting(const AShadyportCharacter& Runner);
+    // Turn that lays the long side of the object across the palm.
+    FQuat Turn(const UStaticMesh& Mesh);
+    // The arm that holds the weapon keeps its own pose over the moving chest.
+    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const AShadyportCharacter& Runner,double Floor);
+    // Places the object on the finished pose.
+    void Place(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref,const AShadyportCharacter& Runner,double Floor);
+}

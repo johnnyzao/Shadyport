@@ -132,10 +132,8 @@ public:
     int32 PocketCash() const;
     bool TakeCash(int32 Amount);
     TWeakObjectPtr<AActor> CashDesk;
-    TWeakObjectPtr<class UInstancedStaticMeshComponent> CashPile,CashLoose,CashHand;
+    TWeakObjectPtr<class UInstancedStaticMeshComponent> CashPile,CashLoose;
     ShadyportCashRules::Layout CashLayout;
-    FTransform CashCentre;
-    float CashHeight=0,CashWeight=0;
     int32 CashBalance=0,CashAmount=0,CashSlot=0;
     double CashStart=0;
     bool bCashNear=false,bCashDone=false,bCashTaking=false,bCashHeld=false,bCashDirty=true;
@@ -225,6 +223,7 @@ private:
     friend struct FShadyportAlphaNet;
     friend struct FShadyportDamageTest;
     friend struct FShadyportFieldProbeAccess;
+    friend struct FShadyportLootTest;
     void ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId);
     UPROPERTY(Replicated)
     bool bFieldReady=false;

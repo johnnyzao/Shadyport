@@ -15,6 +15,7 @@
 #include "ShadyportFootAudio.h"
 #include "ShadyportCarLook.h"
 #include "ShadyportRoadAck.h"
+#include "ShadyportLootGesture.h"
 #include "ShadyportCharacter.generated.h"
 
 class UAudioComponent;
@@ -39,7 +40,10 @@ class AShadyportCharacter : public ACharacter
     GENERATED_BODY()
 public:
     AShadyportCharacter(const FObjectInitializer& ObjectInitializer);
-    bool CashGrip(FTransform& WorldCentre,float& HeightCm,float& Weight) const;
+    // The object on its way to the backpack (ShadyportLootGesture.cpp). Only drawn, never decides what is taken.
+    FShadyportLootThrow Loot;
+    // An item left a container at this point. Full marks a complete stack of cash.
+    UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind,bool bFull,FVector_NetQuantize10 From);
     int32 VisiblePack=0;
     virtual void Landed(const FHitResult& Hit) override;
     virtual void PostNetReceiveLocationAndRotation() override;

@@ -6,7 +6,6 @@
 #include "ShadyportMotionPlayer.h"
 #include "ShadyportFreeArm.h"
 #include "ShadyportSkinClearance.h"
-#include "ShadyportCashCadence.h"
 #include "ShadyportBodyMesh.generated.h"
 
 UCLASS()
@@ -93,8 +92,6 @@ public:
     // True when the body has the magazine in hand and places it itself.
     bool SetMagParts(class UStaticMeshComponent* Piece,class UStaticMeshComponent* Style,const FTransform& Bind);
     void SetShellParts(class UStaticMeshComponent* Fore,class UStaticMeshComponent* Hull,class UStaticMeshComponent* Head);
-    // Free hand of the current cash pickup: the weapon is in the left hand and the right one reaches.
-    bool bCashMirror=false;
     // The held model. While it is attached to the component root, the body places it in the
     // gripping hand after the final pose, blending between the right and the mirrored left grip.
     TWeakObjectPtr<USceneComponent> HeldModel;

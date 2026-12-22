@@ -371,10 +371,20 @@ void AShadyportCharacter::UpdateClearance(FRotator Look)
         if (HasAuthority()) ForceNetUpdate();
     }
 }
+void AShadyportCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_NetQuantize10 From)
+{
+    ShadyportLootGesture::Play(*this,Kind,bFull ? ShadyportFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),true);
+}
 void AShadyportCharacter::StartFire()
 {
-    if (const auto* OwnerPC=Cast<AShadyportPlayerController>(Controller); OwnerPC && OwnerPC->bCashTaking) return;
     if (const auto* PC=Cast<AShadyportPlayerController>(Controller); PC && PC->FieldOpen()) return;
+    // A shot always goes first.
+    ShadyportLootGesture::Cancel(*this);
+    if (auto* Taker=Cast<AShadyportPlayerController>(Controller))
+    {
+        Taker->bCashTaking=Taker->bCashHeld=false;
+        Taker->CashAmount=0;
+    }
     if (FShadyportBlockShop::EmptyHands(*this)) return;
     if (Utility)
     {
@@ -686,7 +696,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (!HasAuthority() && bReloadChain && ReloadUntil>0 && Now>=ReloadUntil && ShadyportFps::LoadsByShell(DesignIndex()))
         ReloadUntil+=ShadyportFps::ReloadSeconds(DesignIndex());
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
-    if (const auto* DeskPC=Cast<AShadyportPlayerController>(Controller); !DeskPC || !DeskPC->CashWeight) UpdateFacing();
+    UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
         if (HasAuthority()) UpdateClearance(IsBot() ? AimBot.Rotation() : GetBaseAimRotation());

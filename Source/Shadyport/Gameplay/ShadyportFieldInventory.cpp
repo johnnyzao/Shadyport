@@ -20,6 +20,7 @@
 #include "ShadyportFpsRules.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Misc/ScopeExit.h"
 
 namespace
 {
@@ -967,8 +968,20 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         Find(FieldPouch,ItemId) ? &FieldPouch : External && Find(*External,ItemId) ? External : nullptr;
     if (!Source) return;
     FShadyportFieldItem Item=*Find(*Source,ItemId);
+    const uint8 LootKind=Item.Kind;
+    const int32 LootCount=Item.Count;
     if (Source==&FieldEquipment && IsVest(Item.Kind)) Item.StoredArmor=Runner->Armor;
     const EZone Zone=static_cast<EZone>(RawZone);
+    // Whatever really leaves the drawer flies to the backpack. The hotbar goes through the backpack move above.
+    FVector LootFrom=FVector::ZeroVector;
+    const auto* Drawer=Source==External && Zone!=EZone::External && Zone!=EZone::Hotbar ? Cast<AShadyportFieldCache>(FieldTarget.Get()) : nullptr;
+    const bool bFromDrawer=Drawer && Drawer->LootPoint(LootFrom);
+    ON_SCOPE_EXIT
+    {
+        if (!bFromDrawer) return;
+        const auto* Left=Find(*External,ItemId);
+        if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind,LootCount>=CashStack,LootFrom);
+    };
     if (Source==External && (IsValuable(Item.Kind) || Item.Kind==Case))
     {
         const auto* Identity=Runner->GetPlayerState<AShadyportPlayerState>();

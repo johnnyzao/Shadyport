@@ -9,24 +9,23 @@
         int32 Table;
         int32 Total;
         int32 Instances;
-        int32 Bundle;
         bool bHold;
         const TCHAR* Shot;
     };
     static const FCashProbeStep Usual[]={
         // One pickup, four held in a row, two held from one end of the table to the other, a short table, the loose bundles and a refill.
-        {false,-1,2050000,2100000,41,5,false,TEXT("one-taken.png")},
-        {false,-1,1850000,2100000,37,5,true,nullptr},
-        {false,1700000,1600000,1950000,32,5,true,nullptr},
-        {false,765000,715000,1115000,14,5,false,TEXT("short-table.png")},
-        {false,15000,0,415000,0,2,false,TEXT("empty-table.png")},
-        {true,-1,2050000,2515000,41,5,false,nullptr},
+        {false,-1,2050000,2100000,41,false,TEXT("one-taken.png")},
+        {false,-1,1850000,2100000,37,true,nullptr},
+        {false,1700000,1600000,1950000,32,true,nullptr},
+        {false,765000,715000,1115000,14,false,TEXT("short-table.png")},
+        {false,15000,0,415000,0,false,TEXT("empty-table.png")},
+        {true,-1,2050000,2515000,41,false,nullptr},
     };
     static const FCashProbeStep Places[]={
-        {false,-1,2050000,2100000,41,5,false,nullptr},
-        {false,1250000,1200000,1300000,24,5,false,nullptr},
-        {false,1450000,1400000,1550000,28,5,false,nullptr},
-        {false,2050000,2000000,2200000,40,5,false,nullptr},
+        {false,-1,2050000,2100000,41,false,nullptr},
+        {false,1250000,1200000,1300000,24,false,nullptr},
+        {false,1450000,1400000,1550000,28,false,nullptr},
+        {false,2050000,2000000,2200000,40,false,nullptr},
     };
     static const TArrayView<const FCashProbeStep> Steps=FParse::Param(FCommandLine::Get(),TEXT("CashProbePlaces"))
         ? MakeArrayView(Places) : MakeArrayView(Usual);
@@ -56,7 +55,7 @@
     auto Fail=[&](const TCHAR* Reason)
     {
         UE_LOG(LogTemp,Error,TEXT("CASH_PROBE FAIL step=%d reason=%s table=%d pocket=%d pile=%d hand=%d"),
-            Probe.Step+1,Reason,CashBalance,PocketCash(),CashPile->GetInstanceCount(),CashHand->GetInstanceCount());
+            Probe.Step+1,Reason,CashBalance,PocketCash(),CashPile->GetInstanceCount(),int32(Runner.Loot.Object.IsValid()));
         Probe.bFailed=true;
         FPlatformMisc::RequestExit(false);
     };
@@ -149,9 +148,9 @@
         Fail(TEXT("a transfer did not conserve credits"));
         return;
     }
-    if (CashAmount && CashWeight>0)
+    if (CashAmount && ShadyportLootGesture::Phase(Runner)>=0.)
     {
-        const double Phase=ShadyportCashCadence::Phase(Runner);
+        const double Phase=ShadyportLootGesture::Phase(Runner);
         if (!Probe.Shots.IsEmpty() && Probe.Step==0 && !FScreenshotRequest::IsScreenshotRequested())
         {
             constexpr double Beats[]={.08,.18,.27,.38,.47,.56,.70,.88};
@@ -174,7 +173,7 @@
         if (Pending.IsValid()) FCoreDelegates::OnEndFrame.Remove(Pending);
         Pending=FCoreDelegates::OnEndFrame.AddLambda([Weak=TWeakObjectPtr<AShadyportCharacter>(&Runner),
             Folder=Probe.Skin,SampleStep=Probe.Step,ProbeTime,Desk,
-            Amount=CashHand->IsVisible() ? CashAmount : 0,Weight=CashWeight,HeightCm=CashHeight,CentrePose=CashCentre,bCaptured=false]() mutable
+            Amount=CashAmount,bCaptured=false]() mutable
         {
             // Removing this delegate inside the callback destroys its captured folder.
             // Retire it on the next controller tick, even when frames are skipped.
@@ -183,6 +182,15 @@
             auto* Pawn=Weak.Get();
             if (!Pawn || !Pawn->GetMesh()) return;
             auto& Body=*Pawn->GetMesh();
+            const auto* Object=Pawn->Loot.Object.Get();
+            const bool bShown=Object && Object->IsVisible();
+            FTransform CentrePose=FTransform::Identity;
+            if (bShown)
+            {
+                const auto& Notes=*Object->GetStaticMesh();
+                CentrePose=FTransform(FRotator(0,90,0))*FTransform(ShadyportLootGesture::Turn(Notes).Inverse())*Object->GetComponentTransform();
+                CentrePose.SetLocation(Object->GetComponentTransform().TransformPosition(Notes.GetBoundingBox().GetCenter()));
+            }
             ShadyportPoseSkin::Dump(*Pawn,Body,Folder,TEXT("withdraw"),SampleStep,ProbeTime);
             for (USceneComponent* Child:Body.GetAttachChildren())
             {
@@ -195,21 +203,19 @@
                     const FQuat Q=Rel.GetRotation();
                     return FString::Printf(TEXT("%.4f %.4f %.4f %.6f %.6f %.6f %.6f"),Centre.X,Centre.Y,Centre.Z,Q.X,Q.Y,Q.Z,Q.W);
                 };
-                const FString Row=FString::Printf(TEXT("%.5f %d %.3f %.3f %s %s\n"),ProbeTime,Amount,
-                    Weight,HeightCm,*Relative(CentrePose),*Relative(Desk));
+                const FString Row=FString::Printf(TEXT("%.5f %d %.3f %.3f %s %s\n"),ProbeTime,bShown ? Amount : 0,
+                    bShown ? 1. : 0.,ShadyportCashRules::Height(FMath::Max(1,Amount)),*Relative(CentrePose),*Relative(Desk));
                 FFileHelper::SaveStringToFile(Row,*(Folder/TEXT("cash.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append);
                 break;
             }
         });
     }
-    if (CashHand->GetInstanceCount() && CashHand->IsVisible())
+    if (const auto* Object=Runner.Loot.Object.Get(); Object && Object->IsVisible())
     {
-        FTransform Grip;
-        float HeightCm=0.f,Weight=0.f;
-        if (!Runner.CashGrip(Grip,HeightCm,Weight) || HeightCm<=0.f || Weight<=0.f ||
-            CashHand->GetInstanceCount()!=Step.Bundle)
+        // It never leaves the reach of the runner and always fits the hand.
+        if (FVector::Dist(Object->Bounds.Origin,Runner.GetActorLocation())>170. || Object->Bounds.BoxExtent.GetMax()>40.)
         {
-            Fail(TEXT("the visible bundle has an invalid grip or note count"));
+            Fail(TEXT("the object is far from the runner or too large"));
             return;
         }
         Probe.bSawGrip=true;
@@ -221,7 +227,7 @@
         Probe.bReleased=true;
     }
     if (CashAmount || bCashTaking) return;
-    if (!Probe.bSawGrip || CashHand->GetInstanceCount() || CashWeight || CashPile->GetInstanceCount()!=Step.Instances ||
+    if (!Probe.bSawGrip || CashPile->GetInstanceCount()!=Step.Instances ||
         CashLoose->GetInstanceCount()!=ShadyportCashRules::Count(Step.Table%ShadyportCashRules::Stack))
     {
         Fail(TEXT("the final meshes or sampled grip did not match the transfer"));

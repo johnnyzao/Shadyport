@@ -25,6 +25,8 @@ public:
         const FString& Name, TArray<FShadyportFieldItem> Contents, FRotator Rotation=FRotator::ZeroRotator);
     // Point the reach is measured to. Standalone pieces stand on the ground, so theirs is raised to mid height.
     FVector Handle() const;
+    // Where an item lies inside the open top drawer. False for furniture without drawn drawers.
+    bool LootPoint(FVector& Point) const;
     bool CanReach(const AShadyportCharacter& Runner) const;
     static const TCHAR* Label(EKind Kind);
 
