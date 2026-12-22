@@ -4,6 +4,9 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "Components/PointLightComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "EngineUtils.h"
 #include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/Texture2D.h"
@@ -33,12 +36,34 @@ namespace
     }
 }
 
+void AShadyportGallery::SetPortraitLights(bool bEnable)
+{
+    if (!bEnable)
+    {
+        for (const auto& Entry : PortraitLights)
+            if (auto* Light=Entry.Key.Get()) Light->SetIntensity(Entry.Value);
+        PortraitLights.Reset();
+        return;
+    }
+    if (!PortraitLights.IsEmpty()) return;
+    // The Menu studio has a hard overhead key and a rear rim. Keep both below the broad fill.
+    for (TActorIterator<ADirectionalLight> It(GetWorld());It;++It)
+    {
+        auto* Light=It->FindComponentByClass<UDirectionalLightComponent>();
+        if (!Light || Light->Mobility!=EComponentMobility::Movable) continue;
+        PortraitLights.Add(Light,Light->Intensity);
+        Light->SetIntensity(Light->Intensity*(Light->CastShadows ? .24f : .42f));
+    }
+}
+
 void AShadyportGallery::ClearStage()
 {
+    SetPortraitLights(false);
     for (AActor* A : Display) A->Destroy();
     Display.Reset();
     bFitting=false;
     StreetRig=nullptr;
+    StreetFill=nullptr;
     Status.Reset();
     ClipIndex=-1;
 }
@@ -54,6 +79,7 @@ void AShadyportGallery::OpenWardrobe()
     Display.Add(A);
     // A fixed soft fill at eye height keeps the eyes legible under the overhead sun.
     auto* Fill=NewObject<UPointLightComponent>(A);
+    StreetFill=Fill;
     Fill->SetupAttachment(Root);
     Fill->SetAbsolute(true,true,false);
     Fill->SetWorldLocation({11888,52,157});
@@ -78,7 +104,7 @@ void AShadyportGallery::OpenWardrobe()
     if (!RavenPortrait && ShadyportStreet::RavenAvailable())
     {
         const FString Photo=FPaths::Combine(FPlatformProcess::UserHomeDir(),
-            TEXT("Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/FitLab/EvelynMercer.png"));
+            TEXT("Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/Tactical/Optimized/FitLab/EvelynMercer.png"));
         if (FPaths::FileExists(Photo)) RavenPortrait=FImageUtils::ImportFileAsTexture2D(Photo);
     }
 #endif

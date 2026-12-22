@@ -1,12 +1,16 @@
 # Street characters
 
-Human characters of the game, with body, face, hair, beard, make-up, marks and tattoos to choose. They were made in Humanoit from the MetaHuman base.
-
 ## Evelyn “Raven” Mercer
 
-The [character record](EvelynMercer.json) reserves the identifier `EvelynMercer` for the story. In the Wardrobe she appears as **Raven**. Raven is the only woman in the game. She keeps the original look by default, with the scar, the heart tattoo, the asymmetric eyes and the stiff silver hair of Fit 12. In the Wardrobe you can remove or restore the hair, the heart, the tattoo on the right arm, the scar and the make-up. The vertical arrows change section and the horizontal ones toggle the state. The face view lets you inspect the result. The white left eye goes with the scar. Without the scar, the left iris uses the blue of the right one. The original skin stays active with the four skin layers on. The arm uses M_RavenArmLayers when the tattoo is removed. Without the private material M_RavenLayers only the hair control appears. The match equipment stays separate.
+The [character record](EvelynMercer.json) reserves the identifier `EvelynMercer` for the [story](EvelynMercer.md). In the Wardrobe she appears as **Raven**. Raven is the only woman in the game. New Raven selections start with the ivory top, charcoal cargo shorts and black boots on the updated private installation. The default has black irises and eyebrows, with the hair, scar, heart, arm tattoo and make-up turned off. Saved layer flags and legacy packets keep their previous meaning. In the Wardrobe you can remove or restore the hair, the heart, the tattoo on the right arm, the scar and the make-up. The vertical arrows change section and the horizontal ones toggle the state. The face view lets you inspect the result. Only Scar03 uses the white left eye. Other choices use the right iris material on both sides. The combined scar material replaces the original baked mark. The arm uses M_RavenArmLayers when the tattoo is removed. Without the private material M_RavenLayers only the hair control appears. The match equipment stays separate.
 
-In the Unreal Editor in Development, the private mount uses `~/Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/FitLab/Content`. The local portrait is `EvelynMercer.png` next to the Content folder. Do not distribute these files. Each client with the base installed interprets the female field of the profile and of the network as Raven, including in old female looks and in bots. The server still validates the existing format. Without the private base, and in every packaged game, a female profile appears as the Inmate, because Raven's licence does not allow her to be cooked or distributed. The old data only changes on saving. The switch `-NoRaven` starts the editor without her, to test that case.
+The Development editor uses Raven Tactical Optimized as the sole default female model. The private root is `~/Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/Tactical/Optimized/FitLab`. It requires `Tactical.ready`, SK_Raven, the Tactical clothing and Groom_Raven_Wolfcut. Earlier installations are never selected automatically. The local portrait is `EvelynMercer.png` next to the Content folder. Do not distribute these files. Each client with the base installed interprets the female field of the profile and of the network as Raven, including in old female looks and in bots. The server still validates the existing format. Without the private base, and in every packaged game, a female profile appears as the Inmate, because Raven's licence does not allow her to be cooked or distributed. The old data only changes on saving. The switch `-NoRaven` starts the editor without her, to test that case.
+
+### Raven scars
+
+Wardrobe > Marks offers None (the default) and ten mutually exclusive choices. Use the horizontal arrows or click a name. The order follows the approved [scar studies](../../Scars/SERIES.md) from Brow cut (01) to Jawline (10). White eye (03) uses the revised surface. The original baked mark is hidden under all ten maps. The private mount must contain M_RavenScars and T_RavenScar01 through T_RavenScar10, built locally with Tools/Street/raven_scars.py. Without the set the previous binary control remains available.
+
+The Wardrobe key RavenScar stores 0 through 10. Until the first save, retired Mark indices are ignored and the original HideScar flag determines None or White eye. On the wire White eye retains Mark=0 and HideScar=0. None uses Mark=0 and HideScar=1. The other nine options carry their number in Mark with HideScar=1, so a client without these options can hide the baked scar. The packet sizes and male choices stay unchanged. Add -RavenScars to the RavenShots probe to test the menu, eye, materials, undo, save and replication round trips.
 
 The previous female body, with her cuts, skins and clothing, was deleted on 2026-12-21. Two files with the old female suffix stay because Raven uses them: `SK_Duffel_Strap_F_Skeleton`, the skeleton of her bag strap, and `fbx/Clothing/Fdriver.json`, which drives the folds of her jacket. The private files still point to material paths from before the English rename. The `[CoreRedirects]` in `Config/DefaultEngine.ini` lead them to the current ones. Do not remove those lines.
 
@@ -14,13 +18,9 @@ To check the switch, the face, the animation, the undo and the saving, use `-Sha
 
 The additional fields 21 to 25 indicate the removal of hair, heart, scar, make-up and the drawing on the right arm, in this order. The old profiles use zero in the five fields. The network keeps the 21 bytes in the original look and uses 26 bytes for variants. Both the server and the clients need this version to transmit variants.
 
-### Raven body types
+### Raven body
 
-In Wardrobe → Raven → Body, use the arrows or click Slim, Lean, Athletic or Bulky. Slim uses the original Fit12. The other three use private morphs on copies of the body, jacket and bag strap. Height and the driver skeleton stay unchanged. These variants share the original skin detail. The male catalogue is independent.
-
-The Wardrobe reads the RavenBody key in the Wardrobe section of Street.ini, defaulting to zero for older profiles. Network field 1 carries 0–3 for Raven. The server validates the range without loading FitLab. Clients with the original Fit12 but without the full set of variants display Slim.
-
-For a rebuild run Tools/Street/raven_forms.py in UnrealEditor-Cmd with GeometryScripting and FitLab enabled on a fresh private staging copy of the original plugin. Keep the six *_Forms assets together in the private mount, outside Git and packaged builds. Add -RavenForms to the RavenShots test above to check cycling, undo, profile reload, packet round trips and matching jacket weights.
+Raven has one body mesh, `SK_Raven`. The current Wardrobe has no Body page. Legacy RavenBody and network body indices resolve to zero without changing the face or other selections. The next Raven save writes zero for compatibility. Use -RavenForms with -RavenShots to check the retired page, packets, profile and male catalogue.
 
 ### Raven's clothing
 
@@ -77,3 +77,15 @@ The matching is done by vertex order and fails if a position differs by more tha
 ## Clothing fit
 
 The [local modular clothing trial](../../../../Tools/Street/Clothing/HANDOFF.md) applies the aiming and fabric corrections to the male Humanoit and validates the jacket and the mask in Unreal. Run it with `python Tools/Street/Clothing/fit_stage.py` from the root. It uses the local subfolder `fbx/Clothing/`, separate from the body import and from the playable catalogue.
+
+### Raven faces and skin
+
+On the updated private mount, SK_Raven preserves the R3 positions with Blender-derived normal rotations. This is the only supported female body mesh. It uses SK_Mannequin and follows SK_Driver in matches. Keep the shared driver, animation skeleton and fitted strap skeleton. Retired private mesh sources belong in RavenBackups outside the mounted plugin. Faces R1 through R7 use M_R3_Eye, M_R3_Brows and M_R3_Layers, M_R3_Paint or M_R3_Scars according to the active layers. The cloudy eye follows its scar. Original makeup on a numbered face enables the R3 graphite lip contour and its individual gloss. None leaves the lips unpainted. An explicit makeup style keeps its own colours. The original face keeps the previous materials.
+
+Wardrobe portrait framing uses a longer lens and softer studio lighting. Match camera settings are independent. Add -RavenPortraits to the RavenShots command to capture the seven fronts and three-quarter views with the V26 groom and Original makeup. Use a fresh folder.
+
+Wardrobe → Raven → Face offers Original and R1–R7 in the approved R3 selection order. The arrows cycle faces. The skin swatches on Face set the same manual tone on the head and body. Original in the skin row restores the selected face's own complexion. Changing face preserves a manual choice. The neutral face remains the default.
+
+RavenFace and RavenSkin in the Wardrobe section default to zero on old profiles. The existing network fields Face and Skin carry 0–7 and 0–6 for Raven. The server validates both without private content. Missing optional face layers keep the neutral face on the final mesh. The local SK_Raven mesh adds RavenFace01–07 to the body and mouth targets. M_RavenFaceLayers uses T_RavenFold for the R3 nasolabial transition. The mask is specific to the approved mesh UVs. Keep these private assets out of packages and Git.
+
+Use -RavenFaces with -RavenShots to exercise the seven faces, six manual tones and original complexions, profile reload, packet round trips, undo and face morphs. For a Development match test use -StreetHero=1 -StreetFace=5 -StreetSkin=4.

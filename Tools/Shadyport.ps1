@@ -209,8 +209,8 @@ if ($Action -eq 'Live') {
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($Fit12) {
-            $lab=Join-Path $HOME 'Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/FitLab'
-            foreach ($file in 'FitLab.uplugin','Content/SK_Fit12.uasset','Content/Rigid12.uasset') {
+            $lab=Join-Path $HOME 'Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/Tactical/Optimized/FitLab'
+            foreach ($file in 'Tactical.ready','FitLab.uplugin','Content/SK_Raven.uasset','Content/Groom_Raven_Wolfcut.uasset','Content/M_Raven_Cloth20.uasset') {
                 if (!(Test-Path -LiteralPath (Join-Path $lab $file))) { throw "Missing private Fit12 file $file" }
             }
             $options+=' -Fit12 -PLUGIN="' + (Join-Path $lab 'FitLab.uplugin') + '" -EnablePlugins=FitLab,HairStrands -ini:Engine:[/Script/Engine.RendererSettings]:r.SkinCache.CompileShaders=True'

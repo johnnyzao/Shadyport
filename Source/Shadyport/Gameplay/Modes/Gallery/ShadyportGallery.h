@@ -54,6 +54,10 @@ private:
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> RavenPortrait;
     void OpenWardrobe();
     void FrameStreet();
+    bool RavenCloseUp() const;
+    void SetPortraitLights(bool bEnable);
+    TMap<TWeakObjectPtr<class UDirectionalLightComponent>,float> PortraitLights;
+    UPROPERTY(Transient) TObjectPtr<class UPointLightComponent> StreetFill;
     void OpenStreetSection(int32 Section);
     void WearStreet(const ShadyportStreet::FLook& Next,int32 Pieces=INDEX_NONE);
     void ChooseStreet(int32 Field,int32 Choice);

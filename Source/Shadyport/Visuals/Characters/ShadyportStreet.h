@@ -28,10 +28,10 @@ namespace ShadyportStreet
     bool RavenArmAvailable();
     inline constexpr const TCHAR* RavenName=TEXT("Raven");
     // Choices of a field for the man. Cut, beard, makeup, marks and ink start with "None".
-    // Raven has a separate body catalogue. The original is always index zero.
-    inline constexpr const TCHAR* RavenForms[]={TEXT("Slim"),TEXT("Lean"),TEXT("Athletic"),TEXT("Bulky")};
-    bool RavenFormsAvailable();
-    void ApplyRavenForm(USkeletalMeshComponent& Rig,int32 Choice);
+    inline constexpr int32 RavenFaceCount=8;
+    bool RavenFacesAvailable();
+    inline constexpr const TCHAR* RavenMeshName=TEXT("SK_Raven");
+    FLinearColor RavenSkinGain(int32 FaceIndex,int32 Tone);
     TArray<FOption> Options(int32 Field);
     int32 Limit(int32 Field,int32 ForSex);
     const TCHAR* HeroName(int32 Index);

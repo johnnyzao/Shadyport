@@ -4,7 +4,7 @@
 
 - Compare front, profiles, three quarters, top and nape. Keep distance, lens, pose and exposure comparable. Use the additional views to look for faults even when there is no matching reference. Confirm the silhouette before the detail.
 - On Raven, the interpolated layer fills the parting and the crown. Preserve the main strands, the volume and the continuous surface behind. Avoid cutting a hole around the ear. A few thin locks cross the upper part and let the outline show. Inspect against light and dark backgrounds, with the hair of the lower layer visible and hidden.
-- Compare the curves in Blender and the Groom Alembic in Unreal. Measure counts, radius, units in centimetres, root UVs, orientation and pivot on the head bone. Raven had 52 971 strands and 480 guides. Recalculate for each hairstyle. The simulation pulled the fringe and the nape. The approved result uses Rigid12 attached to the head. Only test physics again if requested, on a copy, comparing rest, rotation and stop.
+- Compare the curves in Blender and the Groom Alembic in Unreal. Measure counts, radius, units in centimetres, root UVs, orientation and pivot on the head bone. Raven had 52 971 strands and 480 guides. Recalculate for each hairstyle. The simulation pulled the fringe and the nape. The approved result uses Groom_Raven_Wolfcut attached to the head. Only test physics again if requested, on a copy, comparing rest, rotation and stop.
 - Before new textures consult the material library and Content. Identify maps by the node connections. Check colour in sRGB, normal and ORM as data, channels and orientation. Compare skin under neutral light and in the game, adjusting roughness, normal and scattering. Preserve Raven's distinct irises, veiled eye, scar, heart and dark lips. Avoid baking lighting shadows into the colour. Wait for the shaders to compile.
 
 ## Fixed body export
@@ -30,5 +30,5 @@ For Unreal use Development, the queue and Tools/RunTest.py as described in Devel
 3. Pass the fresh logs to the checker. Replace the markers with those of the appearance and equipment actually expected. Confirm that they belong to the local player, since the logs can include bots. The checker looks for textual signals and does not associate actors.
 
 ~~~powershell
-python "$tools/character.py" logs $wardLog $matchLog --identity 'RAVEN body=SK_Fit12 hair=Rigid12 match=1' --equipment 'FIT12 pack strap=SK_Fit12Strap'
+python "$tools/character.py" logs $wardLog $matchLog --identity 'RAVEN body=SK_Raven hair=Groom_Raven_Wolfcut match=1' --equipment 'FIT12 pack strap=SK_Fit12Strap'
 ~~~

@@ -2,6 +2,8 @@
 #include "ShadyportFitting.h"
 #include "ShadyportHaze.h"
 #include "ShadyportStreet.h"
+#include "ShadyportRavenPaint.h"
+#include "ShadyportRavenScars.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/Texture2D.h"
 
@@ -21,7 +23,6 @@ namespace StreetPage
     {
         static const TArray<int32> Pages=[]{
             TArray<int32> Result={Characters};
-            if (RavenFormsAvailable()) Result.Add(Physique);
             Result.Append({Faces,Haircut});
             if (RavenLayersAvailable()) Result.Append({Tattoos,Scars,Paint});
             if (StreetFitting::RavenInstalled()) Result.Add(Clothing);
@@ -65,6 +66,10 @@ namespace StreetPage
     }
     TArray<FPalette> Palettes(int32 Section,int32 Sex)
     {
+        if (Sex==1 && Section==Paint && RavenPaint::Installed())
+            return {{Shadow,TEXT("EYESHADOW"),Grid,Top+210,7,30,36},{Lips,TEXT("LIPSTICK"),Grid,Top+274,7,30,36}};
+        if (Sex==1 && RavenFacesAvailable() && Section==Faces)
+            return {{Skin,TEXT("SKIN"),Grid,Top+152,6,30,34}};
         if (Sex==1) return {};
         const float Y=Bottom(Section,Sex)+12;
         switch (Section)
@@ -79,9 +84,10 @@ namespace StreetPage
     }
     template<class F> void Swatches(int32 Section,int32 Sex,F Visit)
     {
+        const int32 First=Section==Paint ? 0 : Sex;
         for (const FPalette& P : Palettes(Section,Sex))
-            for (int32 I=0;I<Limit(P.Field,Sex);++I)
-                Visit(FSwatchBox{P.Field,I,P.X+(I%P.Columns)*P.Step,P.Y+18+(I/P.Columns)*P.Step,P.Side});
+            for (int32 I=First;I<Limit(P.Field,Sex);++I)
+                Visit(FSwatchBox{P.Field,I,P.X+((I-First)%P.Columns)*P.Step,P.Y+18+((I-First)/P.Columns)*P.Step,P.Side});
     }
     struct FChip { int32 Area,Choice; float X,Y,Width; };
     // Area INDEX_NONE holds the complete sets.
@@ -106,6 +112,13 @@ namespace StreetPage
     }
 }
 
+bool AShadyportGallery::RavenCloseUp() const
+{
+    using namespace StreetPage;
+    return bFitting && IsRaven(Street) && (StreetSection==Faces || StreetSection==Paint ||
+        StreetSection==Scars || StreetSection==Haircut || (StreetSection==Tattoos && StreetArea!=4));
+}
+
 void AShadyportGallery::FrameStreet()
 {
     using namespace StreetPage;
@@ -120,6 +133,9 @@ void AShadyportGallery::FrameStreet()
         static constexpr FFrame Areas[InkAreas]={{.905,.195,8,1},{.845,.2,12,1},{.75,.31,6,1},{.75,.33,186,1},{.62,.42,48,1},{.62,.42,-48,1}};
         if (StreetArea>=0 && StreetArea<InkAreas) F=Areas[StreetArea];
     }
+    // A longer portrait lens keeps the nose and jaw at a similar scale to the frontal study.
+    if (RavenCloseUp())
+        F=StreetSection==Haircut ? FFrame{.946,.36,20,2} : FFrame{.946,.267,0,.716};
     Lift=Tall*F.Lift;
     Zoom=F.Zoom;
     Yaw=F.Yaw;
@@ -151,6 +167,7 @@ void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Piec
     if (StreetHistory.Num()>=24) StreetHistory.RemoveAt(0);
     StreetHistory.Add(FStreetEdit{Street,StreetPieces});
     const bool bReframe=StreetSection==StreetPage::Clothing && (StreetPieces==StreetFitting::Wave || Pieces==StreetFitting::Wave);
+    const bool bChangedBase=Street[ShadyportStreet::Sex]!=Next[ShadyportStreet::Sex];
     StreetPieces=Pieces;
     Street=Next;
     ShadyportStreet::Check(Street);
@@ -158,7 +175,7 @@ void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Piec
     ShadyportStreet::Apply(*StreetRig,Street);
     StreetFitting::Dress(*StreetRig,Street,StreetPieces);
     if (StreetPage::IsRaven(Street) && StreetPage::RavenIndex(StreetSection)==INDEX_NONE) OpenStreetSection(StreetPage::Characters);
-    else if (bReframe) FrameStreet();
+    else if (bReframe || bChangedBase) FrameStreet();
 }
 
 void AShadyportGallery::ChooseStreet(int32 Field,int32 Choice)
@@ -193,6 +210,7 @@ bool AShadyportGallery::StreetKey(FKey Key)
     {
         if (StreetHistory.IsEmpty() || !StreetRig) return true;
         const auto Previous=StreetHistory.Pop();
+        const bool bChangedBase=Street[Sex]!=Previous.Look[Sex];
         Street=Previous.Look;
         const bool bReframe=StreetSection==Clothing && (StreetPieces==StreetFitting::Wave || Previous.Pieces==StreetFitting::Wave);
         StreetPieces=Previous.Pieces;
@@ -200,7 +218,7 @@ bool AShadyportGallery::StreetKey(FKey Key)
         ShadyportStreet::Apply(*StreetRig,Street);
         StreetFitting::Dress(*StreetRig,Street,StreetPieces);
         if (StreetPage::IsRaven(Street) && StreetPage::RavenIndex(StreetSection)==INDEX_NONE) OpenStreetSection(StreetPage::Characters);
-        else if (bReframe) FrameStreet();
+        else if (bReframe || bChangedBase) FrameStreet();
     }
     else if (Key==EKeys::BackSpace) WearStreet(StreetSaved,StreetPiecesSaved);
     else if (IsRaven(Street) && (Key==EKeys::Up || Key==EKeys::Down))
@@ -218,7 +236,19 @@ bool AShadyportGallery::StreetKey(FKey Key)
     else if (Key==EKeys::Up || Key==EKeys::Down) OpenStreetSection(StreetSection+(Key==EKeys::Up ? -1 : 1));
     else if (Key==EKeys::Left || Key==EKeys::Right)
     {
-        if (IsRaven(Street) && StreetSection!=Characters && StreetSection!=Physique && StreetSection!=Clothing)
+        if (IsRaven(Street) && StreetSection==Scars && RavenScars::Installed())
+        {
+            const int32 Step=Key==EKeys::Left ? -1 : 1;
+            WearStreet(RavenScars::Select(Street,(RavenScars::Selected(Street)+Step+RavenScars::Choices)%RavenScars::Choices));
+            return true;
+        }
+        if (IsRaven(Street) && StreetSection==Paint && RavenPaint::Installed())
+        {
+            const int32 Step=Key==EKeys::Left ? -1 : 1;
+            WearStreet(RavenPaint::Select(Street,(RavenPaint::Selected(Street)+Step+RavenPaint::Choices)%RavenPaint::Choices));
+            return true;
+        }
+        if (IsRaven(Street) && StreetSection!=Characters && !(StreetSection==Faces && RavenFacesAvailable()) && StreetSection!=Clothing)
         {
             const int32 Layer=StreetSection==Tattoos && StreetArea==4 ? HideArm : RavenField(StreetSection);
             if (Layer!=INDEX_NONE) ChooseStreet(Layer,1-Street[Layer]);
@@ -317,15 +347,27 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
         D.Label(X+Wide*.5f,Y+14,13,Name,On ? Night : Ivory,Wide-10,true);
     };
     const int32 Field=Main[Section];
-    if (bRaven && Section==Physique)
+    if (bRaven && RavenFacesAvailable() && Section==Faces)
+        Chip(Grid+212,Top+170,84,TEXT("Original"),P.Street[Skin]==0);
+    if (bRaven && Section==Faces && RavenFacesAvailable())
     {
-        for (int32 I=0;I<Limit(Body,1);++I)
-            Chip(Grid+(I%2)*152,Top+(I/2)*40,144,RavenForms[I],P.Street[Body]==I);
+        for (int32 I=0;I<RavenFaceCount;++I)
+            Chip(Grid+(I%2)*152,Top+(I/2)*36,144,I ? *FString::Printf(TEXT("R%d"),I) : TEXT("Original"),P.Street[Face]==I);
+    }
+    else if (bRaven && Section==Scars && RavenScars::Installed())
+    {
+        for (int32 I=0;I<RavenScars::Choices;++I)
+            Chip(Grid+(I%2)*152,Top+(I/2)*40,144,RavenScars::Names[I],RavenScars::Selected(P.Street)==I);
+    }
+    else if (bRaven && Section==Paint && RavenPaint::Installed())
+    {
+        for (int32 I=0;I<RavenPaint::Choices;++I)
+            Chip(Grid+(I%2)*152,Top+(I/2)*40,144,I ? RavenPaint::Styles[I-1].Name : TEXT("Original"),RavenPaint::Selected(P.Street)==I);
     }
     else if (bRaven && Section!=Characters && Section!=Clothing)
     {
         const int32 Toggle=RavenField(Section);
-        const TCHAR* Label=Section==Tattoos ? TEXT("Heart tattoo") : Section==Scars ? TEXT("Scar") : TEXT("Raven");
+        const TCHAR* Label=Section==Tattoos ? TEXT("Heart tattoo") : Section==Scars ? TEXT("Scar") : ShadyportStreet::RavenName;
         D.Label(Grid,Top+17,15,Label,Section==Tattoos && P.StreetArea!=4 ? Gold : Ivory,380);
         if (Section==Tattoos && RavenArmAvailable())
         {
@@ -342,7 +384,7 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
         Chip(Grid,Top,Width,TEXT("Jacket"),(P.StreetPieces&StreetFitting::Jacket)!=0);
         Chip(Grid+Width+8,Top,Width,TEXT("Mask"),(P.StreetPieces&StreetFitting::Mask)!=0);
         if (bWave) Chip(Grid+2*(Width+8),Top,Width,TEXT("Wave"),(P.StreetPieces&StreetFitting::Wave)!=0);
-        for (int32 I=0;I<(RavenAvailable() ? 2 : 1);++I) Chip(Grid+I*152,Top+48,144,I ? TEXT("Raven") : TEXT("Man"),Sex==I);
+        for (int32 I=0;I<(RavenAvailable() ? 2 : 1);++I) Chip(Grid+I*152,Top+48,144,I ? ShadyportStreet::RavenName : TEXT("Man"),Sex==I);
         D.Label(Grid,Top+106,14,TEXT("Wardrobe only"),Fog,380);
     }
     else if (Section==Characters)
@@ -374,14 +416,17 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
         for (int32 I=0;I<List.Num();++I) Card(Field,I,List[I].Name,P.Street[Field]==I);
     }
     if (Section==Physique)
-        for (int32 I=0;I<(RavenAvailable() ? 2 : 1);++I) Chip(Grid+I*104,Bottom(Section,Sex)+14,98,I ? TEXT("Raven") : TEXT("Man"),Sex==I);
-    for (const FPalette& Item : Palettes(Section,Sex)) D.Label(Item.X,Item.Y+6,12,Item.Name,Ivory,110);
-    Swatches(Section,Sex,[&](const FSwatchBox& S)
+        for (int32 I=0;I<(RavenAvailable() ? 2 : 1);++I) Chip(Grid+I*104,Bottom(Section,Sex)+14,98,I ? ShadyportStreet::RavenName : TEXT("Man"),Sex==I);
+    if (!(bRaven && Section==Paint && !P.Street[Makeup]))
     {
-        const bool On=P.Street[S.Field]==S.Value;
-        if (On || Hot(S.X,S.Y,S.Side,S.Side)) D.Box(S.X-2,S.Y-2,S.Side+4,S.Side+4,On ? Gold : Ivory,4);
-        D.Box(S.X,S.Y,S.Side,S.Side,Swatch(S.Field,S.Value),3);
-    });
+        for (const FPalette& Item : Palettes(Section,Sex)) D.Label(Item.X,Item.Y+6,12,Item.Name,Ivory,110);
+        Swatches(Section,Sex,[&](const FSwatchBox& S)
+        {
+            const bool On=P.Street[S.Field]==S.Value;
+            if (On || Hot(S.X,S.Y,S.Side,S.Side)) D.Box(S.X-2,S.Y-2,S.Side+4,S.Side+4,On ? Gold : Ivory,4);
+            D.Box(S.X,S.Y,S.Side,S.Side,bRaven && Section==Paint ? RavenPaint::Colour(S.Field,S.Value) : Swatch(S.Field,S.Value-Sex),3);
+        });
+    }
     const bool Dirty=P.Street!=P.StreetSaved || P.StreetPieces!=P.StreetPiecesSaved;
     if (!P.Status.IsEmpty()) D.Note(27,595,16,P.Status.Contains(TEXT("_")) ? FString(TEXT("In motion")) : P.Status,Gold,530,false,true);
     else if (Dirty) D.Note(27,595,15,TEXT("Unsaved changes"),Ivory,410,false,true);
@@ -410,10 +455,41 @@ bool UShadyportGalleryUI::StreetClick(AShadyportGallery& P,FVector2D V)
     const bool bRaven=IsRaven(P.Street);
     for (int32 I=0;I<(bRaven ? RavenCount() : Sections);++I)
         if (Hit(Rail,Top+I*40,RailW,34)) { P.OpenStreetSection(bRaven ? RavenPages()[I] : I); return true; }
-    if (bRaven && Section==Physique)
+    if (bRaven && RavenFacesAvailable() && Section==Faces)
     {
-        for (int32 I=0;I<Limit(Body,1);++I)
-            if (Hit(Grid+(I%2)*152,Top+(I/2)*40,144,28)) { P.ChooseStreet(Body,I); return true; }
+        if (Section==Faces)
+            for (int32 I=0;I<RavenFaceCount;++I)
+                if (Hit(Grid+(I%2)*152,Top+(I/2)*36,144,28)) { P.ChooseStreet(Face,I); return true; }
+        if (Hit(Grid+212,Top+170,84,28)) { P.ChooseStreet(Skin,0); return true; }
+        bool bPicked=false;
+        Swatches(Section,Sex,[&](const FSwatchBox& S)
+        {
+            if (Hit(S.X,S.Y,S.Side,S.Side)) { P.ChooseStreet(Skin,S.Value); bPicked=true; }
+        });
+        if (bPicked || Section==Faces) return bPicked || V.X<600;
+    }
+    if (bRaven && Section==Scars && RavenScars::Installed())
+    {
+        for (int32 I=0;I<RavenScars::Choices;++I)
+            if (Hit(Grid+(I%2)*152,Top+(I/2)*40,144,28))
+            {
+                P.WearStreet(RavenScars::Select(P.Street,I));
+                return true;
+            }
+        return V.X<600;
+    }
+    if (bRaven && Section==Paint && RavenPaint::Installed())
+    {
+        for (int32 I=0;I<RavenPaint::Choices;++I)
+            if (Hit(Grid+(I%2)*152,Top+(I/2)*40,144,28))
+            {
+                P.WearStreet(RavenPaint::Select(P.Street,I));
+                return true;
+            }
+        if (P.Street[Makeup]) Swatches(Section,Sex,[&](const FSwatchBox& S)
+        {
+            if (Hit(S.X-2,S.Y-2,S.Side+4,S.Side+4)) P.ChooseStreet(S.Field,S.Value);
+        });
         return V.X<600;
     }
     if (bRaven && Section!=Characters && Section!=Clothing)

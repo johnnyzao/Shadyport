@@ -27,6 +27,10 @@ Work on a Blender copy of SK_Street_M for the men and of Raven's private body fo
 
 Compare the neutral silhouette in the approved views. Model thickness, cut-outs and reliefs that change shadow or profile. Preserve seams and local marks in the UV, with margins for mipmaps. Separate fabric, metal and lining. Use sRGB base color, tangent normal and linear roughness and metal. In glTF use OpenGL normal, G for roughness and B for metal. Convert the normal once to DirectX in Unreal. Check under moving light, close to the piece and at game distance. Keep a BLEND with packed resources and export a skeletal FBX. Reopen the result and check scale, orientation, morphs, weights and materials. If there is a GLB, validate it with Khronos.
 
+### Lower garments and footwear
+
+Lock approved pieces. For trousers, shorts or boots follow the [lower-body checks](references/proof.md#lower-body-checks) before detailing and again on the final evaluated surfaces. Keep a render with the underlying body visible. A skin mask can conceal a failed fit.
+
 ## 3. Proof and integration
 
 Run the matrix of the sheet. Correct, repeat and compare with the previous version at 100% before the details. A visible failure blocks approval even when the measurements pass. For an authorised preview use desktop Chrome with rotation, zoom, comparison, switching between the man and Raven, variants and relevant movements. Preserve the reference and the control.

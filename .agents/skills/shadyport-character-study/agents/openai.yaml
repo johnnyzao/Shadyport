@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shadyport · Estudo de personagens"
+  short_description: "Analisa camadas, silhuetas e LOD de personagens"
+  default_prompt: "Usa $shadyport-character-study para estudar uma referência e definir testes para uma personagem original."

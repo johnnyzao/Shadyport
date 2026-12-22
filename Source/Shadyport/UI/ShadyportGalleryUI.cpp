@@ -708,7 +708,7 @@ FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerE
     if (P && P->bFitting && bSpinning && E.IsMouseButtonDown(EKeys::LeftMouseButton))
     {
         P->Yaw+=E.GetCursorDelta().X*.34;
-        P->Pitch=FMath::Clamp(P->Pitch+E.GetCursorDelta().Y*.14,1.,76.);
+        P->Pitch=FMath::Clamp(P->Pitch+E.GetCursorDelta().Y*.14,P->RavenCloseUp() ? -18. : 1.,76.);
     }
     else if (P && P->bSettings && P->View==EGalleryView::Menu)
     {

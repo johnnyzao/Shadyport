@@ -113,8 +113,7 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
     {
         const FName Tag=Piece==Jacket ? TEXT("StreetJacket") : TEXT("StreetMask");
         auto* Part=Find(Rig,Tag);
-        const bool bForm=bRaven && Piece==Jacket && Look[Body] && RavenFormsAvailable();
-        auto* Mesh=(Pieces&Piece) ? LoadObject<USkeletalMesh>(nullptr,bForm ? TEXT("/FitLab/SK_Jacket_Raven_Forms") : *(bRaven ? RavenPath(Piece) : Path(Piece)),nullptr,LOAD_NoWarn) : nullptr;
+        auto* Mesh=(Pieces&Piece) ? LoadObject<USkeletalMesh>(nullptr,*(bRaven ? RavenPath(Piece) : Path(Piece)),nullptr,LOAD_NoWarn) : nullptr;
         if (!Mesh)
         {
             if (Part) Part->DestroyComponent();
@@ -146,11 +145,7 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
         }
         Part->ClearMorphTargets();
         // Fit12 has its own rest shape. Legacy Rua face/body morphs must not deform it.
-        if (bRaven)
-        {
-            if (bForm) ApplyRavenForm(*Part,Look[Body]);
-            continue;
-        }
+        if (bRaven) continue;
         const FString BodyName=FString(TEXT("Corpo_"))+Options(Body)[Look[Body]].Id;
         const FString FaceName=FString(TEXT("Cara_"))+Options(Face)[Look[Face]].Id;
         for (const auto& Target : Mesh->GetMorphTargets())

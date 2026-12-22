@@ -95,7 +95,7 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
     USkeletalMesh* FittedStrap=nullptr;
 #if WITH_EDITOR
     const bool bFit12=Shown && Street->ComponentHasTag(TEXT("Fit12Body"));
-    if (bFit12 && Shown->GetFName()==TEXT("SK_Fit12_Forms"))
+    if (bFit12)
         FittedStrap=LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Fit12Strap_Forms.SK_Fit12Strap_Forms"),nullptr,LOAD_NoWarn);
     if (bFit12 && !FittedStrap)
         FittedStrap=LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Fit12Strap.SK_Fit12Strap"),nullptr,LOAD_NoWarn);
