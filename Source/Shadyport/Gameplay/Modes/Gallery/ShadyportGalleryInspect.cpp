@@ -101,7 +101,7 @@ void AShadyportGallery::OpenWardrobe()
     bFitting=true;
     StreetSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/People/Street/Textures/T_Street_UI.T_Street_UI"),nullptr,LOAD_NoWarn);
 #if WITH_EDITOR
-    if (!HushPortrait && ShadyportStreet::Fit07FEnabled())
+    if (!HushPortrait && ShadyportStreet::HushAvailable())
     {
         const FString Photo=FPaths::Combine(FPlatformProcess::UserHomeDir(),TEXT("Humanoit/PrivateAssets/Shadyport/Hush/EliasWard.png"));
         if (FPaths::FileExists(Photo)) HushPortrait=FImageUtils::ImportFileAsTexture2D(Photo);

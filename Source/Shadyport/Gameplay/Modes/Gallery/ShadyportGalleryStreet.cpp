@@ -53,9 +53,9 @@ namespace StreetPage
     }
     const TArray<int32>& PagesFor(bool Raven)
     {
-        static const TArray<int32> Seven={Characters,Faces,Haircut,BeardCut};
+        static const TArray<int32> Seven={Characters};
         static const TArray<int32> Empty={Characters};
-        return Raven ? RavenPages() : Fit07FEnabled() ? Seven : Empty;
+        return Raven ? RavenPages() : HushAvailable() ? Seven : Empty;
     }
     int32 SevenCount(int32 Field) { return Field==Face ? 8 : Field==Cut ? 6 : 7; }
     const TCHAR* SevenName(int32 Field,int32 I)
@@ -83,8 +83,8 @@ namespace StreetPage
         return INDEX_NONE;
     }
     // Without the private base the Raven card is not offered.
-    int32 HeroCount() { return int32(Fit07FEnabled())+int32(RavenAvailable()); }
-    int32 HeroAt(int32 Card) { return Card==0 && Fit07FEnabled() ? Heroes : 1; }
+    int32 HeroCount() { return int32(HushAvailable())+int32(RavenAvailable()); }
+    int32 HeroAt(int32 Card) { return Card==0 && HushAvailable() ? Heroes : 1; }
     bool Selected(const FLook& Look,int32 Index)
     {
         return IsRaven(Look) ? IsRaven(Hero(Index)) : Index==Heroes;
@@ -105,7 +105,7 @@ namespace StreetPage
             return {{Shadow,TEXT("EYESHADOW"),Grid,Top+210,7,30,36},{Lips,TEXT("LIPSTICK"),Grid,Top+274,7,30,36}};
         if (Sex==1 && RavenFacesAvailable() && Section==Faces)
             return {{Skin,TEXT("SKIN"),Grid,Top+152,6,30,34}};
-        if (Sex==1 || Fit07FEnabled()) return {};
+        if (Sex==1 || HushAvailable()) return {};
         const float Y=Bottom(Section,Sex)+12;
         switch (Section)
         {
@@ -188,7 +188,7 @@ void AShadyportGallery::OpenStreetSection(int32 Section)
 
 void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Pieces)
 {
-    if (!StreetPage::IsRaven(Next) && ShadyportStreet::Fit07FEnabled()) Pieces=0;
+    if (!StreetPage::IsRaven(Next) && ShadyportStreet::HushAvailable()) Pieces=0;
     if (Pieces==INDEX_NONE)
     {
         const bool bSwitchToRaven=StreetPage::IsRaven(Next) && !StreetPage::IsRaven(Street);
@@ -217,7 +217,7 @@ void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Piec
 void AShadyportGallery::ChooseStreet(int32 Field,int32 Choice)
 {
     auto Next=Street;
-    if (Field==ShadyportStreet::Sex && Choice==0 && ShadyportStreet::Fit07FEnabled()) Next=ShadyportStreet::Hero(ShadyportStreet::Heroes);
+    if (Field==ShadyportStreet::Sex && Choice==0 && ShadyportStreet::HushAvailable()) Next=ShadyportStreet::Hero(ShadyportStreet::Heroes);
     else if (Field==ShadyportStreet::Sex) ShadyportStreet::SetSex(Next,Choice);
     else
     {

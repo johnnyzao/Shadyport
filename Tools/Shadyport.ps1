@@ -11,7 +11,6 @@ param(
     [switch]$DriveRamps,
     [switch]$CarryLayers,
     [switch]$Fit12,
-    [switch]$Fit07F,
     [switch]$Auroch,
     [switch]$BikePair,
     [switch]$DoorLineup,
@@ -229,7 +228,6 @@ if ($Action -eq 'Live') {
         $options+='/Game/Shadyport/Maps/PortoGaia -LiveCoding -ModelContextProtocolPort=18487'
     }
     $options+=' -game'
-    if ($Fit07F) { $options+=' -Fit07F' }
     # Direct test windows share Play Shadyport's Saved profile. Only override the local test size.
     $sizeFile=Join-Path $root 'Saved/LiveTestResolution.ini'
     if (!$Menu -and (Test-Path -LiteralPath $sizeFile -PathType Leaf)) {

@@ -23,7 +23,7 @@ namespace ShadyportStreet
     inline constexpr int32 Heroes=3, InkSets=3, InkAreas=6, Tones=6, HairTones=30;
 
     bool Available();
-    bool Fit07FEnabled();
+    bool HushAvailable();
     bool RavenAvailable();
     bool RavenLayersAvailable();
     bool RavenArmAvailable();
@@ -38,6 +38,51 @@ namespace ShadyportStreet
         {TEXT("RavenKnot"),TEXT("High bun")},
         {TEXT("RavenCrest"),TEXT("Side crest")}};
     bool RavenCutAvailable(int32 Index);
+    // Hush stores Cut 0 for no hair and Cut N for entry N-1. The order is part of the packet.
+    inline constexpr FOption HushCuts[]={
+        {TEXT("HushCrop"),TEXT("Crop")},
+        {TEXT("HushSwept"),TEXT("Swept back")},
+        {TEXT("HushParted"),TEXT("Side part")},
+        {TEXT("HushBuzz"),TEXT("Buzz cut")},
+        {TEXT("HushUndercut"),TEXT("Undercut")},
+        {TEXT("HushClassic"),TEXT("Classic")},
+        {TEXT("HushMohawk"),TEXT("Mohawk")},
+        {TEXT("HushMop"),TEXT("Bowl cut")},
+        {TEXT("HushMiddle"),TEXT("Middle part")},
+        {TEXT("HushKnot"),TEXT("Top knot")}};
+    bool HushCutAvailable(int32 Index);
+    // Beard and Mark follow the same rule: 0 for none and N for entry N-1.
+    inline constexpr FOption HushBeards[]={
+        {TEXT("Stubble"),TEXT("Stubble")},
+        {TEXT("Short"),TEXT("Short beard")},
+        {TEXT("Full"),TEXT("Full beard")},
+        {TEXT("Circle"),TEXT("Circle beard")},
+        {TEXT("Anchor"),TEXT("Anchor beard")},
+        {TEXT("VanDyke"),TEXT("Van Dyke")},
+        {TEXT("Horseshoe"),TEXT("Horseshoe")},
+        {TEXT("Moustache"),TEXT("Moustache")}};
+    // His own marks. None of them sits where a beard covers it.
+    inline constexpr FOption HushScars[]={
+        {TEXT("Slash"),TEXT("Knife slash")},
+        {TEXT("Across"),TEXT("Nose cut")},
+        {TEXT("Cross"),TEXT("Cross")},
+        {TEXT("Bullet"),TEXT("Bullet scar")},
+        {TEXT("Graze"),TEXT("Graze")},
+        {TEXT("Wire"),TEXT("Barbed wire")},
+        {TEXT("Boxer"),TEXT("Boxer")},
+        {TEXT("Pocks"),TEXT("Pockmarks")},
+        {TEXT("Bite"),TEXT("Bite")},
+        {TEXT("Tally"),TEXT("Tally marks")},
+        {TEXT("Throat"),TEXT("Throat scar")}};
+    // Skin and Hair of Hush: 0 is the approved look. Hair also colours his beard and brows.
+    inline constexpr int32 HushSkinTones=8, HushHairColours=14;
+    FLinearColor HushTone(int32 Field,int32 Choice);
+    // Each part needs all its assets on this PC.
+    bool HushFaceAvailable();
+    bool HushScarsAvailable();
+    bool HushColoursAvailable();
+    // The preset with any of his cuts, beards, marks and colours.
+    bool IsHush(const FLook& Look);
     // Choices of a field for the man. Cut, beard, makeup, marks and ink start with "None".
     inline constexpr int32 RavenFaceCount=8;
     bool RavenFacesAvailable();

@@ -13,15 +13,13 @@
   "skeleton": "SK_Mannequin",
   "driver": "SK_Driver",
   "defaultMale": true,
-  "hair": "G07_H2",
-  "customization": "modular",
-  "layers": [
-    "face",
-    "hair",
-    "beard"
-  ],
+  "hair": "HushCrop",
+  "customization": "hair",
+  "layers": [],
   "outfit": [
     "Carbon quarter zip",
-    "Olive cargo shorts"
+    "Olive cargo shorts",
+    "Black belt",
+    "Black boots"
   ]
 }
