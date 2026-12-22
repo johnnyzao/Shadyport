@@ -3,14 +3,15 @@
 python -B Tests/stern_uv.py [--fleet FOLDER]
 """
 import argparse
-from pathlib import Path
+import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "Tools/Atelier/CarBody").is_dir())
 sys.path.insert(0, str(ROOT / "Tools/Atelier/CarBody"))
-from fvc import read
+from fvc import plain, read
 
 WHEELS = {"Roda_DE": (168.3, -81), "Roda_DD": (168.3, 81), "Roda_TE": (-142.3, -81), "Roda_TD": (-142.3, 81)}
 MAIN = ["Body", *WHEELS, "Hood", "Front-1", "Front1", "Rear-1", "Rear1", "Boot"]
@@ -75,7 +76,9 @@ def level(fleet, lod):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--fleet", type=Path, default=ROOT / "Content/Shadyport/Fleet")
+    a.add_argument("--fleet", type=Path, default=plain("stern"), help="undressed files; the game files are checked against the installed ones")
     folder = a.parse_args().fleet
     for lod in BUDGET:
         level(folder, lod)
+    if folder == plain("stern"):  # the installed game files are these with shared surfaces
+        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "stern", "--check"], check=True)

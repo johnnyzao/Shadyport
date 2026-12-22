@@ -15,7 +15,33 @@ python -B Tools/Atelier/CarBody/build.py stern --install
 blender -b --factory-startup -P Tools/Atelier/CarBody/export.py -- stern output/stern-body/carfleet Assets/Vehicles/Stern
 ~~~
 
-The first command runs `Tests/stern_uv.py`, looks for holes and copies the six FVC files to `Content/Shadyport/Fleet`. The detector reads the inner parts from `Tools/Atelier/CarBody/cars/stern/inner.txt`, because bright metal is outside trim here, and the accepted places from `known.txt`.
+The first command runs `Tests/stern_uv.py`, looks for holes and copies the FVC files to `Plain`, the undressed source, and `Surface/dress.py` writes the game files in `Content/Shadyport/Fleet` from them. The detector reads the inner parts from `Tools/Atelier/CarBody/cars/stern/inner.txt`, because bright metal is outside trim here, and the accepted places from `known.txt`.
+
+## Shared textures, 22 December 2026
+
+The car wears the [shared surfaces](../Surface/README.md). Geometry and normals are the accepted ones, only the UVs changed. The finish of every slot is in `../Surface/cars/stern.json`.
+
+| Finish | Where |
+| --- | --- |
+| paint | body, handles, upper mirror, antenna |
+| metal | rims, wheel barrel and backplate, chrome, grille bars |
+| gloss | window frames, lower mirror, lamps, mirror glass, displays |
+| rubber | tyres (tread on the road face), seals, wipers, cabin black parts, wheel arches |
+| plastic | grille back, plates, cabin lining, walls of both bays |
+| leather | bolsters, dashboard, steering wheel, red trim |
+| suede | seat centres |
+| by place (`places` in the finish file) | brake discs and struts metal, engine cover and ribs plastic, red cap gloss. Seen in Blender only, not yet in the game |
+| carpet | boot floor, door sills |
+
+Checked:
+
+- The undressed files equal the ones in git. `Tests/stern_uv.py` passes in LOD0 to LOD2 and runs `dress.py stern --check`: 134 260 dressed triangles in 8 files. Hole search, before and after: 0 holes, 0 specks.
+- In the game, `Tests/CarSurface.ps1`: white, black, grey, midnight blue and red, and broken glass with flat tyres on one side. Paint covers the body and nothing else changes with the colour.
+- `Tests/Stern.ps1` modes Compare, Details and Panels pass and their captures were looked at. Panels shows the doors, bonnet and boot open.
+
+Not checked, because the player asked every session to stop opening the game: draw calls and GPU time before and after (`Tests/CarSurface.ps1 -Car stern -Compare`, no run was made), and `Tests/Stern.ps1` modes Drive and Sides (live doors, one and two players), Tyres, Steer, Far (colour match of the lower levels) and Colours. The two cities and a packaged game were not tried either.
+
+Seen in the captures, and already so before the textures: stepped shadow edges on dark paint, and the plate digits disappear when the end of the car is dented.
 
 ## Choices to review
 
