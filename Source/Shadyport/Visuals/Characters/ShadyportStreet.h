@@ -29,6 +29,15 @@ namespace ShadyportStreet
     bool RavenArmAvailable();
     inline constexpr const TCHAR* HushName=TEXT("Hush");
     inline constexpr const TCHAR* RavenName=TEXT("Raven");
+    // Stable packet indices. HideHair is independent of the selected cut.
+    inline constexpr FOption RavenCuts[]={
+        {TEXT("Groom_Raven_Wolfcut"),TEXT("Wolf cut")},
+        {TEXT("RavenBuzz"),TEXT("Buzz cut")},
+        {TEXT("RavenSweep"),TEXT("Swept back")},
+        {TEXT("RavenCurtain"),TEXT("Layered bob")},
+        {TEXT("RavenKnot"),TEXT("High bun")},
+        {TEXT("RavenCrest"),TEXT("Side crest")}};
+    bool RavenCutAvailable(int32 Index);
     // Choices of a field for the man. Cut, beard, makeup, marks and ink start with "None".
     inline constexpr int32 RavenFaceCount=8;
     bool RavenFacesAvailable();

@@ -89,6 +89,38 @@ void AShadyportGallery::StreetProbe()
                 Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==TEXT("SK_Hush"),TEXT("Hush wrap"));
             });
         }
+        else if (bRaven && FParse::Param(FCommandLine::Get(),TEXT("RavenCuts")))
+        {
+            Acts.Add([this]{ WearStreet(Hero(1),0); OpenStreetSection(3); });
+            for (int32 I=INDEX_NONE;I<int32(UE_ARRAY_COUNT(RavenCuts));++I)
+            {
+                if (I!=INDEX_NONE) Acts.Add([this]{ StreetKey(EKeys::Right); });
+                Acts.Add([this,I,Expect,Shot]{
+                    const bool Hidden=I==INDEX_NONE;
+                    Expect(Street[HideHair]==int32(Hidden) && (Hidden || Street[Cut]==I),TEXT("cut selection"));
+                    int32 Parts=0;
+                    for (USceneComponent* Part : StreetRig->GetAttachChildren())
+                        if (Part->ComponentHasTag(TEXT("RavenHair")))
+                        {
+                            ++Parts;
+                            Expect(!Hidden && Part->ComponentHasTag(FName(RavenCuts[I].Id)),TEXT("cut asset"));
+                        }
+                    Expect(Parts==int32(!Hidden),TEXT("cut component count"));
+                    FLook Decoded;
+                    Expect(Unpack(Pack(Street),Decoded) && Decoded==Street,TEXT("cut packet"));
+                    StreetKey(EKeys::Enter);
+                    Expect(ShadyportStreet::Read()==Street,TEXT("saved cut"));
+                    Shot(FString::Printf(TEXT("cut-%d"),I+1),true);
+                });
+            }
+            Acts.Add([this,Expect]{
+                const auto Last=Street;
+                StreetKey(EKeys::Right);
+                Expect(Street[HideHair]!=0,TEXT("cut wrap"));
+                StreetKey(EKeys::Z);
+                Expect(Street==Last,TEXT("cut undo"));
+            });
+        }
         else if (bRaven)
         {
             const auto Verify=[this,Expect](bool Female)
@@ -374,7 +406,8 @@ void AShadyportGallery::StreetProbe()
                 {
                     Acts.Add([this,I]{
                         StreetKey(EKeys::Down);
-                        if (I==2 && RavenScars::Installed()) WearStreet(RavenScars::Select(Street,0));
+                        if (I==0) StreetKey(EKeys::Left);
+                        else if (I==2 && RavenScars::Installed()) WearStreet(RavenScars::Select(Street,0));
                         else StreetKey(EKeys::Right);
                     });
                     Acts.Add([this,Inspect,I,Shot]{

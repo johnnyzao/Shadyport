@@ -108,8 +108,8 @@ void AShadyportGallery::OpenWardrobe()
     }
     if (!RavenPortrait && ShadyportStreet::RavenAvailable())
     {
-        const FString Photo=FPaths::Combine(FPlatformProcess::UserHomeDir(),
-            TEXT("Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/Tactical/Optimized/FitLab/EvelynMercer.png"));
+        const FString Photo=FPaths::Combine(FPaths::ProjectDir(),
+            TEXT("Private/Raven/FitLab/EvelynMercer.png"));
         if (FPaths::FileExists(Photo)) RavenPortrait=FImageUtils::ImportFileAsTexture2D(Photo);
     }
 #endif

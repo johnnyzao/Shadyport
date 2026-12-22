@@ -17,3 +17,4 @@
 *.ttf binary
 Docs/History/Character-*.zip filter=lfs diff=lfs merge=lfs -text
 Assets/Vehicles/Lambo/Original.glb filter=lfs diff=lfs merge=lfs -text
+Private/Raven/FitLab/Content/SK_Raven.uasset filter=lfs diff=lfs merge=lfs -text

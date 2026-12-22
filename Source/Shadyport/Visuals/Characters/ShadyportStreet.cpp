@@ -233,8 +233,8 @@ bool RavenAvailable()
         const FString Mount=TEXT("/FitLab/");
         if (!FPackageName::MountPointExists(Mount))
         {
-            const FString RavenRoot=FPaths::Combine(FPlatformProcess::UserHomeDir(),
-                TEXT("Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/Tactical/Optimized/FitLab"));
+            const FString RavenRoot=FPaths::Combine(FPaths::ProjectDir(),
+                TEXT("Private/Raven/FitLab"));
             if (!FPaths::FileExists(RavenRoot/TEXT("Tactical.ready"))) return false;
             FString Content=RavenRoot/TEXT("Content");
             FPaths::NormalizeDirectoryName(Content);
@@ -251,6 +251,12 @@ bool RavenAvailable()
 #else
     return false;
 #endif
+}
+
+bool RavenCutAvailable(int32 Index)
+{
+    return Index>=0 && Index<int32(UE_ARRAY_COUNT(RavenCuts)) && RavenAvailable() &&
+        FPackageName::DoesPackageExist(FString(TEXT("/FitLab/"))+RavenCuts[Index].Id);
 }
 
 bool RavenFacesAvailable()
@@ -292,10 +298,15 @@ bool RavenArmAvailable()
     return Installed;
 }
 
-bool Available()
+static bool InmateAvailable()
 {
     static const bool bFound=FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Street_M"));
     return bFound;
+}
+
+bool Available()
+{
+    return InmateAvailable() || RavenAvailable();
 }
 
 // The practice looks reuse the same hair and beard meshes. Let the
@@ -358,6 +369,7 @@ int32 Limit(int32 Field,int32 ForSex)
     if (ForSex==1 && (Field==Shadow || Field==Lips)) return Tones+1;
     if (ForSex==1 && Field==Face) return RavenFaceCount;
     if (ForSex==1 && Field==Skin) return Tones+1;
+    if (ForSex==1 && Field==Cut) return UE_ARRAY_COUNT(RavenCuts);
     if (ForSex==1) return 1;
     if (Field==Skin || Field==Eyes || Field==Shadow || Field==Lips) return Tones;
     if (Field==Brows || Field==Hair || Field==Tips || Field==BeardColor) return HairTones;
@@ -491,7 +503,8 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
     const bool bFace=bFaceMesh && Look[Face];
     const bool bTint=bFaceMesh && (Look[Face] || Look[Skin]);
     auto* Mesh=bRaven ? LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Raven.SK_Raven")) :
-        Load<USkeletalMesh>(TEXT("SK_Street_M"));
+        InmateAvailable() ? Load<USkeletalMesh>(TEXT("SK_Street_M")) :
+        LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple"));
 #if WITH_EDITOR
     // Local fitting session only. Never substitute a remote player's appearance.
     USkeletalMesh* Trial=nullptr;
@@ -662,15 +675,23 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
             if (GroomPart) GroomPart->DestroyComponent();
             return;
         }
+        const int32 Style=RavenCutAvailable(Look[Cut]) ? Look[Cut] : 0;
+        const TCHAR* AssetId=RavenCuts[Style].Id;
+        const FName StyleTag(AssetId);
+        if (GroomPart && !GroomPart->ComponentHasTag(StyleTag))
+        {
+            GroomPart->DestroyComponent();
+            GroomPart=nullptr;
+        }
         if (!GroomPart)
         {
             const auto& Ref=Mount.GetSkeletalMeshAsset()->GetRefSkeleton();
             const int32 Head=Ref.FindBoneIndex(TEXT("head"));
-            auto* Groom=LoadObject<UObject>(nullptr,TEXT("/FitLab/Groom_Raven_Wolfcut.Groom_Raven_Wolfcut"));
+            auto* Groom=LoadObject<UObject>(nullptr,*FString::Printf(TEXT("/FitLab/%s.%s"),AssetId,AssetId));
             if (Head==INDEX_NONE || !Groom) return;
             auto* Type=LoadClass<UPrimitiveComponent>(nullptr,TEXT("/Script/HairStrandsCore.GroomComponent"));
             UStaticMesh* Cards=nullptr;
-            if ((CardsMode.GetValueOnGameThread() || FParse::Param(FCommandLine::Get(),TEXT("RavenCards"))) &&
+            if (Style==0 && (CardsMode.GetValueOnGameThread() || FParse::Param(FCommandLine::Get(),TEXT("RavenCards"))) &&
                 FPackageName::DoesPackageExist(TEXT("/FitLab/RavenCards")))
                 Cards=LoadObject<UStaticMesh>(nullptr,TEXT("/FitLab/RavenCards.RavenCards"));
             if (Cards)
@@ -681,6 +702,7 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
             }
             else GroomPart=NewObject<UPrimitiveComponent>(Rig.GetOwner(),Type);
             GroomPart->ComponentTags.Add(TEXT("RavenHair"));
+            GroomPart->ComponentTags.Add(StyleTag);
             GroomPart->ComponentTags.Add(WornTag);
             GroomPart->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             GroomPart->SetGenerateOverlapEvents(false);
@@ -703,6 +725,7 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
     }
     Rig.ComponentTags.Remove(TEXT("Fit12Body"));
     if (GroomPart) GroomPart->DestroyComponent();
+    if (!Trial && !InmateAvailable()) return;
     if (Trial)
     {
         Rig.ClearMorphTargets();
@@ -872,7 +895,7 @@ bool Unpack(const TArray<uint8>& Data,FLook& Look)
 
 FLook Read()
 {
-    FLook Look=Hero(Fit07FEnabled() ? Heroes : 0);
+    FLook Look=Hero(Fit07FEnabled() ? Heroes : (!InmateAvailable() && RavenAvailable() ? 1 : 0));
 #if !UE_BUILD_SHIPPING
     // Lets a network test start two different characters, and the body tests pick a sex and a body.
     const auto Pick=[](FLook Chosen)
@@ -904,6 +927,9 @@ FLook Read()
     {
         // Old female indices described a retired mesh and resolve to the single Raven mesh.
         Look[Body]=0;
+        int32 SavedCut=0;
+        Look[Cut]=Profile.GetInt(TEXT("Wardrobe"),TEXT("RavenCut"),SavedCut) &&
+            SavedCut>=0 && SavedCut<Limit(Cut,1) ? SavedCut : 0;
         // Ignore marks from retired female models unless the new Raven selection was saved.
         int32 Scar=0;
         Look[Mark]=0;
@@ -983,6 +1009,7 @@ bool Save(const FLook& Input,int32 Pieces)
     }
     if (bRaven) Profile.SetString(TEXT("Wardrobe"),TEXT("RavenScar"),*FString::FromInt(RavenScars::Selected(Look)));
     if (bRaven) Profile.SetString(TEXT("Wardrobe"),TEXT("RavenPaintVersion"),TEXT("1"));
+    if (bRaven) Profile.SetString(TEXT("Wardrobe"),TEXT("RavenCut"),*FString::FromInt(Look[Cut]));
     if (bRaven) Profile.SetString(TEXT("Wardrobe"),TEXT("RavenBody"),TEXT("0"));
     if (!bRaven || RavenInstalled())
         Profile.SetString(TEXT("Wardrobe"),bRaven ? TEXT("RavenPieces") : TEXT("Pieces"),*FString::FromInt(Normalize(Pieces)));
