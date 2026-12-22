@@ -110,10 +110,8 @@ def verify(start, before, after):
     lowered = [s["hand"] for s in uses[1] if s["phase"] >= 65]
     if raised and lowered and max(raised) - min(lowered) > 100:
         pushes.append(after)
-    # The rig logs before this frame's HUD is drawn, so the bar belongs between the last two samples.
-    for last, now in zip(uses[0], uses[0][1:]):
-        low, high = (before + (after - before) * max(0, min(s["phase"], 100)) / 100 for s in (last, now))
-        check(low - 2 <= now["hud"] / 10 <= high + 2, f"bar follows gesture {low}..{high}", [last, now])
+    for sample in uses[0]:
+        check(sample["hud"] == before * 10, "no armor preview during application", sample)
     gaps = [max(b["phase"] - a["phase"] for a, b in zip(use, use[1:])) * 20 for use in uses]
     print(f"gesture {before}->{after}, longest gap {gaps[0]} ms owner / {gaps[1]} ms observer", flush=True)
     check(own[-1]["armor"] == other[-1]["armor"] == after and own[-1]["hud"] == after * 10, "confirmed armor", own[-2:])

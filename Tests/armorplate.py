@@ -28,15 +28,20 @@ with open(out/'stdout.log','wb') as stdout:
         probe.run("health 100")
         probe.run("supply 19")
         state = probe.tap("B")
-        assert state["view"] == 1 and state["stock"] == 1 and state["supply"], state
+        assert state["view"] == 1 and state["stock"] == 1 and state["armor"] == 0, state
         time.sleep(.5)
         probe.screenshot(out, "inventory")
-        assert probe.click("pack", state["cell"])["selected"] == state["supply"]
-        assert probe.tap("Three")["hot3"] == state["supply"]
+        if state["supply"]:
+            assert probe.click("pack", state["cell"])["selected"] == state["supply"]
+            assert probe.tap("Three")["hot3"] == state["supply"]
+        else:
+            assert state["hot3"], state
         probe.tap("Escape")
         probe.tap("Three")
         probe.until(lambda s: s["gesture"] == 19 and s["meshes"] == 1, "plate in hand")
         time.sleep(.45)
+        active = probe.run("state")
+        assert active["gesture"] == 19 and active["armor"] == 0 and active["stock"] == 1, active
         probe.screenshot(out, "in-hand")
         state = probe.until(lambda s: not s["applying"] and not s["meshes"], "plate seated", 12)
         assert state["armor"] == 25 and not state["stock"], state

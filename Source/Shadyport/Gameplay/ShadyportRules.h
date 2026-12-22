@@ -189,11 +189,11 @@ namespace ShadyportRules
     // Local presentation only. Never grant protection until the server confirms the plate.
     struct PlateDisplay
     {
-        int Vest=0, Last=0, LostFrom=0, Start=0;
-        double Broken=-1, End=0;
+        int Vest=0, Last=0, LostFrom=0;
+        double Broken=-1;
         float Visible=0, Trail=0;
 
-        void Update(int vest,int armor,double now,double applyingUntil)
+        void Update(int vest,int armor,double now)
         {
             if (Vest!=vest || !vest)
             {
@@ -203,16 +203,10 @@ namespace ShadyportRules
             }
             if (armor<Last) { LostFrom=Last; Broken=now; }
             if (armor>Last) Broken=-1;
-            if (applyingUntil!=End) { Start=armor; End=applyingUntil; }
             Last=armor;
             Visible=Trail=float(armor);
             if (Broken>=0 && now>=Broken && now-Broken<FractureSeconds)
                 Trail+=float((LostFrom-armor)*(1.-(now-Broken)/FractureSeconds));
-            if (End>0 && Start==armor && now>End-PlateSeconds)
-            {
-                const double progress=now>=End ? 1. : 1.-(End-now)/PlateSeconds;
-                Visible+=float((ApplyPlate(armor,vest)-armor)*progress);
-            }
         }
     };
 

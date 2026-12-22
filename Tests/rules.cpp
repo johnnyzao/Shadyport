@@ -1161,23 +1161,24 @@ extern "C" int RunTests()
     CHECK(PlateFill(50,1,3)==.5f && PlateFill(50,0,1)==.5f);
     {
         PlateDisplay View;
-        View.Update(8,60,10,12);
+        View.Update(8,60,10);
         CHECK(View.Visible==60);
-        View.Update(8,60,11,12);
-        CHECK(View.Visible==63.5f && View.Last==60);
-        View.Update(8,60,11.1,0);
+        View.Update(8,60,11);
+        CHECK(View.Visible==60 && View.Last==60);
+        View.Update(8,60,11.1);
         CHECK(View.Visible==60);
-        View.Update(8,60,14,14);
+        // The deadline alone cannot grant an unconfirmed plate.
+        View.Update(8,60,14);
+        CHECK(View.Visible==60);
+        View.Update(8,67,14);
         CHECK(View.Visible==67);
-        View.Update(8,67,14,14);
-        CHECK(View.Visible==67);
-        View.Update(8,47,15,0);
+        View.Update(8,47,15);
         CHECK(View.Visible==47 && View.Trail==67);
-        View.Update(8,47,15.3,0);
+        View.Update(8,47,15.3);
         CHECK(View.Trail==57);
-        View.Update(8,47,15.61,0);
+        View.Update(8,47,15.61);
         CHECK(View.Trail==47);
-        View.Update(10,0,16,0);
+        View.Update(10,0,16);
         CHECK(View.Trail==0 && View.Visible==0);
     }
     int Armor=0;
