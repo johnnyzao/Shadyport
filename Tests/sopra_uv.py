@@ -3,6 +3,7 @@
 python -B Tests/sopra_uv.py [--fleet FOLDER]
 """
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
@@ -10,7 +11,9 @@ import numpy as np
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "Tests/auroch_uv.py").exists())
 sys.path.insert(0, str(ROOT / "Tests"))
+sys.path.insert(0, str(ROOT / "Tools/Atelier/CarBody"))
 import auroch_uv as shared  # noqa: E402
+from fvc import plain as undressed  # noqa: E402
 
 DOORS = ("Front-1", "Front1")
 MAIN = ("Body", *shared.WHEELS, "Hood", *DOORS, "Boot")
@@ -80,7 +83,7 @@ def level(folder, lod):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fleet", type=Path, default=shared.FLEET)
+    parser.add_argument("--fleet", type=Path, default=undressed("sopra"), help="undressed files; the game files are checked against the installed ones")
     folder = parser.parse_args().fleet
     count, near, parts = level(folder, 0)
     assert 35_000 <= count <= 75_000, count
@@ -93,6 +96,8 @@ def main():
             assert not lower[key].sections.keys() - part.sections.keys(), (lod, key)
         count = fewer
     assert clearance > .5, "the boot lid or its wing goes through the fixed skin"
+    if folder == undressed("sopra"):  # the installed game files are these with shared surfaces
+        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "sopra", "--check"], check=True)
     print("SOPRA_FVC PASS")
 
 
