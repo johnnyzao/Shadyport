@@ -267,11 +267,15 @@ struct FShadyportDoorTest
             Check(Car->SideMotion[0].Angle==30.f && Car->SideMotion[1].Angle==0.f,TEXT("open driver"));
             if(Model==7)
             {
-                const FName Mirror(TEXT("Bay192138"));
+                // The mirrors reach 108 cm from the middle, the door skins 93 and the body 103.
+                const auto Reach=[Car=Car.Get()](int32 Part)
+                {
+                    const auto Box=Car->FleetParts[Part]->GetStaticMesh()->GetBoundingBox();
+                    const double Hinge=Car->FleetParts[Part]->GetRelativeLocation().Y;
+                    return FMath::Max(FMath::Abs(Box.Min.Y+Hinge),FMath::Abs(Box.Max.Y+Hinge));
+                };
                 Check(Car->FleetParts.Num()==8 &&
-                    Car->FleetParts[0]->GetStaticMesh()->GetMaterialIndex(Mirror)==INDEX_NONE &&
-                    Car->FleetParts[6]->GetStaticMesh()->GetMaterialIndex(Mirror)!=INDEX_NONE &&
-                    Car->FleetParts[7]->GetStaticMesh()->GetMaterialIndex(Mirror)!=INDEX_NONE &&
+                    Reach(0)<105. && Reach(6)>106. && Reach(7)>106. &&
                     FMath::IsNearlyEqual(Car->FleetParts[6]->GetRelativeRotation().Pitch,-30.,.01) &&
                     Car->FleetParts[7]->GetRelativeRotation().IsNearlyZero(),TEXT("scissor hinges and mirrors"));
             }

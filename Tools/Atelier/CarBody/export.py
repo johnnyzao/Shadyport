@@ -13,10 +13,10 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
-from fvc import read
+from fvc import plain, read
 
 car, *rest = sys.argv[sys.argv.index("--") + 1:]
-fleet = Path(rest[0]) if rest else ROOT / "Content/Shadyport/Fleet"
+fleet = Path(rest[0]) if rest else plain(car)
 out = (Path(rest[1]) if len(rest) > 1 else ROOT / "Assets/Vehicles" / car.capitalize()).resolve()
 NAMED = dict(paint=(.62, .63, .64), rubber=(.012,) * 3, onyx=(.012, .013, .015), rim=(.12, .125, .13), ruby=(.55, .01, .01), amber=(.7, .18, .02), aluminium=(.45, .46, .48), window=(.02, .03, .035))
 bpy.ops.wm.read_factory_settings(use_empty=True)

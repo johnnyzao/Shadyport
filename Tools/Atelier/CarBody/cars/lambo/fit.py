@@ -119,7 +119,7 @@ def engine(under):
 
 
 def finish(body, groups, shell, lod):
-    old = read("../../Content/Shadyport/Fleet/lambo.fvc")
+    old = read("../../Assets/Vehicles/Lambo/Plain/lambo.fvc")
     source = {k: {s: v.reshape(-1, 3, 8).astype(float) + np.r_[pv, np.zeros(5)] for s, v in sec} for k, (pv, sec) in old.items()}
     for name in WHEELS:
         body[name] = {**source[name], "rubber": without_crumbs(source[name]["rubber"])}
@@ -179,7 +179,7 @@ def finish(body, groups, shell, lod):
         tub(e, ledge, None, lambda p: drop(p, z, limit), wall, under)
         add(under, floor, box((limit[0] - 1, limit[2] - 1, z - 1), (limit[1] + 1, limit[3] + 1, z)))
     engine(under)
-    old_bay = read("../../Content/Shadyport/Fleet/lamboBay.fvc")
+    old_bay = read("../../Assets/Vehicles/Lambo/Plain/lamboBay.fvc")
     bay = [("Body", (0, 0, 0), under)]
     for name in ("base-1", "rod-1", "base1", "rod1"):  # they hold the engine cover, so they stand in the rear bay
         pv, sec = old_bay[name]

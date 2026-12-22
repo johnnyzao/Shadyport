@@ -39,6 +39,8 @@
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
 #include "UnrealClient.h"
+#include "RHIStats.h"
+#include "DynamicRHI.h"
 
 // Only enabled by -ShadyportWalkthrough, one local player per test process.
 // Each process checks the state it observes through its own local controller.
@@ -738,9 +740,11 @@ namespace ShadyportWalkthrough
             if (World->GetTimeSeconds()<2.) return;
             if (!Frame)
             {
-                Subject=PutTestCar(*World,TestZoneRoad+FVector(2094,0,73));
+                // In the cities the car stands beside the arrival point.
+                Subject=PutTestCar(*World,World->GetMapName().Contains(TEXT("TestZone")) ? TestZoneRoad+FVector(2094,0,73) : Runner.GetActorLocation()+FVector(700,0,0));
                 Camera=World->SpawnActor<ACameraActor>();
-                constexpr int32 Model=AShadyportCar::LamboVariant;
+                int32 Model=AShadyportCar::LamboVariant;
+                FParse::Value(FCommandLine::Get(),TEXT("InspectCar="),Model);
                 if (!Subject.IsValid() || !Camera.IsValid() || !Subject->SelectFleetCar(Model))
                 {
                     UE_LOG(LogTemp,Error,TEXT("LAMBO_INSPECT failed to load"));
@@ -751,6 +755,47 @@ namespace ShadyportWalkthrough
                 Camera->GetCameraComponent()->SetFieldOfView(49.f);
                 PC->SetViewTarget(Camera.Get());
                 if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
+                TInlineComponentArray<UStaticMeshComponent*> Pieces(Subject.Get());
+                FString Coat;
+                if (FParse::Value(FCommandLine::Get(),TEXT("LamboPaint="),Coat))
+                    if (auto* Paint=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Palette/M_%s.M_%s"),*Coat,*Coat)))
+                        for (auto* Piece:Pieces)
+                            if (Piece->GetMaterialIndex(TEXT("paint"))!=INDEX_NONE) Piece->SetMaterialByName(TEXT("paint"),Paint);
+                int32 CoatIndex=0;
+                if (FParse::Value(FCommandLine::Get(),TEXT("CarCoat="),CoatIndex)) Subject->SetCoat(CoatIndex);
+                if (FParse::Param(FCommandLine::Get(),TEXT("LamboWorn")))
+                {
+                    // Every window broken and the tyres of one side shot until they give way.
+                    Subject->BrokenPanes=255;
+                    for (auto* Piece:Pieces)
+                        if (Subject->TyreIndex(Piece)!=INDEX_NONE && Piece->GetRelativeLocation().Y<0)
+                            for (int32 Shot=0;Shot<40;++Shot) Subject->HitTyre(Piece);
+                    UE_LOG(LogTemp,Display,TEXT("LAMBO_WORN panes=%d tyres=%08x"),Subject->BrokenPanes,Subject->TyreHits);
+                }
+            }
+            // Cost of a row of parked cars from a fixed camera.
+            int32 Row=0;
+            if (FParse::Value(FCommandLine::Get(),TEXT("LamboRow="),Row))
+            {
+                static TArray<double> Draws,Gpu;
+                const FVector Home=Subject->GetActorLocation();
+                if (!Frame)
+                    for (int32 I=1;I<Row;++I)
+                        if (auto* Extra=PutTestCar(*World,Home+FVector((I/2)*560,(I%2)*330,0))) Extra->SelectFleetCar(Subject->FleetIndex());
+                const FVector Eye=Home+FVector(-620,-900,420),Aim=Home+FVector(700,165,0);
+                Camera->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
+                if (Frame>=240)
+                {
+                    Draws.Add(GNumDrawCallsRHI[0]);
+                    Gpu.Add(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+                }
+                if (Frame==300) FScreenshotRequest::RequestScreenshot(FPaths::ProjectDir()/TEXT("output")/FPaths::GetCleanFilename(Inspection)/TEXT("angle0.png"),false,false);
+                if (++Frame<1140) return;
+                Draws.Sort();
+                Gpu.Sort();
+                UE_LOG(LogTemp,Display,TEXT("LAMBO_ROW cars=%d draws=%.0f gpu_median=%.3f gpu_p95=%.3f"),Row,Draws[Draws.Num()/2],Gpu[Gpu.Num()/2],Gpu[Gpu.Num()*95/100]);
+                FPlatformMisc::RequestExit(false);
+                return;
             }
             const bool Close=FParse::Param(FCommandLine::Get(),TEXT("FleetCloseUp"));
             const bool PanelStudy=FParse::Param(FCommandLine::Get(),TEXT("LamboPanels"));
@@ -2363,7 +2408,7 @@ namespace ShadyportWalkthrough
                 const double Below=Lens.Location.Z-FShadyportScopeTest::Barrel(Runner).Z;
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW scope_barrel crouched=%d below=%.1f height=%.1f"),int32(Runner.bIsCrouched),Below,
                     Lens.Location.Z-Runner.GetActorLocation().Z+Runner.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-                if (!Runner.ScopeView() || Runner.bIsCrouched!=(Pose>0) || Below<3. || Below>45.) return Finish(false);
+                if (!Runner.ScopeView() || Runner.bIsCrouched!=(Pose>0) || Below<3. || Below>40.) return Finish(false);
                 if (!Pose) { Pose=1; Key(EKeys::LeftControl,true); Changed=Now; break; }
                 Changed=Now; ++Step; break;
             }

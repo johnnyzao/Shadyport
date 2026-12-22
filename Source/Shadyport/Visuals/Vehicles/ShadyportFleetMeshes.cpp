@@ -314,6 +314,18 @@ namespace
 #endif
     }
 
+    // Colours of the named slots, as in Content/Shadyport/Art/Palette. The BayRRGGBB slots carry their own.
+    FLinearColor SkinColour(FName Slot)
+    {
+        const FString Name=Slot.ToString();
+        if (Name.Len()==9 && Name.StartsWith(TEXT("Bay"))) return FLinearColor::FromSRGBColor(FColor::FromHex(Name.Right(6)));
+        if (Slot==TEXT("paint")) return FLinearColor(.932277f,.827726f,.666117f);
+        if (Slot==TEXT("ruby")) return FLinearColor(.425905f,.044553f,.051122f);
+        if (Slot==TEXT("amber")) return FLinearColor::FromSRGBColor(FColor(217,119,43));
+        if (Slot==TEXT("aluminium") || Slot==TEXT("rim")) return FLinearColor(.35f,.37f,.40f);
+        return FLinearColor(.0065f,.0072f,.0085f); // rubber and onyx
+    }
+
     bool IsTint(FName Slot)
     {
         const FString Name=Slot.ToString();
@@ -337,7 +349,7 @@ namespace
         Description.ReserveNewPolygonGroups(Geometry.Sections.Num());
         Fields.GetVertexInstanceUVs().SetNumChannels(1);
         TMap<uint8,FPolygonGroupID> Windows;
-        TMap<FName,FPolygonGroupID> Shared;
+        TMap<FName,FPolygonGroupID> Shared,Dressed; // apart: Solid below points into Shared
         const FString Paint=Geometry.Paint.ToString();
         int32 Index=0;
         for (const auto& Section:Geometry.Sections)
@@ -352,17 +364,27 @@ namespace
             for (;Index<Section.End;Index+=3)
             {
                 const uint8 Pane=Geometry.Pane(Index/3);
-                auto& Group=Pane ? Windows.FindOrAdd(Pane,FPolygonGroupID(INDEX_NONE)) : Solid;
+                const auto* UV=Geometry.UVs.IsValidIndex(Index+2) ? Geometry.UVs.GetData()+Index : nullptr;
+                // Written by Assets/Vehicles/Surface/dress.py: U = 100 * (finish + 1) + 50 + u. One surface for every finish, the paint apart so it can be recoloured.
+                const int32 Finished=UV && !Pane && UV[0].X>=100.f ? FMath::FloorToInt32(UV[0].X/100.f)-1 : INDEX_NONE;
+                const bool Skin=Finished>=0;
+                const FName SkinName=Slot==TEXT("paint") ? Slot : FName(TEXT("Skin"));
+                auto& Group=Pane ? Windows.FindOrAdd(Pane,FPolygonGroupID(INDEX_NONE)) : Skin ? Dressed.FindOrAdd(SkinName,FPolygonGroupID(INDEX_NONE)) : Solid;
                 if (Group==FPolygonGroupID(INDEX_NONE))
                 {
-                    const FName Name=Pane ? PaneSlot(Pane) : Surface;
+                    const FName Name=Pane ? PaneSlot(Pane) : Skin ? SkinName : Surface;
                     Group=Description.CreatePolygonGroup();
                     Fields.GetPolygonGroupMaterialSlotNames()[Group]=Name;
                     Result.Slots.Add({Name,Tint ? Surface : Slot,Pane,Index});
                 }
                 const auto* Position=Points.GetData()+Index;
                 const auto* Normal=Geometry.Normals.GetData()+Index;
-                const auto* UV=Geometry.UVs.IsValidIndex(Index+2) ? Geometry.UVs.GetData()+Index : nullptr;
+                FVector4f Shade=Colour;
+                if (Skin)
+                {
+                    Shade=FVector4f(SkinColour(Slot));
+                    Shade.W=Finished/16.f;
+                }
                 FVector3f Tangent=FVector3f::ZeroVector,Bitangent=FVector3f::ZeroVector;
                 if (UV)
                 {
@@ -387,8 +409,8 @@ namespace
                     const auto T=(Tangent-N*N.Dot(Tangent)).GetSafeNormal(UE_SMALL_NUMBER,FVector3f::CrossProduct(Axis,N).GetSafeNormal());
                     Fields.GetVertexInstanceTangents()[Corners[I]]=T;
                     Fields.GetVertexInstanceBinormalSigns()[Corners[I]]=FVector3f::CrossProduct(N,T).Dot(Bitangent)<0.f ? -1.f : 1.f;
-                    Fields.GetVertexInstanceColors()[Corners[I]]=Colour;
-                    Fields.GetVertexInstanceUVs().Set(Corners[I],0,UV ? UV[I] : FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
+                    Fields.GetVertexInstanceColors()[Corners[I]]=Shade;
+                    Fields.GetVertexInstanceUVs().Set(Corners[I],0,Skin ? UV[I]-FVector2f(100.f*(Finished+1)+50.f,0.f) : UV ? UV[I] : FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
                 }
                 Description.CreateTriangle(Group,Corners);
             }
@@ -420,7 +442,12 @@ namespace
             const TCHAR* Colour=Finish(Slot,*Paint);
             const FString Path=FString::Printf(TEXT("/Game/Shadyport/Art/Palette/M_%s.M_%s"),Colour,Colour);
             auto* Surface=Pane ? WindowMaterial() : LoadObject<UMaterialInterface>(nullptr,*Path);
-            if (Index!=INDEX_NONE && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f)
+            if (Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=100.f)
+            {
+                Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Vehicles/M_CarSurface.M_CarSurface"));
+                if (!Surface) return nullptr;
+            }
+            else if (Index!=INDEX_NONE && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f)
             {
                 Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Lambo/Bodywork/QuarterGlass/M_Lambo.M_Lambo"));
                 if (!Surface) return nullptr;

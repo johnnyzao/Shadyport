@@ -179,6 +179,7 @@ void AShadyportGallery::BeginPlay()
                 int32 FleetTestCar=0;
                 if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportBayGarage="),FleetTestCar))
                     ChooseGarageCar(FleetTestCar);
+                FParse::Value(FCommandLine::Get(),TEXT("ShadyportBayCoat="),GetGameInstance()->GetSubsystem<UShadyportConnection>()->LastGarageCoat);
                 Action(EKeys::Enter);
                 Action(EKeys::Down);
                 Action(EKeys::Down);
@@ -202,6 +203,25 @@ void AShadyportGallery::BeginPlay()
         DisplayProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportCrosshairProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         CrosshairProbe(SettingsShots);
+    // The garage with the Lambo in one of the colours, reached with the same keys as the player.
+    int32 GarageCoat=0;
+    if (FParse::Value(FCommandLine::Get(),TEXT("GarageCoatProbe="),GarageCoat))
+    {
+        FTimerHandle Enter,Shot;
+        GetWorldTimerManager().SetTimer(Enter,FTimerDelegate::CreateWeakLambda(this,[this,GarageCoat]()
+        {
+            EnterBase();
+            ChooseGarageCar(AShadyportCar::LamboVariant);
+            BaseRow=8;
+            BaseAction(EKeys::Enter);
+            for (int32 I=0;I<GarageCoat;++I) BaseAction(EKeys::Right);
+            UE_LOG(LogTemp,Display,TEXT("GARAGE_COAT %d on the car %d"),GarageCoat,GarageCar.IsValid() ? GarageCar->CoatIndex() : -1);
+        }),3.f,false);
+        GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateWeakLambda(this,[]()
+        {
+            FScreenshotRequest::RequestScreenshot(FPaths::ProjectDir()/TEXT("output/lt-garage/garage.png"),true,false);
+        }),20.f,false);
+    }
 #endif
     if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportWardrobe")))
     {
@@ -394,8 +414,10 @@ void AShadyportGallery::Action(FKey K)
         {
             const int32 Row=BaseRow,Car=GarageFocus;
             const bool bGarage=bGarageMenu;
+            const auto& Coat=GetGameInstance()->GetSubsystem<UShadyportConnection>()->LastGarageCoat;
+            const int32 Shown=Coat;
             BaseAction(K);
-            if (BaseRow!=Row || GarageFocus!=Car) ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Move);
+            if (BaseRow!=Row || GarageFocus!=Car || Coat!=Shown) ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Move);
             else if (bGarage!=bGarageMenu || !bBase) ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back);
             return;
         }

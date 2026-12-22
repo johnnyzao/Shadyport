@@ -1,0 +1,30 @@
+{
+ "atlas": "Assets/Vehicles/Lambo/T_Lambo_Color.jpg",
+ "finish": {
+  "paint": "paint",
+  "ruby": "gloss",
+  "onyx": "rubber",
+  "rubber": "rubber",
+  "aluminium": "metal",
+  "Bay182037": "gloss",
+  "Bay192138": "gloss",
+  "Bay151A22": "gloss",
+  "Bay27384C": "gloss",
+  "BayECF6FF": "gloss",
+  "Bay95E6F5": "gloss",
+  "Bay181C24": "gloss",
+  "BayD8DFE4": "plastic",
+  "Bay131920": "plastic",
+  "BayBEA064": "metal",
+  "Bay9EAAB6": "metal",
+  "Bay121820": "carbon",
+  "Bay141920": "carbon",
+  "Bay15181C": "carpet",
+  "Bay22262C": "carpet",
+  "Bay1C2026": "carpet",
+  "Bay414D59": "suede",
+  "Bay252D38": "suede",
+  "BayB7252C": "suede",
+  "Bay242932": "leather"
+ }
+}

@@ -522,7 +522,7 @@ bool AShadyportGameMode::IsBayClear(FVector At,const APawn* Ignore) const
     return true;
 }
 
-bool AShadyportGameMode::AssignGarageVehicle(AShadyportPlayerController& PC,int32 Variant,bool bEast)
+bool AShadyportGameMode::AssignGarageVehicle(AShadyportPlayerController& PC,int32 Variant,bool bEast,int32 Coat)
 {
     const FVector Extent=AShadyportCar::FleetExtent(Variant);
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(GarageParking),false);
@@ -558,6 +558,7 @@ bool AShadyportGameMode::AssignGarageVehicle(AShadyportPlayerController& PC,int3
             Car->bEast=bEast;
             Car->SetGarageHome(Spot);
             if (!Car->SelectFleetCar(Variant)) { Car->Destroy(); return false; }
+            Car->SetCoat(Coat);
             Car->Park();
             PC.GarageVehicle=Car;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GARAGE network=%d car=%s east=%d bay=%s"),
@@ -614,7 +615,8 @@ FString AShadyportGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNet
                 if (Garage!=FString::FromInt(FCString::Atoi(*Garage)) || !AShadyportCar::IsGarageCar(FCString::Atoi(*Garage)))
                     return TEXT("Invalid garage car.");
                 auto* DriverPC=Cast<AShadyportPlayerController>(PC);
-                if (!DriverPC || !AssignGarageVehicle(*DriverPC,FCString::Atoi(*Garage),PS->bEast))
+                if (!DriverPC || !AssignGarageVehicle(*DriverPC,FCString::Atoi(*Garage),PS->bEast,
+                    FCString::Atoi(*UGameplayStatics::ParseOption(Options,TEXT("Coat")))))
                     return TEXT("No safe entry for you and your car. Try again in a moment.");
             }
             else if (!ChoosePlayerStart_Implementation(PC))

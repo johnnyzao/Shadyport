@@ -19,6 +19,7 @@ struct FShadyportBlockShop
     TMap<TWeakObjectPtr<AShadyportCar>,TWeakObjectPtr<AShadyportPlayerController>> Deliveries;
     bool AtCars(const AShadyportCharacter& P) const;
     uint64 NextOrder=0;
+    int32 NextCoat=0;
     TMap<TWeakObjectPtr<AShadyportPlayerController>,uint64> PendingCars;
     void ClearFleet();
     int32 ClearDeliveredCars(AShadyportPlayerController& PC);

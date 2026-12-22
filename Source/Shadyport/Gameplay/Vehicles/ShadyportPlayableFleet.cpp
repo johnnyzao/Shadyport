@@ -177,6 +177,44 @@ bool AShadyportCar::IsParkingBlocked(UWorld& World,int32 Variant,const FVector& 
     return false;
 }
 
+TConstArrayView<AShadyportCar::FCoat> AShadyportCar::Coats()
+{
+    // The instances are made by Assets/Vehicles/Surface/material.py with these colours.
+    static const FCoat List[]={
+        {TEXT("White"),nullptr,FColor(240,233,214)},
+        {TEXT("Black"),TEXT("MI_Coat_Black"),FColor(18,18,20)},
+        {TEXT("Grey"),TEXT("MI_Coat_Grey"),FColor(104,108,114)},
+        {TEXT("Midnight blue"),TEXT("MI_Coat_Midnight"),FColor(15,25,56)},
+        {TEXT("Red"),TEXT("MI_Coat_Red"),FColor(176,18,24)}};
+    return List;
+}
+
+void AShadyportCar::SetCoat(int32 Index)
+{
+    if (!HasAuthority() || !Coats().IsValidIndex(Index) || Coat==Index) return;
+    Coat=uint8(Index);
+    ApplyCoat();
+    ForceNetUpdate();
+}
+
+void AShadyportCar::ApplyCoat()
+{
+    if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !Coats().IsValidIndex(Coat)) return;
+    const TCHAR* Asset=Coats()[Coat].Asset;
+    auto* Paint=Asset ? LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Vehicles/%s.%s"),Asset,Asset)) : nullptr;
+    const auto Cover=[Paint](UStaticMeshComponent* Piece)
+    {
+        const UStaticMesh* Mesh=Piece ? Piece->GetStaticMesh() : nullptr;
+        const int32 Slot=Mesh ? Mesh->GetMaterialIndex(TEXT("paint")) : INDEX_NONE;
+        // Only the shared car surface takes a coat. The motorcycles keep their own paint.
+        if (Slot==INDEX_NONE || !Mesh->GetMaterial(Slot) || Mesh->GetMaterial(Slot)->GetFName()!=TEXT("M_CarSurface")) return;
+        Piece->SetMaterial(Slot,Paint ? Paint : Mesh->GetMaterial(Slot));
+    };
+    for (const auto& Piece:FleetParts) Cover(Piece);
+    for (const auto& Piece:MotorParts) Cover(Piece);
+    UE_LOG(LogTemp,Verbose,TEXT("SHADYPORT_COAT car=%s coat=%d net=%d own=%d"),FleetName(),int32(Coat),int32(GetNetMode()),int32(GetOwner()!=nullptr));
+}
+
 void AShadyportCar::OnRep_FleetVariant()
 {
     if (FleetReady) ApplyFleetVariant(FleetVariant);
@@ -359,6 +397,7 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         Piece->RegisterComponent();
         MotorParts.Add(Piece);
     }
+    ApplyCoat();
     PrepareFleetPanels(Sources);
     // On authority, SelectFleetCar commits FleetVariant only after this succeeds.
     const auto Performance=GarageTune(Variant,GetNetMode());

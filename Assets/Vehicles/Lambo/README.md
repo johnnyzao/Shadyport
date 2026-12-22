@@ -13,7 +13,7 @@ python -B Tools/Atelier/CarBody/build.py lambo --install
 blender -b --factory-startup -P Tools/Atelier/CarBody/export.py -- lambo
 ~~~
 
-The first command takes the measured sheets from `Original.glb`, draws the body from the lines in `Tools/Atelier/CarBody/cars/lambo/`, runs `Tests/lambo_uv.py` and copies the two FVC files to `Content/Shadyport/Fleet`. The second refreshes `Lambo.blend` and `Lambo.glb`. The game reads only the FVC files. The method is in [shadyport-vehicles](../../../.agents/skills/shadyport-vehicles/SKILL.md).
+The first command takes the measured sheets from `Original.glb`, draws the body from the lines in `Tools/Atelier/CarBody/cars/lambo/`, runs `Tests/lambo_uv.py`, keeps the two undressed FVC files in `Plain/` and lets [the shared surfaces](../Surface/README.md) write the textured ones in `Content/Shadyport/Fleet`. The rebuild takes cabin and wheels from `Plain/`, never from the game files. The second refreshes `Lambo.blend` and `Lambo.glb`. The game reads only the FVC files. The method is in [shadyport-vehicles](../../../.agents/skills/shadyport-vehicles/SKILL.md).
 
 ## Modelled body, 21 December 2026
 

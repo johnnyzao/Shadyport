@@ -136,6 +136,11 @@ public:
     UPROPERTY(Replicated) bool bRepairHood=false;
     double RepairHeightOffset() const;
     int32 FleetIndex() const { return FleetVariant; }
+    // Colours of the bodywork. The first is the paint the car is built with.
+    struct FCoat { const TCHAR* Name; const TCHAR* Asset; FColor Swatch; };
+    static TConstArrayView<FCoat> Coats();
+    void SetCoat(int32 Index);
+    int32 CoatIndex() const { return Coat; }
     FVector CollisionExtent() const { return FleetExtent(FleetVariant); }
     static bool IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query);
     void Park();
@@ -351,6 +356,9 @@ private:
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetDoors;
     UPROPERTY(ReplicatedUsing=OnRep_FleetVariant) int32 FleetVariant=DefaultCar;
     UFUNCTION() void OnRep_FleetVariant();
+    UPROPERTY(ReplicatedUsing=OnRep_Coat) uint8 Coat=0;
+    UFUNCTION() void OnRep_Coat() { ApplyCoat(); }
+    void ApplyCoat();
     bool ApplyFleetVariant(int32 Variant);
     bool FleetReady=false;
     bool bRemoveWhenVacant=false;

@@ -371,6 +371,7 @@ bool AShadyportGallery::ChooseGarageCar(int32 Variant)
     GarageCarIndex=Variant;
     GetGameInstance()->GetSubsystem<UShadyportConnection>()->LastGarageCar=Variant;
     GarageFocus=Variant;
+    GarageCar->SetCoat(GetGameInstance()->GetSubsystem<UShadyportConnection>()->LastGarageCoat);
     Status.Reset();
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GARAGE selected=%d %s"),Variant,GarageCar->FleetName());
     return true;
@@ -391,6 +392,14 @@ void AShadyportGallery::BaseAction(FKey Key)
                     GarageFocus=AShadyportCar::GarageCars[(I+Step+Count)%Count];
                     break;
                 }
+        }
+        // One colour for whichever car is taken. It shows at once on the one in the garage.
+        if (Key==EKeys::Left || Key==EKeys::Right)
+        {
+            const int32 Count=AShadyportCar::Coats().Num();
+            auto& Coat=GetGameInstance()->GetSubsystem<UShadyportConnection>()->LastGarageCoat;
+            Coat=(Coat+(Key==EKeys::Right ? 1 : Count-1))%Count;
+            if (GarageCar.IsValid()) GarageCar->SetCoat(Coat);
         }
         if (Key==EKeys::Enter && ChooseGarageCar(GarageFocus)) bGarageMenu=false;
         return;
@@ -430,10 +439,10 @@ void AShadyportGallery::BaseAction(FKey Key)
     if (BaseRow==5)
     {
         Status=TEXT("Connecting to the city…");
-        ClientTravel(Address+TEXT("?")+Options+FString::Printf(TEXT("?Garagem=%d"),GarageCarIndex),TRAVEL_Absolute);
+        ClientTravel(Address+TEXT("?")+Options+FString::Printf(TEXT("?Garagem=%d?Coat=%d"),GarageCarIndex,Link->LastGarageCoat),TRAVEL_Absolute);
     }
     else UGameplayStatics::OpenLevel(this,CityMap.IsEmpty() ? FName(ShadyportMaps::TwinPath) : FName(*CityMap),true,
-        Options+FString::Printf(TEXT("?Garagem=%d"),GarageCarIndex));
+        Options+FString::Printf(TEXT("?Garagem=%d?Coat=%d"),GarageCarIndex,Link->LastGarageCoat));
 }
 
 

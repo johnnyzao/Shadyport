@@ -10,8 +10,9 @@ import numpy as np
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'Tools/Atelier/CarBody'))
 from soup import without_crumbs  # noqa: E402
+from fvc import plain as undressed, read  # noqa: E402
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--fleet',type=Path,default=root/'Content/Shadyport/Fleet')
+parser.add_argument('--fleet',type=Path,default=undressed('lambo'),help='undressed files; the game files are checked against the installed ones')
 fleet=parser.parse_args().fleet
 with (root/'Assets/Vehicles/Lambo/LamboLOD0.glb').open('rb') as f:
     f.seek(12)
@@ -225,11 +226,13 @@ assert area.all(),f'{np.count_nonzero(~area)} exposed samples on the bonnet'
 print(f'PASS continuous bonnet at {area.size} sample points')
 
 # The luggage bay is in the nose and the engine behind the seats.
-import sys
-sys.path.insert(0,str(root/'Tools/Atelier/CarBody'))
-from fvc import read
 bay=read(fleet/'lamboBay.fvc')
 engine=np.vstack([v[:,:3] for s,v in bay['Body'][1] if s in ('aluminium','ruby')])
 assert engine[:,0].max()<-90, 'Engine parts in the luggage bay'
 assert all(bay[n][0][0]<-90 for n in bay_parts[1:5]), 'The struts hold the engine cover'
 print('PASS luggage bay in the nose, engine and struts at the back')
+
+# The installed game files are these with shared surfaces.
+if fleet==undressed('lambo'):
+    import subprocess
+    subprocess.run([sys.executable,'-B',str(root/'Assets/Vehicles/Surface/dress.py'),'lambo','--check'],check=True)

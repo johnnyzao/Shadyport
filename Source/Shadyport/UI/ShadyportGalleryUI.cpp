@@ -12,6 +12,7 @@
 #include "ShadyportDrumMenu.h"
 #include "ShadyportSettingsPanel.h"
 #include "ShadyportCar.h"
+#include "ShadyportConnection.h"
 #include "ShadyportPlayTime.h"
 #include "ShadyportSfx.h"
 #include "ShadyportWorldMap.h"
@@ -42,6 +43,12 @@ namespace GalleryUI
         const bool Pair=AShadyportCar::GarageCount>Rows;
         const FVector2f At(ShadyportMenu::Left+(Row/Rows)*192,192+(Row%Rows)*32);
         return FBox2f(At,At+FVector2f(Pair ? 186 : 378,29));
+    }
+    // The colours stand beside the Back button.
+    FBox2f CoatTile(int32 Index)
+    {
+        const FVector2f At(ShadyportMenu::Left+168+Index*43,486);
+        return FBox2f(At,At+FVector2f(34,34));
     }
     float Scale(const FGeometry& G)
     {
@@ -488,6 +495,14 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
             }
             Round(X,483,146,40,6,Dark);
             Text(X+18,491,14,TEXT("Back"),White,FName("Bold"));
+            const int32 Coat=Player.GetGameInstance()->GetSubsystem<UShadyportConnection>()->LastGarageCoat;
+            for (int32 I=0;I<AShadyportCar::Coats().Num();++I)
+            {
+                const auto At=GalleryUI::CoatTile(I).Min;
+                const FColor Swatch=AShadyportCar::Coats()[I].Swatch;
+                Round(At.X,At.Y,34,34,17,Color(Swatch.R,Swatch.G,Swatch.B),I==Coat ? Lime : Color(255,255,255,.3f),I==Coat ? 3.f : 1.f);
+            }
+            Text(X,530,12,AShadyportCar::Coats()[Coat].Name,White,FName("Bold"));
             Text(X,552,12,TEXT("Your selection comes with you to the city."),Fog);
             if (!Player.Status.IsEmpty()) Text(X,582,12,*Player.Status,White);
             Out.PopClip();
@@ -765,6 +780,14 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
                 if (!ShadyportHaze::In(V,Tile.Min.X,Tile.Min.Y,Tile.Max.X-Tile.Min.X,29)) continue;
                 P->GarageFocus=Variant;
                 P->BaseAction(EKeys::Enter);
+                return FReply::Handled();
+            }
+            const int32 Coat=P->GetGameInstance()->GetSubsystem<UShadyportConnection>()->LastGarageCoat,Coats=AShadyportCar::Coats().Num();
+            for (int32 I=0;I<Coats;++I)
+            {
+                const FBox2f Tile=GalleryUI::CoatTile(I);
+                if (!ShadyportHaze::In(V,Tile.Min.X,Tile.Min.Y,34,34)) continue;
+                for (int32 Step=(I-Coat+Coats)%Coats;Step>0;--Step) P->BaseAction(EKeys::Right);
                 return FReply::Handled();
             }
             if (ShadyportHaze::In(V,ShadyportMenu::Left,483,146,40)) P->BaseAction(EKeys::Escape);

@@ -5,6 +5,7 @@ python -B Tools/Atelier/CarBody/build.py <car> [--measure] [--install] [--lod 0]
 cars/<car>/ holds what is different in each car: car.py (lines, areas, smoothing), fit.py (parts, cabin, wells, wheels),
 extras.py (separate solids) and measure.py (source to sheets). Works in output/<car>-body and writes carfleet/ there.
 --measure forces new sheets, --install copies the result to Content/Shadyport/Fleet and makes the far level (LOD3) there with far.py.
+A car with an Assets/Vehicles/<Car>/Plain folder keeps the undressed files there and Surface/dress.py writes the game files from them.
 Needs Python with NumPy, SciPy, Pillow and trimesh, plus Blender and Node in the PATH.
 """
 import argparse
@@ -17,6 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 FLEET = ROOT / "Content/Shadyport/Fleet"
+DRESS = ROOT / "Assets/Vehicles/Surface/dress.py"
 LOOK = ROOT / ".agents/skills/shadyport-vehicles/scripts/look_for_holes.py"
 SHEETS = ("side", "top", "front", "rear")
 
@@ -65,6 +67,16 @@ def main():
             raise SystemExit("not installed: the look for holes did not finish")
         if look.returncode:
             raise SystemExit(f"not installed: fix the findings, or accept each one with its reason in cars/{a.car}/known.txt")
+        own = ROOT / "Assets/Vehicles" / a.car.capitalize() / "Plain"
+        if own.exists():
+            for file in (work / "carfleet").glob("*.fvc"):
+                if (FLEET / file.name).exists():
+                    shutil.copy2(file, own)
+            if (own / f"{a.car}LOD3.fvc").exists():
+                print(run(sys.executable, "-B", str(HERE / "far.py"), a.car, "--fleet", str(own)))
+            print(run(sys.executable, "-B", str(DRESS), a.car))
+            print("installed in", FLEET, "with textures, undressed copy in", own)
+            return
         for file in (work / "carfleet").glob("*.fvc"):
             if "LOD" in file.name and not (FLEET / file.name).exists():
                 print("left out, the game does not read it yet:", file.name)

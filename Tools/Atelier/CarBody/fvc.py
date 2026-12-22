@@ -1,4 +1,9 @@
 import struct, numpy as np
+from pathlib import Path
+def plain(car):
+    """Folder with the undressed files of a car. A car with textures keeps them apart: the game files are made from them."""
+    root=Path(__file__).resolve().parents[3]; own=root/"Assets/Vehicles"/car.capitalize()/"Plain"
+    return own if own.exists() else root/"Content/Shadyport/Fleet"
 def read(path):
     d=open(path,"rb").read(); o=4; assert d[:4]==b"FVC2"
     def u():

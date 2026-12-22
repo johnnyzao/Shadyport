@@ -12,3 +12,6 @@ speck 194 -56 58 5 dark return round the headlight
 speck 212 -18 49 8 dark floor of the bonnet slot
 speck 170 -86 34 8 mesh behind the corner fin
 hole 212 -42 24 6 open air between the number plate and the blade, in profile
+speck 98 -85 42 5 brake caliper between two spokes
+speck -121 -87 28 4 brake caliper between two spokes
+speck -125 -88 44 4 brake caliper behind a spoke

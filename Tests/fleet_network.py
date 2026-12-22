@@ -84,6 +84,10 @@ def send(who, text):
             time.sleep(.025)
 
 
+def coat(index):
+    return index % 4 + 1  # never the white that needs no message
+
+
 def snapshot(who, index, label):
     send(who, "fleet " + label)
     model = re.escape(models[index][1])
@@ -102,7 +106,8 @@ try:
             slug, _ = models[index]
             client = f"{slug}-{pair}"
             launch(client, "/Game/Shadyport/Maps/Menu?Base", "-RenderOffscreen",
-                   f"-ShadyportBayProbe={out / (client+'.cmd')}", f"-ShadyportBayFirst={args.port}", f"-ShadyportBayGarage={index}")
+                   f"-ShadyportBayProbe={out / (client+'.cmd')}", f"-ShadyportBayFirst={args.port}", f"-ShadyportBayGarage={index}",
+                   f"-ShadyportBayCoat={coat(index)}", "-LogCmds=LogTemp Verbose")
             clients[client] = index
         for index in indexes:
             slug, name = models[index]
@@ -112,6 +117,7 @@ try:
             wait(slug, r"BAY_STATE job=0 players=2 ")
             for other in indexes:
                 wait(slug, rf"SHADYPORT_FLEET selected={models[other][0]} wheels=4 doors=[1-9][^\r\n]*speed={speeds[other]} net=3")
+                wait(slug, rf"SHADYPORT_COAT car={re.escape(models[other][1])} coat={coat(other)} net=3")
         for slug, index in clients.items():
             send(slug, "fleetview own")
             wait(slug, "SHADYPORT_FLEET_VIEW car=" + models[index][1])

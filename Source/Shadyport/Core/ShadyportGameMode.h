@@ -76,7 +76,7 @@ private:
     double FlightEnd = 0;
     int32 FlightRevision=-1;
     FVector SafeBag = FVector(1000,0,265);
-    bool AssignGarageVehicle(class AShadyportPlayerController& PC,int32 Variant,bool bEast);
+    bool AssignGarageVehicle(class AShadyportPlayerController& PC,int32 Variant,bool bEast,int32 Coat=0);
     void DropCase(bool bRecover);
     void Publish();
 };

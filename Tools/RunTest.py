@@ -30,9 +30,11 @@ def tickets(folder):
 
 def outside(owners):
     """Test instances started without the queue, or left behind by a killed session."""
-    query = ("Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,"
-             "@{n='Test';e={$_.Name -eq 'UnrealEditor-Cmd.exe' -or ($_.Name -match "
-             "'^(UnrealEditor|Shadyport).*\\.exe$' -and $_.CommandLine -match '-unattended')}} | ConvertTo-Json -Compress")
+    # Windows can keep a process listed after it has ended. It no longer runs, so it takes no place.
+    query = ("$ended=@(Get-Process UnrealEditor*,Shadyport* -ErrorAction SilentlyContinue | Where-Object HasExited | ForEach-Object Id);"
+             "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,"
+             "@{n='Test';e={$_.ProcessId -notin $ended -and ($_.Name -eq 'UnrealEditor-Cmd.exe' -or ($_.Name -match "
+             "'^(UnrealEditor|Shadyport).*\\.exe$' -and $_.CommandLine -match '-unattended'))}} | ConvertTo-Json -Compress")
     run = subprocess.run(['powershell.exe', '-NoProfile', '-Command', query], capture_output=True, text=True, errors='replace')
     rows = {r['ProcessId']: r for r in json.loads(run.stdout)}
     count = 0
