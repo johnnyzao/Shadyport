@@ -339,6 +339,10 @@ void AShadyportGallery::MapResult(ShadyportWorldMap::EResult Result)
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MAP enter=home"));
         AShadyportHomeMode::Travel(this);
         break;
+    case ShadyportWorldMap::EResult::EnterTestZone:
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BLOCK menu=1"));
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/TestZone"),true,TEXT("Admin?Parque?Profile=1?Kit"));
+        break;
     default:
         break;
     }

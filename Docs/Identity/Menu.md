@@ -7,6 +7,7 @@ Approved by the player on 22 December 2026. The main menu shows the player's own
 - **Light.** One hard side light with half of the face in shadow. Do not soften it.
 - **Title.** The name from the entry, with the Lookout coin as its O. The player asked to keep it on 22 December 2026.
 - **Interface.** PLAY is large and the other rows sit below it on the same edge. The focus is gold `#FFC01A` with no plate or icon. One line explains the chosen row. The player's name, credits and SC balance sit on the right.
+- **TestZone, temporary.** Since 22 December 2026 it is the fourth destination of the world map (PLAY, key `4`) and has no row in the menu, at the player's request.
 - **Data.** Only what exists. Jobs, traders, rank and perks enter the menu when the game has them.
 
 ## How it is made

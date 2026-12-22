@@ -781,8 +781,7 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
         {
             P->LeaveGarage();
             P->bMap=false;
-            P->MenuRow=ShadyportMenu::Lab;
-            P->Action(EKeys::Enter);
+            P->MapResult(ShadyportWorldMap::EResult::EnterTestZone);
             return FReply::Handled();
         }
         if (V.X>=ShadyportMenu::Left && V.X<ShadyportMenu::Left+474)

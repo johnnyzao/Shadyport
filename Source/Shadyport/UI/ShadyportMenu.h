@@ -4,15 +4,16 @@
 
 namespace ShadyportMenu
 {
-    enum ERow : int32 { Map, Guild, Outfit, Lab, Premium, Settings, Quit, Count };
+    // TestZone is temporarily a destination of the world map (22 December 2026) and has no row here.
+    enum ERow : int32 { Map, Guild, Outfit, Premium, Settings, Quit, Count };
 
     // Left edge of the pages that open from the menu.
     constexpr float Left = 76;
     constexpr const TCHAR* Names[Count] = {
-        TEXT("PLAY"), TEXT("GUILD"), TEXT("WARDROBE"), TEXT("TESTZONE"), TEXT("STORE"), TEXT("SETTINGS"), TEXT("QUIT")
+        TEXT("PLAY"), TEXT("GUILD"), TEXT("WARDROBE"), TEXT("STORE"), TEXT("SETTINGS"), TEXT("QUIT")
     };
     constexpr const TCHAR* Hints[Count] = {
-        TEXT("Choose where to go"), TEXT("Your guild and your squad"), TEXT("Change your look"), TEXT("Try weapons and vehicles"),
+        TEXT("Choose where to go"), TEXT("Your guild and your squad"), TEXT("Change your look"),
         TEXT("Finishes and outfits"), TEXT("Controls, sound and image"), TEXT("Close the game")
     };
     // Approved layout: a large first row and the others below it, all from the same edge.

@@ -24,6 +24,8 @@ namespace
             TEXT("Private base, off the servers."), TEXT("Location still to be chosen."), TEXT("Enter base")},
         {.545, .52, TEXT("Porto/Gaia"), TEXT("COMBAT CITY"),
             TEXT("Two riverbanks, three bridges and narrow streets."), TEXT("Sell your loot at either dock."), TEXT("Enter Porto/Gaia")},
+        {.40, .70, TEXT("TestZone"), TEXT("FREE PRACTICE"),
+            TEXT("Try weapons and vehicles."), TEXT("The equipment is free."), TEXT("Enter TestZone")},
     };
 
     // Same noise as the preview (mapa.js): integer hash, 3D value noise and fbm.
@@ -143,7 +145,7 @@ namespace
 
     // Controls in 1280×720 coordinates
     struct FButton { float X, Y, W, H; };
-    const FButton ViewButtons[4] = {{412, 652, 78, 36}, {494, 652, 70, 36}, {568, 652, 142, 36}, {714, 652, 120, 36}};
+    const FButton ViewButtons[PlaceCount + 1] = {{412, 652, 78, 36}, {494, 652, 70, 36}, {568, 652, 142, 36}, {714, 652, 120, 36}, {838, 652, 100, 36}};
     const FButton ZoomOut = {1090, 652, 36, 36}, ZoomIn = {1166, 652, 36, 36};
     const FButton CardButton = {912, 404, 270, 44}, CardClose = {1170, 262, 26, 26};
     bool Inside(const FButton& B, FVector2D D) { return D.X >= B.X && D.X < B.X + B.W && D.Y >= B.Y && D.Y < B.Y + B.H; }
@@ -233,8 +235,9 @@ void Build(UTexture2D*& Terrain, UTexture2D*& Fog)
         }
     });
     Fog = Upload(FW, FH, MoveTemp(Mist));
-    UE_LOG(LogTemp, Display, TEXT("SHADYPORT_MAP build marina=%.3f home=%.3f twin=%.3f"), At(Places[Marina].U * TW, Places[Marina].V * TH),
-        At(Places[Home].U * TW, Places[Home].V * TH), At(Places[Twin].U * TW, Places[Twin].V * TH));
+    UE_LOG(LogTemp, Display, TEXT("SHADYPORT_MAP build marina=%.3f home=%.3f twin=%.3f testzone=%.3f"), At(Places[Marina].U * TW, Places[Marina].V * TH),
+        At(Places[Home].U * TW, Places[Home].V * TH), At(Places[Twin].U * TW, Places[Twin].V * TH),
+        At(Places[TestZone].U * TW, Places[TestZone].V * TH));
 }
 
 void Open(FMap& Map)
@@ -262,7 +265,8 @@ EResult Tick(FMap& M, float Dt)
     {
         const int32 Place = M.Entering;
         M.Entering = INDEX_NONE;
-        return Place == Marina ? EResult::EnterMarina : Place == Twin ? EResult::EnterTwin : EResult::EnterHome;
+        return Place == Marina ? EResult::EnterMarina : Place == Twin ? EResult::EnterTwin :
+            Place == TestZone ? EResult::EnterTestZone : EResult::EnterHome;
     }
     return EResult::None;
 }
@@ -366,6 +370,18 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
             Lines(MoveTemp(Arch), Tint, 3 * S);
             for (int32 Side : {-1, 1}) Fill(C.X + Side * F * .58 - F * .06, C.Y - F * .2, F * .12, F * .72, Tint);
         }
+        else if (I == TestZone)
+        {
+            // Target: ring, centre and four marks
+            const double F = R * .8;
+            Disc(C, F * .56, FLinearColor::Transparent, Tint, 3 * S);
+            Disc(C, F * .17, Tint);
+            for (int32 Side : {-1, 1})
+            {
+                Fill(C.X + Side * F * .62 - F * .16, C.Y - F * .07, F * .32, F * .14, Tint);
+                Fill(C.X - F * .07, C.Y + Side * F * .62 - F * .16, F * .14, F * .32, Tint);
+            }
+        }
         else
         {
             // Casa
@@ -378,7 +394,7 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
         FVector2D L = (C - View * .5) / S + FVector2D(640, 360);
         const double Gap = Sel ? 74 : R / S + 12;
         const double Limit = M.Focus != INDEX_NONE && L.Y > 225 && L.Y < 490 ? 880 : 1270;
-        const double LabelWidth = I == Marina ? 125 : I == Twin ? 150 : 180;
+        const double LabelWidth = I == Marina || I == TestZone ? 125 : I == Twin ? 150 : 180;
         L.X += L.X + Gap + LabelWidth > Limit ? -Gap - LabelWidth : Gap;
         const FPaper Paper(G, Out, Layer, S, nullptr);
         Paper.Label(L.X, L.Y - 8, Sel ? 24 : 21, ShadyportType::Upper(ShadyportText::Show(Places[I].Name)), Ivory, 0, false, true);
@@ -394,9 +410,9 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
     constexpr ShadyportDrumMenu::FHint Hints[] = {{TEXT("Drag"), TEXT("Pan")}, {TEXT("Wheel"), TEXT("Zoom")}, {TEXT("Esc"), TEXT("Back")}};
     P.Hints(76, 670, Hints);
 
-    // Vistas: Mundo, Marina, A minha base, Porto/Gaia
-    P.Box(406, 646, 434, 48, RGB(0x0C1726, .88f), 6);
-    const TCHAR* Views[4] = {TEXT("World"), TEXT("Marina"), TEXT("My Base"), TEXT("Porto/Gaia")};
+    // Views: the world, then every place in order
+    P.Box(406, 646, 538, 48, RGB(0x0C1726, .88f), 6);
+    const TCHAR* Views[] = {TEXT("World"), TEXT("Marina"), TEXT("My Base"), TEXT("Porto/Gaia"), TEXT("TestZone")};
     for (int32 K = 0; K < UE_ARRAY_COUNT(ViewButtons); ++K)
     {
         const FButton& Btn = ViewButtons[K];
@@ -433,7 +449,8 @@ int32 Paint(const FMap& M, UTexture2D* Terrain, UTexture2D* Mist, const FGeometr
         if (Close < 1) P.Barrel(FVector2f(At), 1300 * FMath::Square(1 - Close));
         else Fill(0, 0, View.X, View.Y, ShadyportDrumMenu::Deep);
         if (M.TweenT < .16) P.Flash(FVector2f(At), float(150 + 900 * M.TweenT), 1 - ShadyportDrumMenu::Part(float(M.TweenT), .06f, .16f));
-        P.Title(640, 350, 40, M.Entering == Marina ? TEXT("Entering the Marina") : M.Entering == Twin ? TEXT("Entering Porto/Gaia") : TEXT("Entering base"), Ivory.CopyWithNewOpacity(Veil), 0, true);
+        P.Title(640, 350, 40, M.Entering == Marina ? TEXT("Entering the Marina") : M.Entering == Twin ? TEXT("Entering Porto/Gaia") :
+            M.Entering == TestZone ? TEXT("Entering TestZone") : TEXT("Entering base"), Ivory.CopyWithNewOpacity(Veil), 0, true);
     }
     Out.PopClip();
     return Layer;
@@ -451,6 +468,7 @@ EResult Key(FMap& M, const FKey& K)
     if (K == EKeys::One || K == EKeys::NumPadOne) FocusOn(M, Marina);
     else if (K == EKeys::Two || K == EKeys::NumPadTwo) FocusOn(M, Home);
     else if (K == EKeys::Three || K == EKeys::NumPadThree) FocusOn(M, Twin);
+    else if (K == EKeys::Four || K == EKeys::NumPadFour) FocusOn(M, TestZone);
     else if (K == EKeys::Zero || K == EKeys::NumPadZero || K == EKeys::Home) FocusOn(M, INDEX_NONE);
     else if (K == EKeys::Right || K == EKeys::Down || K == EKeys::Tab)
         FocusOn(M, (M.Focus + 1) % PlaceCount);

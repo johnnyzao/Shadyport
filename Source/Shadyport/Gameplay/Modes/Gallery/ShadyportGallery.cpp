@@ -57,7 +57,7 @@ void AShadyportGallery::BeginPlay()
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
     if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap();
-    else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) { MenuRow=ShadyportMenu::Lab; Link->bAlpha=false; }
+    else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) { MenuRow=ShadyportMenu::Map; Link->bAlpha=false; }
     else if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
     {
         FString Probe;
@@ -150,12 +150,16 @@ void AShadyportGallery::BeginPlay()
             Link->LastProbeCommand=TEXT("starting");
             GetWorldTimerManager().SetTimer(SelectBlock,FTimerDelegate::CreateWeakLambda(this,[this,BayProbe](){
                 MenuRow=0;
-                for (int32 I=0;I<ShadyportMenu::Lab;++I) Action(EKeys::Down);
-                FScreenshotRequest::RequestScreenshot(BayProbe+TEXT(".menu.png"),true,false);
-                FTimerHandle EnterBlock;
+                Action(EKeys::Enter);
+                Action(EKeys::Four);
+                // The map opens through the barrel first.
+                FTimerHandle Picture,EnterBlock;
+                GetWorldTimerManager().SetTimer(Picture,FTimerDelegate::CreateWeakLambda(this,[BayProbe](){
+                    FScreenshotRequest::RequestScreenshot(BayProbe+TEXT(".menu.png"),true,false);
+                }),1.5f,false);
                 GetWorldTimerManager().SetTimer(EnterBlock,FTimerDelegate::CreateWeakLambda(this,[this](){
                     Action(EKeys::Enter);
-                }),.65f,false);
+                }),1.8f,false);
             }),1.2f,false);
         }
         else UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BLOCK menu_return=1"));
@@ -410,15 +414,6 @@ void AShadyportGallery::Action(FKey K)
             if (MenuRow==ShadyportMenu::Outfit) OpenWardrobe();
             else if (MenuRow==ShadyportMenu::Premium) ShadyportPremiumStore::Open(*this);
             else if (MenuRow==ShadyportMenu::Settings) OpenSettings();
-            else if (MenuRow==ShadyportMenu::Lab)
-            {
-                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BLOCK menu=1"));
-                LeaveMenu([](AShadyportGallery& G)
-                {
-                    UGameplayStatics::OpenLevel(&G,TEXT("/Game/Shadyport/Maps/TestZone"),true,
-                        TEXT("Admin?Parque?Profile=1?Kit"));
-                });
-            }
             else if (MenuRow==ShadyportMenu::Guild) OpenGuild();
             else if (MenuRow==ShadyportMenu::Map) OpenMap();
             else LeaveMenu([](AShadyportGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });

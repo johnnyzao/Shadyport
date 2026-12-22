@@ -10,11 +10,11 @@ struct FGeometry;
 
 // World map, proposal 03 · Tactical (output/mapa-mundo-1214/#tatico).
 // Procedural relief matching the preview, with a hexagonal grid and fog of war
-// outside the known places: the Marina, Porto/Gaia and my base (empty plot).
+// outside the known places: the Marina, Porto/Gaia, my base (empty plot) and, temporarily, TestZone.
 namespace ShadyportWorldMap
 {
-    enum EPlace : int32 { Marina, Home, Twin, PlaceCount };
-    enum class EResult { None, Close, EnterMarina, EnterHome, EnterTwin };
+    enum EPlace : int32 { Marina, Home, Twin, TestZone, PlaceCount };
+    enum class EResult { None, Close, EnterMarina, EnterHome, EnterTwin, EnterTestZone };
 
     constexpr int32 Width = 1280, Height = 640;
 
