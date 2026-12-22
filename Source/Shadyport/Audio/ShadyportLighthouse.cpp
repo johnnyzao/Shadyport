@@ -39,7 +39,7 @@ void UShadyportLighthouse::NotifyActiveSoundCreated(FActiveSound& Sound)
         if (Sound.bAllowSpatialization || !Name.StartsWith(TEXT("Shipyard_")) || !Name.EndsWith(TEXT("_Shot"))) return;
         Voice.LocalShot=true;
     }
-    else if (Name==TEXT("Series13_Safe"))
+    else if (Name.StartsWith(TEXT("Series13_Hush_")) || Name.StartsWith(TEXT("Series13_Raven_")))
     {
         if (Sound.bAllowSpatialization || !AudibleKey(Sound)) return;
         Voice.KillCueUntil=Sound.AudioDevice->GetAudioClock()+.180;

@@ -254,7 +254,7 @@ public:
     UFUNCTION(NetMulticast,Unreliable) void React(FVector_NetQuantizeNormal Direction);
     UFUNCTION(NetMulticast,Unreliable) void RemotePulse(const TArray<FVector_NetQuantize>& EndPoints);
     double RemoteAt=-10;
-    UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak);
+    UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak,bool bRaven=false);
     UFUNCTION(Client,Reliable) void ResetView(FVector Place);
     // Struck by a car: the server launches the body, the owning client predicts the same launch.
     void Strike(const FVector& Launch);
@@ -357,6 +357,8 @@ private:
     bool bStreetSent=false;
     double StreetSince=0;
     void UpdateStreet(bool bLocal);
+    // Whether this runner is Raven. It follows the replicated look, so the server knows without rendering.
+    bool WearsRaven() const;
     float FootWeight=0, CrouchBlend=0;
     int32 LastBodyLook = INDEX_NONE;
     float Gait = 0;

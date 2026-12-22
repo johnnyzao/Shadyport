@@ -10,6 +10,8 @@ Source/render.py rebuilds both files from Source/skull.png, shield.png and note.
 
 ## History and sound
 
+**Kill cue since 22 December 2026:** the [kill grunts](../../../Shared/Audio/KillGrunts/README.md) replace the Safe sound, with one voice for Hush and another for Raven. They keep the times, gains and ducking described here for the Safe, which is no longer played.
+
 Approved by the player on 20 December 2026 in the comparison of the Duna bursts, option 05. The confirmation applies to every elimination attributed by the server. Knocking down or assisting does not trigger the effect. The sequence keeps the counter and always uses Base. The five variants Series13_2 to Series13_6 are reserved for Prestige, with no unlocking by streak.
 
 BaseSafe.png uses the Series13_1 skull and the HUD rifle bullet. The 2048 × 2048 RGBA atlas has 52 useful frames at 60 fps, in 256 × 256 cells in reading order. The pause and the fade are already included. The bullet comes in at 56 ms. The original is preserved.

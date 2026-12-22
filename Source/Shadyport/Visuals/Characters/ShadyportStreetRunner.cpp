@@ -12,6 +12,22 @@ void AShadyportPlayerState::ServerStreet_Implementation(const TArray<uint8>& Loo
     ForceNetUpdate();
 }
 
+namespace
+{
+    // Runners without a saved look, bots included, get the same character on every machine.
+    TArray<uint8> DefaultStreet(const AShadyportPlayerState* PS)
+    {
+        return ShadyportStreet::Pack(ShadyportStreet::Hero((PS ? PS->GetPlayerId() : 0)%ShadyportStreet::Heroes));
+    }
+}
+
+bool AShadyportCharacter::WearsRaven() const
+{
+    const auto* PS=GetPlayerState<AShadyportPlayerState>();
+    ShadyportStreet::FLook Look;
+    return ShadyportStreet::Unpack(PS && !PS->Street.IsEmpty() ? PS->Street : DefaultStreet(PS),Look) && Look[ShadyportStreet::Sex]==1;
+}
+
 void AShadyportCharacter::UpdateStreet(bool bLocal)
 {
     auto* PS=GetPlayerState<AShadyportPlayerState>();
@@ -29,7 +45,7 @@ void AShadyportCharacter::UpdateStreet(bool bLocal)
     {
         // Bots never send a look. A player without one gets the same character after a short wait.
         if (!IsBot() && Now-StreetSince<3.) return;
-        Wanted=ShadyportStreet::Pack(ShadyportStreet::Hero((PS ? PS->GetPlayerId() : 0)%ShadyportStreet::Heroes));
+        Wanted=DefaultStreet(PS);
     }
     if (Wanted==StreetWorn) return;
     ShadyportStreet::FLook Look;

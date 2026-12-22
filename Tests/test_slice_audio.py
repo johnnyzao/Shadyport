@@ -64,6 +64,26 @@ class SliceBank(unittest.TestCase):
                 self.assertEqual(self.sounds(clip.readframes(38400)), 1)
         self.assertIn('Audio/Furniture/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
 
+    def test_kill_grunts(self):
+        """Two short grunts per victim, one sound each, matching their packages and reachable from the code."""
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Kill grunts']
+        names = {f'Series13_{who}_{take}' for who in ('Hush', 'Raven') for take in 'AB'}
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, names)
+        for row in rows:
+            package = ROOT / row['Pacote Unreal']
+            self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+                self.assertLess(clip.getnframes(), 19200)
+                pcm = clip.readframes(clip.getnframes())
+                self.assertEqual(pcm[:2] + pcm[-2:], bytes(4))
+                self.assertEqual(self.sounds(pcm), 1, package.stem)
+        feedback = (ROOT / 'Source/Shadyport/UI/ShadyportHitFeedback.cpp').read_text(encoding='utf-8')
+        for name in names:
+            self.assertIn(f'TEXT("{name}")', feedback)
+        self.assertIn('Audio/KillGrunts/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
+
     @staticmethod
     def sounds(pcm, gap=1440):
         """Separate sounds, split wherever at least 30 ms are true zeros."""

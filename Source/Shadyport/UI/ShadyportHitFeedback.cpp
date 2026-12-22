@@ -20,8 +20,22 @@ struct FShadyportSeriesMedia
     {
         if (!Sheets[0].IsValid() || Sheets[0]->GetFName()!=FName(TEXT("BoneKill")))
             Sheets[0].Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/BoneKill.BoneKill")));
-        if (!Voices[0].IsValid() || Voices[0]->GetFName()!=FName(TEXT("Series13_Safe")))
-            Voices[0].Reset(ShadyportSfx::Load(TEXT("Series13_Safe")));
+        // Two takes per victim: Hush first, then Raven.
+        static constexpr const TCHAR* Grunts[]={
+            TEXT("Series13_Hush_A"),TEXT("Series13_Hush_B"),TEXT("Series13_Raven_A"),TEXT("Series13_Raven_B")};
+        static_assert(UE_ARRAY_COUNT(Grunts)<=FShadyportHitFeedback::Levels);
+        for (int32 I=0;I<UE_ARRAY_COUNT(Grunts);++I)
+            if (!Voices[I].IsValid() || Voices[I]->GetFName()!=FName(Grunts[I]))
+                Voices[I].Reset(ShadyportSfx::Load(Grunts[I]));
+    }
+
+    // The two takes of each voice alternate, so the same one never plays twice in a row.
+    bool Second[2]={};
+    USoundWave* NextGrunt(bool bRaven)
+    {
+        const int32 Take=Second[bRaven] ? 1 : 0;
+        Second[bRaven]=!Second[bRaven];
+        return Voices[(bRaven ? 2 : 0)+Take].Get();
     }
 };
 
@@ -58,19 +72,21 @@ void FShadyportHitFeedback::Show(double Now,int32 Amount,bool HeadHit,bool Elimi
     EliminationAt=Now;
 }
 
-void FShadyportHitFeedback::Announce(UObject* Owner)
+void FShadyportHitFeedback::Announce(UObject* Owner,bool bRaven)
 {
-    if (!Media || !Media->Voices[0].IsValid() || !ShadyportSfx::CanPlay(Owner->GetWorld())) return;
+    if (!Media || !ShadyportSfx::CanPlay(Owner->GetWorld())) return;
+    auto* Grunt=Media->NextGrunt(bRaven);
+    if (!Grunt) return;
     // Leave room for the hit transient during a burst. Delayed kills keep the isolated mix.
     auto* World=Owner->GetWorld();
     const auto* Shots=World->GetSubsystem<UShadyportPanelAudio>();
     const bool InBurst=Shots && Shots->HasRecentShot(World->GetTimeSeconds()) &&
         ShadyportSfx::CategoryVolume(EShadyportSetting::Weapons)>0;
     FTimerHandle Handle;
-    World->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(Owner,[this,Owner,InBurst]()
+    World->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(Owner,[this,Owner,InBurst,Grunt=TStrongObjectPtr<USoundWave>(Grunt)]()
     {
-        if (Count && Media && Media->Voices[0].IsValid())
-            Voice=UGameplayStatics::SpawnSound2D(Owner,Media->Voices[0].Get(),InBurst ? .65f : .19f);
+        if (Count)
+            Voice=UGameplayStatics::SpawnSound2D(Owner,Grunt.Get(),InBurst ? .65f : .19f);
     }),InBurst ? .110f : Contact,false);
 }
 

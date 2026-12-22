@@ -100,7 +100,7 @@ void AShadyportCharacter::RecordKill(const AShadyportCharacter& Victim,const FSh
     if (!Victim.HasAuthority() || !GS || !Killer || Killer==&Victim) return;
     // A reliable, damage-free notification also covers bleed-out and squad wipes.
     // Only the credited player receives the badge and the kill cue.
-    if (!Killer->IsBot()) Killer->ConfirmOpponent(true,Credit.bHead,0,0,false);
+    if (!Killer->IsBot()) Killer->ConfirmOpponent(true,Credit.bHead,0,0,false,Victim.WearsRaven());
     const auto NameOf=[](const AShadyportCharacter& Runner)->FString
     {
         // The same name the nametag stamps: street bots carry theirs in the player state too.
@@ -218,7 +218,7 @@ void AShadyportCharacter::React_Implementation(FVector_NetQuantizeNormal Directi
     Reaction=Direction;
     if (IsLocallyControlled() && !IsBot() && HurtCue) UGameplayStatics::PlaySound2D(this,HurtCue,.58f);
 }
-void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak)
+void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak,bool bRaven)
 {
     // Positive damage drives the marker and hit sound only. RecordKill owns the reward.
     if (bDown && Damage==0)
@@ -227,8 +227,8 @@ void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,i
         bLastCleared=true;
         MarkerSeconds=.25f;
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillNet")))
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KILL_CUE count=%d atlas=%d"),Feedback.Count,int32(Feedback.Sheet()!=nullptr));
-        if (bConfirmSound && IsLocallyControlled()) Feedback.Announce(this);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KILL_CUE count=%d atlas=%d raven=%d"),Feedback.Count,int32(Feedback.Sheet()!=nullptr),int32(bRaven));
+        if (bConfirmSound && IsLocallyControlled()) Feedback.Announce(this,bRaven);
         return;
     }
     if (Damage<=0) return;
