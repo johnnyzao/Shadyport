@@ -1,0 +1,29 @@
+{
+ "id": "DrawerChest",
+ "family": "HouseFurniture",
+ "sheet": ".",
+ "atlas": 1024,
+ "size_cm": [80, 48, 90],
+ "mount": "floor",
+ "budget": 1200,
+ "content": "Interiors",
+ "moves": {
+  "Drawer0": {"offset_cm": [32.64, 0, 0]},
+  "Drawer1": {"offset_cm": [32.64, 0, 0]},
+  "Drawer2": {"offset_cm": [32.64, 0, 0]}
+ },
+ "meshes": {
+  "": {
+   "hide": {
+    "Body": {"regions": ["runner"]},
+    "Drawer0": {"regions": ["ply", "plyedge", "runner"], "behind_cm": 17},
+    "Drawer1": {"regions": ["ply", "plyedge", "runner"], "behind_cm": 17},
+    "Drawer2": {"regions": ["ply", "plyedge", "runner"], "behind_cm": 17}
+   },
+   "collision": [{"centre_cm": [-1.4, 0, 45], "size_cm": [45.2, 80, 90]}]
+  },
+  "_Body": {"parts": ["Body"], "collision": [{"centre_cm": [-1.4, 0, 45], "size_cm": [45.2, 80, 90]}]},
+  "_Drawers": {"parts": ["Drawer0", "Drawer1", "Drawer2"], "collision": [{"centre_cm": [0.5, 0, 48.4], "size_cm": [40, 73, 76]}]}
+ },
+ "lod_screen": [1.0, 0.3, 0.12]
+}

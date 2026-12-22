@@ -37,4 +37,4 @@ Few triangles, small textures, shared materials and early LODs. The look comes f
 
 Only start a batch after the previous one is approved in the game. The first piece is the pilot for the method and the budget.
 
-Next step: the [Nano Banana image of the chest of drawers](../Shipyard/Bay-Interiors/nano-banana.md).
+The chest of drawers is done. Every next piece follows the skill [shadyport-decor](../../.agents/skills/shadyport-decor/SKILL.md).

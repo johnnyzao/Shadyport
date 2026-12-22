@@ -1,6 +1,6 @@
 ---
 name: blender-vtd-pbr
-description: Create, redesign and texture ordinary elements of the Shadyport scenery in Blender and VibeTextureDesigner without Nano Banana. Includes urban modules, interiors, furniture and finish studies on existing bases. Excludes playable items, playable vehicles, clothing, skins and pieces with a Nano Banana concept requested or approved.
+description: Create, redesign and texture ordinary elements of the Shadyport scenery in Blender and VibeTextureDesigner without Nano Banana. Includes urban modules, building interiors and finish studies on existing bases. Excludes decoration pieces and furniture (shadyport-decor), playable items, playable vehicles, clothing, skins and pieces with a Nano Banana concept requested or approved.
 ---
 
 # Blender and VibeTextureDesigner
