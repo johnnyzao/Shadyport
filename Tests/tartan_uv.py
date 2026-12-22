@@ -1,10 +1,16 @@
 """Validate the FVC2 files of the hatchback that the Unreal fleet loader reads. Shares the readers and the tyre test of the SUV."""
 import argparse
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
 
 import auroch_uv as shared
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "Tools/Atelier/CarBody"))
+from fvc import plain  # noqa: E402
 
 WHEELS, DOORS = shared.WHEELS, shared.DOORS
 PIVOTS = {"Body": (0, 0, 0), "Roda_DE": (127.9, -76.9, 32), "Roda_DD": (127.9, 76.9, 32), "Roda_TE": (-134.6, -75.8, 32), "Roda_TD": (-134.6, 75.8, 32),
@@ -42,7 +48,7 @@ def level(folder, lod):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fleet", type=Path, default=shared.FLEET)
+    parser.add_argument("--fleet", type=Path, default=plain("tartan"), help="undressed files; the game files are checked against the installed ones")
     folder = parser.parse_args().fleet
     count, parts = level(folder, 0)
     assert 35_000 <= count <= 75_000, count
@@ -53,6 +59,8 @@ def main():
             np.testing.assert_allclose(lower[key].pivot, part.pivot, atol=.01, err_msg=str(key))
             assert not lower[key].sections.keys() - part.sections.keys(), (lod, key)
         count = fewer
+    if folder == plain("tartan"):  # the installed game files are these with shared surfaces
+        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "tartan", "--check"], check=True)
     print("TARTAN_FVC PASS")
 
 
