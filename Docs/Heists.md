@@ -43,7 +43,7 @@ The server creates the house in `SpawnFieldCaches`. Each world assembles the she
 
 | Order | Container | Cells | Time | Contents |
 |---|---|---:|---:|---|
-| 0 | Chest of drawers | 4 | 1 s | Lockpick and 75–225 credits |
+| 0 | Chest of drawers | 4 | 2 s | Lockpick and 75–225 credits |
 | 1 | Wardrobe | 8 | 2 s | Silk (80%) or pills, 50–150 credits and ammunition or Fonte |
 | 2 | Small safe | 6 | 20 s | 250–550 credits and a 20% chance of a watch |
 

@@ -1,8 +1,8 @@
 # Inventory of the Bahia interiors
 
-**20 December 2026 · Art work on hold.** The 42 pieces are technical blockouts. No variant was approved for final finishing. When the player asks to resume, use the local skill `nano-banana-blender-pbr` and confirm the choice between Dock, Arch, Cape, Keel and Lighthouse. The small safe, the wardrobe and the display case allow the five options to be compared.
+**22 December 2026 · List approved.** The player approved the 42 pieces, for different places. They are still technical blockouts. No finish, visual language or triangle limit is approved yet. When the player asks to resume, use the local skill `nano-banana-blender-pbr` and confirm the choice between Dock, Arch, Cape, Keel and Lighthouse. The small safe, the wardrobe and the display case allow the five options to be compared.
 
-Each name opens the sheet of the piece with the components of the blockout. The measurements are in centimetres, as width × depth × height. The movements and axes are references from the web study. Confirm the axes in the Blender sheet. The triangle limits are initial estimates.
+Each name opens the sheet of the piece with the components of the blockout. The measurements are in centimetres, as width × depth × height. The movements and axes are references from the web study. Confirm the axes in the Blender sheet. The triangle limits are initial estimates. The [light world study](Studies/World-Filling.md) proposes lower limits and the production order. The first image requests are in [Nano Banana](Shipyard/Bay-Interiors/nano-banana.md).
 
 [Download the interactive gallery](Shipyard/Bay-Interiors/index.html) and open the HTML file in Chrome for PC. It works offline and includes the 42 pieces. On GitHub, use **Download raw file** to save the HTML.
 
@@ -10,7 +10,7 @@ The [concepts](Shipyard/Bay-Interiors/concepts/), the [original catalogue](Shipy
 
 | No. | Piece | W × D × H | Reference movement | Triangles | Originals |
 |---:|---|---|---|---:|---|
-| 01 | [Chest of drawers](../Assets/Environments/Interiors/DrawerChest/README.md) | 80 × 48 × 90 | Drawer · local +Z runners, 68% of the depth | 5000 | [BLEND](../Assets/Environments/Interiors/DrawerChest/DrawerChest.blend) · [GLB](../Assets/Environments/Interiors/DrawerChest/SM_DrawerChest.glb) · [Boxes](../Assets/Environments/Interiors/DrawerChest/boxes.json) |
+| 01 | [Chest of drawers](../Assets/Environments/Interiors/DrawerChest/README.md) · final, in the game | 80 × 48 × 90 | Drawer · local +Z runners, 68% of the depth | 5000 | [BLEND](../Assets/Environments/Interiors/DrawerChest/DrawerChest.blend) · [GLB](../Assets/Environments/Interiors/DrawerChest/SM_DrawerChest.glb) · [Boxes](../Assets/Environments/Interiors/DrawerChest/boxes.json) |
 | 02 | [Bedside table](../Assets/Environments/Interiors/Nightstand/README.md) | 46 × 40 × 52 | Drawer · local +Z runners, 68% of the depth | 5000 | [BLEND](../Assets/Environments/Interiors/Nightstand/Nightstand.blend) · [GLB](../Assets/Environments/Interiors/Nightstand/SM_Nightstand.glb) · [Boxes](../Assets/Environments/Interiors/Nightstand/boxes.json) |
 | 03 | [Two-door wardrobe](../Assets/Environments/Interiors/Wardrobe/README.md) | 120 × 62 × 210 | Two leaves · lateral Y axes, ±98° | 5000 | [BLEND](../Assets/Environments/Interiors/Wardrobe/Wardrobe.blend) · [GLB](../Assets/Environments/Interiors/Wardrobe/SM_Wardrobe.glb) · [Boxes](../Assets/Environments/Interiors/Wardrobe/boxes.json) |
 | 04 | [Kitchen cabinet](../Assets/Environments/Interiors/KitchenCabinet/README.md) | 85 × 38 × 72 | Two leaves · lateral Y axes, ±98° | 5000 | [BLEND](../Assets/Environments/Interiors/KitchenCabinet/KitchenCabinet.blend) · [GLB](../Assets/Environments/Interiors/KitchenCabinet/SM_KitchenCabinet.glb) · [Boxes](../Assets/Environments/Interiors/KitchenCabinet/boxes.json) |

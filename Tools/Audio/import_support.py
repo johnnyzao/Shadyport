@@ -29,7 +29,11 @@ GESTURE = "-shadyportweapongesture" in ue.SystemLibrary.get_command_line().lower
 CONSUMABLES = "-shadyportconsumables" in ue.SystemLibrary.get_command_line().lower()
 COCAINE = "-shadyportcocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-shadyportscrewdriver" in ue.SystemLibrary.get_command_line().lower()
-if GESTURE:
+FURNITURE = "-shadyportfurniture" in ue.SystemLibrary.get_command_line().lower()
+if FURNITURE:
+    BANK = BANK.with_name("Furniture")
+    NAMES = ["Drawer_A", "Drawer_B"]
+elif GESTURE:
     BANK = BANK.with_name("WeaponGesture")
     NAMES = [f"{item}_{v}" for item in ("RepairKit_60", "RepairKit_65", "Vest_20") for v in "ABC"] + ["Cocaine_32_A", "Cocaine_32_B"]
 elif CONSUMABLES:
@@ -43,7 +47,7 @@ elif COCAINE:
     NAMES = ["Cocaine_32_A", "Cocaine_32_B"]
 elif MOTORS:
     BANK = ROOT / "Assets/Vehicles/Audio" / ("Motorbikes" if BIKES else "Engines")
-    models = ("Wind_RS", "Spark_600") if BIKES else "Tidal_GT Bica Wharf Thunder Apex Regent Lambo".split()
+    models = ("Wind_RS", "Spark_600") if BIKES else ("Lambo",)
     NAMES = [f"{model}_{cue}" for model in models for cue in ("Start", "Idle", "Torque", "Bass", "Exhaust", "Intake", "Shift")]
     LOOPS = {name for name in NAMES if not name.endswith("_Start")}
 elif RIVET:
@@ -66,6 +70,8 @@ elif V3:
 
 
 def destination(name):
+    if FURNITURE:
+        return DEST + '/Furniture'
     if GESTURE:
         return DEST + '/WeaponGesture'
     if CONSUMABLES:

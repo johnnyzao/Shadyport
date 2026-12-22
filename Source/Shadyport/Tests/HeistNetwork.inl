@@ -65,6 +65,14 @@ if (Verb==TEXT("heist") && !GS->Block && IsLocalController() &&
             Body->ForceNetUpdate();
         }
     }
+    // Look at a piece of furniture for a capture. The number is the yaw in the house's own frame.
+    if (Op==TEXT("look") && GetPawn())
+    {
+        FRotator Aim=FShadyportAuthoring::Near(World,GetPawn()->GetActorLocation()).Face(Number);
+        Aim.Pitch=-16;
+        SetControlRotation(Aim);
+        Ok=true;
+    }
     if (Op==TEXT("enter") || Op==TEXT("walk") || Op==TEXT("walkquay"))
     {
         SetControlRotation(FShadyportAuthoring::Near(World,GetPawn()->GetActorLocation()).Face(Op==TEXT("enter") ? 90 : 0));

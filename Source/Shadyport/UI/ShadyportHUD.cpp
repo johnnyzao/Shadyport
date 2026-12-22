@@ -739,25 +739,25 @@ void AShadyportHUD::DrawHUD()
             if (const auto* Cache=AShadyportFieldCache::Nearby(*P))
             {
                 // Loot and furniture that is already open need no caption.
-                if (Cache->FurnitureIndex!=INDEX_NONE && !Cache->FurnitureState && ShadyportRoles::CanRob(*P))
+                if (!Cache->FurnitureState && (Cache->FurnitureIndex!=INDEX_NONE ? ShadyportRoles::CanRob(*P) : Cache->OpenSeconds()>0))
                 {
-                    const auto Spec=BayHeists::ContainerAt(Cache->HeistSite,Cache->FurnitureIndex);
+                    const int32 Seconds=Cache->OpenSeconds();
                     const FString Label=ShadyportText::Show(Cache->Title);
                     if (Cache->OpeningUntil>0)
                     {
                         const double End=Now+Cache->OpeningUntil-GS->GetServerWorldTimeSeconds();
-                        Progress(Label,End-Spec.OpenSeconds,End,Sand);
+                        Progress(Label,End-Seconds,End,Sand);
                     }
                     else if (Cache->HeistSite==36 && (Cache->FurnitureIndex==13 || Cache->FurnitureIndex==14 || Cache->FurnitureIndex>=17))
                         Offer(ShadyportPrompt::Middle(*Cache),Label);
                     // Panels and switches are not opened, so they only show their name.
                     else if (BayHeists::IsControl(Cache->HeistSite,Cache->FurnitureIndex))
-                        Offer(ShadyportPrompt::Middle(*Cache),Label,Spec.OpenSeconds);
+                        Offer(ShadyportPrompt::Middle(*Cache),Label,Seconds);
                     else
                     {
                         FString Name=Label;
                         if (Name.Len()>1 && FChar::IsLower(Name[1])) Name[0]=FChar::ToLower(Name[0]);
-                        Offer(ShadyportPrompt::Middle(*Cache),FString::Printf(TEXT("Open %s"),*Name),Spec.OpenSeconds);
+                        Offer(ShadyportPrompt::Middle(*Cache),FString::Printf(TEXT("Open %s"),*Name),Seconds);
                     }
                 }
             }

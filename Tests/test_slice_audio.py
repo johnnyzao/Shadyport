@@ -50,6 +50,20 @@ class SliceBank(unittest.TestCase):
                 self.assertEqual(clip.getnframes(), expected[package.stem])
         self.bank_in_table('WeaponGesture', 4)
 
+    def test_drawer_opening(self):
+        """One slide per take, matching its package and reachable from the code."""
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Mobiliário']
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, {'Drawer_A', 'Drawer_B'})
+        for row in rows:
+            package = ROOT / row['Pacote Unreal']
+            self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+                self.assertEqual(clip.getnframes(), 38400)
+                self.assertEqual(self.sounds(clip.readframes(38400)), 1)
+        self.assertIn('Audio/Furniture/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
+
     @staticmethod
     def sounds(pcm, gap=1440):
         """Separate sounds, split wherever at least 30 ms are true zeros."""

@@ -1,6 +1,26 @@
-# Chest of drawers · technical block
+# Chest of drawers
 
-Measurements W × D × H in cm · 80 × 48 × 90. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
+Final model approved by the player on 22 December 2026, from their Nano Banana concept (`final/concept.png`). Modelled in Blender 4.5.15 without Tripo credits. W × D × H 80 × 48 × 90 cm, pivot on the floor, front −X in Blender and +X in Unreal.
+
+| Mesh in `/Game/Shadyport/Environments/Interiors` | Use | Triangles near / mid / far |
+|---|---|---|
+| `SM_DrawerChest` | Closed, one component, hidden trays removed | 386 / 142 / 90 |
+| `SM_DrawerChest_Body` | Open, shell | 92 / 40 / 36 |
+| `SM_DrawerChest_Drawers` | Open, the three drawers, slides 32.64 cm | 426 / 162 / 84 |
+
+One material, `M_HouseFurniture`, with a 1024 sheet meant to be shared by the other wooden pieces of the house. One collision box per mesh. No Nanite.
+
+## Reproduce
+From `final/`: `python textures.py`, then `blender -b --factory-startup --python-exit-code 1 -P build.py`, `python check.py`, `blender -b DrawerChest.blend --python-exit-code 1 -P export_unreal.py`. Import with `import_unreal.py` through `Tools/RunTest.py`, it ends with `DRAWER_CHEST_IMPORT PASS`. The source normal is OpenGL and the importer inverts green once. Details and imperfection map in [CONTROL.md](final/CONTROL.md).
+
+## In the game
+`AShadyportFieldCache` uses it for model 0 of the block kit: the houses and the administrator pieces. The three drawers move together and slide out during the two seconds the use key is held. They leave quickly and ease out, with the [approved slide](../../../Shared/Audio/Furniture/README.md). Let go early and they close. The piece in the TestZone and those of menu K open the same way. If the meshes are missing the blocks come back. Tests: `Tests/drawer_chest.py` in house H1, `Tests/testzone_furniture.py` in the TestZone and `Tests/furniture_photo.py 0` outdoors.
+
+Known: in the shade and inside the houses the wood turns almost black, because the only light there is blue. In the sun it has the approved brown. The material is right, the houses have no light of their own. Not measured yet: frame cost, packaged build, second player.
+
+## Technical block (replaced)
+
+Measurements W × D × H in cm · 80 × 48 × 90. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials.
 
 Blender 4.5.15 LTS · GLB reimported, 20 boxes, 240 triangles, maximum error 0.000003 cm. SHA-256 34dcb52e57c0e90e4b794239ad6b4d709f4375a63827bfbaf6e061f98180dcad.
 

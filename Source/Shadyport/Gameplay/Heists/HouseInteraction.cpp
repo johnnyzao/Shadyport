@@ -21,12 +21,12 @@ void AShadyportPlayerController::ReleaseFurniture()
                 Home->Opening[Index].Reset();
                 if (!Box->bDrilling)
                 {
-                    Box->OpeningUntil=0;
-                    Box->ForceNetUpdate();
+                    Box->SetOpening(0);
                 }
                 Home->Cycle.Locks[Index].Release(GetWorld()->GetTimeSeconds());
             }
         }
+        else if (Box->FurnitureIndex==INDEX_NONE && Box->OpeningUntil>0) Box->SetOpening(0);
     }
     OpeningFurniture.Reset();
     OpeningRunner.Reset();
@@ -43,6 +43,25 @@ void AShadyportPlayerController::AdvanceFurniture()
         ReleaseFurniture();
         ClientFieldAccess(FieldAuthorityRequest,0);
     };
+    if (Box && Box->FurnitureIndex==INDEX_NONE)
+    {
+        // A piece outside a heist site has no lock, owner or alarm. Only the hold counts.
+        if (!Runner || GetPawn()!=Runner || Runner->Out() || Runner->Downed() ||
+            Runner->HP+Runner->Armor<OpeningHealth || !Box->CanReach(*Runner))
+        {
+            Cancel();
+            return;
+        }
+        const double Time=GetWorld()->GetTimeSeconds();
+        if (!Box->FurnitureState)
+        {
+            if (Box->OpeningUntil<=0) Box->SetOpening(Time+Box->OpenSeconds());
+            if (Time<Box->OpeningUntil) return;
+            Box->SetFurnitureState(Box->Stock.IsEmpty() ? 2 : 1);
+        }
+        ServerFieldAccess_Implementation(FieldAuthorityRequest,uint8(ShadyportFieldInventoryUI::EMode::Loot),Box);
+        return;
+    }
     if (!Home || !Runner || GetPawn()!=Runner || !State || Runner->Out() || Runner->Downed() ||
         Runner->HP+Runner->Armor<OpeningHealth || !Box->CanReach(*Runner) || !Home->Permitted(*Runner) || !ShadyportRoles::CanRob(*Runner))
     {
@@ -94,8 +113,7 @@ void AShadyportPlayerController::AdvanceFurniture()
     {
         if (!Box->OpeningUntil)
         {
-            Box->OpeningUntil=Now+Spec.OpenSeconds-Lock.Progress;
-            Box->ForceNetUpdate();
+            Box->SetOpening(Now+Spec.OpenSeconds-Lock.Progress);
         }
         // The first second mounts the drill. The site owns the rest of the cycle.
         if (Spec.RequiredItem==BayHeists::DrillKind && Lock.Progress>=1)

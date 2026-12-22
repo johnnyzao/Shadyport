@@ -223,6 +223,8 @@ namespace ShadyportSfx
             TEXT("Hard1"),TEXT("Hard2"),TEXT("Hard3"),TEXT("Hard4"),TEXT("Purchase")
         };
         if (SupportV3.Contains(FName(Name))) return FString::Printf(TEXT("/Game/Shadyport/Audio/SupportV3/%s.%s"),Name,Name);
+        if (FCString::Strnicmp(Name,TEXT("Drawer_"),7)==0)
+            return FString::Printf(TEXT("/Game/Shadyport/Audio/Furniture/%s.%s"),Name,Name);
         static const TSet<FName> Replacements={
             TEXT("GT_Crash"),TEXT("GT_Landing"),TEXT("GT_Skid"),
             TEXT("EngineLoop"),TEXT("Horn"),TEXT("Siren"),TEXT("SFX_Harbour"),

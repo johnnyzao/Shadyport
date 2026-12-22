@@ -2,10 +2,14 @@
 #include "Heists/HeistCatalog.h"
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
+#include "ShadyportSfx.h"
+#include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundAttenuation.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
@@ -13,6 +17,8 @@
 AShadyportFieldCache::AShadyportFieldCache()
 {
     bReplicates=true;
+    PrimaryActorTick.bCanEverTick=true;
+    PrimaryActorTick.bStartWithTickEnabled=false;
     SetNetCullDistanceSquared(FMath::Square(6000.f));
     Mesh=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Recipiente"));
     SetRootComponent(Mesh);
@@ -96,6 +102,73 @@ void AShadyportFieldCache::SetFurnitureState(uint8 State)
     ForceNetUpdate();
 }
 
+void AShadyportFieldCache::SetOpening(double Until)
+{
+    OpeningUntil=Until;
+    OnRep_Furniture();
+    ForceNetUpdate();
+}
+
+int32 AShadyportFieldCache::OpenSeconds() const
+{
+    if (FurnitureIndex!=INDEX_NONE) return BayHeists::ContainerAt(HeistSite,FurnitureIndex).OpenSeconds;
+    // The drawer chest placed on its own opens like the one in the houses.
+    return HeistSite==-2 ? BayHeists::Furniture[0].OpenSeconds : 0;
+}
+
+double AShadyportFieldCache::DrawerTravel() const
+{
+    if (FurnitureState) return FurnitureState==2 ? 1. : .75;
+    const auto* State=GetWorld()->GetGameState();
+    const int32 Seconds=OpenSeconds();
+    if (OpeningUntil<=0 || Seconds<=0 || !State) return 0;
+    // A quick pull that eases out, in step with Drawer_A and Drawer_B.
+    const double Left=FMath::Clamp((OpeningUntil-State->GetServerWorldTimeSeconds())/Seconds,0.,1.);
+    return .75*(1.-Left*Left*Left);
+}
+
+void AShadyportFieldCache::SoundDrawers()
+{
+    const bool bPull=!FurnitureState && OpeningUntil>0;
+    if (bPull==bPulled) return;
+    bPulled=bPull;
+    if (!bPull)
+    {
+        if (!FurnitureState && PullVoice.IsValid()) PullVoice->FadeOut(.08f,0.f);
+        return;
+    }
+    if (!ShadyportSfx::CanPlay(GetWorld())) return;
+    static TStrongObjectPtr<USoundAttenuation> Room;
+    if (!Room.IsValid())
+    {
+        Room.Reset(NewObject<USoundAttenuation>(GetTransientPackage(),NAME_None,RF_Transient));
+        Room->Attenuation.bAttenuate=Room->Attenuation.bSpatialize=true;
+        // Full level for the player at the drawers, whose camera sits behind them. Gone two rooms away.
+        Room->Attenuation.AttenuationShapeExtents=FVector(500.);
+        Room->Attenuation.FalloffDistance=900.f;
+    }
+    if (auto* Cue=ShadyportSfx::Load(FMath::RandBool() ? TEXT("Drawer_A") : TEXT("Drawer_B")))
+        PullVoice=UGameplayStatics::SpawnSoundAtLocation(this,Cue,GetActorLocation()+FVector(0,0,60),
+            FRotator::ZeroRotator,.14f,1.f,0.f,Room.Get());
+}
+
+void AShadyportFieldCache::Tick(float Delta)
+{
+    Super::Tick(Delta);
+    SoundDrawers();
+    const double Goal=DrawerTravel();
+    const bool bWasClosed=Slid<=0;
+    Slid=FMath::FInterpConstantTo(Slid,Goal,Delta,Goal>.75 ? 1. : 2.5);
+    if (bWasClosed!=(Slid<=0)) OnRep_Furniture();
+    else if (auto* Piece=SlidingDrawers.Get())
+    {
+        FVector Place=Piece->GetRelativeRotation().UnrotateVector(Piece->GetRelativeLocation());
+        Place.X=32.64*Slid;
+        Piece->SetRelativeLocation(Piece->GetRelativeRotation().RotateVector(Place));
+    }
+    if (Slid==Goal && (FurnitureState || OpeningUntil<=0)) SetActorTickEnabled(false);
+}
+
 void AShadyportFieldCache::OnRep_Furniture()
 {
     const bool StandalonePiece=FurnitureIndex==INDEX_NONE && HeistSite<=-2 && HeistSite>=-43;
@@ -153,6 +226,53 @@ void AShadyportFieldCache::OnRep_Furniture()
         Part(Origin+FVector(5,0,91),FVector(2,16,5),Fixed,Fixed,0,0,false,TEXT("amber"));
         if (FurnitureParts.Last().IsValid()) FurnitureParts.Last()->SetVisibility(bAlertLight);
     }
+    if (Model==0)
+    {
+        // Drawer chest. Closed it is a single mesh without the hidden trays. Open it is the shell plus the three drawers.
+        const auto Load=[](const TCHAR* Suffix)
+        {
+            return LoadObject<UStaticMesh>(nullptr,*FString::Printf(
+                TEXT("/Game/Shadyport/Environments/Interiors/SM_DrawerChest%s.SM_DrawerChest%s"),Suffix,Suffix));
+        };
+        auto* Closed=Load(TEXT(""));
+        auto* Shell=Load(TEXT("_Body"));
+        auto* Drawers=Load(TEXT("_Drawers"));
+        if (Closed && Shell && Drawers)
+        {
+            // Late arrivals and dedicated servers take the final position. Everyone else sees the travel.
+            if (!HasActorBegunPlay() || GetNetMode()==NM_DedicatedServer)
+                Slid=FurnitureState==2 ? 1. : FurnitureState==1 ? .75 : 0.;
+            else SetActorTickEnabled(true);
+            const double Open=Slid;
+            for (int32 I=0; I<2; ++I)
+            {
+                UStaticMeshComponent* Piece=FurnitureParts.IsValidIndex(N) ? FurnitureParts[N].Get() : nullptr;
+                const bool bShow=I==0 || Open>0;
+                if (!Piece)
+                {
+                    if (!bShow) break;
+                    Piece=NewObject<UStaticMeshComponent>(this);
+                    Piece->SetupAttachment(Mesh);
+                    Piece->SetCanEverAffectNavigation(false);
+                    Piece->SetCollisionResponseToAllChannels(ECR_Ignore);
+                    Piece->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+                    Piece->SetStaticMesh(I ? Drawers : Closed);
+                    Piece->RegisterComponent();
+                    if (FurnitureParts.IsValidIndex(N)) FurnitureParts[N]=Piece;
+                    else FurnitureParts.Add(Piece);
+                }
+                ++N;
+                if (I==0) Piece->SetStaticMesh(Open>0 ? Shell : Closed);
+                if (I) SlidingDrawers=Piece;
+                Piece->SetVisibility(bShow);
+                // Moving drawers only block once open, so the server and the clients agree.
+                Piece->SetCollisionEnabled(I==0 || FurnitureState ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+                const FVector Local((I ? 32.64*Open : 0.),0,-FloorOffset);
+                Piece->SetRelativeLocationAndRotation(Facing.RotateVector(Local),Facing);
+            }
+            return;
+        }
+    }
 #include "Heists/HouseBlocks.inl"
 }
 
@@ -169,11 +289,16 @@ const TCHAR* AShadyportFieldCache::Label(EKind Type)
     return TEXT("Loot");
 }
 
+FVector AShadyportFieldCache::Handle() const
+{
+    return GetActorLocation()+FVector(0,0,FurnitureIndex==INDEX_NONE && HeistSite<=-2 ? 45. : 0.);
+}
+
 bool AShadyportFieldCache::CanReach(const AShadyportCharacter& Runner) const
 {
     if (HeistSite==-26 || (HeistSite>=-43 && HeistSite<=-28)) return false;
     if (!Runner.OnFootNow() ||
-        FVector::DistSquared(Runner.GetActorLocation(),GetActorLocation())>FMath::Square(252.)) return false;
+        FVector::DistSquared(Runner.GetActorLocation(),Handle())>FMath::Square(252.)) return false;
     if (Kind==Safe)
     {
         const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
@@ -184,7 +309,7 @@ bool AShadyportFieldCache::CanReach(const AShadyportCharacter& Runner) const
     const bool OnStand=HeistSite==36 && (FurnitureIndex==0 || FurnitureIndex==13 ||
         FurnitureIndex==14 || FurnitureIndex>=16);
     const FVector Target=Kind==Person ? Mesh->Bounds.Origin :
-        GetActorLocation()+FVector(0,0,OnStand ? 20. : 0.);
+        Handle()+FVector(0,0,OnStand ? 20. : 0.);
     return !GetWorld()->LineTraceTestByChannel(Runner.GetPawnViewLocation(),Target,ECC_Visibility,Trace);
 }
 
@@ -194,7 +319,7 @@ AShadyportFieldCache* AShadyportFieldCache::Nearby(const AShadyportCharacter& Ru
     double Best=FMath::Square(252.);
     for (TActorIterator<AShadyportFieldCache> It(Runner.GetWorld());It;++It)
     {
-        const double Distance=FVector::DistSquared(Runner.GetActorLocation(),It->GetActorLocation());
+        const double Distance=FVector::DistSquared(Runner.GetActorLocation(),It->Handle());
         if (Distance>=Best || !It->CanReach(Runner)) continue;
         Result=*It;
         Best=Distance;

@@ -544,6 +544,15 @@ void AShadyportPlayerController::ServerFieldAccess_Implementation(int32 Request,
                     return;
                 }
             }
+            else if (!Box->FurnitureState && Box->OpenSeconds()>0)
+            {
+                OpeningFurniture=Box;
+                OpeningRunner=Runner;
+                OpeningHealth=Runner->HP+Runner->Armor;
+                GetWorldTimerManager().SetTimer(FurnitureTimer,this,&AShadyportPlayerController::AdvanceFurniture,.05f,true);
+                AdvanceFurniture();
+                return;
+            }
             FieldAuthorityMode=Wanted;
             FieldTarget=Target;
             FieldTitle=AShadyportFieldCache::Label(static_cast<AShadyportFieldCache::EKind>(Box->Kind));

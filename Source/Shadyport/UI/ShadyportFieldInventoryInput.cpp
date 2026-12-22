@@ -301,7 +301,7 @@ void AShadyportPlayerController::SetFieldMode(uint8 ModeValue)
 void AShadyportPlayerController::RequestField(uint8 ModeValue,AActor* Target)
 {
     const auto* Box=Cast<AShadyportFieldCache>(Target);
-    bHoldingFurniture=Box && Box->FurnitureIndex!=INDEX_NONE;
+    bHoldingFurniture=Box && (Box->FurnitureIndex!=INDEX_NONE || (!Box->FurnitureState && Box->OpenSeconds()>0));
     if (!bHoldingFurniture) SetFieldMode(ModeValue);
     ServerFieldAccess(++FieldRequest,ModeValue,Target);
 }
