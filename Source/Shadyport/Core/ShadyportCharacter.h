@@ -117,6 +117,12 @@ public:
     UPROPERTY(Replicated) int32 BotNumber = 0;
     UPROPERTY(Replicated) bool bBotEast = false;
     UPROPERTY(Replicated) int32 HP = 100;
+    UPROPERTY(Replicated) int32 TemporaryHP = 0;
+    double TemporaryUntil=0.;
+    double AdrenalineReady=0.;
+    bool bRegeneratorRecovery=false;
+    int32 EffectiveHealth();
+    void ApplyEffectiveDamage(int32 Remaining,int32 Protection);
     UPROPERTY(Replicated) int32 Armor = 0;
     mutable ShadyportRules::PlateDisplay LocalPlateDisplay;
     UPROPERTY(Replicated) uint8 PlateVest = 0;

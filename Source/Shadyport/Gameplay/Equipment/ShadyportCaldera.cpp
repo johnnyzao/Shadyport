@@ -407,9 +407,9 @@ void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source
         ForceNetUpdate();
         return;
     }
-    const ShadyportRules::Protection Before{HP,Armor};
+    const ShadyportRules::Protection Before{EffectiveHealth(),Armor};
     const ShadyportRules::Protection After=ShadyportRules::ApplyDamage(Before,false,false,Amount);
-    SetHealthAfterDamage(After.HP,After.Armor);
+    ApplyEffectiveDamage(After.HP,After.Armor);
     UseStart=0;
     React((GetActorLocation()-Origin).GetSafeNormal());
     if (!HP)

@@ -22,11 +22,25 @@ void AShadyportCharacter::ApplyImpactLoss(int32 Loss)
     if (!HasAuthority() || Loss <= 0 || !OnFootNow() || HP <= 0) return;
     auto* Mode = GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     if (!Mode) return;
-    SetHealthAfterDamage(FMath::Max(0, HP - Loss),Armor);
+    ApplyEffectiveDamage(FMath::Max(0, EffectiveHealth() - Loss),Armor);
     UseStart = 0;
     React(FVector::UpVector);
     if (!HP) Mode->Fall(this);
     ForceNetUpdate();
+}
+
+int32 AShadyportCharacter::EffectiveHealth()
+{
+    if (TemporaryHP && Clock()>=TemporaryUntil) TemporaryHP=0;
+    return HP+TemporaryHP;
+}
+
+void AShadyportCharacter::ApplyEffectiveDamage(int32 Remaining,int32 Protection)
+{
+    if (!HasAuthority()) return;
+    // Damage resolution has already spent armour. Spend temporary health before permanent health.
+    TemporaryHP=FMath::Clamp(Remaining-HP,0,TemporaryHP);
+    SetHealthAfterDamage(FMath::Min(HP,Remaining),Protection);
 }
 
 void AShadyportCharacter::SetHealthAfterDamage(int32 Health,int32 Protection)

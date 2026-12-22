@@ -236,7 +236,7 @@ namespace ShadyportHUDCanvas
                 const double Seconds=Reviving ? FMath::Max(0.,End-Now) : R.DownHP/ShadyportDown::BleedRate;
                 B.Say(FString::Printf(TEXT("%ds"),FMath::CeilToInt32(Seconds)),X,Y,17,Color,37,1);
             }
-            else B.SayTitle(FString::FromInt(HP),X,Y,15,Color,36,1);
+            else B.SayTitle(FString::FromInt(HP+R.TemporaryHP),X,Y,15,Color,36,1);
         }
 
         void VitalSigns(const FHaze& B,const AShadyportCharacter& P,const AShadyportGameState& GS,const AShadyportPlayerController& PC,float Bottom,
@@ -265,7 +265,7 @@ namespace ShadyportHUDCanvas
             const auto* PS=P.GetPlayerState<AShadyportPlayerState>();
             const FString Name=PS ? PS->GetPlayerName() : FString();
             B.Say(Name,Meter,Row,21,Paper,NameLimit);
-            B.SayTitle(FString::FromInt(HP),Meter+Width,Row,18,C,40,2);
+            B.SayTitle(FString::FromInt(HP+P.TemporaryHP),Meter+Width,Row,18,C,40,2);
             if (const auto* Voice=PC.FindComponentByClass<UShadyportVoiceComponent>(); Voice && Voice->Speaking(PS))
                 DrawSpeaker(B,Name,Meter,Row,NameLimit,21,Paint(0x83f3ff));
             PlateCapsules(B,P,GS,PC,Meter,Life-10,Width,true);
@@ -498,7 +498,7 @@ namespace ShadyportHUDCanvas
                 B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->DriverSpeed())*.036),W-46,47,25,Sand,210,2);
             }
             PlateCapsules(B,P,GS,PC,45,H-94,142);
-            B.Say(FString::Printf(TEXT("+ %d"),P.HP),45,H-62,32,Paper,142);
+            B.Say(FString::Printf(TEXT("+ %d"),P.HP+P.TemporaryHP),45,H-62,32,Paper,142);
             return;
         }
         const float FadeHeight=H*.27f;

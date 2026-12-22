@@ -188,13 +188,13 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
         if (!IsBot()) ConfirmOpponent(Left==0,Event.Head,Applied,0,false);
         return;
     }
-    const ShadyportRules::Protection Before{Other->HP,Other->Armor};
+    const ShadyportRules::Protection Before{Other->EffectiveHealth(),Other->Armor};
     const auto Result=Event.Resolve(Before,bSameSide,Other->ShieldUntil>Clock());
     if (!Result.Applied) return;
     const auto After=Result.Remaining;
     const bool Head=Event.Head;
     RunnerImpact(FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
-    Other->SetHealthAfterDamage(After.HP,After.Armor);
+    Other->ApplyEffectiveDamage(After.HP,After.Armor);
     Other->UseStart=0;
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
@@ -282,6 +282,8 @@ void AShadyportCharacter::StartLife(FVector Where,FRotator Facing)
     BleedCarry=0;
     Rescuer=Patient=nullptr;
     RescueStart=RescueEnd=0;
+    TemporaryHP=0;
+    TemporaryUntil=AdrenalineReady=0.;
     HP=100;
     PainkillerRecoveryStart=-1.;
     Armor=0;

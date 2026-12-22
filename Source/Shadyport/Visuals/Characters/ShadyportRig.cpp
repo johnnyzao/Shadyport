@@ -103,6 +103,7 @@ void AShadyportCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME(AShadyportCharacter,BotNumber);
     DOREPLIFETIME(AShadyportCharacter,bBotEast);
     DOREPLIFETIME(AShadyportCharacter,HP);
+    DOREPLIFETIME(AShadyportCharacter,TemporaryHP);
     DOREPLIFETIME(AShadyportCharacter,Armor);
     DOREPLIFETIME(AShadyportCharacter,PlateVest);
     DOREPLIFETIME(AShadyportCharacter,KOs);

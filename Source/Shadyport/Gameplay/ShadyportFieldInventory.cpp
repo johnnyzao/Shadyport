@@ -708,7 +708,8 @@ bool AShadyportPlayerController::HasHeistGold() const
 
 bool AShadyportPlayerController::GrantHeistItem(uint8 Kind)
 {
-    if (!HasAuthority() || !bFieldReady || (Kind<100 && !IsUtility(Kind) && Kind!=ShadyportFieldGrid::Silk && Kind!=ShadyportFieldGrid::Watch) || Kind==109 || Kind>137) return false;
+    const bool bKit=ShadyportTrade::TrialKit(Kind) && AdminMode() && GetWorld()->GetMapName().EndsWith(TEXT("TestZone"));
+    if (!HasAuthority() || !bFieldReady || (Kind<100 && !bKit && !IsUtility(Kind) && Kind!=ShadyportFieldGrid::Silk && Kind!=ShadyportFieldGrid::Watch) || Kind==109 || Kind>137) return false;
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     // A partially used TestZone starter stack keeps its ownership when topped up from K.
     const bool bTopUpKit=IsUtility(Kind) && FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE;
@@ -1443,7 +1444,15 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
         else CityNotice(TEXT("Equip the weapon before using it"),true);
         return;
     }
-    if (!Supplies(Item->Kind) || Applying) return;
+    if (Applying) return;
+    if (ShadyportTrade::TrialKit(Item->Kind))
+    {
+        if (Item->bPersonal || !AdminMode() || !GetWorld()->GetMapName().EndsWith(TEXT("TestZone"))) return;
+        StartUse(*Runner,Item->Kind);
+        FieldApplying=Applying ? ItemId : 0;
+        return;
+    }
+    if (!Supplies(Item->Kind)) return;
     if (Item->Kind==ShadyportTrade::RepairKit && (FieldAuthorityMode || !FieldShortcuts.Contains(ItemId))) return;
     if (Item->bPersonal && !GetWorld()->GetGameState<AShadyportGameState>()->Block)
     {

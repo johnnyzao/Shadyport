@@ -211,7 +211,7 @@ namespace
             TEXT("pending=%d confirm_delete=%d pack=%d external=%d weapon=%d weapon_cell=%d primary=%d hot3=%d selected=%d dragged=%d can_drop=%d ")
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d pills=%d pills_cell=%d ")
-            TEXT("hp=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
+            TEXT("hp=%d bonus=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
             TEXT("cocaine=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d cursor_x=%d cursor_y=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
@@ -223,7 +223,7 @@ namespace
             View.Dragged,int32(View.bCanDrop),Id(PackWide),At(PackWide),Id(ExternalWide),At(ExternalWide),
             Wide ? int32(Wide->Width) : 0,Wide ? int32(Wide->Height) : 0,
             FreePair(View.Pack),FreePair(View.External),Id(Pills),At(Pills),
-            int32(Runner.HP),int32(Runner.Armor),PC.Applying,int32(Runner.Consuming),Props,
+            int32(Runner.HP),Runner.TemporaryHP,int32(Runner.Armor),PC.Applying,int32(Runner.Consuming),Props,
             FMath::RoundToInt(Runner.Aim*100.f),
             ShadyportTrade::Amount(PC.Wallet.Carry,SupplyKind),Id(Supply),At(Supply),
             int32(PC.CocaineUntil>Runner.Clock()),TestCar.IsValid() ? int32(TestCar->Integrity) : -1,
@@ -292,6 +292,29 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         const auto Same=[Id](const FItem& Entry){return Entry.Id==Id;};
         bOk=Id && !View.Hotbar.ContainsByPredicate(Same) && !View.Equipment.ContainsByPredicate(Same) &&
             !View.Pack.ContainsByPredicate(Same) && !View.Pouch.ContainsByPredicate(Same);
+    }
+    else if (Verb==TEXT("trialkit") && Parts.Num()==4 && Controller.FieldReady())
+    {
+        const int32 Kind=FCString::Atoi(*Parts[2]);
+        if (!ShadyportTrade::TrialKit(Kind)) return;
+        auto& Menu=Controller.AdminMenu();
+        auto& Grid=FShadyportFieldProbeAccess::Pack(Controller);
+        const int32 Before=ShadyportFieldGrid::Units(Grid,uint8(Kind));
+        if (Parts[3]==TEXT("grant"))
+        {
+            Menu.RefreshCatalog();
+            const auto* Entry=Menu.Items.FindByPredicate([Kind](const FShadyportAdminMenu::FEntry& Item)
+                { return Item.Kind==FShadyportAdminMenu::TradeItem && Item.Index==Kind; });
+            if (Entry) Menu.Apply(Controller,*Runner,FShadyportAdminMenu::FEntry(*Entry),false);
+            bOk=ShadyportFieldGrid::Units(Grid,uint8(Kind))==Before+1;
+        }
+        else if (Parts[3]==TEXT("use"))
+        {
+            const auto* Found=Grid.FindByPredicate([Kind](const FShadyportFieldItem& Item){return Item.Kind==Kind;});
+            if (Found) { Controller.ServerFieldUse(Found->Id); bOk=true; }
+        }
+        else if (Parts[3]==TEXT("hit")) { Menu.TakeHit(*Runner); bOk=true; }
+        else bOk=Before==FCString::Atoi(*Parts[3]);
     }
     else if (Verb==TEXT("supply") && Parts.Num()==3 && !Controller.Applying && !Controller.FieldOpen())
     {

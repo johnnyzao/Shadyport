@@ -116,8 +116,8 @@ namespace
 
     UTexture2D* SupplyIcon(int32 Id)
     {
-        static TStrongObjectPtr<UTexture2D> Icons[ShadyportTrade::Count];
-        if (!ShadyportTrade::Valid(Id)) return nullptr;
+        static TStrongObjectPtr<UTexture2D> Icons[ShadyportTrade::Regenerator+1];
+        if (!ShadyportTrade::Valid(Id) && !ShadyportTrade::TrialKit(Id)) return nullptr;
         if (!Icons[Id].IsValid())
             Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
                 Id>=ShadyportTrade::Harbor && Id<=ShadyportTrade::Riverside ? TEXT("/Game/Shadyport/Equipment/Vest/T_Vest.T_Vest") :

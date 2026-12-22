@@ -88,6 +88,8 @@ const TCHAR* ShadyportTrade::ItemName(int Id)
         TEXT(""),TEXT("Medic kit"),TEXT("Cocaine"),TEXT("Armor plate"),TEXT("Revive Syringe"),TEXT("Painkillers")
     };
     static_assert(UE_ARRAY_COUNT(Names)==Count);
+    if (Id==Adrenaline) return TEXT("ADREX");
+    if (Id==Regenerator) return TEXT("ORVEX");
     return Names[Valid(Id) ? Id : 0];
 }
 

@@ -15,6 +15,13 @@ namespace ShadyportTrade
     };
     // Profiles save these numbers, so a rename must never move one.
     static_assert(Duffel1==1 && Duffel5==5 && Harbor==7 && Shift==8 && Lookout==9 && Riverside==10 && RepairKit==13 && Pills==21 && Count==22);
+    // Field-only TestZone kits. Never encode them in the persistent trade wallet.
+    constexpr int Adrenaline=22, Regenerator=23;
+    constexpr bool TrialKit(int Id) { return Id==Adrenaline || Id==Regenerator; }
+    static_assert(Count<=Adrenaline);
+    constexpr double KitSeconds=2.5, AdrenalineDuration=15., AdrenalineCooldown=45., RegenDuration=8.;
+    constexpr int AdrenalineHeal=25, AdrenalineBonus=25, RegenTotal=80;
+
     // First stock ID in legacy profiles.
     constexpr int FirstStock=RetiredRadio;
     constexpr int Price[Count]={0,1200,5000,9000,15000,40000,0,7500,10000,15000,40000,

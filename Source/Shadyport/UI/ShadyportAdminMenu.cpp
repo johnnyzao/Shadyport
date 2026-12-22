@@ -78,7 +78,7 @@ namespace
         case FShadyportAdminMenu::LocalEconomy:
             return Entry.Index>=Skin ? Card(Entry.AssetPath) : FSubject{};
         case FShadyportAdminMenu::CalderaUtility: return Utility(Entry.Index);
-        case FShadyportAdminMenu::TradeItem: return ShadyportStudio::Gear(Entry.Index);
+        case FShadyportAdminMenu::TradeItem: return ShadyportTrade::TrialKit(Entry.Index) ? Card(Entry.AssetPath) : ShadyportStudio::Gear(Entry.Index);
         case FShadyportAdminMenu::DrivableCar: return Car(Entry.Index);
         case FShadyportAdminMenu::CashStack: return Cash(Entry.Index);
         case FShadyportAdminMenu::AmmoStack: return Ammo(Entry.Index);
@@ -190,7 +190,7 @@ FString FShadyportAdminMenu::TakeHit(AShadyportCharacter& Runner)
         if (Runner.DownHP <= 0) GM->Eliminate(&Runner);
         return Runner.Out() ? TEXT("Finished.") : TEXT("Hit while knocked.");
     }
-    Runner.SetHealthAfterDamage(FMath::Max(0, Runner.HP - 60), Runner.Armor);
+    Runner.ApplyEffectiveDamage(FMath::Max(0, Runner.EffectiveHealth() - 60), Runner.Armor);
     if (Runner.HP <= 0) GM->Fall(&Runner);
     Runner.ForceNetUpdate();
     return Runner.Out() ? TEXT("Eliminated. No squad mate standing and no syringe.") :
@@ -220,6 +220,12 @@ void FShadyportAdminMenu::RefreshCatalog()
     }
 
     // 3. Gear & Shop items (ShadyportTrade) — automatically reflects every registered pack, vest, utility and consumable.
+    for (const int32 Id : {ShadyportTrade::Adrenaline, ShadyportTrade::Regenerator})
+    {
+        const auto Def = ShadyportFieldGrid::Describe(uint8(Id));
+        Items.Add({Def.Name, Def.Detail, FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/T_Field_%d_Card.T_Field_%d_Card"), Id, Id),
+            Gear, TradeItem, Id});
+    }
     for (int32 Id = ShadyportTrade::Duffel1; Id < ShadyportTrade::Count; ++Id)
     {
         if (!ShadyportTrade::Valid(Id)) continue;
@@ -539,6 +545,14 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
 
     case TradeItem:
     {
+        if (ShadyportTrade::TrialKit(Entry.Index))
+        {
+            if (!PC.FieldReady() || !PC.GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
+                Status = TEXT("Drink this in TestZone");
+            else Status = PC.GrantHeistItem(uint8(Entry.Index)) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
+                TEXT("No space in backpack");
+            break;
+        }
         if (bForceWorldSpawn && Entry.Index == ShadyportTrade::Plate)
         {
             SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);

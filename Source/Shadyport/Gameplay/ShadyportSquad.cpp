@@ -170,6 +170,7 @@ void AShadyportCharacter::Knock()
     RescueStart=RescueEnd=0;
     ConsumeStart=ConsumeEnd=0;
     BleedCarry=0;
+    TemporaryHP=0;
     HP=0;
     PainkillerRecoveryStart=-1.;
     ReloadUntil=EquipUntil=UseStart=0;

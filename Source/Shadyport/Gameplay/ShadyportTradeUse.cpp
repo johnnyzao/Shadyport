@@ -33,6 +33,7 @@ namespace
     {
         // The syringe is the only supply a knocked runner can use, and only while knocked.
         if (Id==ShadyportTrade::Syringe) return P.Downed();
+        if (ShadyportTrade::TrialKit(Id)) return !P.Ride && P.OnFootNow();
         if (P.Ride && !P.Out() && Id>ShadyportTrade::RepairKit && Id<ShadyportTrade::Count) return true;
         return P.OnFootNow() && ShadyportTrade::CanContinueUse(Id,
             P.GetCharacterMovement()->IsMovingOnGround(),P.GetVelocity().Size2D());
@@ -176,7 +177,19 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
         CityNotice(Runner.Downed() ? TEXT("A squad mate is reviving you") : TEXT("Use the syringe when knocked"),!Runner.Downed());
         return;
     }
-    if (Id==MedicKit || Id==Pills)
+    if (TrialKit(Id) && !PaceAllowed(Runner,Id)) return;
+    if (Id==Adrenaline && Now<Runner.AdrenalineReady)
+    {
+        CityNotice(TEXT("ADREX cooling down"),true);
+        return;
+    }
+    if ((TrialKit(Id) || Id==Pills || Id==MedicKit) &&
+        (Now<Runner.TemporaryUntil || (Runner.RecoveringFromPainkillers() && (TrialKit(Id) || Runner.bRegeneratorRecovery))))
+    {
+        CityNotice(TEXT("Recovery in progress"),true);
+        return;
+    }
+    if (Id==MedicKit || Id==Pills || Id==Regenerator)
     {
         if (Runner.HP>=100) { CityNotice(TEXT("Health full"),true); return; }
         if (Id==Pills && Runner.RecoveringFromPainkillers())
@@ -206,9 +219,9 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
         }
         if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car"),true); return; }
     }
-    double Seconds=Id==Syringe ? ShadyportDown::SyringeSeconds : Id==RepairKit ? 6. : Id==MedicKit ? 5. : Id==Plate ? ShadyportRules::PlateSeconds :
+    double Seconds=TrialKit(Id) ? KitSeconds : Id==Syringe ? ShadyportDown::SyringeSeconds : Id==RepairKit ? 6. : Id==MedicKit ? 5. : Id==Plate ? ShadyportRules::PlateSeconds :
         Id==Cocaine ? ShadyportTrade::CocaineSeconds : 2.;
-    if (Id!=Plate && Id!=Syringe && !Wear(Id) && Wallet.Pack==Duffel4 && Wallet.Used()+Goods().Load()>6) Seconds+=.5;
+    if (!TrialKit(Id) && Id!=Plate && Id!=Syringe && !Wear(Id) && Wallet.Pack==Duffel4 && Wallet.Used()+Goods().Load()>6) Seconds+=.5;
     bHoldingSyringe=false;
     Applying=Id;
     ApplyEnd=Now+Seconds;
@@ -231,6 +244,7 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
 void AShadyportCharacter::StartPainkillerRecovery(double Now)
 {
     if (!HasAuthority() || RecoveringFromPainkillers()) return;
+    bRegeneratorRecovery=false;
     PainkillerRecoveryStart=Now;
     PainkillerRecoveryGranted=0;
 }
@@ -244,14 +258,14 @@ int32 AShadyportCharacter::TickPainkillerRecovery(double Now)
         return 0;
     }
 
-    constexpr double Duration=4.;
-    constexpr int32 Total=50;
+    const double Duration=bRegeneratorRecovery ? ShadyportTrade::RegenDuration : 4.;
+    const int32 Total=bRegeneratorRecovery ? ShadyportTrade::RegenTotal : 50;
     const double Progress=FMath::Clamp((Now-PainkillerRecoveryStart)/Duration,0.,1.);
     const int32 Due=FMath::FloorToInt(Progress*Total);
     const int32 Recovered=FMath::Min(100-HP,Due-PainkillerRecoveryGranted);
     HP+=Recovered;
     PainkillerRecoveryGranted=Due;
-    if (Due==Total) PainkillerRecoveryStart=-1.;
+    if (Due==Total || (bRegeneratorRecovery && HP>=100)) PainkillerRecoveryStart=-1.;
     return Recovered;
 }
 
@@ -272,6 +286,7 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
         Runner->ForceNetUpdate();
     };
     if (Runner->Consuming!=Applying) FinishGesture();
+    if (Runner->TemporaryHP && Now>=Runner->TemporaryUntil) Runner->TemporaryHP=0;
     const int32 Recovered=Runner->TickPainkillerRecovery(Now);
     // Keep health gained this tick from masking damage that would interrupt an action.
     if (Applying && Applying!=Syringe) HealthAtUse+=Recovered;
@@ -303,13 +318,23 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
         FieldApplying=0;
         return;
     }
-    if ((Id==MedicKit || Id==Pills) && Runner->HP>=100)
+    if ((Id==MedicKit || Id==Pills || Id==Regenerator) && Runner->HP>=100)
     {
         FieldApplying=0;
         CityNotice(TEXT("Health full   /   Item kept"),true); return;
     }
     switch (Id)
     {
+    case Adrenaline:
+        Runner->HP=FMath::Min(100,Runner->HP+AdrenalineHeal);
+        Runner->TemporaryHP=AdrenalineBonus;
+        Runner->TemporaryUntil=Now+AdrenalineDuration;
+        Runner->AdrenalineReady=Now+AdrenalineCooldown;
+        break;
+    case Regenerator:
+        Runner->StartPainkillerRecovery(Now);
+        Runner->bRegeneratorRecovery=true;
+        break;
     case MedicKit: Runner->HP=100; break;
     case Pills: Runner->StartPainkillerRecovery(Now); break;
     case Cocaine: CocaineUntil=Now+ShadyportTrade::CocaineBoost; CocaineReady=Now+ShadyportTrade::CocaineWait; break;
