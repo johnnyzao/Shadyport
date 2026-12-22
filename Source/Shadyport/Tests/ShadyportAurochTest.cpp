@@ -151,8 +151,8 @@ namespace ShadyportAurochTest
     bool RigReady(AShadyportCar& Subject)
     {
         TInlineComponentArray<UStaticMeshComponent*> Pieces(&Subject);
-        // The comparison switch and the lab stop before the far level.
-        const int32 Levels=FParse::Param(FCommandLine::Get(),TEXT("FleetClassic")) || FParse::Param(FCommandLine::Get(),TEXT("UrusLab")) ? 3 : 4;
+        // The comparison switch stops before the far level.
+        const int32 Levels=FParse::Param(FCommandLine::Get(),TEXT("FleetClassic")) ? 3 : 4;
         int32 Tagged=0;
         for (auto* Mesh:Pieces)
         {

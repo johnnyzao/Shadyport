@@ -1,4 +1,4 @@
-﻿"""Assemble the editable GLBs in three independent metric Blender scenes."""
+﻿"""Assemble the editable GLBs in two independent metric Blender scenes."""
 from pathlib import Path
 import bpy
 import math
@@ -6,7 +6,6 @@ from mathutils import Vector
 
 root=Path(__file__).resolve().parents[1] / "Assets"
 model_folders = {
-    "Garagem": root / "Vehicles/Models/Garage",
     "Estaleiro": root / "Weapons/Shipyard/Models",
     "Guarda-roupa": root / "Wardrobe/Models",
 }
@@ -55,7 +54,7 @@ def create_scene(number,folder,names,positions,width,angle,tilt):
         obj.location=at
         obj.rotation_euler=(Vector(target)-Vector(at)).to_track_quat("-Z","Y").to_euler()
         return obj
-    target=Vector((0,0,(.88,.55,1.40)[number-1]))
+    target=Vector((0,0,(.55,1.40)[number-1]))
     elevation=math.radians(tilt)
     cam=link("Vista geral",bpy.data.cameras.new(folder),target+Vector((0,-math.cos(elevation),math.sin(elevation)))*width*1.32,target)
     cam.data.type="ORTHO"
@@ -80,11 +79,9 @@ def create_scene(number,folder,names,positions,width,angle,tilt):
     studio.objects.link(floor)
     bpy.ops.object.select_all(action="DESELECT")
 
-create_scene(1,"Garagem",["Spark","Apex","Waterline","Tradewind","Breakwater","Goat-Montez","Estiva"],
-    [(-6,-3,0),(0,-3,0),(6,-3,0),(-9,3,0),(-3,3,0),(3,3,0),(9,3,0)],26,-37,30)
-create_scene(2,"Estaleiro",["MK4A","R880","AWX","KA47","PX9S","MX7","GR12"],
+create_scene(1,"Estaleiro",["MK4A","R880","AWX","KA47","PX9S","MX7","GR12"],
     [(-1.22,0,.23),(0,0,.23),(1.22,0,.23),(-1.48,0,.83),(-.58,0,.83),(.2,0,.83),(1.38,0,.83)],4.28,0,6)
-create_scene(3,"Guarda-roupa",["High-Tide","Lighthouse","Workshop"],
+create_scene(2,"Guarda-roupa",["High-Tide","Lighthouse","Workshop"],
     [(-.93,0,0),(0,0,0),(.93,0,0)],3.08,110,7)
 bpy.context.window.scene=first
 for screen in bpy.data.screens:

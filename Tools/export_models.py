@@ -1,7 +1,6 @@
 """Convert the Mostruário test snapshots to editable, metric glTF assets with Blender."""
 import bpy
 import sys
-import struct
 from mathutils import Quaternion
 from pathlib import Path
 src=Path(sys.argv[sys.argv.index("--")+1])
@@ -27,9 +26,8 @@ def material(name):
         mats[name]=m
     return mats[name]
 
-def finish(folder,name):
-    out=root / {"Garagem": "Assets/Vehicles/Models/Garage",
-                "Guarda-roupa": "Assets/Wardrobe/Models"}[folder]
+def finish(name):
+    out=root / "Assets/Wardrobe/Models"
     out.mkdir(parents=True,exist_ok=True)
     path=out / (name+".glb")
     bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",export_animations=False)
@@ -40,50 +38,6 @@ def finish(folder,name):
     print("SHADYPORT_GLB",path.stem,len(bpy.context.scene.objects),path.stat().st_size)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
-
-for i,name in enumerate(("Spark","Apex","Goat-Montez","Estiva","Waterline","Tradewind","Breakwater")):
-    data=(src / f"Fleet{i}.bin").read_bytes()
-    pos=0
-    vertices=[]
-    normals=[]
-    surfaces=[]
-    faces=[]
-    groups=[]
-    lookup={}
-    while pos<len(data):
-        length=struct.unpack_from("<i",data,pos)[0]
-        pos+=4
-        assert 1<length<20
-        surfaces.append(data[pos:pos+length-1].decode("ascii"))
-        pos+=length
-        count=struct.unpack_from("<i",data,pos)[0]
-        pos+=4
-        assert 0<count<100000
-        for tri in range(count):
-            face=[]
-            for j in range(3):
-                x,y,z,nx,ny,nz=struct.unpack_from("<6f",data,pos)
-                pos+=24
-                pt=(x*.01,-y*.01,z*.01)
-                if pt not in lookup:
-                    lookup[pt]=len(vertices)
-                    vertices.append(pt)
-                face.append(lookup[pt])
-                normals.append((nx,-ny,nz))
-            faces.append(face)
-            groups.append(len(surfaces)-1)
-    mesh=bpy.data.meshes.new(name)
-    mesh.from_pydata(vertices,[],faces)
-    mesh.update()
-    assert len(mesh.polygons)>400
-    for c in surfaces: mesh.materials.append(material(c))
-    for p,g in zip(mesh.polygons,groups):
-        p.material_index=g
-        p.use_smooth=True
-    mesh.normals_split_custom_set(normals)
-    ob=bpy.data.objects.new(name,mesh)
-    bpy.context.collection.objects.link(ob)
-    finish("Garagem",name)
 
 for i,name in enumerate(("High-Tide","Lighthouse","Workshop"),1):
     for line in (src / f"Look{i}.txt").read_text().splitlines():
@@ -105,4 +59,4 @@ for i,name in enumerate(("High-Tide","Lighthouse","Workshop"),1):
         obj.rotation_quaternion=Quaternion((w,-a,b,-c))
         obj.scale=(sx,sy,sz)
     assert len(bpy.context.scene.objects)>10
-    finish("Guarda-roupa",name)
+    finish(name)

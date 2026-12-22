@@ -309,7 +309,7 @@ namespace
 #if UE_BUILD_SHIPPING
         return false;
 #else
-        static const bool bClassic=FParse::Param(FCommandLine::Get(),TEXT("FleetClassic")) || FParse::Param(FCommandLine::Get(),TEXT("UrusLab"));
+        static const bool bClassic=FParse::Param(FCommandLine::Get(),TEXT("FleetClassic"));
         return bClassic;
 #endif
     }
@@ -420,14 +420,7 @@ namespace
             const TCHAR* Colour=Finish(Slot,*Paint);
             const FString Path=FString::Printf(TEXT("/Game/Shadyport/Art/Palette/M_%s.M_%s"),Colour,Colour);
             auto* Surface=Pane ? WindowMaterial() : LoadObject<UMaterialInterface>(nullptr,*Path);
-            if (Slot.ToString().StartsWith(TEXT("Lab")))
-            {
-                const FString Asset=TEXT("/Game/Shadyport/Art/UrusLab/M_")+Slot.ToString();
-                Surface=LoadObject<UMaterialInterface>(nullptr,*Asset);
-                if (!Surface) return nullptr;
-                UE_LOG(LogTemp,Display,TEXT("URUS_LAB surface=%s"),*Surface->GetName());
-            }
-            else if (Index!=INDEX_NONE && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f)
+            if (Index!=INDEX_NONE && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f)
             {
                 Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Lambo/Bodywork/QuarterGlass/M_Lambo.M_Lambo"));
                 if (!Surface) return nullptr;
@@ -673,17 +666,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         return true;
     }
     TArray<uint8> Bytes;
-    FString FileSlug(Slug);
-#if !UE_BUILD_SHIPPING
-    // Process-wide opt-in. The normal garage, saved vehicle ID and damage rig stay unchanged.
-    if (FileSlug.RemoveFromStart(TEXT("auroch")) && FParse::Param(FCommandLine::Get(),TEXT("UrusLab")))
-    {
-        FileSlug=TEXT("UrusLab/lab")+FileSlug;
-        UE_LOG(LogTemp,Display,TEXT("URUS_LAB geometry=%s"),*FileSlug);
-    }
-    else FileSlug=Slug;
-#endif
-    const auto Path=FPaths::ProjectContentDir()/TEXT("Shadyport/Fleet")/(FileSlug+TEXT(".fvc"));
+    const auto Path=FPaths::ProjectContentDir()/TEXT("Shadyport/Fleet")/(FString(Slug)+TEXT(".fvc"));
     if (!FFileHelper::LoadFileToArray(Bytes,*Path) || Bytes.Num()<8) return false;
     const bool HasUV=FMemory::Memcmp(Bytes.GetData(),"FVC2",4)==0;
     if (!HasUV && FMemory::Memcmp(Bytes.GetData(),"FVC1",4)!=0) return false;

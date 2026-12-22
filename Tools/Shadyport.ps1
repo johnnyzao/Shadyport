@@ -13,7 +13,6 @@ param(
     [switch]$Fit12,
     [switch]$Fit07F,
     [switch]$Auroch,
-    [switch]$UrusLab,
     [switch]$BikePair,
     [switch]$DoorLineup,
     [switch]$Training,
@@ -206,7 +205,7 @@ if ($Action -eq 'Live') {
         Write-Output "Porto/Gaia local 127.0.0.1:$Port   PID $($city.Id)"
         return
     } elseif ($TestZone) {
-        $testzoneMcp=if ($UrusLab) { 18595 } elseif ($CarryLayers) { 18596 } else { 18592 }
+        $testzoneMcp=if ($CarryLayers) { 18596 } else { 18592 }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($Fit12) {
@@ -216,8 +215,7 @@ if ($Action -eq 'Live') {
             }
             $options+=' -Fit12 -PLUGIN="' + (Join-Path $lab 'FitLab.uplugin') + '" -EnablePlugins=FitLab,HairStrands -ini:Engine:[/Script/Engine.RendererSettings]:r.SkinCache.CompileShaders=True'
         }
-        if ($Auroch -or $UrusLab) { $options+=" -TestAuroch" }
-        if ($UrusLab) { $options+=" -UrusLab" }
+        if ($Auroch) { $options+=" -TestAuroch" }
         if ($DriveRamps) { $options+=' -ExecCmds="Shadyport.DriveRamps"' }
         elseif ($BikePair) { $options+=' -BikePair -ExecCmds="Shadyport.DoorLineup"' }
         elseif ($DoorLineup) { $options+=' -DoorLineup -ExecCmds="Shadyport.DoorLineup"' }

@@ -26,9 +26,7 @@ class Part:
         return sum(len(rows) // 3 for rows in self.sections.values())
 
 
-ATLAS = {"LabPaint", "LabTrim", "LabMetal", "LabGrille", "LabRim", "LabMirror", "LabLights"}
-
-def read_fvc(path, lab=False):
+def read_fvc(path):
     with path.open("rb") as stream:
         def take(size):
             data = stream.read(size)
@@ -68,10 +66,7 @@ def read_fvc(path, lab=False):
                                                vertices[:, 2] - vertices[:, 0]), axis=1)
                 assert np.all(area > 0), (name, material, "zero-area triangles")
                 uv = rows[:, 6:]
-                if lab and material in ATLAS:
-                    assert ((uv>=0)&(uv<=1)).all(), (name, material, "atlas out of bounds")
-                    assert np.ptp(uv,axis=0).max()>0, (name,material,"missing texture coordinates")
-                elif name in WHEELS and material == "rim":
+                if name in WHEELS and material == "rim":
                     assert np.all((uv >= 0) & (uv <= 1)) or np.all(uv == -1), (name, material)
                 else:
                     assert np.all(uv == -1), (name, material, "unexpected atlas UV")
@@ -161,17 +156,10 @@ def check_tyre_clearance(main, bay, level):
     print(f"LOD{level} tyre clearance: eight poses, {checked} candidate triangles")
 
 
-def validate_level(directory, level, lab=False):
-    prefix="lab" if lab else "auroch"
-    rim="LabRim" if lab else "rim"
+def validate_level(directory, level):
     suffix = f"LOD{level}" if level else ""
-    main = read_fvc(directory / f"{prefix}{suffix}.fvc",lab)
-    bay = read_fvc(directory / f"{prefix}Bay{suffix}.fvc",lab)
-    if lab:
-        slots={key for part in main.values() for key in part.sections}
-        assert ATLAS <= slots, ATLAS-slots
-        for key in sorted(ATLAS):
-            print(key, sum(len(part.sections.get(key,()))//3 for part in main.values()))
+    main = read_fvc(directory / f"auroch{suffix}.fvc")
+    bay = read_fvc(directory / f"aurochBay{suffix}.fvc")
     assert tuple(main) == MAIN, tuple(main)
     assert tuple(bay) == BAY, tuple(bay)
     for name in DOORS:
@@ -179,9 +167,9 @@ def validate_level(directory, level, lab=False):
         assert "window" in sections and len(sections) >= 3, (name, tuple(sections))
     for name in WHEELS:
         sections = main[name].sections
-        assert "rubber" in sections and rim in sections, (name, tuple(sections))
+        assert "rubber" in sections and "rim" in sections, (name, tuple(sections))
         radius = lambda key: np.hypot(sections[key][:, 0], sections[key][:, 2]).max()
-        assert radius(rim) + 0.5 < radius("rubber"), name
+        assert radius("rim") + 0.5 < radius("rubber"), name
         assert abs(radius("rubber") - main[name].pivot[2]) <= 2.0, name
     check_glass(main)
     body_sections = main["Body"].sections
@@ -204,18 +192,15 @@ def validate_level(directory, level, lab=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fleet", type=Path, default=FLEET)
-    parser.add_argument("--lab",action="store_true")
     args = parser.parse_args()
-    if args.lab and args.fleet == FLEET:
-        args.fleet /= "UrusLab"
-    count, parts = validate_level(args.fleet, 0, args.lab)
+    count, parts = validate_level(args.fleet, 0)
     assert 35_000 <= count <= 75_000, count
     spec = run_path(str(CONFIG))
     for group, key in (("main", "PIVOTS"), ("bay", "BAY")):
         for name, pivot in spec[key].items():
             np.testing.assert_allclose(parts[group, name].pivot, pivot, atol=0.01, err_msg=name)
     for level in (1, 2):
-        next_count, next_parts = validate_level(args.fleet, level, args.lab)
+        next_count, next_parts = validate_level(args.fleet, level)
         assert 0 < next_count < count, (level, next_count, count)
         for key, part in parts.items():
             np.testing.assert_allclose(next_parts[key].pivot, part.pivot, atol=0.01, err_msg=str(key))

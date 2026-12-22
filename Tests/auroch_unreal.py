@@ -62,8 +62,7 @@ def shots(mode, car):
 class Process:
     def __init__(self, editor, out, mode, name, url, car, *extra):
         self.log = out / f"{name}.log"
-        lab = out.name.startswith("urus-lab-")
-        mcp = (18674 if lab else 18664) + int(name == "guest")
+        mcp = 18664 + int(name == "guest")
         self.process = launch_game(
             [str(editor), str(ROOT / "Shadyport.uproject"), url, "-game",
              f"-ModelContextProtocolPort={mcp}", "-RenderOffscreen", "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
@@ -71,7 +70,7 @@ class Process:
              "-nosplash", "-nop4", "-NoSound", "-NoLiveCoding", "-NoAnalytics", "-NoSteam",
              "-NoSaveConfig", "-unattended", "-multiprocess", "-NoAssetRegistryCacheWrite",
              "-NoCrashDialog", "-forcelogflush", f"-abslog={self.log}", f"-UserDir={out / name}",
-             f"-AurochTest={mode}", f"-AurochCar={CARS[car][0]}", f"-AurochShots={out.name}", *(["-UrusLab"] if lab else []), *extra],
+             f"-AurochTest={mode}", f"-AurochCar={CARS[car][0]}", f"-AurochShots={out.name}", *extra],
             cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW,
         )
 
@@ -131,19 +130,6 @@ def run(editor, out, mode, port, car):
             code = processes[0].process.wait(timeout=30)
             if code:
                 raise RuntimeError(f"{mode} exited with code {code}")
-        if out.name.startswith("urus-lab-"):
-            for process in processes:
-                log = process.text()
-                for line in log.splitlines():
-                    if "UrusLab" in line and ("Failed to compile" in line or "Default Material" in line):
-                        raise AssertionError(line)
-                for suffix in ("", "Bay"):
-                    for level in ("", "LOD1", "LOD2"):
-                        if "URUS_LAB geometry=UrusLab/lab"+suffix+level+"\n" not in log:
-                            raise AssertionError(f"Missing lab geometry {suffix}{level}")
-                for slot in ("Paint","Metal","Lights","Trim","Mirror","Grille","Rim"):
-                    if "URUS_LAB surface=M_Lab"+slot not in log:
-                        raise AssertionError(f"Missing lab surface {slot}")
         verify_shots(out, mode, car)
     finally:
         for process in processes:
@@ -155,7 +141,6 @@ def main():
     parser.add_argument("--engine-root", type=Path, required=True)
     parser.add_argument("--mode", choices=["all", *SHOTS], default="all")
     parser.add_argument("--car", choices=CARS, default="auroch")
-    parser.add_argument("--lab", action="store_true")
     parser.add_argument("--port", type=int, default=18653)
     parser.add_argument("--dry-run", action="store_true", help="List expected modes and PNG counts without opening Unreal")
     args = parser.parse_args()
@@ -166,13 +151,10 @@ def main():
         return
     if not os.environ.get("SHADYPORT_IN_QUEUE"):
         parser.error("Use Tools/RunTest.py to reserve the Unreal test slots")
-    if args.lab and args.car != "auroch":
-        parser.error("--lab belongs to the Auroch")
     editor = args.engine_root / "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
     if not editor.is_file():
         parser.error(f"Development editor executable missing: {editor}")
-    prefix = "urus-lab-" if args.lab else f"{args.car}-unreal-"
-    out = OUTPUT / datetime.now().strftime(prefix+"%Y%m%d-%H%M%S-%f")
+    out = OUTPUT / datetime.now().strftime(f"{args.car}-unreal-"+"%Y%m%d-%H%M%S-%f")
     out.mkdir(parents=True)
     print(out, flush=True)
     failures = []

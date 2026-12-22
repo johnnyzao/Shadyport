@@ -6,9 +6,8 @@ Consult the [index by family](../Docs/Organization.md#encontrar-os-originais) to
 
 Open [FUGA.blend](Shared/FUGA.blend) in Blender 4.5. The scene selector shows **Garagem**, **Estaleiro** and **Guarda-roupa** (Garage, Shipyard and Wardrobe). Each model has a collection and a parent object. The Estúdio collection contains the base, the camera and the lights. Use the 0 key of the numeric keypad to switch between the camera and the free view.
 
-You can also import the 17 GLB files separately. The dimensions are in metres.
+You can also import the 10 GLB files separately. The dimensions are in metres.
 
-- [Garage](Vehicles/Models/Garage/) includes seven bodies with rims, windows and finishes. Each vehicle is a static mesh.
 - [Shipyard](Weapons/Shipyard/Models/) includes the seven approved GLB meshes. Blender imports them without changing the originals.
 - [Wardrobe](Wardrobe/Models/) includes the original pieces of the Maré Alta, Farol and Oficina outfits in display pose. The external outfits are static and do not include the body or the skeleton of the Epic mannequins. In Unreal the pieces attach to the bones of the character.
 
