@@ -13,16 +13,20 @@
 #include "ShadyportShipyard.h"
 #include "Engine/World.h"
 #include "Components/LineBatchComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/AudioComponent.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWave.h"
 #include "Net/UnrealNetwork.h"
+#include "Misc/PackageName.h"
 
 namespace
 {
@@ -38,6 +42,32 @@ namespace
     {
         return FString::Printf(TEXT("/Game/Shadyport/Caldera/%s.%s"),*Name,*Name);
     }
+    // Takes per cue and how far it carries, in cm. A blast must reach past the longest throw.
+    // Until its takes are imported, a cue plays the earlier single sound, or nothing when it had none.
+    struct FCue { const TCHAR* Name; int32 Takes; float Reach; const TCHAR* Earlier; };
+    constexpr FCue Cues[]={{TEXT("Pin"),3,1500.f,nullptr},{TEXT("Throw"),3,2000.f,TEXT("Effort")},
+        {TEXT("Mist_Bounce"),3,3800.f,TEXT("Impact")},{TEXT("Tremor_Bounce"),3,3800.f,TEXT("Impact")},
+        {TEXT("Glare_Bounce"),3,3800.f,TEXT("Impact")},{TEXT("Kelp_Bounce"),3,3800.f,TEXT("Impact")},
+        {TEXT("Mist"),2,5000.f,TEXT("Mist")},{TEXT("Tremor"),3,16000.f,TEXT("Tremor")},
+        {TEXT("Glare"),3,12000.f,TEXT("Glare")},{TEXT("Kelp"),2,5000.f,TEXT("Kelp")}};
+    // Every sound of a cue that exists on disk. Looked up once.
+    const TArray<FString>& Takes(int32 Index)
+    {
+        static TArray<FString> Found[UE_ARRAY_COUNT(Cues)];
+        static bool Ready[UE_ARRAY_COUNT(Cues)]={};
+        if (!Ready[Index])
+        {
+            Ready[Index]=true;
+            const FCue& Cue=Cues[Index];
+            for (int32 Take=1;Take<=Cue.Takes;++Take)
+            {
+                const FString Name=FString::Printf(TEXT("S_%s_%d"),Cue.Name,Take);
+                if (FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Caldera/")+Name)) Found[Index].Add(Name);
+            }
+            if (!Found[Index].Num() && Cue.Earlier) Found[Index].Add(FString(TEXT("S_"))+Cue.Earlier);
+        }
+        return Found[Index];
+    }
     // Prime the small shared kit once while entering the map, before the first equip.
     void PrepareKit()
     {
@@ -46,12 +76,12 @@ namespace
         TArray<FSoftObjectPath> Paths;
         for (auto K:Caldera::Active)
         {
-            const auto Id=IDs[K];
-            Paths.Emplace(AssetPath(FString(Id)+TEXT("_HD")));
-            Paths.Emplace(AssetPath(FString(TEXT("S_"))+Id));
+            Paths.Emplace(AssetPath(FString(IDs[K])+TEXT("_HD")));
         }
-        for (auto Id:{TEXT("M_DenseTide_HD"),TEXT("M_Gloss"),TEXT("S_Cut"),TEXT("S_Effort"),TEXT("S_Impact")})
+        for (auto Id:{TEXT("M_DenseTide_HD"),TEXT("M_Gloss"),TEXT("S_Cut")})
             Paths.Emplace(AssetPath(Id));
+        for (int32 Cue=0;Cue<UE_ARRAY_COUNT(Cues);++Cue)
+            for (const FString& Name:Takes(Cue)) Paths.Emplace(AssetPath(Name));
         Requested=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths),
             FStreamableDelegate(),FStreamableManager::DefaultAsyncLoadPriority,true).IsValid();
     }
@@ -85,25 +115,37 @@ namespace
     {
         return FMath::SmoothStep(A,B,T);
     }
-    void RouteAudio(const AShadyportCloud& Cloud,const TCHAR* Cue,float Volume,const FVector& Point)
+    UAudioComponent* RouteAudio(const AActor& Emitter,const TCHAR* Cue,float Volume,const FVector& Point)
     {
-        if (Cloud.GetNetMode()==NM_DedicatedServer) return;
-        auto* PC=Cloud.GetWorld()->GetFirstPlayerController();
-        if (!PC) return;
+        if (Emitter.GetNetMode()==NM_DedicatedServer) return nullptr;
+        auto* PC=Emitter.GetWorld()->GetFirstPlayerController();
+        if (!PC) return nullptr;
+        FString Name=FString(TEXT("S_"))+Cue;
+        float Reach=3800.f;
+        for (int32 I=0;I<UE_ARRAY_COUNT(Cues);++I)
+            if (FCString::Strcmp(Cues[I].Name,Cue)==0)
+            {
+                const auto& Options=Takes(I);
+                if (!Options.Num()) return nullptr;
+                Reach=Cues[I].Reach;
+                Name=Options[FMath::RandHelper(Options.Num())];
+                break;
+            }
         FVector Eyes;
         FRotator Facing;
         PC->GetPlayerViewPoint(Eyes,Facing);
         const auto* P=Cast<AShadyportCharacter>(PC->GetPawn());
         float Distance=FVector::Dist(Point,Eyes);
-        if (Distance>3800) return;
-        float Level=Volume*FMath::Square(1.f-Distance/3800.f);
+        if (Distance>Reach) return nullptr;
+        float Level=Volume*FMath::Square(1.f-Distance/Reach);
         if (P && P->BlindUntil>P->Clock())Level*=.54f;
-        if (auto* S=Resource<USoundWave>(FString(TEXT("S_"))+Cue))
+        if (auto* S=Resource<USoundWave>(Name))
         {
-            UGameplayStatics::PlaySoundAtLocation(&Cloud,S,Point,Level);
             if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
-                UE_LOG(LogTemp,Display,TEXT("CALDERA_AUDIO %s %s level=%.3f"),*Cloud.GetName(),*S->GetName(),Level);
+                UE_LOG(LogTemp,Display,TEXT("CALDERA_AUDIO %s %s level=%.3f"),*Emitter.GetName(),*S->GetName(),Level);
+            return UGameplayStatics::SpawnSoundAtLocation(&Emitter,S,Point,FRotator::ZeroRotator,Level);
         }
+        return nullptr;
     }
 }
 const TCHAR* Caldera::Label(int32 Kind)
@@ -158,7 +200,7 @@ void AShadyportCharacter::ServerUtility_Implementation(uint8 Slot)
     HoldStarted=-1.;
     UtilitySwitch=Now;
     Utility=Slot;
-    EquipUntil=Now+.24;
+    EquipUntil=Now+.25;
     ForceNetUpdate();
 }
 FVector AShadyportCharacter::GrenadeHandPosition() const
@@ -168,70 +210,162 @@ FVector AShadyportCharacter::GrenadeHandPosition() const
 }
 namespace
 {
-    FVector CastVelocity(const AShadyportCharacter& P,FVector Direction)
-    {
-        const double Lift=FMath::SmoothStep(0.,.70710678,Direction.Z);
-        // Flat ground, forward throws: ~47 m standing, 55 m running, 60 m sprinting.
-        return Direction*(1696.+300.*Lift)+FVector(0,0,180)+P.GetVelocity()*.45;
-    }
-    double FlightLimit(const UWorld& World,const FVector& Velocity)
-    {
-        // Allow high arcs to descend before the fallback timeout over open space.
-        return FMath::Clamp(2.*Velocity.Z/FMath::Max(1.,-double(World.GetGravityZ()))+.45,1.8,5.);
-    }
+    // Launch, cm/s. The throw follows the view and rises a little above it. The runner's own speed is not added,
+    // so the same aim always lands in the same place.
+    constexpr double LaunchForward=2200.;
+    constexpr double LaunchLift=600.;
+    constexpr double FlightGravity=1300.;
+    constexpr double FlightDrag=200.;
+    // Share of the speed kept by a bounce, into and along the surface.
+    constexpr double BounceNormal=.2;
+    constexpr double BounceSlide=.5;
+    constexpr int32 MaxBounces=2;
+    constexpr double FloorNormal=.53;
+    constexpr double AudibleContact=60.;
     constexpr double FlightStep=1./90;
-    bool AdvanceFlight(UWorld& World,const FCollisionQueryParams& Params,uint8 Kind,double Step,
-                       double Limit,double& Age,FVector& Position,FVector& Velocity,FHitResult* Contact=nullptr)
+    constexpr double FlightCap=6.;
+    // Seconds from the release to the effect.
+    constexpr double Fuse[]={2.,3.,2.,2.,2.,2.5,2.};
+    static_assert(UE_ARRAY_COUNT(Fuse)==Caldera::Count);
+    FVector CastVelocity(const FRotator& Aim)
     {
-        Age+=Step;
-        Velocity.Z+=World.GetGravityZ()*Step;
-        const FVector End=Position+Velocity*Step;
-        FHitResult Hit;
-        if (World.SweepSingleByChannel(Hit,Position,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(6.f),Params))
-        {
-            Position=Hit.Location+Hit.Normal*(Hit.PenetrationDepth+1.f);
-            if (Contact) *Contact=Hit;
-            Velocity=Velocity.MirrorByVector(Hit.Normal)*.39;
-            if (Kind==Caldera::Fire || (Hit.Normal.Z>.53 && (Age>.83 || Velocity.Size()<155))) return true;
-        }
-        else Position=End;
-        return Age>=Limit;
+        const FRotationMatrix View(FRotator(Aim.Pitch,Aim.Yaw,0.));
+        FVector Velocity=View.GetUnitAxis(EAxis::X)*LaunchForward+View.GetUnitAxis(EAxis::Z)*LaunchLift;
+        // Looking almost straight up, the lift must not send the grenade behind the thrower.
+        const FVector Ahead=FRotator(0.,Aim.Yaw,0.).Vector();
+        const double Back=Velocity|Ahead;
+        if (Back<0.) Velocity-=Ahead*Back;
+        return Velocity;
     }
+    bool AdvanceFlight(UWorld& World,const FCollisionQueryParams& Params,uint8 Kind,Caldera::FFlight& Flight,FHitResult* Contact=nullptr)
+    {
+        constexpr double Step=FlightStep;
+        Flight.Age+=Step;
+        Flight.Struck=0.;
+        bool bLanded=Flight.bResting;
+        if (!Flight.bResting)
+        {
+            const FVector Before=Flight.Velocity;
+            const FVector Along=Before.GetSafeNormal2D();
+            const double Slowed=FMath::Max(0.,Before.Size2D()-FlightDrag*Step);
+            Flight.Velocity=FVector(Along.X*Slowed,Along.Y*Slowed,Before.Z-FlightGravity*Step);
+            // The mean speed of the step is exact under constant acceleration.
+            const FVector End=Flight.Position+(Before+Flight.Velocity)*(.5*Step);
+            FHitResult Hit;
+            if (World.SweepSingleByChannel(Hit,Flight.Position,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(6.f),Params))
+            {
+                Flight.Position=Hit.Location+Hit.Normal*(Hit.PenetrationDepth+1.f);
+                if (Contact) *Contact=Hit;
+                const double Into=-(Flight.Velocity|Hit.Normal);
+                const bool bFloor=Hit.Normal.Z>FloorNormal;
+                if (Into>0.)
+                {
+                    Flight.Struck=Into;
+                    bLanded=bFloor;
+                    if (Flight.Bounces<MaxBounces)
+                    {
+                        ++Flight.Bounces;
+                        const FVector Slide=Flight.Velocity+Hit.Normal*Into;
+                        Flight.Velocity=Slide*BounceSlide+Hit.Normal*(Into*BounceNormal);
+                    }
+                    else if (bFloor)
+                    {
+                        Flight.bResting=true;
+                        Flight.Velocity=FVector::ZeroVector;
+                    }
+                    // Out of bounces against a wall: drop straight down beside it.
+                    else Flight.Velocity=FVector(0.,0.,FMath::Min(0.,Flight.Velocity.Z));
+                }
+                if (Kind==Caldera::Fire) return true;
+            }
+            else Flight.Position=End;
+        }
+        if (Flight.Age<Fuse[Kind]) return false;
+        // Smoke and gas grow from the ground. A canister still in the air opens on its next floor contact.
+        const bool bCanister=Kind==Caldera::Mist || Kind==Caldera::Gas;
+        return !bCanister || bLanded || Flight.Age>=FlightCap;
+    }
+    // The aim shows only the end of the arc, fading in as it reaches the first contact, and a ring where it lands.
+    // Against a wall a dot marks the hit and a fainter line follows the fall to the floor.
+    // Bounces on the floor are left out and nothing is drawn once the grenade has left the hand.
     void ShowFlight(AShadyportCharacter& P,uint8 Kind,FVector Position,FVector Velocity)
     {
         UWorld& World=*P.GetWorld();
         auto* Lines=World.GetLineBatcher(UWorld::ELineBatcherType::World);
-        if (!Lines) return;
+        const auto* Player=Cast<APlayerController>(P.GetController());
+        if (!Lines || !Player || !Player->PlayerCameraManager) return;
+        int32 Width=0,Height=0;
+        Player->GetViewportSize(Width,Height);
+        if (Width<=0 || Height<=0) return;
+        // Width in the world of one pixel of a 900 pixel high screen, so the line looks equally thin at any distance.
+        const FVector Eye=Player->PlayerCameraManager->GetCameraLocation();
+        const double Pixels=Height/900.;
+        const double Pixel=2.*FMath::Tan(FMath::DegreesToRadians(Player->PlayerCameraManager->GetFOVAngle()*.5))/Width*Pixels;
+        const auto Thickness=[&](const FVector& At,double Wide) { return float(FVector::Dist(Eye,At)*Pixel*Wide); };
+
         FCollisionQueryParams Params(SCENE_QUERY_STAT(CalderaPreview),false,&P);
-        const double Limit=FlightLimit(World,Velocity);
-        const FLinearColor Tint=FLinearColor::Red;
-        double Age=0;
-        for (int32 I=0; ; ++I)
+        Caldera::FFlight Flight;
+        Flight.Position=Position;
+        Flight.Velocity=Velocity;
+        TArray<FVector,TInlineAllocator<600>> Path;
+        Path.Add(Position);
+        FHitResult Contact;
+        int32 Last=0;
+        bool bFloor=false;
+        FVector Wall;
+        for (bool bEnd=false; !bEnd && !bFloor; )
         {
-            const FVector Start=Position;
-            FHitResult Contact;
-            const bool bEnd=AdvanceFlight(World,Params,Kind,FlightStep,Limit,Age,Position,Velocity,&Contact);
-            if (Contact.bBlockingHit && !bEnd)
+            Contact=FHitResult();
+            bEnd=AdvanceFlight(World,Params,Kind,Flight,&Contact);
+            Path.Add(Flight.Position);
+            bFloor=Contact.bBlockingHit && Contact.ImpactNormal.Z>FloorNormal;
+            if (!Last && Contact.bBlockingHit)
             {
-                FVector A,B;
-                Contact.ImpactNormal.FindBestAxisVectors(A,B);
-                const FVector Center=Contact.ImpactPoint+Contact.ImpactNormal*2.;
-                const FLinearColor Amber(1.f,.32f,.03f);
-                for (int32 Sign : {-1,1})
-                {
-                    Lines->DrawLine(Center+A*12.,Center+B*(12.*Sign),Amber,0,3.f);
-                    Lines->DrawLine(Center-A*12.,Center+B*(12.*Sign),Amber,0,3.f);
-                }
+                Last=Path.Num()-1;
+                Wall=FVector(Contact.ImpactPoint)+FVector(Contact.ImpactNormal)*1.2;
             }
-            if (I>=4 && I%5<3) Lines->DrawLine(Start,Position,Tint,0,2.f);
-            if (bEnd) break;
         }
+        Position=Flight.Position;
+        const int32 Landing=Path.Num()-1;
+        if (!Last) Last=Landing;
+
+        // Three flight steps per segment are enough for a smooth curve.
+        constexpr int32 Stride=3;
+        for (int32 I=Last*3/5; I<Last; I+=Stride)
+        {
+            const int32 Next=FMath::Min(I+Stride,Last);
+            const float Alpha=.65f*FMath::SmoothStep(.6f,.97f,float(I+Next)*.5f/Last);
+            if (Alpha>.01f) Lines->DrawLine(Path[I],Path[Next],FLinearColor(1.f,1.f,1.f,Alpha),0,Thickness(Path[Next],2.));
+        }
+        if (Last<Landing)
+        {
+            for (int32 I=Last; I<Landing; I+=Stride)
+            {
+                const int32 Next=FMath::Min(I+Stride,Landing);
+                Lines->DrawLine(Path[I],Path[Next],FLinearColor(1.f,1.f,1.f,.4f),0,Thickness(Path[Next],1.6));
+            }
+            Lines->DrawPoint(Wall,FLinearColor::White,float(1.8*Pixels),SDPG_Foreground);
+        }
+        const FVector Normal=bFloor ? FVector(Contact.ImpactNormal) : FVector::UpVector;
+        const FVector Center=bFloor ? FVector(Contact.ImpactPoint)+Normal*1.2 : Position;
+        FVector A,B;
+        Normal.FindBestAxisVectors(A,B);
+        constexpr int32 Sides=32;
+        for (int32 I=0; I<Sides; ++I)
+        {
+            const auto Edge=[&](int32 Side)
+            {
+                const double Angle=UE_DOUBLE_TWO_PI*Side/Sides;
+                return Center+(A*FMath::Cos(Angle)+B*FMath::Sin(Angle))*20.;
+            };
+            Lines->DrawLine(Edge(I),Edge(I+1),FLinearColor(1.f,1.f,1.f,.8f),0,Thickness(Center,1.8));
+        }
+        // The dot stays visible when the ring is seen edge-on or lies behind something.
+        Lines->DrawPoint(Center,FLinearColor::White,float(1.8*Pixels),SDPG_Foreground);
 #if !UE_BUILD_SHIPPING
         if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
             UE_LOG(LogTemp,Display,TEXT("GrenadeMark held=%d pitch=%.2f point=%s"),int(P.HoldingThrow()),P.GetBaseAimRotation().Pitch,*Position.ToString());
 #endif
-        Lines->DrawCircle(Position,FVector::ForwardVector,FVector::RightVector,FLinearColor::Yellow,18.f,24,0);
-        Lines->DrawCircle(Position,FVector::ForwardVector,FVector::UpVector,Tint,8.f,16,0);
     }
 }
 void AShadyportCharacter::ServerPrepareThrow_Implementation(uint8 Slot)
@@ -291,7 +425,7 @@ void AShadyportCharacter::ReleaseUtility(uint8 Slot)
         return;
     }
     Cloud->ReleasedAt=Now;
-    Cloud->Launch(*this,Slot-1,CastVelocity(*this,AimDir));
+    Cloud->Launch(*this,Slot-1,CastVelocity(ThrowAim));
     Cloud->PlayThrowCue(HandPoint,false);
 #if !UE_BUILD_SHIPPING
     if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
@@ -305,7 +439,7 @@ void AShadyportCharacter::ReleaseUtility(uint8 Slot)
     UpdateFacing();
     UE_LOG(LogTemp, Display, TEXT("GrenadeCast Yaw=%.2f Aim=%.2f Velocity=%s"),GetActorRotation().Yaw,ThrowAim.Yaw,*GetVelocity().ToString());
     Utility=0;
-    ServerReady=Now+.55;
+    ServerReady=Now+ThrowRecovery;
     ForceNetUpdate();
 }
 void AShadyportCharacter::UtilityTick()
@@ -315,8 +449,8 @@ void AShadyportCharacter::UtilityTick()
         StopFire();
     if ((PreparingThrow() || HoldingThrow() || WindingUp()) && Utility && Caldera::IsActive(Utility-1) && IsLocallyControlled() && IsPlayerControlled() && UtilityHandReady() && Eligible(*this) && FApp::CanEverRender())
     {
-        // Forecast the extended grip, not the cocked hand. Travel before release
-        // is separate from the momentum inherited by the projectile in flight.
+        // Forecast the extended grip, not the cocked hand. The runner still travels
+        // before the release, but the projectile does not inherit that speed.
         const FVector Motion=GetVelocity();
         const double Speed=Motion.Size2D();
         const double RunPace=ShadyportFps::Pace(0);
@@ -330,7 +464,7 @@ void AShadyportCharacter::UtilityTick()
         // and one for the mesh to publish the final socket. Bound hitch extrapolation.
         const double Frame=FMath::Min(double(GetWorld()->GetDeltaSeconds()),1./30.);
         const FVector BaseGrip=GetActorLocation()+FRotator(0.,GetBaseAimRotation().Yaw,0.).RotateVector(Grip);
-        const FVector Velocity=CastVelocity(*this,GetBaseAimRotation().Vector());
+        const FVector Velocity=CastVelocity(GetBaseAimRotation());
         if (!HasAuthority() && LocalCastDeadline>=0.)
         {
             // The local pawn already predicts movement. Count down from button-up
@@ -353,6 +487,14 @@ void AShadyportCharacter::UtilityTick()
             const FVector Release=WindingUp() && ThrowSwing>=.999f ? GrenadeHandPosition() : BaseGrip+Motion*Delay;
             ShowFlight(*this,Utility-1,Release,Velocity);
         }
+    }
+    // The pin comes out as the arm pulls back. Cancelling the throw cuts it short.
+    const bool bCocking=HoldingThrow() || WindingUp();
+    if (bCocking!=bCockingHeard)
+    {
+        bCockingHeard=bCocking;
+        if (bCocking) PinSound=RouteAudio(*this,TEXT("Pin"),1.f,GrenadeHandPosition());
+        else if (auto* Pin=PinSound.Get()) Pin->FadeOut(.06f,0.f);
     }
     if (!Utility || (!HoldingThrow() && !WindingUp()))
     {
@@ -485,8 +627,9 @@ double AShadyportCloud::Clock() const
 void AShadyportCloud::Launch(AShadyportCharacter& Player,uint8 Type,FVector Velocity)
 {
     Kind=Type;
-    Travel=Velocity;
-    FlightTimeout=FlightLimit(*GetWorld(),Velocity);
+    Flight=Caldera::FFlight();
+    Flight.Position=GetActorLocation();
+    Flight.Velocity=Velocity;
     Origin=GetActorLocation();
     PreviousTrailPoint=GetActorLocation();
     bSourceEast=Player.East();
@@ -495,7 +638,9 @@ void AShadyportCloud::Launch(AShadyportCharacter& Player,uint8 Type,FVector Velo
 }
 void AShadyportCloud::PlayThrowCue_Implementation(FVector_NetQuantize10 Point,bool bImpact)
 {
-    RouteAudio(*this,bImpact ? TEXT("Impact") : TEXT("Effort"),1.f,Point);
+    // Each grenade rings with its own body.
+    if (bImpact) RouteAudio(*this,*FString::Printf(TEXT("%s_Bounce"),IDs[Kind]),1.f,Point);
+    else RouteAudio(*this,TEXT("Throw"),1.f,Point);
 }
 void AShadyportCloud::Fly(float Dt)
 {
@@ -504,16 +649,15 @@ void AShadyportCloud::Fly(float Dt)
     FlightRemainder+=Dt;
     while (FlightRemainder>=FlightStep && ActiveAt<0)
     {
-        constexpr double Step=FlightStep;
-        FlightRemainder-=Step;
-        FVector Position=GetActorLocation();
+        FlightRemainder-=FlightStep;
         FHitResult Contact;
-        const bool bEnd=AdvanceFlight(*GetWorld(),Params,Kind,Step,FlightTimeout,Elapsed,Position,Travel,&Contact);
-        if (Contact.IsValidBlockingHit() && Contact.ImpactNormal.Z>.53)
+        const bool bEnd=AdvanceFlight(*GetWorld(),Params,Kind,Flight,&Contact);
+        const FVector Position=Flight.Position;
+        if (Flight.Struck>AudibleContact)
             PlayThrowCue(Contact.ImpactPoint,true);
 #if !UE_BUILD_SHIPPING
         if (bEnd && FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
-            UE_LOG(LogTemp,Display,TEXT("GrenadeRange distance=%.2f time=%.3f point=%s"),FVector::Dist2D(Position,FVector(Origin)),Elapsed,*Position.ToString());
+            UE_LOG(LogTemp,Display,TEXT("GrenadeRange distance=%.2f time=%.3f point=%s"),FVector::Dist2D(Position,FVector(Origin)),Flight.Age,*Position.ToString());
 #endif
         SetActorLocation(Position);
         if (bEnd) Burst();
@@ -701,11 +845,19 @@ void AShadyportCloud::Present(double Now)
             }
 #endif
         }
-        if (PreviousTrailPoint.IsSet() && !Point.Equals(PreviousTrailPoint.GetValue()))
-            if (auto* Lines=GetWorld()->GetLineBatcher(UWorld::ELineBatcherType::WorldPersistent))
-                Lines->DrawLine(PreviousTrailPoint.GetValue(),Point,FLinearColor::Red,0,3.f,.24f);
+        // Tumble with the real speed, on a new axis after each bounce, and lie still on the floor.
+        const double Frame=GetWorld()->GetDeltaSeconds();
+        if (PreviousTrailPoint.IsSet() && Frame>UE_SMALL_NUMBER)
+        {
+            const FVector Moved=Point-PreviousTrailPoint.GetValue();
+            const FVector Heading=Moved.GetSafeNormal();
+            if (SpinAxis.IsZero() || (!Heading.IsZero() && (Heading|LastHeading)<.7)) SpinAxis=FMath::VRand();
+            if (!Heading.IsZero()) LastHeading=Heading;
+            const double Rate=FMath::Min(540.,Moved.Size()/Frame*.45);
+            Spin=FQuat(SpinAxis,FMath::DegreesToRadians(Rate*Frame))*Spin;
+        }
         PreviousTrailPoint=Point;
-        Item->SetRelativeRotation(FRotator(Now*370,Now*290,17));
+        Item->SetRelativeRotation(Spin);
         return;
     }
     const double Age=FMath::Max(0.,Now-ActiveAt);
@@ -714,7 +866,7 @@ void AShadyportCloud::Present(double Now)
         bPopped=true;
         Item->SetVisibility(Kind==Mist || Kind>=Flare);
         Item->SetRelativeLocationAndRotation(FVector(0,0,8),FRotator::ZeroRotator);
-        if (Age<.8) RouteAudio(*this,IDs[Kind],.86f,Origin);
+        if (Age<.8) RouteAudio(*this,IDs[Kind],1.f,Origin);
         auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube"));
         Volume->SetStaticMesh(Cube);
         Volume->SetWorldLocationAndRotation(Origin+FVector(0,0,190),FRotator::ZeroRotator);

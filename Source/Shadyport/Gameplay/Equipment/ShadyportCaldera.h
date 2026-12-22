@@ -10,6 +10,16 @@ class UPointLightComponent;
 
 namespace Caldera
 {
+    // One flight for the projectile and its preview.
+    struct FFlight
+    {
+        FVector Position=FVector::ZeroVector, Velocity=FVector::ZeroVector;
+        double Age=0.;
+        // Speed into the surface touched in the last step, 0 without a contact.
+        double Struck=0.;
+        int32 Bounces=0;
+        bool bResting=false;
+    };
     enum EKind : uint8 { Mist, Shock, Light, Fire, Flare, Gas, Decoy, Count };
     // Keep legacy wire, inventory and shader IDs stable.
     inline constexpr EKind Active[]={Mist,Shock,Light,Gas};
@@ -50,12 +60,13 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Material;
     UPROPERTY() TObjectPtr<UPointLightComponent> Glow;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Sparks;
-    FVector Travel=FVector::ZeroVector;
+    Caldera::FFlight Flight;
     double FlightRemainder=0;
-    double FlightTimeout=1.8;
+    FQuat Spin=FQuat::Identity;
+    FVector SpinAxis=FVector::ZeroVector, LastHeading=FVector::ZeroVector;
     TOptional<FVector> PreviousTrailPoint;
     FVector VisualOffset=FVector::ZeroVector;
-    double Elapsed=0,NextPulse=0,LastCut=-10;
+    double NextPulse=0,LastCut=-10;
     double LocalBurstAt=-1;
     bool bSawFlight=false;
     bool bShown=false,bPopped=false;

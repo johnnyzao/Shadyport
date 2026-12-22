@@ -32,11 +32,18 @@ SCREWDRIVER = "-shadyportscrewdriver" in ue.SystemLibrary.get_command_line().low
 FURNITURE = "-shadyportfurniture" in ue.SystemLibrary.get_command_line().lower()
 KILL_GRUNTS = "-shadyportkillgrunts" in ue.SystemLibrary.get_command_line().lower()
 FOOTSTEPS = "-shadyportfootsteps" in ue.SystemLibrary.get_command_line().lower()
+GRENADES = "-shadyportgrenades" in ue.SystemLibrary.get_command_line().lower()
 if FOOTSTEPS:
     # Same names and take count as ShadyportFootAudio.cpp.
     BANK = BANK.with_name("Movement13")
     NAMES = [f"M13_{cue}_{floor}_{i}" for cue in ("Run", "Sprint", "Crouch", "Jump", "Land", "Stop")
              for floor in ("Hard", "Sand") for i in range(1, 11)]
+elif GRENADES:
+    # Same names and take counts as Cues in ShadyportCaldera.cpp.
+    BANK = ROOT / "Assets/Grenades/Caldera/Audio/Throw"
+    counts = {"Pin": 3, "Throw": 3, "Mist_Bounce": 3, "Tremor_Bounce": 3, "Glare_Bounce": 3, "Kelp_Bounce": 3,
+              "Mist": 2, "Tremor": 3, "Glare": 3, "Kelp": 2}
+    NAMES = [f"S_{cue}_{i}" for cue, count in counts.items() for i in range(1, count+1)]
 elif KILL_GRUNTS:
     BANK = BANK.with_name("KillGrunts")
     NAMES = [f"Series13_{who}_{v}" for who in ("Hush", "Raven") for v in "AB"]
@@ -82,6 +89,8 @@ elif V3:
 def destination(name):
     if FOOTSTEPS:
         return DEST + "/Movement13"
+    if GRENADES:
+        return "/Game/Shadyport/Caldera"
     if KILL_GRUNTS:
         return DEST + '/KillGrunts'
     if FURNITURE:

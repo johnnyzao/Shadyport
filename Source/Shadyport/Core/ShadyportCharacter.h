@@ -216,8 +216,12 @@ public:
     UPROPERTY(Replicated) double ThrowReleaseAt=-1.;
     static constexpr double ThrowWindup=.45;
     static constexpr double ThrowForward=.15;
-    // From the release: weapon ready again.
+    // From the release: weapon ready again, then the next grenade.
     static constexpr double ThrowRecovery=.60;
+    static constexpr double ThrowCooldown=1.;
+    // Local sound of the pin, for every character this client sees.
+    bool bCockingHeard=false;
+    TWeakObjectPtr<class UAudioComponent> PinSound;
     bool HoldingThrow() const { return HeldUtility && HeldUtility==Utility; }
     FVector GrenadeHandPosition() const;
     bool WindingUp() const { return Utility && ThrowReleaseAt>=0.; }

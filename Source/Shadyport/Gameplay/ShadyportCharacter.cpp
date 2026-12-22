@@ -451,7 +451,7 @@ void AShadyportCharacter::ReleaseFire()
 }
 bool AShadyportCharacter::UtilityHandReady() const
 {
-    return Utility && OnFootNow() && !HasCase() && Clock()>=EquipUntil;
+    return Utility && OnFootNow() && !HasCase() && Clock()>=EquipUntil && Clock()>=ThrowAt+ThrowCooldown;
 }
 void AShadyportCharacter::PrepareThrow()
 {

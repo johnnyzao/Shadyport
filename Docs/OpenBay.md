@@ -124,12 +124,21 @@ The shortcut [Shadyport - Caldeira na Baia](Organization.md#atalhos-técnicos) o
 
 In the utility selection, use **U** to equip or put away and **1–7** or the wheel to choose. With the field inventory active, use the shortcut assigned to the grenade. Mist, Tremor, Glare and Kelp each stack to five per cell. Each K grant adds one grenade. Additional stacks use free backpack cells. When a shortcut runs out it takes another unbound stack of the same type, or clears if none remains.
 
-The right button brings the aim in over the shoulder. Hold the left one to prepare the grenade and release it to throw. You can release the right before the left without losing the preparation. A quick click also throws on release. The red trajectory appears when aiming or preparing the throw. The character turns to throw even when running sideways or backwards. The grenade leaves the hand at the end of the arm's forward swing.
+The right button brings the aim in over the shoulder. Hold the left one to prepare the grenade and release it to throw. You can release the right before the left without losing the preparation. A quick click also throws on release. A thin white line appears when aiming or preparing the throw. It shows only the end of the arc, with a small ring where the grenade lands. Against a wall, a dot marks the hit and a fainter line follows the fall to the floor. Bounces on the floor are not shown, and nothing is drawn after the throw. The character turns to throw even when running sideways or backwards. The grenade leaves the hand at the end of the arm's forward swing.
 
 ### Throw and flight
 
+The projectile and the aim line use the same step in `ShadyportCaldera.cpp`, so the grenade first touches the floor where the line ends.
+
+- **Launch:** 22 m/s along the view plus 6 m/s perpendicular to it, upwards. The runner's speed is not added and the grenade never flies backwards. On flat ground a level throw stops about 26 m away and the longest reaches 37 m.
+- **Flight:** gravity of 13 m/s² and a constant horizontal slowdown of 2 m/s².
+- **Bounce:** it keeps 20% of the speed into the surface and 50% along it. After two bounces it lies still on the floor, or drops straight down beside a wall.
+- **Fuse, from the release:** Tremor 3 s, Kelp 2.5 s, Mist and Glare 2 s. Tremor and Glare also go off in the air. Mist and Kelp grow from the ground, so a canister still in the air opens on its next floor contact.
+- **Gesture:** 0.25 s to take it out, at least 0.45 s to pull back, 0.15 s of forward swing, 0.60 s until the weapon is ready and 1 s between throws.
 - **Pose:** one hand holds the grenade high beside the shoulder and the other arm keeps the stride, standing or crouched and over both shoulders. The hand goes to the belt to take the grenade out, to change it and to put it away. In the throw the torso leads, then the collar, the elbow and the hand, and the arm follows through across the body before it returns to the weapon. A cancelled throw goes back to the hold.
 - **Code:** `ShadyportThrowPose.inl` writes the right arm in joint angles over the empty-handed gait and the left shoulder mirrors it. The release is solved so the grenade leaves where the aim line starts, so change its heights together with the ones in `UtilityTick`. Each body has its own closed palm.
+
+`python Tests/grenade_flight.py` replays the flight with the constants of the code, without opening Unreal.
 
 Each piece has its own recovery time. After the throw, the character goes back to the Shipyard equipment. The civilian profile keeps the job and the reports.
 
