@@ -23,30 +23,12 @@ namespace ShadyportShoulderCover
         return Eye+Right*FMath::Clamp(FVector::DotProduct(Camera-Eye,Right),-GunSide,GunSide);
     }
 
-    // The trail is always one straight segment. A barrel hidden by scenery, or poking
-    // through it, starts at its own depth on the real shot line instead of bending round.
-    inline FVector TrailStart(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Barrel,
-        const FVector& Contact,const FVector& Origin)
+    // The trail is always one straight segment that leaves the visible barrel. Scenery between the barrel
+    // and the contact hides its own stretch of it: moving the start instead leaves the trail loose in the air.
+    // A barrel already past the contact, poking through what stopped the shot, draws nothing.
+    inline FVector TrailStart(const FVector& Barrel,const FVector& Contact,const FVector& Origin)
     {
-        const FCollisionQueryParams Query(SCENE_QUERY_STAT(ShoulderTrail),false,&Shooter);
-        FHitResult Edge;
-        // Beside a wall the barrel is drawn in, off the line of fire: draw the shot on the real one.
-        if (Shooter.DrawIn<20.f && (!World.LineTraceSingleByChannel(Edge,Barrel,Contact,ECC_Visibility,Query) ||
-            Cast<AShadyportCharacter>(Edge.GetActor()) ||
-            Edge.Distance+1.>=FVector::Distance(Barrel,Contact))) return Barrel;
-        return FMath::ClosestPointOnSegment(Barrel,Origin,Contact);
-    }
-
-    // Shot origin rebuilt from a replicated endpoint, for the trails of other players.
-    // Camera: where their view is. A shot the weapon line cannot explain came from there.
-    inline FVector RemoteOrigin(UWorld& World,const AShadyportCharacter& Shooter,const FVector& Eye,
-        const FVector& Camera,const FVector& Contact,const FVector& Right,double Side)
-    {
-        const FVector From=Eye+Right*GunSide*Side;
-        FCollisionQueryParams Geometry(SCENE_QUERY_STAT(RemoteTrail),false,&Shooter);
-        for (TActorIterator<AShadyportCharacter> It(&World);It;++It) Geometry.AddIgnoredActor(*It);
-        const FVector Short=Contact-(Contact-From).GetSafeNormal()*2.;
-        return World.LineTraceTestByChannel(From,Short,ECC_Visibility,Geometry) ? Camera : From;
+        return FVector::DotProduct(Contact-Barrel,Contact-Origin)>0. ? Barrel : Contact;
     }
 
     inline bool Lane(UWorld& World,const FVector& Eye,const FVector& From,const FVector& Target,

@@ -269,22 +269,19 @@ struct FShadyportLowShotTest
                         (Enemy->HP<100)==Expected && (Runner->HP<100)==Exposes;
                     if (Expected)
                     {
-                        // One straight segment, from the barrel in the open or from the
-                        // camera line at the barrel's depth when the corner hides the barrel.
-                        const FVector Origin=Lens;
+                        // One straight segment from the barrel, also when the corner hides it. A barrel past the contact draws none.
                         FCollisionQueryParams Geometry=Query;
                         Geometry.AddIgnoredActor(Enemy);
                         bool Trail=true,WasBlocked=false;
                         for (double Across : {GunSide,-30.})
                         {
                             const FVector Barrel=Eye+FVector(80,Across*Side,-5);
-                            const bool Hidden=World->LineTraceTestByChannel(Barrel,Position,ECC_Visibility,Geometry);
-                            const FVector From=ShadyportShoulderCover::TrailStart(*World,*Runner,Barrel,Position,Origin);
-                            WasBlocked|=Hidden;
-                            Trail&=From.Equals(Barrel)!=Hidden &&
-                                !World->LineTraceTestByChannel(From,Position,ECC_Visibility,Geometry);
+                            const FVector Through=Position+FVector(20,0,0);
+                            WasBlocked|=World->LineTraceTestByChannel(Barrel,Position,ECC_Visibility,Geometry);
+                            Trail&=ShadyportShoulderCover::TrailStart(Barrel,Position,Lens).Equals(Barrel) &&
+                                ShadyportShoulderCover::TrailStart(Through,Position,Lens).Equals(Position);
                         }
-                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PEEK_TRAIL %s low=%d side=%.0f edge=%.0f adjusted=%d"),
+                        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PEEK_TRAIL %s low=%d side=%.0f edge=%.0f hidden=%d"),
                             Trail ? TEXT("PASS") : TEXT("FAIL"),int(bLow),Side,Edge,int(WasBlocked));
                         Ok&=Trail;
                     }

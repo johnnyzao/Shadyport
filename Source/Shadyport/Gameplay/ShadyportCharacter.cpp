@@ -1021,7 +1021,7 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
         {
             if (TrailState)
             {
-                TrailState->ShowTrail(ShadyportShoulderCover::TrailStart(*GetWorld(),*this,Barrel,Contact,Path.Origin),
+                TrailState->ShowTrail(ShadyportShoulderCover::TrailStart(Barrel,Contact,Path.Origin),
                     Contact,DesignIndex());
             }
             if (N==0)
