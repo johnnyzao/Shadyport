@@ -13,10 +13,21 @@ extern "C" { int _fltused=0; }
 
 #define CHECK(expr) do { if (!(expr)) return __LINE__; } while (false)
 
+// The garage: Lambo, both motorcycles and the nine cars after them. IDs below 7 are retired.
+constexpr int GarageFirst=7, GarageEnd=19, Roads[]={7,10,11,12,13,14,15,16,17,18};
+constexpr ShadyportDriving::VehicleClass GarageClass(int id)
+{
+    using enum ShadyportDriving::VehicleClass;
+    constexpr ShadyportDriving::VehicleClass types[]={Supercar,TouringBike,StreetBike,SportSUV,Compact,SportSedan,Supercar,Supercar,Supercar,Supercar,Van,OffRoad};
+    static_assert(sizeof(types)==GarageEnd-GarageFirst);
+    return types[id-GarageFirst];
+}
+constexpr ShadyportDriving::Tune GarageProfile(int id) { return ShadyportDriving::FleetProfile(GarageClass(id),id); }
+
 extern "C" int RunTests()
 {
     if (const int failure = FarmChecks::Run()) return failure;
-    // Bica: powered left drift from 54 km/h, then release and recover.
+    // Compact class: powered left drift from 54 km/h, then release and recover.
     {
         using namespace ShadyportDriving;
         for (int hz=60;hz<=240;hz*=2)
@@ -65,33 +76,22 @@ extern "C" int RunTests()
             CHECK(tune.CollisionUnits(29.999f/.036f,2.95f)==0 && tune.CollisionUnits(-1000)==0);
         }
     }
-    // Straight-line garage performance, including the three shared GT chassis.
+    // What sets each garage car apart. Paces are measured further down.
     {
         using namespace ShadyportDriving;
-        struct Run { int Variant; VehicleClass Type; float To100, ToMax, Kmh; };
-        constexpr Run runs[]={
-            {0,VehicleClass::Supercar,5.05f,9.14f,130},
-            {4,VehicleClass::SportSUV,6.06f,7.77f,110},
-            {5,VehicleClass::SportSedan,5.59f,8.33f,120},
-            {6,VehicleClass::Supercar,4.67f,8.34f,130},
-            {7,VehicleClass::Supercar,3.59f,8.94f,150}
-        };
-        for (auto run : runs)
-        {
-            const auto car=FleetProfile(run.Type,run.Variant);
-            Motion m;
-            float v=0,rack=0,slip=0;
-            int first100=0,firstMax=0;
-            for (int j=1;j<=20*120;++j)
-            {
-                Advance(1.f/120,1,0,false,v,rack,slip,car,m);
-                if (!first100 && v*.036f>=100.f) first100=j;
-                if (!firstMax && v>=car.ForwardSpeed-.02f) firstMax=j;
-            }
-            CHECK(Abs(first100/120.f-run.To100)<.08f);
-            CHECK(Abs(firstMax/120.f-run.ToMax)<.08f);
-            CHECK(Abs(v*.036f-run.Kmh)<.1f);
-        }
+        constexpr auto lambo=GarageProfile(7), auroch=GarageProfile(10), tartan=GarageProfile(11), stern=GarageProfile(12),
+            nightline=GarageProfile(13), kouki=GarageProfile(14), sopra=GarageProfile(15), rennard=GarageProfile(16),
+            proxity=GarageProfile(17), ironhorn=GarageProfile(18);
+        CHECK(auroch.Wheelbase==305.8f && auroch.Mass==1.4f);
+        CHECK(tartan.Wheelbase==262.5f && tartan.Mass>Profile(VehicleClass::Compact).Mass);
+        CHECK(stern.Wheelbase==310.6f && stern.FrontDrive==0.f);
+        CHECK(nightline.Wheelbase==266.5f && nightline.Launch>stern.Launch && nightline.Launch<rennard.Launch);
+        CHECK(kouki.Wheelbase==252.5f && kouki.Mass<1.f && kouki.Launch>tartan.Launch && kouki.Launch<stern.Launch);
+        CHECK(sopra.Wheelbase==255.f && sopra.Launch>stern.Launch && sopra.Launch<nightline.Launch && sopra.ForwardSpeed==nightline.ForwardSpeed);
+        CHECK(rennard.Wheelbase==245.f && rennard.Launch<lambo.Launch && rennard.ForwardSpeed<lambo.ForwardSpeed);
+        CHECK(rennard.FrontDrive>0.f && rennard.FrontDrive<.5f);
+        CHECK(proxity.Wheelbase==297.5f && proxity.FrontDrive==1.f);
+        CHECK(ironhorn.Wheelbase==379.1f && ironhorn.Mass==2.1f && ironhorn.Mass<Profile(VehicleClass::OffRoad).Mass);
     }
     // Same 75 km/h entry: compare yaw build-up and sustained pace across the fleet.
     {
@@ -120,12 +120,12 @@ extern "C" int RunTests()
     for (int sign=-1;sign<=1;sign+=2)
     {
         using namespace ShadyportDriving;
-        float entry[8]={};
-        int cross[8]={};
-        for (int variant=0;variant<8;++variant)
+        float entry[GarageEnd]={};
+        int cross[GarageEnd]={};
+        for (int variant : Roads)
         for (int high=0;high<=1;++high)
         {
-            const auto car=FleetProfile(VehicleClass(variant<6 ? variant : 0),variant);
+            const auto car=GarageProfile(variant);
             Motion m;
             float v=high ? car.ForwardSpeed : 75/.036f,r=0,s=0,y=0;
             for (int j=1;j<=hz;++j)
@@ -133,8 +133,7 @@ extern "C" int RunTests()
                 y+=Advance(1.f/hz,1,float(sign),true,v,r,s,car,m);
                 if (!high && j==3*hz/10) entry[variant]=y*sign;
             }
-            if (high && (variant==0 || variant==6 || variant==4)) CHECK(-s*sign>25 && -s*sign<37);
-            if (high && variant==7) CHECK(-s*sign>12 && -s*sign<24);
+            if (high) CHECK(-s*sign>(variant==7 ? 17 : 19) && -s*sign<29);
             int steps=0;
             while (s*sign<0 && steps<hz)
             {
@@ -144,8 +143,8 @@ extern "C" int RunTests()
             CHECK(steps<hz && steps>hz/3);
             if (!high) cross[variant]=steps;
         }
-        CHECK(entry[1]>2*entry[3] && entry[0]>entry[7] && entry[7]>entry[2] && entry[4]>entry[7]);
-        CHECK(cross[3]-cross[7]>hz/4 && cross[4]>=cross[1] && cross[4]-cross[1]<hz/10);
+        CHECK(entry[7]>entry[11] && entry[11]>1.5f*entry[10] && entry[10]>entry[17] && entry[17]>entry[18]);
+        CHECK(cross[18]-cross[7]>hz/6 && cross[10]>=cross[11] && cross[10]-cross[11]<hz/7);
         for (int model=int(VehicleClass::TouringBike);model<=int(VehicleClass::StreetBike);++model)
         for (int turn=0;turn<=1;++turn)
         {
@@ -228,14 +227,18 @@ extern "C" int RunTests()
             }
             CHECK(float(swaps)/hz<=(i==6 ? .23f : .20f));
         }
-        constexpr float maxima[]={130,65,75,90,110,120,130,150};
-        for (int i=0;i<8;++i)
+        // Top speed, seconds to reach it and seconds to 100 km/h, in Roads order.
+        constexpr float paces[][3]={
+            {150,8.94f,3.59f}, {110,7.77f,6.06f}, {105,8.11f,7.17f}, {120,8.32f,5.59f}, {125,8.09f,4.98f},
+            {115,8.12f,5.92f}, {125,8.28f,5.12f}, {140,8.57f,4.07f}, {75,7.18f,0}, {90,8.30f,0}
+        };
+        static_assert(sizeof(paces)/sizeof(paces[0])==sizeof(Roads)/sizeof(int));
+        for (int i=0;i<int(sizeof(Roads)/sizeof(int));++i)
         {
-            const auto car=FleetProfile(VehicleClass(i<6 ? i : 0),i);
+            const auto [maximum,toMax,to100]=paces[i];
+            const auto car=GarageProfile(Roads[i]);
             Motion m;
             float v=0,r=0,s=0;
-            constexpr float toMax[]={9.14f,4.72f,7.18f,8.30f,7.77f,8.33f,8.34f,8.94f};
-            constexpr float to100[]={5.05f,0,0,0,6.06f,5.59f,4.67f,3.59f};
             int first80=0,firstMax=0,first100=0;
             for (int j=1;j<=20*hz;++j)
             {
@@ -244,11 +247,11 @@ extern "C" int RunTests()
                 if (!first100 && v*.036f>=100.f) first100=j;
                 if (!firstMax && v>=car.ForwardSpeed-.02f) firstMax=j;
             }
-            CHECK(Abs(float(firstMax)/hz-toMax[i])<.08f);
-            CHECK(Abs(float(first100)/hz-to100[i])<.08f);
-            CHECK(first80>0 && (maxima[i]<110 || firstMax-first80>3*hz));
-            CHECK(Abs(v*.036f-maxima[i])<.1f);
-            if (maxima[i]<140) continue;
+            CHECK(Abs(float(firstMax)/hz-toMax)<.08f);
+            CHECK(Abs(float(first100)/hz-to100)<.08f);
+            CHECK(first80>0 && (maximum<110 || firstMax-first80>3*hz));
+            CHECK(Abs(v*.036f-maximum)<.1f);
+            if (maximum<140) continue;
             for (int gas=0;gas<=1;++gas)
             {
                 m={}; v=car.ForwardSpeed; r=s=0;
@@ -259,14 +262,14 @@ extern "C" int RunTests()
             }
         }
     }
-    // S from a common speed and from each vehicle's limit, with both steering signs.
-    for (int i=0;i<10;++i)
+    // S from a common speed and from each vehicle's limit, in garage order, with both steering signs.
+    for (int i=0;i<GarageEnd-GarageFirst;++i)
     for (int hz=30;hz<=240;hz*=2)
     {
         using namespace ShadyportDriving;
-        constexpr float at60[]={8.2f,10.4f,11.7f,13.1f,9.2f,9.f,8.1f,7.4f,11.2f,11.8f};
-        constexpr float atMax[]={38.5f,12.2f,18.3f,29.4f,30.8f,36.f,38.f,46.2f,56.9f,36.1f};
-        const auto tune=FleetProfile(VehicleClass(i<6 ? i : i<8 ? 0 : i-2),i);
+        constexpr float at60[]={7.4f,11.2f,11.8f,9.2f,9.f,9.f,8.3f,8.6f,8.3f,7.7f,11.7f,11.4f};
+        constexpr float atMax[]={46.2f,56.9f,36.1f,30.8f,27.4f,36.f,36.1f,31.5f,36.1f,42.1f,18.3f,25.6f};
+        const auto tune=GarageProfile(GarageFirst+i);
         for (int test=0;test<4;++test)
         {
             Motion motion;
@@ -293,21 +296,20 @@ extern "C" int RunTests()
             CHECK(v<0);
         }
     }
-    // Production garage order includes two GT bodies and the Lambo.
-    for (int variant=0;variant<8;++variant)
+    // Every garage car slides, crosses over, settles and backs up.
+    for (int variant : Roads)
     for (int hz=30;hz<=240;hz*=2)
     for (int sign=-1;sign<=1;sign+=2)
     {
         using namespace ShadyportDriving;
-        const auto type=VehicleClass(variant<6 ? variant : 0);
+        const auto type=GarageClass(variant);
         const auto car=FleetProfile(type,variant);
         CHECK(car.SmoothDrift && car.Brake==Profile(type).Brake);
         Motion motion;
         float speed=75/.036f,rack=0,slip=0,yaw=0;
         for (int i=0;i<hz;++i)
             Advance(1.f/hz,1,float(sign),true,speed,rack,slip,car,motion);
-        const bool strong=variant==0 || variant==4 || variant==6;
-        CHECK(-sign*slip>(strong ? 32 : 23) && -sign*slip<(strong ? 38 : 33) && speed*.036f>68 && speed*.036f<73);
+        CHECK(-sign*slip>23 && -sign*slip<33 && speed*.036f>68 && speed*.036f<73);
         for (int i=0;i<hz;++i)
         {
             Advance(1.f/hz,1,float(-sign),true,speed,rack,slip,car,motion);
@@ -422,41 +424,38 @@ extern "C" int RunTests()
     // Separate powered drift, closed-throttle handbrake and ordinary steering.
     for (int hz=30;hz<=240;hz*=2)
     for (int sign=-1;sign<=1;sign+=2)
-    for (int id=0;id<8;++id)
+    for (int id : Roads)
     {
         using namespace ShadyportDriving;
-        if (id>0 && id<4) continue;
-        const auto car=FleetProfile(VehicleClass(id<6 ? id : 0),id);
+        if (id==11 || id>=17) continue;
+        const bool sport=id>=13 && id<=16;
+        const auto car=GarageProfile(id);
         for (int mode=0;mode<3;++mode)
         {
             Motion m;
             float speed=95/.036f,rack=0,slip=0,yaw=0,peak=0;
             for (int i=0;i<hz;++i)
             {
-                const int steer=id==5 && mode==0 && i>=hz/3 ? -sign : sign;
+                const int steer=id==12 && mode==0 && i>=hz/3 ? -sign : sign;
                 yaw+=Advance(1.f/hz,mode==2 ? 0.f : 1.f,float(steer),mode>0,speed,rack,slip,car,m);
                 if (Abs(slip)>peak) peak=Abs(slip);
-                if (mode==1 && i+1==hz*2/5 && (id==0 || id==4 || id==6)) CHECK(-sign*slip>12);
+                if (mode==1 && i+1==hz*2/5 && id!=12) CHECK(-sign*slip>(id==10 ? 5 : 9));
             }
-            if (id==0 || id==6)
-            {
-                if (!mode) CHECK(peak<17 && speed*.036f>85);
-                if (mode==2) CHECK(peak>30 && peak<40 && speed>=0);
-            }
-            if (id==4 && mode==2) CHECK(peak>34 && peak<39);
-            if (id==4 && !mode) CHECK(sign*(yaw+slip)>28 && sign*(yaw+slip)<32);
-            if (id==5 && !mode) CHECK(peak<14);
+            if (sport && !mode) CHECK(peak<35 && speed*.036f>65);
+            if (id==10 && mode==2) CHECK(peak>34 && peak<39);
+            if (id==10 && !mode) CHECK(sign*(yaw+slip)>28 && sign*(yaw+slip)<32);
+            if (id==12 && !mode) CHECK(peak<14);
             if (id==7 && !mode) CHECK(sign*(yaw+slip)>36);
         }
     }
     // Measure the path, not just chassis yaw. Brake in a straight line first,
     // then use identical throttle and full steering for one second.
-    for (int id=0;id<8;++id)
+    for (int id : Roads)
     for (int hz=30;hz<=240;hz*=2)
     for (int sign=-1;sign<=1;sign+=2)
     {
         using namespace ShadyportDriving;
-        const auto car=FleetProfile(VehicleClass(id<6 ? id : 0),id);
+        const auto car=GarageProfile(id);
         float radius[2]={};
         for (int brake=0;brake<2;++brake)
         {
@@ -471,58 +470,13 @@ extern "C" int RunTests()
                 distance+=speed*.01f/hz;
                 if (Abs(slip)>peakSlip) peakSlip=Abs(slip);
             }
-            if (!brake) CHECK(peakSlip>(id==1 ? 14.f : 20.f) && peakSlip<65.f);
+            if (!brake) CHECK(peakSlip>(id==11 ? 14.f : 20.f) && peakSlip<65.f);
             const float arc=sign*(yaw+slip)*Degree;
             CHECK(arc>0 && speed>0);
             radius[brake]=distance/arc;
         }
         CHECK(radius[0]>2*radius[1] && radius[1]<21);
-        if (id==0) CHECK(radius[0]>90 && radius[1]<15);
-    }
-    // Garage GT, healthy tyres, throttle held and no handbrake.
-    for (int hz=30;hz<=240;hz*=2)
-    for (int sign=-1;sign<=1;sign+=2)
-    for (int scenario=0;scenario<3;++scenario)
-    {
-        using namespace ShadyportDriving;
-        const auto gt=FleetProfile(VehicleClass::Supercar,0);
-        float speed=(scenario==0 ? 60.f : 130.f)/.036f,rack=0,slip=0,peak=0;
-        Motion motion;
-        for (int i=0;i<hz;++i)
-        {
-            Advance(1.f/hz,1,sign*(scenario==1 ? .3f : 1.f),false,speed,rack,slip,gt,motion);
-            if (Abs(slip)>peak) peak=Abs(slip);
-        }
-        CHECK(scenario==2 ? peak>32 && peak<45 && sign*slip<0 : peak<10);
-        if (scenario==2) continue;
-        for (int i=0;i<hz;++i) Advance(1.f/hz,1,0,false,speed,rack,slip,gt,motion);
-        CHECK(speed>0 && Abs(slip)<2);
-    }
-    // Same corner entry. Wait for a human reaction, then catch the slide,
-    // lift off, or stay on the throttle without correcting.
-    for (int hz=30;hz<=240;hz*=2)
-    for (int sign=-1;sign<=1;sign+=2)
-    for (int action=0;action<4;++action)
-    {
-        using namespace ShadyportDriving;
-        const auto gt=FleetProfile(VehicleClass::Supercar,0);
-        float speed=gt.ForwardSpeed,rack=0,slip=0;
-        Motion motion;
-        for (int i=0;i<hz && sign*slip>-21;++i)
-            Advance(1.f/hz,1,float(sign),false,speed,rack,slip,gt,motion);
-        CHECK(sign*slip<=-21);
-        bool correcting=action==1 || action==3;
-        int releaseDelay=action==3 ? hz/15 : 0;
-        for (int i=0;i<hz*6/5;++i)
-        {
-            if (i==hz/5) CHECK(sign*slip<-20);
-            if (correcting && sign*slip>-6 && releaseDelay--<=0) correcting=false;
-            Advance(1.f/hz,action==2 ? 0.f : 1.f,correcting && i>=hz/5 ? -float(sign) : 0.f,
-                false,speed,rack,slip,gt,motion);
-            if (i==hz*4/5 && action==0) CHECK(sign*slip<-30);
-        }
-        if (action==1 || action==3) CHECK(speed*.036f>95 && Abs(slip)<2);
-        if (action==2) CHECK(speed*.036f<90 && Abs(slip)<3);
+        if (id==15) CHECK(radius[0]>90 && radius[1]<15);
     }
     // Arcade driving, every model at the frame rates the server can run.
     for (int model=0;model<int(ShadyportDriving::VehicleClass::Count);++model)
@@ -1015,12 +969,12 @@ extern "C" int RunTests()
         using namespace ShadyportDriving;
         const auto compact=Profile(VehicleClass::Compact), truck=Profile(VehicleClass::OffRoad);
         CHECK(compact.CollisionUnits(1800,truck.Mass)>truck.CollisionUnits(1800,compact.Mass));
-        const auto bica=FleetProfile(VehicleClass::Compact,1), trovao=FleetProfile(VehicleClass::OffRoad,3);
-        const int light=bica.CollisionUnits(100.f/.036f,trovao.Mass);
-        const int heavy=trovao.CollisionUnits(100.f/.036f,bica.Mass);
-        CHECK(light>=11950 && light<=12050 && heavy>=3450 && heavy<=3550);
-        CHECK(trovao.CollisionUnits(160.f/.036f,bica.Mass)>heavy);
-        CHECK(trovao.CollisionUnits(180.f/.036f,bica.Mass)==trovao.CollisionUnits(160.f/.036f,bica.Mass));
+        const auto tartan=GarageProfile(11), ironhorn=GarageProfile(18);
+        const int light=tartan.CollisionUnits(100.f/.036f,ironhorn.Mass);
+        const int heavy=ironhorn.CollisionUnits(100.f/.036f,tartan.Mass);
+        CHECK(light>=11400 && light<=11500 && heavy>=3700 && heavy<=3790);
+        CHECK(ironhorn.CollisionUnits(160.f/.036f,tartan.Mass)>heavy);
+        CHECK(ironhorn.CollisionUnits(180.f/.036f,tartan.Mass)==ironhorn.CollisionUnits(160.f/.036f,tartan.Mass));
         CHECK(Profile(VehicleClass::SportSUV).Kilograms()==2100.f);
         const auto sport=Profile(VehicleClass::Supercar), van=Profile(VehicleClass::Van);
         CHECK(sport.DriveForce(0)>van.DriveForce(0) && sport.BrakeForce()>van.BrakeForce());

@@ -35,10 +35,11 @@ def build(src,lod):
         if lod: MA,MB=DA,DB # one fold is enough from further away
         for sl,g_ in (("paint",ln&lip),("onyx",ln&~lip)): add(slots,sl,strip(B[g_],A[g_],MA[g_],MB[g_]))
         if not lod: add(slots,"onyx",strip(MB[ln],MA[ln],DA[ln],DB[ln]))
+        if not i and getattr(fit,"FOLD_BACK",False): add(slots,fit.LINING,faces(strip(B[ln],A[ln],DA[ln],DB[ln])[:,::-1,:3])) # seen from the cabin, or daylight shows beside a door
         if not i: # painted jamb under each shut line: no light or lining shows through the gap
             lid_=np.zeros_like(P); o_=np.flatnonzero(seam[inv]&~m[own]); g_=un(np.cross(P[F[own[o_],2]]-P[F[own[o_],0]],P[F[own[o_],1]]-P[F[own[o_],0]])); [np.add.at(lid_,E[o_,c_],g_) for c_ in (0,1)]; lid_=un(lid_)
             down=lambda ix:np.where((ln&~lip&(lid_[a][:,2]>.6)&(lid_[b][:,2]>.6))[:,None]&getattr(fit,'FOLD_FOLLOWS',False),lid_[ix],vn[ix])*1.1 # under a flat lid beside a steep dark wall the strip follows the lid, not to come through it
-            JA,JB=A-down(a),B-down(b); under=np.where(lip[ln]|(not getattr(fit,'FOLD_FOLLOWS',False)),1.6,.5)[:,None]; w=strip(JB[ln]+s[b][ln]*.4,JA[ln]+s[a][ln]*.4,JA[ln]-s[a][ln]*under,JB[ln]-s[b][ln]*under); g_=(w[:,0,3:6]*np.repeat(vn[a][ln],2,0)).sum(1)<0; w[g_]=w[g_][:,::-1]; w[g_,:,3:6]*=-1; wb=w[:,::-1].copy(); wb[:,:,3:6]*=-1; tone=getattr(fit,"FOLD_FOLLOWS",False); two=np.repeat(lip[ln],2); add(slots,"paint",w[two] if tone else w); add(slots,"onyx",w[~two]) if tone else None; add(slots,fit.LINING,wb) if lod<2 else None
+            JA,JB=A-down(a),B-down(b); under=np.where(lip[ln]|(not getattr(fit,'FOLD_FOLLOWS',False)),1.6,.5)[:,None]; w=strip(JB[ln]+s[b][ln]*.4,JA[ln]+s[a][ln]*.4,JA[ln]-s[a][ln]*under,JB[ln]-s[b][ln]*under); g_=(w[:,0,3:6]*np.repeat(vn[a][ln],2,0)).sum(1)<0; w[g_]=w[g_][:,::-1]; w[g_,:,3:6]*=-1; wb=w[:,::-1].copy(); wb[:,:,3:6]*=-1; tone=getattr(fit,"FOLD_FOLLOWS",False); two=np.repeat(lip[ln],2); add(slots,getattr(fit,"JAMB","paint"),w[two] if tone else w); add(slots,"onyx",w[~two]) if tone else None; add(slots,fit.LINING,wb) if lod<2 else None
         gl=f[(L==6)&keep]; add(slots,"window",np.concatenate([(q-vs*.25)[gl][:,::-1],-vs[gl][:,::-1],np.full((*gl.shape,2),-1.)],2)) if len(gl) else None # glass seen from inside
         so=f[(L!=6)&keep]; inn_=lambda p,ix:inset(label,p) if i else p-vs[ix]*2.2
         if i and len(gl): # close the edge between frame and glass

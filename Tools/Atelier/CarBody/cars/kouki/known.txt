@@ -1,0 +1,12 @@
+# Places the look for holes may skip, each one seen enlarged and accepted. kind x y z radius reason
+hole -190 -30 97 34 open air between the wing and the deck
+hole -185 -74 26 6 dark back of the bumper seen under its lower edge
+speck -49 -85 71 5 door lock
+speck 211 -45 59 9 ribs of the headlamp reflector
+speck 203 -61 62 9 rings of the headlamp, seen edge on from above
+speck -213 -35 77 8 reversing light and frame of the tail lamp, seen edge on
+speck -210 -63 74 5 divider of the tail lamp
+speck 187 -80 55 5 joint between wing and bumper
+speck 214 -52 30 7 fog lamp in its recess, seen from above
+speck -123 -80 26 24 nuts and spokes of the rear wheel
+speck 129 -80 26 24 nuts and spokes of the front wheel

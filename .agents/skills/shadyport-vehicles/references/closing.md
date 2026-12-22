@@ -18,7 +18,7 @@ python -B .agents/skills/shadyport-vehicles/scripts/look_for_holes.py <car> --fl
 
 It turns every face by its stored normal and hides back faces, as `ReadGeometry` does in the game. The numbered pictures are in the output folder. Enlarge a place with `--zoom X Y Z AZIMUTH ELEVATION SIZE`: azimuth 0 looks from the nose, 90 from the driver's side, 180 from the tail.
 
-A finding is a defect until you have seen it enlarged. If it belongs to the design, such as air under the wing, add it to `cars/<car>/known.txt` with its place, a small radius and the reason. Never widen a radius to silence something new, and look again at the list whenever the shape there changes.
+A finding is a defect until you have seen it enlarged. If it belongs to the design, such as air under the wing, add it to `cars/<car>/known.txt` with its place, a small radius and the reason. If the lining of a car has other colours, or bright metal is outside trim, name its inner slots in `cars/<car>/inner.txt`. Never widen a radius to silence something new, and look again at the list whenever the shape there changes.
 
 **When Unreal shows something the detector does not, repair the detector first.** That is how the turned faces were found: the file was right, the game turned some thirty faces, and the detector drew the file and not the game.
 

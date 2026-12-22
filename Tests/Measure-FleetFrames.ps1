@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Run,[int]$FleetOffset=0,[switch]$HeadlessObserver)
 $ErrorActionPreference="Stop"
-$names="Bica","Cais","Trovao","Vertice","Regente","Tidal GT","Lambo","Vento RS","Faisca 600","Urus"
+$names="Lambo","Wind RS","Spark 600","Auroch Matador","Tartan Mulligan","Stern Kanzler","Nightline Kaiju","Kouki Touge","Sopra Kaido","Rennard Blitz","Proxity Hauler","Ironhorn Goliath"
 $zones="Front","Rear","Left","Right"
 $roles=if ($HeadlessObserver) {"first"} else {"first","second"}
 $report=foreach($role in $roles){
@@ -13,17 +13,17 @@ $report=foreach($role in $roles){
             $samples[$step].Add([double]$Matches[3])
         }
     }
-    foreach($i in 0..39){
-        $step=164+2*$i
+    foreach($i in 0..(4*$names.Count-1)){
+        $step=16*$names.Count+4+2*$i
         $idle=$samples[($step-1)]
         $frames=@($samples[$step] | Sort-Object)
         if($idle.Count -lt 60 -or $frames.Count -lt 60){throw "Incomplete $role step $step"}
         $stats=$frames | Measure-Object -Average -Maximum
-        $model=([int][math]::Floor($i/4)+$FleetOffset)%10
+        $model=([int][math]::Floor($i/4)+$FleetOffset)%$names.Count
         [pscustomobject]@{
             Client=$role
             Vehicle=$names[$model]
-            Target=$names[(($model+1)%10)]
+            Target=$names[(($model+1)%$names.Count)]
             Zone=$zones[($i%4)]
             IdleFPS=[math]::Round(1000/($idle|Measure-Object -Average).Average,2)
             ImpactFPS=[math]::Round(1000/$stats.Average,2)

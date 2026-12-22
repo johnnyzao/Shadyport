@@ -149,7 +149,7 @@ void FShadyportDents::Bend(TArray<FVector3f>& Points,const FBox& Bounds,uint32 P
         for (int32 I=Start;I<Points.Num();++I) Points[I]=FVector3f(Shape.Evaluate(FVector(Points[I])));
         return;
     }
-    // The Regent's body and trim hold over half a million vertices. Fold them
+    // Bodies can hold hundreds of thousands of vertices. Fold them
     // across the worker threads so a crash does not stall the frame.
     constexpr int32 Batch=8192;
     ParallelFor((Points.Num()+Batch-1)/Batch,[&](int32 Chunk)

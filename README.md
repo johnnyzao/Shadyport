@@ -36,11 +36,11 @@ A road circuit links **Porto**, **Gaia**, the **Marina** and **Middle Island**. 
 
 ### Vehicles and arcade handling
 
-![The core fleet: Tidal GT, Bica and Wharf on the top row, Thunder, Apex and Regent on the bottom row](Docs/images/fleet.jpg)
+![The garage: ten cars and two motorcycles](Docs/images/fleet.jpg)
 
-*Core fleet shown above — top: Tidal GT, Bica, Wharf; bottom: Thunder, Apex, Regent. The garage also includes the Lambo and Urus.*
+*Lambo, Wind RS, Spark 600, Auroch Matador, Tartan Mulligan, Stern Kanzler, Nightline Kaiju, Kouki Touge, Sopra Kaido, Rennard Blitz, Proxity Hauler and Ironhorn Goliath.*
 
-- **Arcade handling and drifting.** Tuned for responsive cornering, handbrake drifts (**Space**), body roll, dents and progressive damage. You start with the **Bica** and can switch vehicles in your base garage.
+- **Arcade handling and drifting.** Tuned for responsive cornering, handbrake drifts (**Space**), body roll, dents and progressive damage. You start with the **Tartan Mulligan** and can switch vehicles in your base garage.
 - **Tires and glass.** Tires burst after 4 shots (12 when armored), dropping the wheel onto sparking rims that pull the steering while still letting you drive. Windows shatter on impact and let bullets pass through.
 - **Trunks, seats and field repair.** Open the trunk from the driver seat (tap **E**), swap seats inside the vehicle (**Q**), exit while moving (hold **E**) to leave the car rolling, or repair a wrecked vehicle in 6 seconds with a **Dockhand** repair kit from your hotbar.
 
@@ -240,7 +240,7 @@ Project guides are written in English.
 
 ## Credits and licenses
 
-The Tidal GT uses Epic's SportsCar base body. The project also includes Unreal Engine 5.9 template assets and an effect based on Niagara's `DirectionalBurst`, which remain under Epic's license terms.
+The project includes Unreal Engine 5.9 template assets and an effect based on Niagara's `DirectionalBurst`, which remain under Epic's license terms.
 
 Fonts keep their licenses in [`Content/Slate/Fonts`](Content/Slate/Fonts/). Credits for other third-party assets are kept beside their originals in [`Assets`](Assets/).
 

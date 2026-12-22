@@ -16,7 +16,7 @@ cs=lambda q:1. if any(q is x for x in SHUT) else C
 used={k:[(res(q,s*cs(q),C=cs(q)),0) for q,s in LINES[k]]+[(res(q,s*cs(q),True,C=cs(q)),1) for q,s in LOOPS[k]]+[(res(q,8*C),0) for q in CRE[k]] for k in SH}
 SP={}
 for s,q in S.items():
-    t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; base=res(q,6*(1. if s in("TF","TR") else C),ang=.2,C=1. if s in("TF","TR") else C); kd=[np.argmin(np.linalg.norm(q-b,axis=1)) for b in base]; u=[t[i] for i in kd]; must=[]
+    t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; fixed=s in getattr(car,"SEAM_FIXED",("TF","TR")); base=res(q,6*(1. if fixed else C),ang=.2,C=1. if fixed else C); kd=[np.argmin(np.linalg.norm(q-b,axis=1)) for b in base]; u=[t[i] for i in kd]; must=[]
     for k in SH:
         if s not in use[k]: continue
         h,v=AX[k][:2]; a,b=q[:-1][:,[h,v]],q[1:][:,[h,v]]

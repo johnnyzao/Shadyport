@@ -150,7 +150,7 @@ namespace ShadyportWalkthrough
             Box->SetWorldLocation(Centre);
             return Box;
         };
-        static int32 BootModel=1;
+        static int32 BootModel=AShadyportCar::FirstGarageCar;
         static TWeakObjectPtr<ACameraActor> RearLens;
         const bool AllBoots=FParse::Param(FCommandLine::Get(),TEXT("FleetBootCheck"));
         static double StandingZ=0.;
@@ -388,9 +388,9 @@ namespace ShadyportWalkthrough
             if (Runner.Ride!=Car || !RearLens.IsValid()) return Finish(false);
             const bool Impact=FParse::Param(FCommandLine::Get(),TEXT("FleetImpactCheck"));
             if (Impact) Car->Crumple=Step==310 ? 0u : Step==311 ? 45u : Step==312 ? 100u : 0u;
-            const FVector Aim=Impact ? Car->GetActorLocation()+Car->GetActorForwardVector()*155+FVector(0,0,20) : Car->Boot()+FVector(0,0,BootModel==3 ? 50 : BootModel==2 ? 18 : -10);
-            const double Scale=BootModel==3 ? 1.48 : BootModel==2 ? 1.45 : 1.;
-            const FVector EyeRear=Aim+(Impact ? Car->GetActorRotation().RotateVector(FVector(300,135,BootModel==3 ? 270 : 185)) : FVector(-356,144,82)*Scale);
+            const FVector Aim=Impact ? Car->GetActorLocation()+Car->GetActorForwardVector()*155+FVector(0,0,20) : Car->Boot()+FVector(0,0,BootModel==AShadyportCar::IronhornVariant ? 50 : BootModel==AShadyportCar::ProxityVariant ? 18 : -10);
+            const double Scale=BootModel==AShadyportCar::IronhornVariant ? 1.48 : BootModel==AShadyportCar::ProxityVariant ? 1.45 : 1.;
+            const FVector EyeRear=Aim+(Impact ? Car->GetActorRotation().RotateVector(FVector(300,135,BootModel==AShadyportCar::IronhornVariant ? 270 : 185)) : FVector(-356,144,82)*Scale);
             RearLens->SetActorLocationAndRotation(EyeRear,(Aim-EyeRear).Rotation());
             if (PC.GetViewTarget()!=RearLens.Get()) PC.SetViewTarget(RearLens.Get());
             if (Age<(Step==310 ? .65 : Step==311 ? .47 : Step==312 ? .82 : Step==313 ? .22 : .88)) return;
@@ -413,7 +413,8 @@ namespace ShadyportWalkthrough
             }
             if (Car->bOpen || Car->OpenAngle>.01f) return Finish(false);
             UE_LOG(LogTemp,Display,TEXT("FLEET_BOOT PASS %s"),Car->FleetName());
-            if (++BootModel>AShadyportCar::LastFourWheelVariant) return Finish(true);
+            do ++BootModel; while (BootModel<=AShadyportCar::LastGarageCar && !AShadyportCar::IsFourWheeled(BootModel));
+            if (BootModel>AShadyportCar::LastGarageCar) return Finish(true);
             Runner.Ride=nullptr;
             Car->Driver=nullptr;
             Car->Destroy();
@@ -534,7 +535,7 @@ namespace ShadyportWalkthrough
             if (Age<.2) return;
             Car->Speed=0;
             // Passenger checks require a vehicle with a passenger seat.
-            if (Car->IsMotorcycle() && !Car->SelectFleetCar(1)) return Finish(false);
+            if (Car->IsMotorcycle() && !Car->SelectFleetCar(AShadyportCar::DefaultCar)) return Finish(false);
             Car->SetActorLocation(Runner.GetActorLocation()+FVector(0,220,-32),false,nullptr,ETeleportType::TeleportPhysics);
             {
                 FActorSpawnParameters Params;
@@ -739,8 +740,7 @@ namespace ShadyportWalkthrough
             {
                 Subject=PutTestCar(*World,TestZoneRoad+FVector(2094,0,73));
                 Camera=World->SpawnActor<ACameraActor>();
-                const int32 Model=FParse::Param(FCommandLine::Get(),TEXT("RegentReference")) ? 5 :
-                    FParse::Param(FCommandLine::Get(),TEXT("LamboReference")) ? 6 : 7;
+                constexpr int32 Model=AShadyportCar::LamboVariant;
                 if (!Subject.IsValid() || !Camera.IsValid() || !Subject->SelectFleetCar(Model))
                 {
                     UE_LOG(LogTemp,Error,TEXT("LAMBO_INSPECT failed to load"));
@@ -1709,7 +1709,7 @@ namespace ShadyportWalkthrough
         if (World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FleetMotorTest")))
         {
             static TWeakObjectPtr<AShadyportCar> Subject;
-            static int32 Model=FParse::Param(Args,TEXT("BikeMotorsOnly")) ? AShadyportCar::LastFourWheelVariant+1 : 1;
+            static int32 Model=FParse::Param(Args,TEXT("BikeMotorsOnly")) ? 8 : AShadyportCar::FirstGarageCar;
             static int32 Stage=0;
             static double Since=0.;
             if (GS->Elapsed()<200) return;
@@ -1896,7 +1896,7 @@ namespace ShadyportWalkthrough
                 if (!Parked) return Finish(false);
                 if (StageDriver)
                 {
-                    if (!Parked->SelectFleetCar(CornerTest ? (BendExit ? 5 : 6) : CurveModel)) return Finish(false);
+                    if (!Parked->SelectFleetCar(CornerTest ? (BendExit ? AShadyportCar::SternVariant : AShadyportCar::LamboVariant) : CurveModel)) return Finish(false);
                     Parked->SetOwner(PC);
                 }
                 Runner.StartLife(StartOnRoad+(StageDriver ? FVector(0,-220,25) : FVector(-300,0,32)),FRotator::ZeroRotator);
@@ -1916,7 +1916,7 @@ namespace ShadyportWalkthrough
                         FInputDeviceId::CreateFromInternalId(0),EKeys::MouseX,10000.f,World->GetDeltaSeconds(),1,FPlatformTime::Cycles64()));
                 if (CornerTest)
                 {
-                    if (Car->FleetIndex()!=(BendExit ? 5 : 6)) return Finish(false);
+                    if (Car->FleetIndex()!=(BendExit ? AShadyportCar::SternVariant : AShadyportCar::LamboVariant)) return Finish(false);
                     Car->Speed=(BendExit ? 100.f : 125.f)/.036f;
                 }
                 if (MeasureCurve)
@@ -1934,7 +1934,7 @@ namespace ShadyportWalkthrough
             else if (Step==3 && MeasureCurve)
             {
                 PeakSlip=FMath::Max(PeakSlip,FMath::Abs(Car->Slip));
-                if (CurveModel==5 && !Drop && !PoweredSlide && Now-Changed>1./3. && !PC->IsInputKeyDown(EKeys::D))
+                if (CurveModel==AShadyportCar::SternVariant && !Drop && !PoweredSlide && Now-Changed>1./3. && !PC->IsInputKeyDown(EKeys::D))
                 {
                     Key(EKeys::A,false);
                     Key(EKeys::D,true);
@@ -1945,10 +1945,9 @@ namespace ShadyportWalkthrough
                     CurveModel,int32(Drop),int32(PoweredSlide),PeakSlip,Path,Car->Speed*.036f);
                 if (Drop) return Finish(PeakSlip>25 && PeakSlip<42 && Car->Speed>=0);
                 if (PoweredSlide) return Finish(PeakSlip>27 && PeakSlip<42 && Car->Speed*.036f>65);
-                if (CurveModel==5) return Finish(PeakSlip<16 && Path>1);
-                if (CurveModel==6) return Finish(PeakSlip<20 && Car->Speed*.036f>82);
-                if (CurveModel==7) return Finish(Path>34);
-                return Finish(CurveModel==4 && Path>25 && Path<36);
+                if (CurveModel==AShadyportCar::SternVariant) return Finish(PeakSlip<16 && Path>1);
+                if (CurveModel==AShadyportCar::LamboVariant) return Finish(Path>34);
+                return Finish(CurveModel==AShadyportCar::AurochVariant && Path>25 && Path<36);
             }
             else if (Step==3 && ExitTest && Car->Slip>36)
             {
@@ -1980,7 +1979,7 @@ namespace ShadyportWalkthrough
                     if (BendExit)
                     {
                         if (FMath::Abs(Car->Slip)>3.f) return Finish(false);
-                        Step=7; // RegentShape at 100 km/h should settle without D.
+                        Step=7; // The Stern at 100 km/h should settle without D.
                         return;
                     }
                     if (Car->Slip<15.f) return Finish(false);

@@ -1,0 +1,12 @@
+# Places the look for holes may skip, each one seen and accepted. kind x y z radius reason
+hole -192 -30 108 32 open air between the wing and the deck
+speck -48 -85 70 5 door lock
+speck -221 -31 83 5 boot lock
+speck 216 -58 45 9 dark return round the front blinker
+speck 209 -55 64 14 rings and guide of the headlamps
+speck 195 -75 63 5 amber guide of the headlamp
+speck -218 -48 82 9 rings of the tail lamps
+speck -214 -68 87 6 rings of the tail lamps
+speck -219 -42 29 9 rims of the twin exhaust
+speck -33 -83 82 5 recess of the door handle
+speck 220 -36 57 9 dark return round the grille

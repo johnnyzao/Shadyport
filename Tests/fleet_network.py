@@ -15,7 +15,6 @@ parser = ArgumentParser()
 parser.add_argument("--engine-root", default=os.environ.get("UE_ROOT"))
 parser.add_argument("--port", type=int, default=18429)
 parser.add_argument("--development", action="store_true", help="Use the Development editor build.")
-parser.add_argument("--tidal", action="store_true", help="Run the Tidal GT and Bica pair only.")
 args = parser.parse_args()
 if not args.engine_root:
     parser.error("Pass --engine-root or set UE_ROOT.")
@@ -27,12 +26,12 @@ output_root = (ROOT / "output").resolve()
 output_root.mkdir(exist_ok=True)
 out = Path(tempfile.mkdtemp(prefix="frota-rede-", dir=output_root))
 processes = {}
-speeds = {5: round(120 / .036), 6: round(130 / .036)}  # SportSedan and Supercar, cm/s
+# Garage ID: slug and shown name. The seats, doors and sizes come from the game.
 models = {
-    1: ("bica", "Bica", 4, 1), 2: ("cais", "Wharf", 4, 2),
-    3: ("trovao", "Thunder", 6, 1), 4: ("vertice", "Apex", 4, 1),
-    5: ("regente", "Regent", 4, 1), 6: ("mare", "Tidal GT", 4, 1),
+    7: ("lambo", "Lambo"), 11: ("tartan", "Tartan Mulligan"), 12: ("stern", "Stern Kanzler"),
+    16: ("rennard", "Rennard Blitz"), 17: ("proxity", "Proxity Hauler"), 18: ("ironhorn", "Ironhorn Goliath"),
 }
+speeds = {}
 
 
 def launch(who, url, *extra):
@@ -96,27 +95,23 @@ try:
     launch("server", "/Game/Shadyport/Maps/PortoGaia", "-server", "-nullrhi",
            "-BayEntry=4", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
     wait("server", rf"listening on port {args.port}")
-    pairs = ((6, 1),) if args.tidal else ((6, 1), (2, 3), (4, 5))
+    pairs = ((16, 11), (17, 18), (12, 7))
     for pair, indexes in enumerate(pairs, 1):
         clients = {}
         for index in indexes:
-            slug, _, _, _ = models[index]
+            slug, _ = models[index]
             client = f"{slug}-{pair}"
             launch(client, "/Game/Shadyport/Maps/Menu?Base", "-RenderOffscreen",
                    f"-ShadyportBayProbe={out / (client+'.cmd')}", f"-ShadyportBayFirst={args.port}", f"-ShadyportBayGarage={index}")
             clients[client] = index
         for index in indexes:
-            _, name, _, _ = models[index]
-            if index in (5, 6):
-                wait("server", rf"SHADYPORT_FLEET selected={models[index][0]} [^\r\n]*speed={speeds[index]} net=1")
+            slug, name = models[index]
+            speeds[index] = wait("server", rf"SHADYPORT_FLEET selected={slug} wheels=4 doors=[1-9][^\r\n]*speed=(\d+) net=1")[1]
             wait("server", rf"SHADYPORT_GARAGE network={index} car={re.escape(name)} east=0 bay=[^\r\n]+")
         for slug, index in clients.items():
             wait(slug, r"BAY_STATE job=0 players=2 ")
             for other in indexes:
-                model, _, wheels, doors = models[other]
-                if other in (5, 6):
-                    wait(slug, rf"SHADYPORT_FLEET selected={model} [^\r\n]*speed={speeds[other]} net=3")
-                wait(slug, rf"SHADYPORT_FLEET selected={model} wheels={wheels} doors={doors} [^\r\n]*net=3")
+                wait(slug, rf"SHADYPORT_FLEET selected={models[other][0]} wheels=4 doors=[1-9][^\r\n]*speed={speeds[other]} net=3")
         for slug, index in clients.items():
             send(slug, "fleetview own")
             wait(slug, "SHADYPORT_FLEET_VIEW car=" + models[index][1])

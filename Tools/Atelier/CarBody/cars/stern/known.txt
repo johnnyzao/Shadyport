@@ -1,0 +1,17 @@
+# Places the look for holes may skip, each one seen and accepted. kind x y z radius reason
+hole 64 -92 102 11 open air between the far mirror and the window
+hole -102 -73 47 6 dark lining inside the wheel arch, dark on dark
+hole -102 -82 28 12 dark lining inside the wheel arch, dark on dark
+hole -250 -46 25 5 dark floor under the exhaust, in profile
+hole -197 -86 23 6 dark floor under the bumper, in profile
+speck 252 -20 57 34 dark mesh between the bars of the grille
+speck -253 0 79 5 hyphen of the number plate
+speck 261 0 34 5 hyphen of the number plate
+speck 91 -83 99 6 dark corner of the front window
+speck 115 -92 84 6 vent on the wing
+speck -244 -59 92 5 shut line across the bright strip of the lid
+speck -112 -91 88 5 bright edge of the door handle
+speck 15 -91 88 5 bright edge of the door handle
+speck -245 -63 88 4 light element of the tail lamp
+speck 234 -77 67 4 light element of the headlight
+speck 45 -57 134 5 dark window rubber under the roof line

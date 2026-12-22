@@ -1,11 +1,10 @@
-param([string]$EngineRoot='E:\EpicGames\UE_5.9',[switch]$DebugGame,[switch]$Inspect,[switch]$Reference,[switch]$CloseUp,[switch]$RegentReference,[switch]$Panels,[switch]$Cabin,[switch]$Tyres)
+param([string]$EngineRoot='E:\EpicGames\UE_5.9',[switch]$DebugGame,[switch]$Inspect,[switch]$CloseUp,[switch]$Panels,[switch]$Cabin,[switch]$Tyres)
 $ErrorActionPreference='Stop'
 $root=(Get-Item (Join-Path $PSScriptRoot '..')).FullName
-if ($Reference -and $RegentReference) { throw 'Choose a single reference car' }
-if (($Panels -or $Cabin) -and ($Reference -or $RegentReference -or $CloseUp -or ($Panels -and $Cabin))) { throw 'Use -Panels or -Cabin by itself' }
-if ($Tyres -and ($Reference -or $RegentReference -or $CloseUp -or $Panels -or $Cabin)) {throw 'Use -Tyres by itself'}
+if (($Panels -or $Cabin) -and ($CloseUp -or ($Panels -and $Cabin))) { throw 'Use -Panels or -Cabin by itself' }
+if ($Tyres -and ($CloseUp -or $Panels -or $Cabin)) {throw 'Use -Tyres by itself'}
 if ($Panels -or $Cabin -or $Tyres) { $Inspect=$true }
-if ($Reference -or $RegentReference -or $CloseUp) { $Inspect=$true }
+if ($CloseUp) { $Inspect=$true }
 $job='lambo-'+(Get-Date -Format 'yyyyMMdd-HHmmssfff')
 $out=New-Item -ItemType Directory -Path (Join-Path $root "output/$job")
 $exe='UnrealEditor-Cmd.exe'
@@ -13,8 +12,6 @@ $log=Join-Path $out.FullName 'game.log'
 $flags='"'+$root+'\Shadyport.uproject" /Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1 -game -ShadyportWalkthrough -LamboCheck -LamboShots='+$job
 if ($Inspect) { $flags=$flags.Replace('-LamboCheck -LamboShots=', '-LamboInspect=') }
 if ($CloseUp) { $flags+=' -FleetCloseUp' }
-if ($Reference) { $flags+=' -LamboReference' }
-if ($RegentReference) { $flags+=' -RegentReference' }
 if ($Panels) { $flags+=' -LamboPanels' }
 if ($Tyres) { $flags+=' -LamboTyres' }
 if ($Cabin) { $flags+=' -LamboCabin' }
@@ -28,8 +25,7 @@ if (!$proc.WaitForExit(180000)) {
 }
 Select-String -Path $log -Pattern 'LAMBO_CHECK|LAMBO_PARTS|LAMBO_LUGGAGE|SHADYPORT_FLEET selected=lambo' | ForEach-Object Line
 if ($Inspect) {
-    $slug=if ($Reference) {'mare'} elseif ($RegentReference) {'regente'} else {'lambo'}
-    if (!(Select-String -Path $log -SimpleMatch "SHADYPORT_FLEET selected=$slug wheels=4" -Quiet)) {throw "Missing $slug in the TestZone"}
+    if (!(Select-String -Path $log -SimpleMatch "SHADYPORT_FLEET selected=lambo wheels=4" -Quiet)) {throw "Missing lambo in the TestZone"}
     $expected=if ($CloseUp) {10} else {4}
     if ($proc.ExitCode -ne 0 -or (Get-ChildItem $out.FullName -Filter 'angle*.png').Count -ne $expected) {throw 'Missing Lambo inspection images'}
     return

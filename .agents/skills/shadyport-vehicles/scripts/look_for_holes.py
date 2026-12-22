@@ -8,6 +8,7 @@ Faces are turned by their stored normal and back faces are culled, both as in th
   speck  a small island of one slot inside another, seen from several directions
 Each finding has its place in centimetres and a picture in the output folder, worst first. Specks that belong to the
 design go in the --known file, one per line: kind x y z radius reason (left side, y below zero). Reads the car only. Takes about half a minute.
+A car whose lining has other colours names its inner slots in cars/<car>/inner.txt, one per line, instead of the default list.
 """
 import argparse
 import sys
@@ -25,7 +26,7 @@ from fvc import read
 PX = .3  # centimetres per pixel
 INNER = ["Bay22262C", "Bay1C2026", "aluminium", "Bay9EAAB6"]
 VIEWS = [(a, e) for e in (4, 30, 58) for a in (0, 25, 55, 90, 125, 155, 180)] + [(0, 88), (90, 75), (200, 30), (270, 30)]
-COLOUR = {"paint": (226, 222, 212), "window": (60, 110, 120), "ruby": (200, 30, 30), "rubber": (22, 22, 24), "onyx": (30, 32, 36),
+COLOUR = {"paint": (226, 222, 212), "window": (60, 110, 120), "ruby": (200, 30, 30), "amber": (217, 119, 43), "rubber": (22, 22, 24), "onyx": (30, 32, 36),
           "rim": (70, 72, 78), "aluminium": (170, 174, 180)}
 
 
@@ -170,7 +171,7 @@ def main():
     a.add_argument("car")
     a.add_argument("--fleet", type=Path, default=ROOT / "Content/Shadyport/Fleet")
     a.add_argument("--out", type=Path)
-    a.add_argument("--inner", nargs="*", default=INNER)
+    a.add_argument("--inner", nargs="*")
     a.add_argument("--known", type=Path)
     a.add_argument("--zoom", nargs=6, type=float, metavar=("X", "Y", "Z", "AZIMUTH", "ELEVATION", "SIZE"), help="only one enlarged picture")
     a = a.parse_args()
@@ -180,6 +181,9 @@ def main():
         for key, pixels in closeup(a.car, a.fleet, *a.zoom, out / "zoom.png"):
             print(pixels, *key)
         return
+    if a.inner is None:
+        own = ROOT / f"Tools/Atelier/CarBody/cars/{a.car}/inner.txt"
+        a.inner = [line.split()[0] for line in own.read_text(encoding="utf-8").splitlines() if line.strip() and line[0] != "#"] if own.exists() else INNER
     with ProcessPoolExecutor(3) as pool:
         every = [x for r in pool.map(scan, [(a.car, str(a.fleet), a.inner, v) for v in VIEWS]) for x in r]
     if a.known is None and (own := ROOT / f"Tools/Atelier/CarBody/cars/{a.car}/known.txt").exists():

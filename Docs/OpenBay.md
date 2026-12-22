@@ -42,13 +42,13 @@ In Development, use `-BayEntry=N` with N equal to 1, 2, 3, 4, 5, 8, 9 or 10 to r
 <a id="garagem-da-base"></a>
 ## Base garage
 
-The garage starts with the **Bica**. Open **Garage** and change car to choose the Bica, the Wharf, the Thunder, the Apex or the Regent. Use the mouse or the arrow keys and Enter. The base shows the active model and keeps the selection during the session, including on the return from the Bay. **Play solo** places the chosen car next to the character. Use **E** to get in, **WASD** to drive and **X** to open the rear box of the Wharf. With **W** held, use **Space** with **A** or **D** to drift without losing pace. Release **Space** and the steering for the car to straighten up. Without **W**, **Space** locks the rear wheels and spins the car. Brake with **S**.
+The garage starts with the **Tartan Mulligan**. Open **Garage** to choose any of the ten cars and two motorcycles. Use the mouse or the arrow keys and Enter. The base shows the active model and keeps the selection during the session, including on the return from the Bay. **Play solo** places the chosen car next to the character. Use **E** to get in, **WASD** to drive and **X** to open the rear doors of the Proxity Hauler. With **W** held, use **Space** with **A** or **D** to drift without losing pace. Release **Space** and the steering for the car to straighten up. Without **W**, **Space** locks the rear wheels and spins the car. Brake with **S**.
 
 Driving is arcade, with [GTA V as the reference](Identity/Vehicles.md#comportamento). The drift settles at 42°. If you hold **E** to get out during a hard slide, the car loses speed along the slide path. In a straight line it keeps rolling by inertia. Impacts on bodywork and glass leave marks at the point of contact and follow the movement of the part. Repairing removes the marks and the damage.
 
 The base selector gives immediate access to the four garage models. When you choose **Join server**, the Bay reserves a spot for your car and the other players see the same model. The car appears next to the entry point. If there is no free spot, entry is refused with a message. All players and the server need the same build. Purchases are left for a later phase.
 
-All six models can be spawned from the Administrator menu (`K`). Use **O** with the Wharf stopped to open or close the cargo doors. The [fleet converter](../Tools/export_fleet.mjs) generates the game assets, already included in the project.
+Every garage model can be spawned from the Administrator menu (`K`). Use **O** with the Proxity Hauler stopped to open or close the cargo doors. Each car is generated from the files in its folder in `Assets/Vehicles`.
 
 ### Driving classes
 
@@ -151,7 +151,7 @@ The test confirms in the Unreal log which module each process loaded and checks 
 
 The [first entry](Identity/Entry.md#entrada-prevista) leads to the local lobby, **Southgate** (Porta Sul). On later visits, whoever owns a house starts at home. The normal menu goes through the local space and the world map before opening [Bahia](../Content/Shadyport/Maps/PortoGaia.umap). Entry through a guild uses the same profile and the same cargo.
 
-1. Talk to Ksum Nole with **E**. You receive the free Bica in the first conversation and can buy equipment. The Bica becomes available again in the lobby.
+1. Talk to Ksum Nole with **E**. You receive the free Tartan Mulligan in the first conversation and can buy equipment. The car becomes available again in the lobby.
 2. To serve in the police on the next visit, use **E** at the police station counter. The HUD shows the enlistment. Repeat to cancel.
 3. Drive to the edge of the lobby. The world map opens automatically. If you cancel, you return facing inwards. You can go back to the lobby, enter Bahia or confirm the purchase of the house for 100,000 credits.
 4. The private house has parking, 60 cells of storage, a computer with access to the black market with **E** and an exit to the world map. Bahia is shared. Entries, exits and deaths preserve the activity of the other players.
@@ -187,6 +187,6 @@ Stay on foot for two seconds on the marked strip of the loading wharf or next to
 
 ### Pending tests
 
-The profile is local and editable. To check the journey, start from a new profile, buy a green weapon, drive the Bica to the map, enter Bahia, rob a shop and leave by the wharf. Check the balance in the lobby. With three clients, check that the civilian is refused when shooting, the mask as seen by the others, the first crime and the arrest. Repeat with the place taken and confirm that the second candidate enters as a civilian. Also test the protection of the pouch after a restart and the isolation of the TestZone.
+The profile is local and editable. To check the journey, start from a new profile, buy a green weapon, drive the free car to the map, enter Bahia, rob a shop and leave by the wharf. Check the balance in the lobby. With three clients, check that the civilian is refused when shooting, the mask as seen by the others, the first crime and the arrest. Repeat with the place taken and confirm that the second candidate enters as a civilian. Also test the protection of the pouch after a restart and the isolation of the TestZone.
 
 In the TestZone and in the Alpha-Tester rooms, the inventory is complete, shooting does not need a mask and the profile is untouched. Reloading spends ammunition in every mode. The syringe is sold on the black market and can be used from the pouch during the knock.

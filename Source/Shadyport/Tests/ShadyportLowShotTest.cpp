@@ -166,7 +166,7 @@ struct FShadyportLowShotTest
             }
 
             // Scenery still covers the body, even with the reticle clear.
-            Car->SelectFleetCar(1);
+            Car->SelectFleetCar(AShadyportCar::ProxityVariant); // tall enough for the fixed aim below
             const FVector Post(Garage.X,Garage.Y-300,Ground);
             Runner->SetActorLocation(Post+FVector(0,0,Half));
             const auto Block=[&](const FVector& Centre,const FVector& Extent)

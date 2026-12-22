@@ -68,20 +68,13 @@ When adding a model, record the profile in [ShadyportRules.h](../Source/Shadypor
 
 Each cabin window breaks on the first impact. The simulation repeats the query after the break and preserves the obstacles between the camera, the character and the target. The occupants have head and torso volumes attached to the seat. Repairing and resetting restore the windows. The replicated mask belongs to the car and is independent of the history of the marks.
 
-A bullet that enters through a broken window goes through seats, headrests, linings, seals and thin seat hardware. It breaks the window on the opposite side and carries on to whatever is behind the car. The sheet metal, the pillars, the rigid interior parts and the occupants still stop it. The `Shadyport.TestDamageZones` trial logs `SHADYPORT_GLASS_CROSS PASS` for each of the six models.
+A bullet that enters through a broken window goes through seats, headrests, linings, seals and thin seat hardware. It breaks the window on the opposite side and carries on to whatever is behind the car. The sheet metal, the pillars, the rigid interior parts and the occupants still stop it. The `Shadyport.TestDamageZones` trial logs `SHADYPORT_GLASS_CROSS PASS` for each model.
 
-| Model | Cabin windows |
-| --- | --- |
-| Tidal GT | 4 |
-| Bica | 6 |
-| Wharf | 3, with no rear window |
-| Thunder | 6 |
-| Apex | 8, including the two small rear side windows |
-| Regent | 6, separated by the centre pillar |
+The panes of each car come from the glass parts of its mesh files.
 
 With the DebugGame build, run in PowerShell from the project root.
 
-- `./Tests/GlassNet.ps1 -DebugGame -AllPanes` compares 45 states per client, including each break and the repair of the six models. The server uses a short segment over each pane to check the collision. The files synchronise the stages and each client reads its own replicated car.
+- `./Tests/GlassNet.ps1 -DebugGame -AllPanes` compares 45 states per client, including each break and the repair of each model. The server uses a short segment over each pane to check the collision. The files synchronise the stages and each client reads its own replicated car.
 - `./Tests/GlassNet.ps1 -DebugGame` and `./Tests/GlassNet.ps1 -DebugGame -Windshield` exercise the shot at the driver's window and at the windscreen, respectively.
 - If the engine is not in the Windows registry, give the installation folder with `-EngineRoot`. The captures and logs are kept in `output/glass-net-*`.
 

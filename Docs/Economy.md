@@ -328,7 +328,7 @@ The plate trial uses three machines: server, thief and a second player who watch
 
 ### The first purchase
 
-A new profile receives **10 000 credits once** and an empty red pouch. You start with no weapons, utilities or consumables. Talk to Ksum Nole at Southgate to receive the free Bica and open the legal shop. A green PX9-S and a stack of ammunition of the right calibre leave you with **8 300 credits**. Confirm the space before buying. If the balance or the space is insufficient, you keep the money and the cargo.
+A new profile receives **10 000 credits once** and an empty red pouch. You start with no weapons, utilities or consumables. Talk to Ksum Nole at Southgate to receive the free Tartan Mulligan and open the legal shop. A green PX9-S and a stack of ammunition of the right calibre leave you with **8 300 credits**. Confirm the space before buying. If the balance or the space is insufficient, you keep the money and the cargo.
 
 Without a house, you only have what you carry. On the world map, confirm the purchase of the house for **100 000 credits**. The price is only charged once. You then have 60 storage cells in two grids of 30 and access to the black market through the computer. You can send purchases to storage or take them with you.
 

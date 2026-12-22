@@ -5,9 +5,9 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import map_coordinates
 from FleetPanels import split
-from UrusConfig import AXLES, LENGTH, WIDTH, HEIGHT, PIVOTS, BAY
-from Urus import wheel_cut, panels, wells, lining, compartments, strip, add
-from UrusCabin import cabin
+from AurochConfig import AXLES, LENGTH, WIDTH, HEIGHT, PIVOTS, BAY
+from Auroch import wheel_cut, panels, wells, lining, compartments, strip, add
+from AurochCabin import cabin
 
 ART=Path(__file__).resolve().parents[2]/'output/urus-lab/Art'
 
@@ -18,7 +18,7 @@ def load(lod):
     guide=np.zeros_like(p)
     np.add.at(guide,g['faces'],g['normals'])
     guide/=np.maximum(1.e-9,np.linalg.norm(guide,axis=1,keepdims=True))
-    normals=transfer_normals(p*LENGTH,g['faces'],guide,ART.parents[2]/'Assets/Vehicles/Urus/Urus-original.glb',LENGTH)
+    normals=transfer_normals(p*LENGTH,g['faces'],guide,ART.parents[2]/'Assets/Vehicles/Auroch/Auroch-original.glb',LENGTH)
     p[:,0]=(p[:,0]-p[:,0].min())*LENGTH/np.ptp(p[:,0])-LENGTH/2
     p[:,1]*=(WIDTH/2)/abs(p[p[:,2]<.176,1]).max()
     p[:,2]*=HEIGHT/p[:,2].max()

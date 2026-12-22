@@ -7,7 +7,6 @@
 #include "ShadyportKeys.h"
 #include "InputKeyEventArgs.h"
 #include "ShadyportFieldInventoryUI.h"
-#include "ShadyportSideDoors.h"
 #include "ShadyportBlock.h"
 #include "ShadyportGameState.h"
 #include "Camera/CameraActor.h"
@@ -47,7 +46,7 @@ struct FShadyportDoorTest
                 if (!Ready) Ready=Now;
                 if (Now-Ready<4.) return;
                 auto* Vehicle=World->SpawnActor<AShadyportCar>(FShadyportBlock::Origin+FVector(-2300,0,73),FRotator::ZeroRotator);
-                if (!Vehicle || !Vehicle->SelectFleetCar(1)) return;
+                if (!Vehicle || !Vehicle->SelectFleetCar(AShadyportCar::LamboVariant)) return;
                 Target=Vehicle;
                 Vehicle->Driver=*It;
                 It->Ride=Vehicle;
@@ -75,7 +74,7 @@ struct FShadyportDoorTest
     TWeakObjectPtr<AShadyportCar> Car;
     TWeakObjectPtr<ACameraActor> Camera;
     float Wait=0;
-    int32 Model=1, Phase=0, Errors=0;
+    int32 Model=AShadyportCar::LamboVariant, Phase=0, Errors=0;
     int32 Audit=0;
     FString Folder;
 
@@ -101,12 +100,8 @@ struct FShadyportDoorTest
                 if(!((Step==3 && !Car->bSideDoorMoving) || (Step==1 && Angle==30.f) ||
                     ((Step==0 || Step==2) && Angle>0 && Angle<30))) ++Errors;
             }
-            constexpr double X[]={0,7,56,106,38,47,8,7};
-            constexpr double Z[]={0,20,45,125,34,32,14,24};
-            constexpr double Y[]={0,77,86,111,97,96,88,89};
-            const double Along=Leaf<2 ? X[Model] : Model==3 ? 5 : -72;
-            const FVector Aim=Centre+FVector(Along,Side*(Y[Model]+14),Z[Model]);
-            const FVector Eye=View ? Centre+FVector(Along,Side*(Y[Model]-(Model==6 ? 42 : 32)),Z[Model]+26) :
+            const FVector Aim=Centre+FVector(7,Side*103,24);
+            const FVector Eye=View ? Centre+FVector(7,Side*57,50) :
                 Aim+FVector(-128,Side*232,72);
             Camera->GetCameraComponent()->SetFieldOfView(View ? 122 : 56);
             Camera->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
@@ -141,8 +136,7 @@ struct FShadyportDoorTest
                 Folder=TEXT("portas-ue-1218");
         }
         PC->SetViewTarget(Camera.Get());
-        const bool Rear=Model>=3 && Model<=5;
-        if(Model<=7 && Phase==0 && FParse::Param(FCommandLine::Get(),TEXT("DoorAudit")) && Audit<(Rear ? 64 : 32))
+        if(Model<=7 && Phase==0 && FParse::Param(FCommandLine::Get(),TEXT("DoorAudit")) && Audit<32)
         {
             if(FScreenshotRequest::IsScreenshotRequested() || Wait<(Audit==1 ? .85f : .085f)) return true;
             Wait=0;
@@ -263,14 +257,14 @@ struct FShadyportDoorTest
             if (!Car->SelectFleetCar(Model)) {Check(false,TEXT("load")); return false;}
             const auto Centre=Car->GetActorLocation();
             const auto Extent=Car->CollisionExtent();
-            const FVector Aim=Centre+FVector(0,-Extent.Y*.6,Model==3 ? 68. : 17.);
+            const FVector Aim=Centre+FVector(0,-Extent.Y*.6,17.);
             const FVector Dir=FVector(-.59,-1,.29).GetSafeNormal();
             Camera->SetActorLocationAndRotation(Aim+Dir*Extent.X*1.95,(-Dir).Rotation());
             const double T=FPlatformTime::Seconds();
             Car->UseSideDoor(0,Centre,false);
             Car->TickSideDoors(.21f);
             UE_LOG(LogTemp,Display,TEXT("DOOR_TEST model=%d first_open_ms=%.2f"),Model,(FPlatformTime::Seconds()-T)*1000.);
-            Check(Car->SideDoorVisual && Car->SideDoorVisual->VisibleMask()==1 && Car->SideMotion[0].Angle==30.f,TEXT("open driver"));
+            Check(Car->SideMotion[0].Angle==30.f && Car->SideMotion[1].Angle==0.f,TEXT("open driver"));
             if(Model==7)
             {
                 const FName Mirror(TEXT("Bay192138"));
@@ -292,22 +286,11 @@ struct FShadyportDoorTest
             Car->TickSideDoors(.4f);
             Check(!Car->bSideDoorMoving && Car->FleetParts[0]->IsVisible(),TEXT("close driver"));
             Car->UseSideDoor(1,Car->GetActorLocation(),true);
-            if (Rear)
-                for (int32 Side : {-1,1}) Car->UseSideDoor(2,Car->GetActorLocation()+FVector(0,Side*200,0),true);
-            Car->TickSideDoors(.2f);
-            Check(Car->SideDoorVisual && Car->SideDoorVisual->VisibleMask()==(Rear ? 14 : 2),TEXT("passengers"));
-            if (Rear && FParse::Param(FCommandLine::Get(),TEXT("DoorRightView")))
-            {
-                const FVector Aim=Car->GetActorLocation()+FVector(-70,92,42);
-                const FVector Dir=FVector(-.59,1,.29).GetSafeNormal();
-                Camera->SetActorLocationAndRotation(Aim+Dir*340.,(-Dir).Rotation());
-            }
-            else if (!Rear)
-            {
-                const auto Aim=Car->GetActorLocation()+FVector(0,65,20);
-                const FVector Dir=FVector(-.59,1,.29).GetSafeNormal();
-                Camera->SetActorLocationAndRotation(Aim+Dir*Car->CollisionExtent().X*1.95,(-Dir).Rotation());
-            }
+            Car->TickSideDoors(.05f); // an exit starts open and holds for .095 s
+            Check(Car->SideMotion[0].Angle==0.f && Car->SideMotion[1].Angle==30.f,TEXT("passengers"));
+            const auto Aim=Car->GetActorLocation()+FVector(0,65,20);
+            const FVector Dir=FVector(-.59,1,.29).GetSafeNormal();
+            Camera->SetActorLocationAndRotation(Aim+Dir*Car->CollisionExtent().X*1.95,(-Dir).Rotation());
         }
         if (Phase==4 || Phase==8)
         {
@@ -361,15 +344,15 @@ static FDelayedAutoRegisterHelper GExitNetRegistration(EDelayedRegisterRunPhase:
         FWorldDelegates::OnWorldTickEnd.AddStatic(&FShadyportDoorTest::Network);
 });
 
-static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Shadyport.DoorLineup"),TEXT("Park seven cars and two motorcycles in the standalone testzone."),
+static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Shadyport.DoorLineup"),TEXT("Park the whole garage in the standalone testzone."),
     FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
     {
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         auto* State=World->GetGameState<AShadyportGameState>();
         if (!State || !State->Block || !State->Block->Shop.bLab) return;
         const bool Bikes=FParse::Param(FCommandLine::Get(),TEXT("BikePair"));
-        const int32 First=Bikes ? 8 : 1, Last=9;
-        auto Spot=[Bikes](int32 Model){return FShadyportBlock::Origin+FVector(-2300,Bikes ? (Model==8 ? -175 : 175) : 410*(Model-5),73);};
+        const int32 First=Bikes ? 8 : AShadyportCar::FirstGarageCar, Last=Bikes ? 9 : AShadyportCar::LastGarageCar;
+        auto Spot=[Bikes](int32 Model){return FShadyportBlock::Origin+FVector(-2300,Bikes ? (Model==8 ? -175 : 175) : 410*(Model-12.5),73);};
         FCollisionQueryParams Query(SCENE_QUERY_STAT(DoorLineup),false);
         for (int32 Model=First; Model<=Last; ++Model)
             if (AShadyportCar::IsParkingBlocked(*World,Model,Spot(Model),Query))

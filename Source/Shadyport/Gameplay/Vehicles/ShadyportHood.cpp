@@ -53,7 +53,7 @@ void AShadyportCar::UpdateHood(float Dt,bool Toggle,float Cycle)
     HoodPhase=Cycle>=0 ? Cycle : FMath::Clamp(HoodPhase+((HoodOpen || bRepairHood) ? Dt/.95f : -Dt/.72f),0.f,1.f);
     if (HoodPhase==Previous) return;
     if (Previous==0 || HoodPhase==0) PlayHoodAudio(this,Previous==0);
-    const FRotator Rotation(EngineEnd()*(FleetIndex()==UrusVariant ? 48. : 40.)*HoodPhase*HoodPhase*(3.-2.*HoodPhase),0,0);
+    const FRotator Rotation(EngineEnd()*(HasDoorParts(FleetIndex()) ? 48. : 40.)*HoodPhase*HoodPhase*(3.-2.*HoodPhase),0,0);
     Bonnet->SetRelativeRotation(Rotation);
     const FVector Pivot=Bonnet->GetRelativeLocation();
     for (int32 I=1;I<5;I+=2)

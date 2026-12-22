@@ -221,7 +221,7 @@ namespace ShadyportDriving
         }
         constexpr float DriftResponse() const
         {
-            // Longer, heavier models take longer to reverse yaw. Preserve GT and Bica.
+            // Longer, heavier models take longer to reverse yaw. The compact is the reference.
             if (!ScaleDriftInertia) return 1.f;
             const float stock=StockInertia>0 ? StockInertia : YawInertia;
             return Cap(1.f/(1.f+.16f*(Mass-.73f)+.0015f*(Wheelbase-238.5f)+.10f*(stock-1.1f)),.63f,1.f)*stock/YawInertia;
@@ -296,7 +296,7 @@ namespace ShadyportDriving
             car.Launch=target.Launch;
             car.Falloff=target.Falloff;
         }
-        // Bica: keep an initial flick, then support the rear on sustained slides.
+        // Compact: keep an initial flick, then support the rear on sustained slides.
         if (type==VehicleClass::Compact)
         {
             car.DriftAngle=.53f;
@@ -306,7 +306,7 @@ namespace ShadyportDriving
         return car;
     }
 
-    // Frota.html, all six profiles at 100% grip, Thunder adjusted to 36/32/32 and 1.15.
+    // The approved handling study: every class at 100% grip.
     constexpr Tune PreviewProfile(VehicleClass type)
     {
         struct Balance { float Front,Height,Width; };
@@ -336,32 +336,67 @@ namespace ShadyportDriving
         const Tune trial=PreviewProfile(type);
         if (trial.SingleTrack) return balanceTrial ? trial : Profile(type);
         Tune car=balanceTrial || variant==7 ? trial : Profile(type);
-        // Garage order. Preserve the existing reverse gearing and damage curves.
+        // Garage order from the Lambo. Preserve the existing reverse gearing and damage curves.
         // Net m/s² after mass and traction. Keep brake sizing independent of engine tuning.
-        struct Performance { float Kmh, Launch, Falloff, BrakeSizing; };
+        // Breakaway is the extra rear grip loss under power at full lock.
+        struct Performance { float Kmh, Launch, Falloff, BrakeSizing, Breakaway; };
         constexpr Performance road[]={
-            {130,9.f,.214f,7.8f}, {65,5.45f,.16f,5.45f}, {75,4.45f,.129f,4.45f}, {90,5.95f,.188f,5.95f},
-            {110,8.8f,.245f,7.5f}, // Apex: AWD launch, steeper SUV falloff.
-            {120,8.35f,.205f,7.2f}, // Regent: rear drive, stronger rolling pull.
-            {130,9.65f,.227f,8.2f},
-            {150,11.8f,.254f,9.65f}
+            {150,11.8f,.254f,9.65f,.14f}, // Lambo
+            {}, {}, // Motorcycles keep their class.
+            {110,8.8f,.245f,7.5f,.12f}, // Auroch: AWD launch, steeper SUV falloff.
+            {105,7.6f,.215f,6.9f,.05f}, // Tartan: hot hatch, the slowest of the small cars.
+            {120,8.35f,.205f,7.2f,.10f}, // Stern: rear drive, stronger rolling pull.
+            {125,9.15f,.2185f,7.8f,.03f}, // Nightline: all-wheel drive, a harder launch than the Sopra.
+            {115,8.2f,.21f,7.2f,.08f}, // Kouki: rear drive, between the Tartan and the Stern.
+            {125,8.9f,.212f,7.8f,.10f}, // Sopra: rear drive, the pace of the Nightline with a softer launch.
+            {140,10.7f,.24f,8.9f,.04f}, // Rennard: all-wheel drive with the engine behind, just under the Lambo.
+            {75,4.45f,.129f,4.45f,.14f}, // Proxity
+            {90,5.95f,.188f,5.95f,.235f} // Ironhorn
         };
-        if ((variant>=0 && variant<8) || variant==10)
+        if (variant==11)
         {
-            const auto spec=road[variant==10 ? 4 : variant]; // Urus shares the Apex drivetrain.
+            // The compact class on a longer and heavier chassis.
+            car.Wheelbase=262.5f;
+            car.Mass=.92f;
+            car.YawInertia=1.25f;
+        }
+        if (variant==12) car.Wheelbase=310.6f;
+        if (variant==13) car.Wheelbase=266.5f;
+        if (variant==14)
+        {
+            car.Wheelbase=252.5f;
+            car.Mass=.86f;
+        }
+        if (variant==15) car.Wheelbase=255.f;
+        if (variant==16)
+        {
+            car.Wheelbase=245.f;
+            car.FrontDrive=.3f; // The class only drives the rear.
+        }
+        if (variant==17)
+        {
+            car.Wheelbase=297.5f;
+            car.FrontDrive=1.f; // The class drives the rear.
+        }
+        if (variant==18)
+        {
+            // Two axles instead of the three of the class, and lighter.
+            car.Wheelbase=379.1f;
+            car.Mass=2.1f;
+        }
+        if (variant==7 || (variant>=10 && variant<=18))
+        {
+            const auto spec=road[variant-7];
             if (!car.GearSpeed) car.GearSpeed=car.ForwardSpeed;
             car.ForwardSpeed=spec.Kmh/.036f;
             car.Launch=spec.Launch;
             car.BrakeSizing=spec.BrakeSizing;
             car.Falloff=spec.Falloff;
-            // Extra rear grip loss under power at full lock, in garage order.
-            constexpr float breakaway[]={.025f,.04f,.14f,.235f,.12f,.10f,.025f,.14f};
-            car.RearBreakaway=breakaway[variant==10 ? 4 : variant];
+            car.RearBreakaway=spec.Breakaway;
         }
         car.SmoothDrift=true;
         // Longer wheelbases and heavier bodies take longer to load the rear.
-        // The three GT-based bodies differ in length.
-        const float body=variant==7 ? 1.24f : variant==6 ? .94f : 1.f;
+        const float body=variant==7 ? 1.24f : 1.f;
         car.SlideResponse=body*Cap(1.05f-.40f*(car.Mass-1.f)-.002f*(car.Wheelbase-292.f),.75f,1.30f);
         car.DriftCarry=trial.DriftCarry;
         car.DriftYawLimit=trial.DriftYawLimit;
@@ -377,7 +412,7 @@ namespace ShadyportDriving
             car.CoastGripLead=.035f; // Radians earlier on a closed throttle.
             break;
         case VehicleClass::OffRoad:
-            // Thunder: both rear axles share the rear contact model. Keep the
+            // Both rear axles share the rear contact model. Keep the
             // mass-based turn-in and add lateral support beyond 0.15 rad.
             angle=.44f;
             car.RearLockGrip=.90f;
@@ -386,8 +421,7 @@ namespace ShadyportDriving
             break;
         case VehicleClass::SportSUV:
             // Let the long wheelbase turn in before adding support at about 8 degrees.
-            angle=variant==4 ? .64f : .48f;
-            if (variant==4) car.PoweredResponse=1.65f;
+            angle=.48f;
             car.RearLockGrip=.98f;
             car.CoastGripLead=-.045f;
             break;
@@ -407,15 +441,6 @@ namespace ShadyportDriving
                 car.TurnIn=1.18f;
                 car.PeakCornerG=1.60f;
             }
-            else if (variant==0 || variant==6)
-            {
-                angle=.62f;
-                car.PoweredResponse=1.45f;
-                car.RearLockGrip=.98f;
-                car.CoastGripLead=-.06f;
-                car.RoadScrub=.45f;
-                car.SlideOnset=21.f;
-            }
             break;
         default: break;
         }
@@ -425,10 +450,9 @@ namespace ShadyportDriving
 
     inline Tune IntegratedHandling(Tune car,int id)
     {
-        if (id<1 || id>7) return car;
-        constexpr float limits[]={0.f,1.35f,1.45f,1.4f,1.28f,1.55f,1.75f,2.1f};
-        car.PeakCornerG=limits[id];
-        if (id==7) car.RearLockGrip=.98f;
+        if (id!=7) return car;
+        car.PeakCornerG=2.1f;
+        car.RearLockGrip=.98f;
         car.Integrated=true;
         car.ProgressiveDrift=true;
         if (car.DriftCarry<.38f) car.DriftCarry=.38f;
@@ -437,10 +461,9 @@ namespace ShadyportDriving
 
     inline Tune FleetHandlingTrial(Tune car,int id)
     {
-        // Lateral acceleration in g at speed, in garage order. Preserve existing stronger drift carry.
-        constexpr float limits[]={2.10f,1.72f,1.55f,1.50f,1.95f,2.02f,2.10f,2.18f};
-        if (id<0 || id>=8 || car.SingleTrack) return car;
-        car.RoadLimit=limits[id];
+        // Lateral acceleration in g at speed. Preserve existing stronger drift carry.
+        if (id!=7 || car.SingleTrack) return car;
+        car.RoadLimit=2.18f;
         car.ProgressiveDrift=true;
         if (car.DriftCarry<.38f) car.DriftCarry=.38f;
         return car;

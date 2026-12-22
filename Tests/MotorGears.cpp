@@ -2,7 +2,7 @@
 extern "C" int __cdecl puts(const char*);
 int main()
 {
-    for(int m=0;m<8;m++) for(int fps=30;fps<=120;fps*=2)
+    for(int m=7;m<19;m++) for(int fps=30;fps<=120;fps*=2)
     {
         FShadyportMotorGears box;
         const auto p=box.Profile(m);
@@ -39,5 +39,5 @@ int main()
             }
         }
     }
-    puts("PASS 8 variants x 30/60/120 fps: up, down, reverse, hysteresis, torque dip");
+    puts("PASS 12 vehicles x 30/60/120 fps: up, down, reverse, hysteresis, torque dip");
 }

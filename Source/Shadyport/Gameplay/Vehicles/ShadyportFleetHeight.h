@@ -9,17 +9,19 @@ namespace ShadyportFleetHeight
 {
     struct FProfile { double Start,Source,Target; };
     inline constexpr FProfile Profiles[]={
-        {75.0,134.9,145.0}, // Retired ID
-        {28.8,142.3,156.0}, // Bica, city car
-        {35.3,204.6,228.0}, // Wharf, medium roof van
-        {62.3,270.5,300.0}, // Thunder, 6x6 off-roader
-        {43.6,175.2,198.0}, // Apex, sport SUV
-        {38.2,164.6,188.0}, // Regent, sport saloon
-        {75.0,156.0,156.0}, // Tidal GT
+        {0,1,1},{0,1,1},{0,1,1},{0,1,1},{0,1,1},{0,1,1},{0,1,1}, // Retired IDs
         {70.,121.,121.}, // Lambo
         {60.,145.52,145.52}, // Wind RS
         {60.,138.23,138.23}, // Spark 600
-        {40.,163.8,163.8}, // Urus
+        {40.,163.8,163.8}, // Auroch
+        {40.,144.2,144.2}, // Tartan
+        {40.,150.3,150.3}, // Stern
+        {40.,135.9,135.9}, // Nightline
+        {40.,129.5,129.5}, // Kouki
+        {40.,127.5,127.5}, // Sopra
+        {40.,130.2,130.2}, // Rennard
+        {40.,188.,188.}, // Proxity, without the aerial
+        {40.,200.7,200.7}, // Ironhorn, with the roof lamps
     };
     // Height of the GT mesh origin above the road.
     inline constexpr double GTBase=14.;

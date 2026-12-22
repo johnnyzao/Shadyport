@@ -1,7 +1,8 @@
-"""blender -b --factory-startup -P view.py -- <folder with fvc files> <car> <output folder> 0|1|2|3\n0 three quarters and side, 1 front, rear and above, 2 everything open, 3 close to doors and glass"""
+"""blender -b --factory-startup -P view.py -- <folder with fvc files> <car> <output folder> 0|1|2|3\n0 three quarters and side, 1 front, rear and above, 2 everything open, 3 close to doors and glass\nPAINT=F2F2F0 in the environment changes the paint, CAMS=\"x,y,z,x,y,z;...\" (metres, eye and target, y mirrored) the cameras"""
 import bpy,sys,numpy as np; from mathutils import Vector; sys.dont_write_bytecode=True; sys.path.insert(0,"."); from fvc import read
 import os; fl,name,out,st=sys.argv[-4:]; out=os.path.abspath(out);  bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene
-COL=dict(paint=(.62,.63,.64) if name=='lambo' else (.42,.012,.01),window=(.012,.02,.025),ruby=(.6,.01,.01),rim=(.2,.2,.21),onyx=(.008,)*3,rubber=(.012,)*3,aluminium=(.5,)*3)
+COL=dict(paint=(.62,.63,.64) if name=='lambo' else (.42,.012,.01),window=(.012,.02,.025),ruby=(.6,.01,.01),amber=(.7,.18,.02),rim=(.2,.2,.21),onyx=(.008,)*3,rubber=(.012,)*3,aluminium=(.5,)*3)
+if os.environ.get("PAINT"): COL["paint"]=tuple((int(os.environ["PAINT"][i:i+2],16)/255)**2.2 for i in (0,2,4))
 def mat(k):
     if k in bpy.data.materials: return bpy.data.materials[k]
     m=bpy.data.materials.new(k); m.use_nodes=True; b=m.node_tree.nodes["Principled BSDF"]; c=COL.get(k) or tuple((int(k[3+i:5+i],16)/255)**2.2 for i in(0,2,4)); g=k in("paint","window","Bay27384C","Bay151A22","ruby")
@@ -20,4 +21,5 @@ for loc,size,e in (((0,0,6),(9,.9),500),((0,-7,3.2),(9,.8),380),((0,7,3.2),(9,.8
 s.render.engine="BLENDER_EEVEE_NEXT"; s.eevee.taa_render_samples=16; s.eevee.use_raytracing=True; s.view_settings.view_transform="AgX"; s.render.resolution_x=1000; s.render.resolution_y=560
 cam=bpy.data.objects.new("c",bpy.data.cameras.new("c")); s.collection.objects.link(cam); s.camera=cam; cam.data.lens=60
 W={"0":[((6.2,-5.6,1.5),(.1,0,.7)),((-6.4,-5.2,1.9),(-.1,0,.72)),((0,-9.3,.6),(0,0,.78))],"1":[((9,0,.7),(0,0,.75)),((-9,0,.9),(0,0,.8)),((5.2,-2.6,4.6),(.3,0,.8))],"3":[((1.2,-5.,2.6),(.6,0,1.25)),((-1.0,-5.6,1.9),(-1.0,0,1.15)),((-3.2,-5.,1.9),(-2.0,-.6,.6)),((1.6,-5.,2.1),(1.2,-.8,.8))],"2":[((6.2,-6.4,2.6),(0,0,.8)),((-6.4,-5.6,2.4),(0,0,.8)),((3.6,-3.4,1.2),(1.75,-.55,.7))]}[st]
+if os.environ.get("CAMS"): W=[(c[:3],c[3:]) for c in ([float(x) for x in q.split(",")] for q in os.environ["CAMS"].split(";"))]
 for i,(p,a) in enumerate(W): cam.location=p; cam.rotation_euler=(Vector(a)-Vector(p)).to_track_quat("-Z","Y").to_euler(); s.render.filepath=f"{out}/c{st}{i}.png"; bpy.ops.render.render(write_still=True)

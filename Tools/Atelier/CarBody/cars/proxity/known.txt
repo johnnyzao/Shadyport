@@ -1,0 +1,9 @@
+# Places the look for holes may skip, each one seen and accepted. kind x y z radius reason
+speck 149 -79 32 26 round holes of the steel wheel
+speck -149 -79 32 26 round holes of the steel wheel
+speck 52 -62 177 6 front end of the black roof channel
+speck -228 -11 90 8 gap between the two rear leaves
+speck 221 -51 95 5 end of the drawn joint beside the headlamp
+speck -221 -81 101 6 dark strip in the tail lamp
+hole -224 -11 50 5 lower end of the gap between the rear leaves
+hole -212 -76 147 16 hairline of the rear shut line, seen from three directions

@@ -40,7 +40,7 @@ try {
         $profile=if ($role -eq 'second') {1} else {0}
         Start-DamagePeer $role ('127.0.0.1:'+$Port+'?Profile='+$profile+' -game -RenderOffscreen -windowed -ResX=1280 -ResY=720 -ExecCmds="t.MaxFPS 45"')
     }
-    $end=(Get-Date).AddSeconds(170)
+    $end=(Get-Date).AddSeconds(300)
     do {
         Start-Sleep -Seconds 1
         $done=0
@@ -58,11 +58,12 @@ try {
         $steps=Select-String -Path "$dir/$role.log" -Pattern 'GLASS_CLIENT OK'
         if ($AllPanes) {
             $index=0
-            $inventory=15,63,13,63,255,63
-            for ($model=0; $model -lt $inventory.Count; $model++) {
+            # Panes of every four-wheeled garage car, by ID.
+            $inventory=[ordered]@{7=15;10=255;11=63;12=63;13=63;14=63;15=63;16=63;17=13;18=63}
+            foreach ($model in $inventory.Keys) {
                 $masks=@(0)
                 for ($bit=1; $bit -le 128; $bit*=2) {
-                    if ($inventory[$model] -band $bit) { $masks+=($masks[-1] -bor $bit) }
+                    if ($inventory[[object]$model] -band $bit) { $masks+=($masks[-1] -bor $bit) }
                 }
                 $masks+=0
                 for ($stage=0; $stage -lt $masks.Count; $stage++) {
@@ -75,11 +76,11 @@ try {
                     $index++
                 }
             }
-            if ($index -ne 45 -or $steps.Count -ne $index) { throw "$role unexpected steps" }
-        } elseif ($steps.Count -ne 18) { throw "$role incomplete" }
+            if ($index -ne 77 -or $steps.Count -ne $index) { throw "$role unexpected steps" }
+        } elseif ($steps.Count -ne 30) { throw "$role incomplete" }
     }
-    if ($AllPanes) { Write-Output "PASS 6 models, 33 panes, $index stages per client, 2 clients" }
-    else { Write-Output 'PASS 6 models, 3 stages, 2 clients' }
+    if ($AllPanes) { Write-Output "PASS 10 models, 57 panes, $index stages per client, 2 clients" }
+    else { Write-Output 'PASS 10 models, 3 stages, 2 clients' }
 } finally {
     foreach ($p in $jobs.Values) { if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() } }
     if ($held) { $mutex.ReleaseMutex() }

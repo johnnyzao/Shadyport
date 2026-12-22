@@ -91,16 +91,21 @@ void AShadyportGallery::BeginPlay()
                 return GarageCar.IsValid() && GarageCarIndex==Variant && GarageCar->FleetIndex()==Variant &&
                     FString(GarageCar->FleetName())==AShadyportCar::FleetName(Variant);
             };
-            bool OK=Check(1) && !GarageCar->SelectFleetCar(0) && Check(1) && !*AShadyportCar::FleetName(0);
+            constexpr int32 First=AShadyportCar::FirstGarageCar, Start=AShadyportCar::DefaultCar;
+            bool OK=Check(Start) && !GarageCar->SelectFleetCar(0) && Check(Start) && !*AShadyportCar::FleetName(0);
             BaseRow=8;
             Action(Enter);
             OK=OK && bGarageMenu;
             Action(Down);
             Action(EKeys::Escape);
-            OK=OK && Check(1) && !bGarageMenu;
+            OK=OK && Check(Start) && !bGarageMenu;
+            Action(Enter);
+            for (int32 Step=Start;Step>First;--Step) Action(EKeys::Up);
+            Action(Enter);
+            OK=OK && Check(First) && !bGarageMenu;
             for (int32 Variant:AShadyportCar::GarageCars)
             {
-                if (!OK || Variant==1) continue;
+                if (!OK || Variant==First) continue;
                 Action(Enter);
                 Action(Down);
                 Action(Enter);
@@ -115,6 +120,16 @@ void AShadyportGallery::BeginPlay()
             }
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_GARAGE_TEST menu=%d selected=%d"),int32(OK),GarageTest);
             if (!OK) { FPlatformMisc::RequestExit(false); return; }
+            FString Shot;
+            if (FParse::Value(FCommandLine::Get(),TEXT("ShadyportGarageShot="),Shot))
+            {
+                BaseRow=8;
+                Action(Enter);
+                FTimerHandle Photo, Leave;
+                GetWorldTimerManager().SetTimer(Photo,FTimerDelegate::CreateLambda([Shot]{ FScreenshotRequest::RequestScreenshot(Shot,true,false); }),4.f,false);
+                GetWorldTimerManager().SetTimer(Leave,FTimerDelegate::CreateLambda([]{ FPlatformMisc::RequestExit(false); }),6.f,false);
+                return;
+            }
             BaseRow=3;
             Action(Enter);
         }),1.2f,false);

@@ -3,7 +3,6 @@
 #include "ShadyportFleetMeshes.h"
 #include "ShadyportFleetHeight.h"
 #include "ShadyportDrivingPose.h"
-#include "ShadyportSideDoors.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 
@@ -30,33 +29,43 @@ namespace
     {
         return {{(Front+Rear)*.5,0,(Bottom+Top)*.5-73}, {(Front-Rear)*.5,HalfWidth,(Top-Bottom)*.5}};
     }
-    const FShadyportCarShape Bica[]={
-        Section(-148,143,82,17,95), Section(138,193,75,17,81), Section(-186,-143,76,17,99),
-        Section(-161,53,67,86,127), Section(-148,18,60,124,142)
-    };
-    const FShadyportCarShape WharfShape[]={
-        Section(-235,184,94,12,105), Section(178,262,85,12,130), Section(-256,-229,89,13,195),
-        Section(-244,102,90,100,182), Section(-240,83,78,176,204)
-    };
-    const FShadyportCarShape ThunderShape[]={
-        Section(-348,349,149,36,154), Section(337,392,112,46,164), Section(-381,-338,115,46,167),
-        Section(-351,325,139,145,204), Section(-159,143,108,197,269)
-    };
-    const FShadyportCarShape ApexShape[]={
-        Section(-222,218,114,19,104), Section(213,261,106,20,94), Section(-260,-217,107,20,114),
-        Section(-219,112,92,98,146), Section(-179,64,84,140,175)
-    };
-    const FShadyportCarShape RegentShape[]={
-        Section(-221,219,104,17,100), Section(214,281,91,16,88), Section(-281,-216,94,17,104),
-        Section(-183,105,87,98,134), Section(-140,47,75,129,156)
-    };
-    const FShadyportCarShape Tidal[]={
-        Section(-189,190,110,14,87), Section(185,235,96,14,72), Section(-233,-186,100,14,86),
-        Section(-137,80,74,85,119), Section(-81,29,60,117,143)
-    };
-    const FShadyportCarShape Urus[]={
+    const FShadyportCarShape Auroch[]={
         Section(-216,211,100.8,16,96), Section(205,255.6,92,17,82), Section(-255.6,-211,94,18,106),
         Section(-218,101,86,94,132), Section(-157,47,73,129,161)
+    };
+    const FShadyportCarShape Tartan[]={
+        Section(-172,170,88,16,95), Section(163,213,80,17,80), Section(-213,-165,82,18,104),
+        Section(-178,72,76,93,118), Section(-160,32,64,115,142)
+    };
+    const FShadyportCarShape Stern[]={
+        Section(-218,214,94,16,98), Section(208,264,84,17,84), Section(-259.5,-213,86,22,108),
+        Section(-190,98,78,95,118), Section(-140,30,67,116,147)
+    };
+    const FShadyportCarShape Nightline[]={
+        Section(-190,188,87,16,95), Section(182,231,80,14,80), Section(-230,-185,84,20,104),
+        Section(-160,88,74,93,114), Section(-118,38,58,112,134)
+    };
+    const FShadyportCarShape Kouki[]={
+        Section(-186,184,84,16,90), Section(178,227,78,16,74), Section(-226,-181,82,18,99),
+        Section(-152,62,72,88,107), Section(-108,22,57,105,127.5)
+    };
+    const FShadyportCarShape Sopra[]={
+        Section(-188,186,88,16,91), Section(180,226,78,14,73), Section(-228,-183,84,19,99),
+        Section(-150,54,72,89,106), Section(-108,16,54,104,125.5)
+    };
+    const FShadyportCarShape Rennard[]={
+        Section(-188,184,92,16,88), Section(178,226,78,15,64), Section(-226,-182,82,19,98),
+        Section(-170,62,72,86,106), Section(-112,20,56,104,128)
+    };
+    const FShadyportCarShape Proxity[]={
+        Section(-239,205,92,22,112), Section(200,238,78,22,96),
+        Section(-226,75,82,110,184), Section(70,128,76,110,146)
+    };
+    // The bed is closed up to its rails: nobody rides there. Cargo still rests on its floor, at Boot().
+    const FShadyportCarShape Ironhorn[]={
+        Section(-82,250,103,30,122), Section(245,303,90,33,126), Section(150,262,88,120,146),
+        Section(-90,150,92,118,158), Section(-88,95,78,155,199),
+        Section(-291,-80,103,49,144), Section(-302,-280,98,45,84)
     };
     const FShadyportCarShape Lambo[]={
         Section(-234,-155,94,16,85), Section(-155,145,98,13,80),
@@ -71,17 +80,19 @@ namespace
         Section(32,90,33.4,63,124), Section(52,117,10.4,12,71)
     };
     const FVariant Variants[]={
-        {}, // Retired ID
-        {TEXT("bica"),TEXT("Bica"),TEXT("foam"),ShadyportDriving::VehicleClass::Compact,162.70,Bica},
-        {TEXT("wharf"),TEXT("Wharf"),TEXT("foam"),ShadyportDriving::VehicleClass::Van,231.80,WharfShape},
-        {TEXT("thunder"),TEXT("Thunder"),TEXT("slate"),ShadyportDriving::VehicleClass::OffRoad,357.35,ThunderShape},
-        {TEXT("apex"),TEXT("Apex"),TEXT("amber"),ShadyportDriving::VehicleClass::SportSUV,236.312,ApexShape},
-        {TEXT("regent"),TEXT("Regent"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSedan,256.,RegentShape},
-        {TEXT("tide"),TEXT("Tidal GT"),TEXT("sea"),ShadyportDriving::VehicleClass::Supercar,218.,Tidal},
+        {},{},{},{},{},{},{}, // Retired IDs
         {TEXT("lambo"),TEXT("Lambo"),TEXT("foam"),ShadyportDriving::VehicleClass::Supercar,-235.,Lambo},
         {TEXT("wind"),TEXT("Wind RS"),TEXT("foam"),ShadyportDriving::VehicleClass::TouringBike,90.,WindShape},
         {TEXT("spark"),TEXT("Spark 600"),TEXT("slate"),ShadyportDriving::VehicleClass::StreetBike,86.,SparkShape},
-        {TEXT("urus"),TEXT("Urus"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSUV,235.,Urus},
+        {TEXT("auroch"),TEXT("Auroch Matador"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSUV,235.,Auroch},
+        {TEXT("tartan"),TEXT("Tartan Mulligan"),TEXT("foam"),ShadyportDriving::VehicleClass::Compact,198.,Tartan},
+        {TEXT("stern"),TEXT("Stern Kanzler"),TEXT("foam"),ShadyportDriving::VehicleClass::SportSedan,239.,Stern},
+        {TEXT("nightline"),TEXT("Nightline Kaiju"),TEXT("foam"),ShadyportDriving::VehicleClass::Supercar,211.,Nightline},
+        {TEXT("kouki"),TEXT("Kouki Touge"),TEXT("foam"),ShadyportDriving::VehicleClass::Supercar,207.,Kouki},
+        {TEXT("sopra"),TEXT("Sopra Kaido"),TEXT("foam"),ShadyportDriving::VehicleClass::Supercar,210.,Sopra},
+        {TEXT("rennard"),TEXT("Rennard Blitz"),TEXT("foam"),ShadyportDriving::VehicleClass::Supercar,-205.,Rennard},
+        {TEXT("proxity"),TEXT("Proxity Hauler"),TEXT("foam"),ShadyportDriving::VehicleClass::Van,228.,Proxity},
+        {TEXT("ironhorn"),TEXT("Ironhorn Goliath"),TEXT("foam"),ShadyportDriving::VehicleClass::OffRoad,255.,Ironhorn},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==AShadyportCar::LastGarageCar+1);
     static_assert(UE_ARRAY_COUNT(ShadyportFleetHeight::Profiles)==UE_ARRAY_COUNT(Variants));
@@ -112,8 +123,6 @@ const TCHAR* AShadyportCar::FleetName(int32 Variant)
 #if !UE_BUILD_SHIPPING
 static TAutoConsoleVariable<int32> FleetHandlingMode(TEXT("Shadyport.FleetHandling"),2,
     TEXT("Standalone handling comparison: 0 previous, 1 fleet trial, 2 integrated."));
-static TAutoConsoleVariable<int32> BicaDriftMode(TEXT("Shadyport.BicaDrift"),0,
-    TEXT("Standalone Bica drift comparison: 0 approved, 1 experimental."));
 #endif
 static ShadyportDriving::Tune GarageTune(int32 Variant,ENetMode Mode)
 {
@@ -129,11 +138,6 @@ static ShadyportDriving::Tune GarageTune(int32 Variant,ENetMode Mode)
     const int32 Handling=Mode==NM_Standalone ? FleetHandlingMode.GetValueOnGameThread() : 2;
     if (Handling==1)
         return ShadyportDriving::FleetHandlingTrial(Tune,Variant);
-    if (Variant==1 && Mode==NM_Standalone && BicaDriftMode.GetValueOnGameThread()==1)
-    {
-        Tune.ProgressiveDrift=true;
-        Tune.DriftCarry=.38f;
-    }
     if (Handling==0) return Tune;
 #endif
     return ShadyportDriving::IntegratedHandling(Tune,Variant);
@@ -219,9 +223,15 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     const auto& Entry=Variants[Variant];
     // Dedicated and headless instances simulate the same footprint without creating render resources.
     const bool bRender=FleetReady && GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender();
-    if (Variant && !ShadyportFleetMeshes::LoadRaised(Variant,Entry.Slug,Entry.Paint,Parts))
+    if (!ShadyportFleetMeshes::LoadRaised(Variant,Entry.Slug,Entry.Paint,Parts))
     {
         UE_LOG(LogTemp,Error,TEXT("SHADYPORT_FLEET missing or invalid model %s"),Entry.Slug);
+        return false;
+    }
+
+    if (HasDoorParts(Variant) && Parts.Num()!=PartCount(Variant))
+    {
+        UE_LOG(LogTemp,Error,TEXT("SHADYPORT_FLEET %s has %d parts for %d doors"),Entry.Slug,Parts.Num(),DoorLeaves(Variant));
         return false;
     }
 
@@ -239,7 +249,7 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         Sources.Add(Part.Geometry);
     }
     TArray<ShadyportFleetMeshes::FPart> Bay;
-    if (bRender && Variant && (Variant<=LastFourWheelVariant || Variant==UrusVariant) && (!ShadyportFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay) || (Bay.Num()!=5 && Bay.Num()!=6 && Bay.Num()!=9))) return false;
+    if (bRender && IsFourWheeled(Variant) && (!ShadyportFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay) || (Bay.Num()!=5 && Bay.Num()!=6))) return false;
     ResetSideDoors();
     DoorOccupied[0]=DoorOccupied[1]=DoorOccupied[2]=false;
     DoorTime[0]=DoorTime[1]=DoorTime[2]=0.f;
@@ -253,8 +263,6 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
     for (const auto& Part:FleetParts) Part->DestroyComponent();
     FleetParts.Reset();
     FleetWheels.Reset();
-    for (auto& Caliper:FleetBrakes) Caliper->DestroyComponent();
-    FleetBrakes.Reset();
     FleetHubs.Reset();
     TyreSink.Reset();
     DriveMotion={};
@@ -298,7 +306,7 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         }
     }
     if (!FleetReady) return true;
-    if (bRender && ((Variant>LastFourWheelVariant && Variant!=UrusVariant) || !ShadyportDrivingPose::HasProfile(Variant))) SteeringWheel->SetStaticMesh(nullptr);
+    if (bRender && (!IsFourWheeled(Variant) || !ShadyportDrivingPose::HasProfile(Variant))) SteeringWheel->SetStaticMesh(nullptr);
     else if (bRender)
     {
         const auto Fit=ShadyportDrivingPose::Fit(Variant);
@@ -311,10 +319,11 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         auto* Component=NewObject<UStaticMeshComponent>(this);
         Component->SetupAttachment(Body);
         Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        if (Variant==UrusVariant) Component->ComponentTags.Add(Part.Name);
+        if (HasDoorParts(Variant)) Component->ComponentTags.Add(Part.Name);
         Component->SetStaticMesh(Meshes[FleetParts.Num()]);
         Component->SetRelativeLocation(Part.Offset+FVector(0,0,-14));
         Component->RegisterComponent();
+        if (const int32 Slide=FleetParts.Num()-FirstSlidingPart; HasCargoDoors(Variant) && (Slide==0 || Slide==1)) SlideAnchors[Slide]=Component->GetRelativeLocation();
         FleetParts.Add(Component);
         const FString Name=Part.Name.ToString();
         if (Name.StartsWith(TEXT("Roda_")))
@@ -322,28 +331,18 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
             FleetWheels.Add(Component);
             FleetHubs.Add(Component->GetRelativeLocation());
         }
-        if (Name=="Boot") FleetDoors.Add(Component);
+        if (Name=="Boot")
+        {
+            // With the engine behind, the rear lid is its cover and the front one opens on the luggage.
+            if (BootDistance<0.) Bonnet=Component;
+            else FleetDoors.Add(Component);
+        }
         if (Name=="Hood")
         {
             if (BootDistance<0.) FleetDoors.Add(Component);
             else Bonnet=Component;
         }
         if (Name.StartsWith(TEXT("Porta_"))) FleetDoors.Add(Component);
-    }
-    if (bRender && !Parts.IsEmpty())
-    {
-        const auto& Brakes=Parts[0].Geometry->Brakes;
-        for (int32 I=0;I<Brakes.Num();++I)
-        {
-            auto* Caliper=NewObject<UStaticMeshComponent>(this);
-            Caliper->SetupAttachment(Body);
-            Caliper->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Caliper->SetCanEverAffectNavigation(false);
-            Caliper->SetStaticMesh(ShadyportFleetMeshes::Build(*Brakes[I],Brakes[I]->Points));
-            Caliper->SetRelativeLocation(FleetHubs[I]);
-            Caliper->RegisterComponent();
-            FleetBrakes.Add(Caliper);
-        }
     }
     for (const auto& Part:Bay)
     {
@@ -354,30 +353,13 @@ bool AShadyportCar::ApplyFleetVariant(int32 Variant)
         const int32 Index=MotorParts.Num();
         const FVector Origin=Part.Offset+FVector(0,0,-14);
         if (Index<5) HoodAnchors[Index]=Origin;
-        if (Variant==UrusVariant) Piece->ComponentTags.Add(Part.Name);
-        if (Part.Name=="Boot")
-        {
-            if (BootDistance<0.) Bonnet=Piece;
-            else FleetDoors.Add(Piece);
-        }
-        // Keep the upper strut mount in the moving hatch frame, the lower one in body space.
-        if (Index>=5 && Part.Name.ToString().StartsWith(TEXT("shaft")) && FleetDoors.Num()==1)
-        {
-            Piece->SetupAttachment(FleetDoors[0]);
-            Piece->SetRelativeLocation(Origin-FleetDoors[0]->GetRelativeLocation());
-        }
-        else Piece->SetRelativeLocation(Origin);
+        if (HasDoorParts(Variant)) Piece->ComponentTags.Add(Part.Name);
+        if (Part.Name=="Boot") Bonnet=Piece;
+        Piece->SetRelativeLocation(Origin);
         Piece->RegisterComponent();
         MotorParts.Add(Piece);
     }
     PrepareFleetPanels(Sources);
-    // Prepare the moving panels during TestZone delivery, before the first interaction.
-    // City traffic builds them on demand so parked cars do not retain extra meshes.
-    if (bRender && Variant >= 1 && Variant <= 6 && GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
-    {
-        SideDoorVisual = MakeShared<FShadyportSideDoors>();
-        if (!SideDoorVisual->Build(Variant,*Body,FleetParts)) ResetSideDoors();
-    }
     // On authority, SelectFleetCar commits FleetVariant only after this succeeds.
     const auto Performance=GarageTune(Variant,GetNetMode());
     if (FParse::Param(FCommandLine::Get(),TEXT("FleetBalance")))
@@ -459,14 +441,14 @@ void AShadyportCar::MoveFleetParts(float Dt)
             FleetParts[4]->SetRelativeRotation(FRotator(0,Yaw,0));
         }
         Wheel->SetRelativeLocationAndRotation(Centre,FRotator(Pitch,Yaw,0));
-        if (FleetBrakes.IsValidIndex(Index))
-            FleetBrakes[Index]->SetRelativeLocationAndRotation(Centre,FRotator(0,Yaw,0));
     }
-    if (FleetVariant==UrusVariant && FleetParts.Num()==11)
+    if (const int32 Leaves=DoorLeaves(FleetVariant); Leaves && FleetParts.Num()==PartCount(FleetVariant))
     {
         const bool Occupied[]={Occupant(0)!=nullptr,Occupant(1)!=nullptr,Occupant(2)!=nullptr};
         const int32 Riders=int32(Occupied[0])+int32(Occupied[1])+int32(Occupied[2]);
-        // The rear passenger sits on the right, with a second hinge for left-side access.
+        // The rear passenger sits on the right, with a second hinge for left-side access. In a coupe
+        // they share the front doors, so each leaf takes the widest swing asked of it.
+        double Open[4]={};
         for (int32 I=0;I<3;++I)
         {
             if (Riders!=DoorRiders && Occupied[I]!=DoorOccupied[I]) DoorTime[I]=1.f;
@@ -474,35 +456,32 @@ void AShadyportCar::MoveFleetParts(float Dt)
             DoorTime[I]=FMath::Max(0.f,DoorTime[I]-Dt);
             const float Swing=FMath::Sin(PI*DoorTime[I]);
             const bool Left=I==0 || (I==2 && bRearAccessLeft);
-            if (I==2) FleetParts[Left ? 9 : 8]->SetRelativeRotation(FRotator::ZeroRotator);
-            FleetParts[I==2 ? (Left ? 8 : 9) : 6+I]->SetRelativeRotation(FRotator(0,(Left ? 60. : -60.)*Swing*Swing,0));
+            double& Leaf=Open[I==2 ? (Leaves==4 ? 2 : 0)+(Left ? 0 : 1) : I];
+            Leaf=FMath::Max(Leaf,60.*Swing*Swing);
         }
+        for (int32 I=0;I<Leaves;++I) FleetParts[6+I]->SetRelativeRotation(FRotator(0,I%2 ? -Open[I] : Open[I],0));
         DoorRiders=Riders;
+    }
+    if (HasCargoDoors(FleetVariant) && FleetParts.Num()==PartCount(FleetVariant))
+    {
+        // The side doors slide with the rear leaves: out of the frame first, then back along the body.
+        // Same numbers as Tools/Atelier/CarBody/cars/proxity/motion.py, which checks them against the mesh.
+        const double Travel=OpenAngle/68.;
+        const double Out=9.*FMath::SmoothStep(0.,.22,Travel), Back=84.*FMath::SmoothStep(.132,1.,Travel);
+        for (int32 I=0;I<2;++I) FleetParts[FirstSlidingPart+I]->SetRelativeLocation(SlideAnchors[I]+FVector(-Back,I ? Out : -Out,0));
     }
     for (const auto& Door:FleetDoors)
     {
         const double Travel=OpenAngle/68.;
-        if (FleetVariant==2)
+        if (HasCargoDoors(FleetVariant))
         {
             const double Side=Door->GetRelativeLocation().Y>0 ? 1. : -1.;
             Door->SetRelativeRotation(FRotator(0,-Side*112.*Travel,0));
             continue;
         }
         // OpenAngle stays in the replicated 0..68 range used for receiving bags.
-        const double Pitch=(IsMotorcycle() || FleetVariant==UrusVariant) ? -55. :
-            FleetVariant==3 ? FMath::RadiansToDegrees(1.56) : FleetVariant==6 ? -35. : -40.;
-        const FQuat Swing=FRotator(Pitch*Travel*EngineEnd(),0,0).Quaternion();
-        Door->SetRelativeRotation(Swing);
-        if (MotorParts.Num()!=9) continue;
-        for (int32 I=5;I<9;I+=2)
-        {
-            auto* Sleeve=MotorParts[I].Get();
-            auto* Rod=MotorParts[I+1].Get();
-            const FVector Offset=Door->GetRelativeLocation()-Sleeve->GetRelativeLocation();
-            const FVector Tip=Rod->GetRelativeLocation();
-            const FQuat Align=FQuat::FindBetweenNormals((Offset+Tip).GetSafeNormal(),(Offset+Swing.RotateVector(Tip)).GetSafeNormal());
-            Sleeve->SetRelativeRotation(Align);
-            Rod->SetRelativeRotation(Swing.Inverse()*Align);
-        }
+        const double Pitch=HasTailgate(FleetVariant) ? FMath::RadiansToDegrees(1.56) :
+            (IsMotorcycle() || HasDoorParts(FleetVariant)) ? -55. : -40.;
+        Door->SetRelativeRotation(FRotator(Pitch*Travel*EngineEnd(),0,0));
     }
 }

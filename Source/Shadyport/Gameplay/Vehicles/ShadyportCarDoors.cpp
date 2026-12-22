@@ -1,36 +1,33 @@
 #include "ShadyportCar.h"
 #include "ShadyportCharacter.h"
 #include "Engine/World.h"
-#include "ShadyportSideDoors.h"
 #include "ShadyportDoorAudio.h"
 #include "Components/StaticMeshComponent.h"
 
 void AShadyportCar::UseSideDoor(int32 Seat, const FVector& Position, bool bExit)
 {
-    if (!HasAuthority() || FleetVariant < 1 || FleetVariant > 7) return;
+    if (!HasAuthority() || !HasScissorDoors(FleetVariant)) return;
     const double Y = GetActorTransform().InverseTransformPosition(Position).Y;
     const bool bRight = Y > 0.;
-    const bool bRear = Seat >= 2 && FleetVariant >= 3 && FleetVariant <= 5;
     // Front seats use their own door, unless a blocked side sends the exit across the car.
     const bool bAcross = bExit && (Seat == 0 ? Y > 1. : Y < -1.);
-    const uint8 Door = Seat < 2 && !bAcross ? uint8(Seat) : uint8((bRear ? 2 : 0) + (bRight ? 1 : 0));
+    const uint8 Door = Seat < 2 && !bAcross ? uint8(Seat) : uint8(bRight ? 1 : 0);
     AnimateSideDoor(Door,bExit,false,false);
 }
 
 void AShadyportCar::ExitHold(uint8 Seat,bool Start)
 {
-    if (FleetVariant<1 || FleetVariant>7) return;
-    // Dismount always tries the seat's own side first. The rear seat is on the right.
-    const uint8 Door=Seat<2 ? Seat : (FleetVariant>=3 && FleetVariant<=5 ? 3 : 1);
+    if (!HasScissorDoors(FleetVariant)) return;
+    // Dismount always tries the seat's own side first.
+    const uint8 Door=Seat<2 ? Seat : 1;
     if (HasAuthority()) AnimateSideDoor(Door,true,Start,!Start);
     else AnimateSideDoor_Implementation(Door,true,Start,!Start);
 }
 
 void AShadyportCar::AnimateSideDoor_Implementation(uint8 Door, bool bExit, bool bPreparing, bool bCancel)
 {
-    if (Door >= 4 || FleetVariant < 1 || FleetVariant > 7 ||
+    if (Door >= 2 || !HasScissorDoors(FleetVariant) ||
         GetNetMode() == NM_DedicatedServer || !FApp::CanEverRender()) return;
-    if (!SideDoorVisual) SideDoorVisual = MakeShared<FShadyportSideDoors>();
     auto& Motion = SideMotion[Door];
     if ((bPreparing && Motion.Preparing) || (bCancel && !Motion.Preparing)) return;
     Motion.Preparing=bPreparing;
@@ -46,26 +43,16 @@ void AShadyportCar::AnimateSideDoor_Implementation(uint8 Door, bool bExit, bool 
 
 void AShadyportCar::ResetSideDoors()
 {
-    if (SideDoorVisual) SideDoorVisual->Reset();
-    SideDoorVisual.Reset();
     bSideDoorMoving = false;
     for (auto& Motion : SideMotion) Motion = {};
 }
 
 void AShadyportCar::TickSideDoors(float Dt)
 {
-    if (DoorCrumple != Crumple || DoorFolds != SideFolds || DoorPitCount != Pits.Num() || DoorPanes != BrokenPanes)
-    {
-        SideDoorVisual->Reset();
-        DoorCrumple = Crumple;
-        DoorFolds = SideFolds;
-        DoorPitCount = Pits.Num();
-        DoorPanes = BrokenPanes;
-    }
-    float Degrees[4] = {};
+    float Degrees[2] = {};
     uint8 Closed = 0;
     bool bMoving = false;
-    for (int32 I = 0; I < 4; ++I)
+    for (int32 I = 0; I < 2; ++I)
     {
         auto& Motion = SideMotion[I];
         if (!Motion.bActive) continue;
@@ -101,11 +88,17 @@ void AShadyportCar::TickSideDoors(float Dt)
         bMoving |= Motion.bActive;
         if (!Motion.bActive) Closed |= 1 << I;
     }
-    SideDoorVisual->Update(FleetVariant, Degrees, Body.Get(), nullptr, FleetParts);
-    for (int32 I = 0; I < 4; ++I)
+    // The leaves are split at the front pillars. Their outward cant grows with the lift.
+    if (FleetParts.Num() == 8)
+        for (int32 I = 0; I < 2; ++I)
+        {
+            const double Lift = FMath::Clamp(Degrees[I], 0.f, 30.f);
+            FleetParts[6 + I]->SetRelativeRotation(FRotator(-Lift, (I ? -1. : 1.) * Lift * 12. / 56., 0));
+        }
+    for (int32 I = 0; I < 2; ++I)
     {
         if (!(Closed & (1 << I))) continue;
-        const FVector Latch(I >= 2 ? -100. : -25., (I & 1 ? 1. : -1.) * CollisionExtent().Y, 0.);
+        const FVector Latch(-25., (I ? 1. : -1.) * CollisionExtent().Y, 0.);
         ShadyportDoorAudio::Play(GetWorld(), GetActorTransform().TransformPosition(Latch));
     }
     bSideDoorMoving = bMoving;

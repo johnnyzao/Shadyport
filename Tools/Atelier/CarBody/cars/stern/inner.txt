@@ -1,0 +1,5 @@
+# Slots that must never show through the closed body. Aluminium is a visible trim on this car, so it is not one.
+Bay242932 lining behind the panels
+Bay1C2026 bays and wells
+Bay9EAAB6 engine and suspension metal
+Bay252D38 engine cover

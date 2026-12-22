@@ -1,0 +1,14 @@
+# Places the look for holes may skip, each one seen and accepted. kind x y z radius reason
+speck 199 -87 42 26 brake disc and tread grooves seen between the spokes
+speck -180 -87 42 26 brake disc and tread grooves seen between the spokes
+speck -260 -99 84 3 gap between the rear bumper and the bed
+speck 119 -120 142 4 lower glass of the towing mirror seen past its edge
+speck 274 -84 70 4 corner of the fog lamp seen from the side
+speck 268 -89 97 4 end of the lower headlamp seen from the front
+speck -290 -85 104 4 corner of the reversing lamp seen across the tailgate gap
+hole 131 -104 141 4 daylight between the mirror arm and its foot
+hole -79 -79 55 4 dark sill of the back wall in the gap between cab and bed
+hole -290 -81 112 5 sky seen past the tail lamp post along the tailgate gap
+hole 147 -85 39 4 daylight under the car behind the front wheel
+hole 139 -92 42 4 daylight under the car behind the front wheel
+hole -283 -89 85 4 end of the slit between bed and bumper seen level, under 1 cm2

@@ -15,7 +15,7 @@ namespace BayHeists::Missions
     static_assert(sizeof(Credits)/sizeof(Credits[0])==GoodWitness+1);
     inline constexpr int Picks=3, CancelSeconds=120, ResponseSeconds=60;
     inline constexpr int SmashSeconds=45, GuardSeconds=180, ReportSeconds=30;
-    inline constexpr int Antibiotics=129, Evidence=133, Cargo=134, FirstPainting=135, Wharf=2;
+    inline constexpr int Antibiotics=129, Evidence=133, Cargo=134, FirstPainting=135, CargoVan=17; // AShadyportCar::ProxityVariant
     inline constexpr double VisitCm=1500.;
 
     enum class QuietResult { Continue, Cleared, Alarmed, Unavailable };
@@ -132,7 +132,7 @@ namespace BayHeists::Missions
         bool Taken=false;
         bool Load(int Id,int Variant,int Integrity,bool AtWarehouse)
         {
-            if (!Taken || InitialIntegrity || Id<=0 || Id!=ItemId || Variant!=Wharf ||
+            if (!Taken || InitialIntegrity || Id<=0 || Id!=ItemId || Variant!=CargoVan ||
                 Integrity<=0 || !AtWarehouse) return false;
             InitialIntegrity=Integrity;
             return true;

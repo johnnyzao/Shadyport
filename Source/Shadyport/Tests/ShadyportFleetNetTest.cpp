@@ -78,7 +78,7 @@ namespace ShadyportWalkthrough
         static FVector Previous[3];
         static uint32 Original[3];
         // Rear car, middle car, side-on target. Rotate all four classes through each role.
-        constexpr int32 Cases[][3]={{3,1,2},{1,7,3},{7,2,1},{2,3,7}};
+        constexpr int32 Cases[][3]={{18,11,17},{11,7,18},{7,17,11},{17,18,7}};
         if (Phase<0) return;
         AShadyportCar* Cars[3]={};
         const bool Staged=World->GetGameState<AShadyportGameState>() && StageFleet(*World,Cars);

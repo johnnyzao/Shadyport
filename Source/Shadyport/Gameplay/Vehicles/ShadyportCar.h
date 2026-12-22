@@ -163,13 +163,29 @@ public:
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
     static const TCHAR* FleetName(int32 Variant);
-    static constexpr int32 FirstGarageCar=1, LastGarageCar=10;
-    static constexpr int32 UrusVariant=LastGarageCar;
+    static constexpr int32 FirstGarageCar=7, LastGarageCar=18, LamboVariant=7;
+    static constexpr int32 AurochVariant=10, TartanVariant=11, SternVariant=12, NightlineVariant=13, KoukiVariant=14, SopraVariant=15, RennardVariant=16, ProxityVariant=17, IronhornVariant=18;
+    // What a new car is until someone picks another model.
+    static constexpr int32 DefaultCar=TartanVariant;
     UPROPERTY(Replicated) bool bRearAccessLeft=false;
     bool IsMotorcycle() const { return FleetVariant==8 || FleetVariant==9; }
-    static constexpr int32 LastFourWheelVariant=7;
+    // Cars drawn in parts, with a mesh for each door, the bonnet and the hatch. New ones take the next ID.
+    static constexpr bool HasDoorParts(int32 Variant) { return Variant>=AurochVariant && Variant<=LastGarageCar; }
+    // Two leaves that rise on their front hinge, driven by UseSideDoor and ExitHold. No back seat.
+    static constexpr bool HasScissorDoors(int32 Variant) { return Variant==LamboVariant; }
+    // The cargo of the van opens with two sliding side doors and two rear leaves, all driven by OpenAngle. No Boot part.
+    static constexpr bool HasCargoDoors(int32 Variant) { return Variant==ProxityVariant; }
+    // The boot is a tailgate with its hinge at the bottom: it drops level with the bed. OpenAngle drives it as any other lid.
+    static constexpr bool HasTailgate(int32 Variant) { return Variant==IronhornVariant; }
+    // Side doors for people with a mesh of their own, in the order front left, front right, rear left, rear right. The coupes and the van only have the front pair.
+    static constexpr int32 DoorLeaves(int32 Variant) { return !HasDoorParts(Variant) ? 0 : Variant==NightlineVariant || Variant==KoukiVariant || Variant==SopraVariant || Variant==RennardVariant || HasCargoDoors(Variant) ? 2 : 4; }
+    // Parts in the file of a car with door parts: body, wheels and bonnet, then the doors and the boot or the cargo doors.
+    static constexpr int32 PartCount(int32 Variant) { return HasCargoDoors(Variant) ? 12 : 7+DoorLeaves(Variant); }
+    // The sliding pair, left and right, inside those parts.
+    static constexpr int32 FirstSlidingPart=8;
+    static constexpr bool IsFourWheeled(int32 Variant) { return Variant==LamboVariant || HasDoorParts(Variant); }
     // Stable travel and network IDs. Never reuse retired slots.
-    inline static constexpr int32 GarageCars[]={1,2,3,4,5,6,7,8,9,10};
+    inline static constexpr int32 GarageCars[]={7,8,9,10,11,12,13,14,15,16,17,18};
     static constexpr int32 GarageCount=UE_ARRAY_COUNT(GarageCars);
     static constexpr bool IsGarageCar(int32 Variant)
     {
@@ -177,17 +193,17 @@ public:
     }
     static int32 GarageSelection(int32 Variant)
     {
-        return IsGarageCar(Variant) ? Variant : FirstGarageCar;
+        return IsGarageCar(Variant) ? Variant : DefaultCar;
     }
     ShadyportDriving::Tune DriveTune() const;
     static AShadyportCar* Near(AActor* Player,bool Rear=false);
 private:
     friend struct FShadyportDoorTest;
+    friend struct FShadyportDoorPartsTest;
     UFUNCTION(NetMulticast, Reliable)
     void AnimateSideDoor(uint8 Door, bool bExit, bool bPreparing, bool bCancel);
     void TickSideDoors(float Dt);
     void ResetSideDoors();
-    TSharedPtr<struct FShadyportSideDoors> SideDoorVisual;
     struct FDoorMotion
     {
         float Age = 0.f;
@@ -202,11 +218,7 @@ private:
     bool DoorOccupied[3]={};
     int32 DoorRiders=0;
     float DoorTime[3]={};
-    FDoorMotion SideMotion[4];
-    uint32 DoorCrumple = 0;
-    uint64 DoorFolds = 0;
-    int32 DoorPitCount = 0;
-    uint8 DoorPanes = 0;
+    FDoorMotion SideMotion[2];
     bool bSideDoorMoving = false;
     friend class AShadyportGameMode;
     static TConstArrayView<FShadyportCarShape> CollisionShapes(int32 Variant);
@@ -302,6 +314,7 @@ private:
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Bonnet;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> MotorParts;
     FVector HoodAnchors[5]{};
+    FVector SlideAnchors[2]{}; // Closed position of the sliding doors.
     float HoodPhase=0;
     bool HoodOpen=false;
     void MoveFleetParts(float Dt);
@@ -335,9 +348,8 @@ private:
     UPROPERTY() TObjectPtr<class UStaticMesh> FleetOriginal;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetParts;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetWheels;
-    UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetBrakes;
     UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> FleetDoors;
-    UPROPERTY(ReplicatedUsing=OnRep_FleetVariant) int32 FleetVariant=FirstGarageCar;
+    UPROPERTY(ReplicatedUsing=OnRep_FleetVariant) int32 FleetVariant=DefaultCar;
     UFUNCTION() void OnRep_FleetVariant();
     bool ApplyFleetVariant(int32 Variant);
     bool FleetReady=false;

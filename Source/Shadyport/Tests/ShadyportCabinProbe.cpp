@@ -44,7 +44,7 @@ namespace
                 if (!Car) return;
                 Car->SetGarageHome(Start);
                 Car->Park();
-                Car->SelectFleetCar(1);
+                Car->SelectFleetCar(AShadyportCar::DefaultCar);
                 Car->bEast=Driver->East();
                 Car->SetOwner(PC);
                 Driver->SetActorLocation(Start+FVector(0,-220,25));

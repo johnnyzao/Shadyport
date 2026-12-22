@@ -6,7 +6,7 @@ On 18 December 2026, the player chose Direto 01 for the Tidal GT, Bica, Apex, Re
 - `ElevenLabs-01.wav` keeps the first original take in stereo. [Generation in ElevenLabs Sound Effects v3](https://elevenlabs.io/app/sound-effects/history?id=HEPujNcepDQ2aP7XSdcY), requested duration of 0.5 s, influence of 30%, no looping.
 - SHA-256 of the approved file `7085ccd8cb201ea1626084156ed963969248b8b60fae9253e361868784062ed0`.
 
-The game loads the PCM from `Content/Shadyport/Fleet/door-direct01.pcm`. The `Shadyport.TestSideDoors` trial in the TestZone checks the six garage models and the restoration of the bodywork after closing. The studio GT and the Lambo keep their own behaviour.
+The game loads the PCM from `Content/Shadyport/Fleet/door-direct01.pcm`. The `Shadyport.TestSideDoors` trial in the TestZone checks the garage models and the restoration of the bodywork after closing. The six cars it was first chosen for left the game on 22 December 2026. The sound stays on the cars that replaced them. The Lambo keeps its own behaviour.
 
 ## Original request
 

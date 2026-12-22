@@ -3,13 +3,20 @@
 #include <cstdio>
 #include <initializer_list>
 using namespace ShadyportDriving;
+// The ten four-wheeled cars of the garage.
+constexpr int Ids[]={7,10,11,12,13,14,15,16,17,18};
+constexpr VehicleClass Types[]={VehicleClass::Supercar,VehicleClass::SportSUV,VehicleClass::Compact,VehicleClass::SportSedan,
+    VehicleClass::Supercar,VehicleClass::Supercar,VehicleClass::Supercar,VehicleClass::Supercar,VehicleClass::Van,VehicleClass::OffRoad};
+constexpr int Count=sizeof(Ids)/sizeof(int);
+constexpr Tune Car(int i) { return FleetProfile(Types[i],Ids[i]); }
 int main()
 {
-    Body cars[]={{193,82},{262,94},{392,149},{261,114},{281,104}};
-    for(int id=1;id<=5;++id)
+    Body cars[]={{229,104},{256,101},{213,89},{262,95},{230,89},{225,86},{226,91},{226,92},{239,92},{302,102}};
+    static_assert(sizeof(cars)/sizeof(Body)==Count);
+    for(int i=0;i<Count;++i)
     {
-        const Tune car=FleetProfile(VehicleClass(id),id);
-        cars[id-1].Mass=car.Mass;
+        const Tune car=Car(i);
+        cars[i].Mass=car.Mass;
         for(int hz : {30,60,120,240})
         for(int steer : {-1,1})
         for(int gas : {0,1})
@@ -17,7 +24,7 @@ int main()
         {
             float speed=km/.036f,rack=0,slip=0;
             Motion m;
-            for(int i=0;i<2*hz;++i)
+            for(int k=0;k<2*hz;++k)
             {
                 const float before=speed;
                 Advance(1.f/hz,float(gas),float(steer),true,speed,rack,slip,car,m);
@@ -45,12 +52,12 @@ int main()
     static_assert(!RearWheelsLocked(false,true,0,false,100));
     static_assert(RearWheelsLocked(true,true,0,false,100));
     // Incoming slip should fade gradually without growing or changing direction.
-    for(int id=0;id<8;++id)
+    for(int id=0;id<Count;++id)
     for(int hz : {30,60,120,240})
     for(int sign : {-1,1})
     for(int gas : {0,1})
     {
-        const Tune car=FleetProfile(id<6 ? VehicleClass(id) : VehicleClass::Supercar,id);
+        const Tune car=Car(id);
         Motion m;
         float speed=24.9f/.036f,rack=0,slip=sign*20.f;
         for(int k=1;k<=2*hz;++k)
@@ -63,13 +70,12 @@ int main()
         if(speed!=0 || slip!=0) return 10;
     }
     // Straight bumper pressure from rest with the half-centimetre sweep clearance.
-    auto tune=[](int id){return FleetProfile(id<6 ? VehicleClass(id) : VehicleClass::Supercar,id);};
     for(int hz : {120,240})
-    for(int i=0;i<8;++i) for(int j=0;j<8;++j)
+    for(int i=0;i<Count;++i) for(int j=0;j<Count;++j)
     {
-        const Tune drive=tune(i);
+        const Tune drive=Car(i);
         Body a,b;
-        a.Mass=drive.Mass; b.Mass=tune(j).Mass;
+        a.Mass=drive.Mass; b.Mass=Car(j).Mass;
         float dt=1.f/hz,x=-.5f,y=0,v=0,w=0,rack=0,slip=0;
         Motion motion;
         for(int k=0;k<2*hz;++k)
@@ -87,8 +93,8 @@ int main()
             w=RollUnderPush(w,dt);
             y+=w*dt;
         }
-        if(!(y>10)) { printf("blocked %d -> %d\n",i,j); return 6; }
-        if(hz==120 && j==3) printf("%d -> truck %.2f m\n",i,y*.01f);
+        if(!(y>10)) { printf("blocked %d -> %d\n",Ids[i],Ids[j]); return 6; }
+        if(hz==120 && j==Count-1) printf("%d -> truck %.2f m\n",Ids[i],y*.01f);
         for(int k=0;k<6*hz;++k) w=RollUnderPush(w,dt);
         if(w!=0) return 7;
     }

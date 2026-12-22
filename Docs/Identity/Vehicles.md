@@ -1,25 +1,29 @@
 # Vehicle identity
 
+On 22 December 2026 the Bica, Wharf, Thunder, Apex, Regent and Tidal GT left the game, with their meshes, sounds and exporters. The garage has the Lambo, two motorcycles and nine modelled cars. IDs 0 to 6 are retired and never reused. Dated entries below that name the old cars are the record of what was tested then.
+
 ## Fleet driving · 21 December 2026
 
-The player selected Lambo B and requested the same driving model across the garage, including motorcycles. It is the default for all ten driven vehicles on every map. The temporary End binding and A/B speedometer suffix have been retired. Use `Tools/Shadyport.ps1 Live -TestZone -DoorLineup` for the first nine vehicles or the TestZone car catalogue for any model. `-DriveRamps` starts seated in the Lambo.
+The player selected Lambo B and requested the same driving model across the garage, including motorcycles. It is the default for all twelve driven vehicles on every map. The temporary End binding and A/B speedometer suffix have been retired. Use `Tools/Shadyport.ps1 Live -TestZone -DoorLineup` for the whole garage or the TestZone car catalogue for any model. `-DriveRamps` starts seated in the Lambo.
 
-The geometry and response coefficients in `ShadyportRoadDynamics.h` are gameplay tuning. `ShadyportRoadStep.h` advances the speed-dependent steering, three forward gears, braking, combined tyre forces, load transfer, drag and rear lock at up to 1/240 s per step. The previous suspension sample supplies the support and compression of each wheel. Thunder splits rear drive between tandem axles. Wind RS and Spark 600 use two contacts, the bike fork and bank geometry, a lateral demand limit and rear contact steering during a wheelie. Airborne input cannot redirect travel. Vehicle damage, occupancy, ejection and driverless coasting remain separate. The server owns movement, collision, contact, damage and occupancy. See the network section below for owner prediction.
+The geometry and response coefficients in `ShadyportRoadDynamics.h` are gameplay tuning. `ShadyportRoadStep.h` advances the speed-dependent steering, three forward gears, braking, combined tyre forces, load transfer, drag and rear lock at up to 1/240 s per step. The previous suspension sample supplies the support and compression of each wheel. Wind RS and Spark 600 use two contacts, the bike fork and bank geometry, a lateral demand limit and rear contact steering during a wheelie. Airborne input cannot redirect travel. Vehicle damage, occupancy, ejection and driverless coasting remain separate. The server owns movement, collision, contact, damage and occupancy. See the network section below for owner prediction.
 
 | Vehicle | Nominal km/h | Handling |
 | --- | ---: | --- |
-| Bica | 65 | Short wheelbase and fast steering |
-| Wharf | 75 | Rear drive and softer compression |
-| Thunder | 90 | Six wheels, longer steering response |
-| Apex | 110 | Front-biased static load |
-| Regent | 120 | Rear drive and greater yaw inertia |
-| Tidal GT | 130 | Rear drive and quick turn-in |
 | Lambo | 150 | Approved B calibration |
 | Wind RS | 135 | Longer wheelbase and steadier steering |
 | Spark 600 | 105 | Shorter wheelbase and faster steering |
-| Urus | 110 | Separate load and torque distribution from Apex |
+| Auroch Matador (Urus) | 110 | Sports SUV with its own load and torque distribution |
+| Tartan Mulligan (Golf) | 105 | Hot hatch: the compact class on a 2.625 m wheelbase, front-led drive |
+| Stern Kanzler (S-Class) | 120 | The sedan drivetrain on a 3.106 m wheelbase, lower centre of mass |
+| Nightline Kaiju (R34) | 125 | Two doors and two seats, between the Stern Kanzler and the Rennard Blitz, 2.665 m wheelbase |
+| Kouki Touge (S14) | 115 | Two doors and two seats, rear drive, light and short, between the Tartan Mulligan and the Stern Kanzler, 2.525 m wheelbase |
+| Sopra Kaido (Supra) | 125 | Two doors and two seats, rear drive, the pace of the Nightline Kaiju with a softer launch, 2.55 m wheelbase |
+| Rennard Blitz (Porsche 911) | 140 | Two doors and two seats, engine behind and luggage in the nose, all-wheel drive, between the Nightline Kaiju and the Lambo, 2.45 m wheelbase |
+| Proxity Hauler (Proace City) | 75 | Panel van with two seats and a cargo room, front drive, 2.975 m wheelbase |
+| Ironhorn Goliath (Ram 3500) | 90 | Crew cab pickup with three seats and an open bed for cargo only, 3.791 m wheelbase |
 
-Development checks in TestZone include `Shadyport.TestRoadDynamics` (ten models, left/straight/right at 30, 60 and 120 Hz, brake to rest, wheelie on the straight), `Shadyport.TestRamps`, `Shadyport.TestRollRecovery` and `Shadyport.TestRampThrottle`. For keyboard input on a network client use `python Tools/RunTest.py -n 2 -- Tests/Walkthrough.ps1 -Scenario Coast -Pair -Render -NoCapture -Extra "-RoadInput=8"` with the garage ID. FleetNet compares panel-specific damage on the host and replicated health and mesh hashes across peers.
+Development checks in TestZone include `Shadyport.TestRoadDynamics` (twelve models, left/straight/right at 30, 60 and 120 Hz, brake to rest, wheelie on the straight), `Shadyport.TestRamps`, `Shadyport.TestRollRecovery` and `Shadyport.TestRampThrottle`. For keyboard input on a network client use `python Tools/RunTest.py -n 2 -- Tests/Walkthrough.ps1 -Scenario Coast -Pair -Render -NoCapture -Extra "-RoadInput=8"` with the garage ID. FleetNet compares panel-specific damage on the host and replicated health and mesh hashes across peers.
 
 Development DLL SHA-256 `68AFAB95349001844FE31F055288325FB99E84CE4621582B0DFAE2B92E4A46FA` passed 90 road cases, 98 ramp and obstacle cases, 294 recovery cases, 27 throttle cases, Drift and DriftExit. FleetNet matched all 100 ordered collision pairs. Local host/client acceleration and braking passed on Tidal GT, Wind RS and Spark 600. These checks do not measure handling under simulated packet loss or high latency.
 
@@ -65,7 +69,7 @@ In the TestZone, Development 6924, 391 solo trials without rendering passed in `
 
 In a rollover, the contact of the corners is complemented by a sweep of the oriented boxes of the bodywork. This way, the join of two planes can support the middle part of a door or the roof. The mirrors remain outside the boxes.
 
-The springs and the damping use the game tuning mass per support and the load distribution. The Thunder distributes the load over the three axles. The motorcycles have 16 cm of extension and 13 cm of compression at the wheels and keep the vertical speed when leaving the ramp. To climb a kerb they check the height of the top, the clearance above the chassis and the passage ahead.
+The springs and the damping use the game tuning mass per support and the load distribution. The motorcycles have 16 cm of extension and 13 cm of compression at the wheels and keep the vertical speed when leaving the ramp. To climb a kerb they check the height of the top, the clearance above the chassis and the passage ahead.
 
 In the TestZone, Development 9507 solo, 301 cases passed in `output/crestFleet3/patio.log`. They include 32 falls on the side up to the first contact at the crest, 60 head-on passes of the ten vehicles and six kerb tests. The Wind RS and the Spark 600 crossed 6 and 12 cm and stopped at 30 cm at about 23 km/h. The native capture `output/crestShot2/crest.png` shows the first contact of the Lambo on the high ramp. It does not cover all the angles, the city routes or replication.
 
@@ -73,18 +77,14 @@ In the TestZone, Development 9507 solo, 301 cases passed in `output/crestFleet3/
 
 The server blocks acceleration and reverse for 1.5 seconds whenever someone takes the wheel of a car, including when getting back in or changing seat. Steering and brakes remain available. The car keeps its inertia and, if the player keeps the throttle held down, it sets off without needing to press again. On the Wind RS and the Spark 600, the block lasts 1.2 seconds (`BikeIgnitionSeconds`) whenever the player takes over the driving. The recordings in `Assets/Vehicles/Audio/Motorbikes/*_KeyStart.wav` extend the cadence of each starter motor, keeping the original pitch, click and combustion. They are imported with `Tools/Audio/import_bike_key_start.py`.
 
-In the seven cars, the engine catches after 1.5 seconds, when the server unlocks the throttle (`CarIgnitionSeconds`). The `*_KeyStart.wav` recordings in `Assets/Vehicles/Audio/Engines/` extend only the starter motor. The initial click and the transition to the running engine are heard once, at the original speed and pitch. If the wait changes, also adjust the WAVs and import them again with `Tools/Audio/import_key_start.py`.
+In the cars, the engine catches after 1.5 seconds, when the server unlocks the throttle (`CarIgnitionSeconds`). The `*_KeyStart.wav` recordings in `Assets/Vehicles/Audio/Engines/` extend only the starter motor. The initial click and the transition to the running engine are heard once, at the original speed and pitch. If the wait changes, also adjust the WAVs and import them again with `Tools/Audio/import_key_start.py`.
 
 ## Garage acceleration · 19 December 2026
 
-In `FleetProfile`, the curve per variant already includes the intended effect of weight and traction. The Apex and the Regent both weigh 1.40 times the GT. The Apex takes advantage of all-wheel drive off the line and loses strength earlier. The Regent, with rear-wheel drive, recovers better from 50 to 100. The three sports cars of relative mass 1.00 differ in engine power. The braking keeps the previous calibration.
+In `FleetProfile`, the curve per variant already includes the intended effect of weight and traction. The braking keeps the previous calibration.
 
 | Variant | 0–50 km/h | 0–100 km/h | Top speed |
 |---|---:|---:|---:|
-| Original GT (0) | 1.88 s | 5.05 s | 130 km/h |
-| Apex (4) | 2.00 s | 6.06 s | 110 km/h |
-| Regent (5) | 2.04 s | 5.59 s | 120 km/h |
-| Tidal GT (6) | 1.75 s | 4.67 s | 130 km/h |
 | Lambo (7) | 1.40 s | 3.59 s | 150 km/h |
 
 Measurements of `Advance` at 120 Hz in a straight line, undamaged, flat out. For the garage, these values prevail over the class references below.
@@ -113,7 +113,7 @@ In the eight vehicles with wheels on both sides, the difference in vertical spee
 
 In the TestZone solo, `Shadyport.TestRollover` checks both edges of the high ramp with a controlled approach at about 130 km/h and steps of 1/30, 1/60 and 1/120 s. In Development, without rendering, the 48 rollover cases and the 84 suspension and jump cases passed. Visual and network assessment is missing.
 
-Each wheel has a spring and a shock absorber. The travel in relation to the bodywork goes from 12 cm of extension to 10 cm of compression. The Thunder uses six supports and the motorcycles use two in line. When the height difference exceeds the travel, the low wheel can lose contact. The tuning is still under assessment.
+Each wheel has a spring and a shock absorber. The travel in relation to the bodywork goes from 12 cm of extension to 10 cm of compression. The cars use four supports and the motorcycles use two in line. When the height difference exceeds the travel, the low wheel can lose contact. The tuning is still under assessment.
 
 In the TestZone solo, `Shadyport.TestWheelTravel` measures both sides of each ramp in the eight cars at about 23 km/h, plus the in-line pass on the two motorcycles. `Shadyport.TestRamps` checks the centred passes of the cars at three speeds. The Development run of 19 December passed 36 and 48 cases, respectively, without rendering. Visual and network assessment is missing. To drive manually, `Shadyport.DriveRamps` places the player in the Lambo in front of the highest ramp.
 
@@ -121,14 +121,14 @@ In the TestZone solo, `Shadyport.TestWheelTravel` measures both sides of each ra
 
 | Class | Model | GTA V reference | Relative mass | 0–100 km/h | Top speed | Reverse | 60–0 km/h | 100–0 km/h |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Entry-level compact | Bica | Brioso | 0.73 | 4.2 s | 165 km/h | 48 km/h | 10.5 m | 28.7 m |
-| Supercar | Tidal GT | Comet | 1.00 | 3.1 s | 194 km/h | 55 km/h | 7.9 m | 21.8 m |
-| Sports SUV | Apex | Toros | 1.40 | 3.3 s | 197 km/h | 56 km/h | 7.9 m | 21.8 m |
-| Sports sedan | Regent | Schafter V12 | 1.40 | 3.5 s | 196 km/h | 54 km/h | 6.7 m | 18.4 m |
-| Van | Wharf | Speedo | 1.48 | 6.6 s | 169 km/h | 47 km/h | 10.6 m | 29.2 m |
-| Jeep | Thunder | Dubsta 6x6 | 2.95 | 4.7 s | 152 km/h | 49 km/h | 10.5 m | 28.6 m |
+| Entry-level compact | Tartan Mulligan | Brioso | 0.73 | 4.2 s | 165 km/h | 48 km/h | 10.5 m | 28.7 m |
+| Supercar | Lambo | Comet | 1.00 | 3.1 s | 194 km/h | 55 km/h | 7.9 m | 21.8 m |
+| Sports SUV | Auroch Matador | Toros | 1.40 | 3.3 s | 197 km/h | 56 km/h | 7.9 m | 21.8 m |
+| Sports sedan | Stern Kanzler | Schafter V12 | 1.40 | 3.5 s | 196 km/h | 54 km/h | 6.7 m | 18.4 m |
+| Van | Proxity Hauler | Speedo | 1.48 | 6.6 s | 169 km/h | 47 km/h | 10.6 m | 29.2 m |
+| Pickup | Ironhorn Goliath | Dubsta 6x6 | 2.95 | 4.7 s | 152 km/h | 49 km/h | 10.5 m | 28.6 m |
 
-Values calculated with the game model in a straight line, with steps of 1/120 s. The braking uses **S**, without reaction time. Mass only counts in collisions.
+Values calculated with the game model in a straight line, with steps of 1/120 s. The braking uses **S**, without reaction time. Mass only counts in collisions. This table is the class reference of December 16. The nominal speeds at the top of the page are the current ones.
 
 <a id="comportamento"></a>
 ## Behaviour
@@ -136,15 +136,15 @@ Values calculated with the game model in a straight line, with steps of 1/120 s.
 - **Tyres.** The drive force, the drag, the grip, the peak angle, the steering lock and the inertia come from the `handling.meta` of each reference, published in [gta-v-data-dumps](https://github.com/DurtyFree/gta-v-data-dumps). The shape of the curves, the braking and the steering aids are ours, because the GTA V code is not public.
 - **Cornering without the handbrake (under assessment).** In the garage cars with intact tyres, the steering comes in more slowly at high speed. If the rear steps out, keeping the throttle on and releasing the steering can leave the car spinning. A brief correction should stabilise by itself. After a demanding corner at high speed, the assistance returns progressively as you slow from 76% to 62% of top speed. Countersteer and undo the correction as the car straightens. Easing the throttle also helps, at the cost of speed. The motorcycles, the punctures and the drift with Space keep their own rules.
   - **Loss of grip under acceleration (20 December, under assessment).** In the normal profile, the rear loses more grip when you insist on the throttle in a fast corner. The additional loss depends on the model, the lateral load and the drift angle. It only grows above 40% steering and when the car is already rotating in the requested direction. Releasing the throttle or countersteering removes that additional loss. The experimental comparison profile keeps its tuning.
-  - **Corner entry.** Brake in a straight line before a tight corner. At high speed, the lateral limit in g is 1.35 on the Bica, 1.45 on the Wharf, 1.40 on the Thunder, 1.28 on the Apex, 1.55 on the Regent, 1.75 on the Tidal GT and 2.10 on the Lambo. The additional loss starts at 57% of top speed, or 68% on the Regent and the Tidal, and grows over 28 percentage points. Even if the bodywork rotates, the trajectory opens. Braking with the steering already turned also limits the rotation. The help in manoeuvres returns progressively as speed drops.
-  - In Development solo, use `Shadyport.FleetHandling 2` for the default integration, `1` for the previous experiment and `0` for the previous steering. With `0`, use `Shadyport.BicaDrift 1` to compare with the approved drift of the Bica. The test `Tests/FleetCornering.cpp` measures the trajectory by the sum of the orientation and the slip on IDs 1 to 7.
-  - **Fast corner exit.** The additional load starts to accumulate above 82% of top speed with more than 65% of steering and throttle. To affect the recovery you have to exceed about 85% of top speed and sustain the corner. When the steering is released, the car keeps part of the rotation even when the initial slip is small. Countersteering unloads the rear. To repeat the case of the Regent at 100 km/h in the TestZone, use `-Extra '-CornerSlip -BendExit'` in the following test. It releases A after 1.5 s of cornering and confirms that the Regent straightens without countersteering.
+  - **Corner entry.** Brake in a straight line before a tight corner. At high speed each class has its own lateral limit, 2.10 g on the Lambo, and loses more grip towards its top speed. Even if the bodywork rotates, the trajectory opens. Braking with the steering already turned also limits the rotation. The help in manoeuvres returns progressively as speed drops.
+  - In Development solo, use `Shadyport.FleetHandling 2` for the default integration, `1` for the previous experiment and `0` for the previous steering. The test `Tests/FleetCornering.cpp` measures the trajectory by the sum of the orientation and the slip on the Lambo.
+  - **Fast corner exit.** The additional load starts to accumulate above 82% of top speed with more than 65% of steering and throttle. To affect the recovery you have to exceed about 85% of top speed and sustain the corner. When the steering is released, the car keeps part of the rotation even when the initial slip is small. Countersteering unloads the rear. To repeat in the TestZone, use `-Extra '-CornerSlip -BendExit'` in the following test. It releases A after 1.5 s of cornering and confirms that the Stern Kanzler straightens without countersteering.
   - To repeat in the TestZone, use `python Tools/RunTest.py -n 1 -- Tests/Walkthrough.ps1 -Scenario Drift -Extra '-CornerSlip' -NoCapture`. The test puts the car at 125 km/h, turns with W+A until it exceeds 21° of drift, releases A for 0.65 s and presses D until it drops below 6°. It checks the recovery after 1.2 s. The test in `Tests/rules.cpp` compares holding the throttle, correcting and decelerating in both directions at 30, 60, 120 and 240 Hz.
-  - In `Tests/rules.cpp`, the eight cars do one second of cornering flat out, at top speed and after braking to 55 km/h. The mean radius is measured by the distance covered and the change in direction of the velocity.
-- **Normal drift (W + Space + A or D).** The throttle keeps the drift going. On the garage Tidal GT (ID 6) and the Apex, the rear responds earlier and opens more. The opposite key takes the car to the other side.
-- **Drift and drop (without W, Space + A or D).** The driver releases the throttle, locks the rear wheels and turns. On the Tidal GT the rear regains support as the angle increases. On the Apex the previous response stays.
-- **Tuning under assessment, 20 December.** In a normal corner, the Regent releases the rear later in changes of direction, the Tidal GT keeps more speed under acceleration and the Lambo changes trajectory faster. The test in `Tests/rules.cpp` separates the three manoeuvres at 95 km/h and compares high speed at the top speed of each model.
-  - In the Yard, use `python Tools/RunTest.py -n 1 -- Tests/Walkthrough.ps1 -Scenario Drift -Extra "-CurveModel=6 -CurveDrop" -NoCapture`. Use `-CurveDrift` to accelerate with the handbrake or only `-CurveModel=6` to turn. IDs 4, 5, 6 and 7 correspond to Apex, Regent, Tidal GT and Lambo. The Regent reverses the steering after a third of a second in the normal corner.
+  - In `Tests/rules.cpp`, the garage cars do one second of cornering flat out, at top speed and after braking to 55 km/h. The mean radius is measured by the distance covered and the change in direction of the velocity.
+- **Normal drift (W + Space + A or D).** The throttle keeps the drift going. The opposite key takes the car to the other side.
+- **Drift and drop (without W, Space + A or D).** The driver releases the throttle, locks the rear wheels and turns.
+- **Tuning under assessment, 20 December.** In a normal corner, the Lambo changes trajectory faster. The test in `Tests/rules.cpp` separates the three manoeuvres at 95 km/h and compares high speed at the top speed of each model.
+  - In the Yard, use `python Tools/RunTest.py -n 1 -- Tests/Walkthrough.ps1 -Scenario Drift -Extra "-CurveModel=7 -CurveDrop" -NoCapture`. Use `-CurveDrift` to accelerate with the handbrake or only `-CurveModel=7` to turn. The number is the garage ID.
 - **Space without W.** Locks the rear wheels. With steering, the car spins and stops. In a straight line, it brakes less than **S**.
 - **S.** Brakes to a stop and continues into reverse.
 - **Bodywork.** Lifts the front when accelerating, dives when braking and leans outwards in corners. The effect is visual.
@@ -160,7 +160,7 @@ Each wheel counts its shots on the server. The tyre stays whole until the last s
 
 Armouring only increases the number of shots. The hub drops until the rim touches the ground and the bodywork leans to that side. The marks and the shots ignore the tyre that has already gone.
 
-The car always moves, even with all its wheels on their rims. Values for the Tidal GT, flat out.
+The car always moves, even with all its wheels on their rims. Measured on the GT chassis of December 2026, flat out.
 
 | Wheels on rims | Deviation in one second, hands off, at 60 km/h | Turning in one second | Drifting on its own | Top speed |
 | --- | ---: | ---: | ---: | ---: |
@@ -171,9 +171,8 @@ The car always moves, even with all its wheels on their rims. Values for the Tid
 | Four | Varies | 44° to 71° | Up to 21° | 112 km/h |
 
 - **Driving.** The punctured wheel drags, pulls the steering to its side and loses grip. With only one punctured tyre the car pulls away, but does not drift on its own.
-- **Four punctures.** The rear lets go by itself, now to one side, now to the other. The maximum drift ranges from 11° on the Thunder to 29° on the Bica. Whoever corrects the steering keeps the heading within 5°.
+- **Four punctures.** The rear lets go by itself, now to one side, now to the other. The maximum drift depends on the model. Whoever corrects the steering keeps the heading within 5°.
 - **Drift with Space.** It stays between 42° and 44°. The pace drops from 53 to 39 km/h with all four on rims.
-- **Thunder.** The two rear wheels on each side share the effect.
 - **Sound.** A shot on a whole tyre gives only the thud on the rubber. The air only comes out in the burst. After that, shots on the rim sound like sheet metal. The bare rim is heard from the side that was punctured. In the recording of the game output, that side was 5 to 6.5 dB above the other between 1 and 9 kHz. With all four on rims, the sides differ by 0.1 dB. The [origin of the sound](../../Assets/Vehicles/Audio/Rim/README.md) is next to the file. The tyre squeal drops with each wheel lost. The burst comes from the position of the wheel and alternates between four variants.
 - **Armouring.** It belongs to the car. It is fitted and removed in **K → Vehicles → Armored tires**, on the nearest car. Changing the tyre set restores all four. No car comes armoured from the factory.
 - **Repair.** Assign the Estiva kit (Dockhand) to slot 3 or 4 of the quick bar. With the inventory closed, press the slot key while standing still with your feet on the ground. If you move, the repair is cancelled and you keep the kit. The repair takes 6 seconds and can be started from any side of the stopped car, up to 1.8 m from the limits of the bodywork. The bonnet opens automatically during the repair and returns to its previous position when it finishes or is interrupted. The kit restores the integrity to 100% and repairs windows, tyres, bodywork, engine and tank, keeping the armouring. It works even with integrity at zero, provided that the car has not exploded. Returning to the garage and changing model also restore the tyres. Returning to the garage keeps the armouring.
@@ -189,32 +188,13 @@ The rules are in [ShadyportTyres.h](../../Source/Shadyport/Gameplay/Vehicles/Sha
 
 Total height above the ground, in centimetres, with antennas and wings included. The game's bodies are wider than the real ones, so each target starts from the proportion of the reference and is adjusted to the size of the model.
 
-| Class | Model | Before | Now | Real reference | GTA V / FiveM |
-| --- | --- | ---: | ---: | --- | --- |
-| Supercar | Tidal GT | 135 | 145 | Porsche 911 Turbo S, 131 | Comet 134, Zentorno 124 |
-| Entry-level compact | Bica | 142 | 156 | Volkswagen up!, 150, and Fiat 500, 153 | Brioso 155, Blista 147 |
-| Van | Wharf | 205 | 228 | Ford Transit Custom, 200 to 237 | Speedo 218, Burrito 213 |
-| 6x6 jeep | Thunder | 271 | 300 | Mercedes G 63 AMG 6x6, 221 | Dubsta 6x6 231 |
-| Sports SUV | Apex | 175 | 198 | Lamborghini Urus, 164 | Toros 185, Baller 187 |
-| Sports sedan | Regent | 165 | 188 | Mercedes-AMG S 63, 152 | Schafter 154 |
+The nine modelled cars keep the proportions of their own drawings. Their heights are in the `Measurements.md` of each folder in `Assets/Vehicles`. The six older bodies were raised by category. The GTA V measurements come from the model boxes in [gta-v-data-dumps](https://github.com/DurtyFree/gta-v-data-dumps).
 
-The Regent and the Apex exceed the references on purpose. The player is 182 cm tall and, in third person, sees from 181 to 194 cm above the ground depending on the tilt of the view. Below that the cars look low. Around 204 cm visible gaps open over the Apex's wheels. The GTA V measurements come from the model boxes in [gta-v-data-dumps](https://github.com/DurtyFree/gta-v-data-dumps).
+The values are in [ShadyportFleetHeight.h](../../Source/Shadyport/Gameplay/Vehicles/ShadyportFleetHeight.h). For a car that asks for it, the same function raises the bodywork, the windows, the collisions, the dents and the heads of the occupants. The wheels, the sills and the low bumpers keep their position. The `.fvc` files keep the original measurements.
 
-The values are in [ShadyportFleetHeight.h](../../Source/Shadyport/Gameplay/Vehicles/ShadyportFleetHeight.h). The same function raises the bodywork, the windows, the collisions, the dents and the heads of the occupants. The wheels, the sills and the low bumpers keep their position. The `.fvc` files keep the original measurements.
+## Starting car
 
-## Tidal GT · Maré GT
-
-The base garage and the Bay use identifier 6 for the approved Tidal GT. The Bica keeps identifier 1 and is still the starting car. The original studio model keeps index 0. In the Admin menu, choose the garage entry to use the new version.
-
-The Tidal uses the `Supercar` driving class, with a 2.92 m wheelbase. The front and rear tracks measure 1.74 m and 1.86 m. The height profile keeps the original scale. The cabin windows are divided into four independent panels.
-
-To generate `tide.fvc` and `tideBay.fvc`, run `node Tools/export_tidal.mjs` in the root. The exporter reads `tide.glb` and `motor.json` from `Assets/Vehicles/Models/Tide/`. An optional argument gives a destination folder to compare the files without replacing the fleet's.
-
-With `UE_ROOT` set and the Development editor compiled, `python Tests/fleet_network.py --development --tidal` tests the Tidal and the Bica entering the same local server.
-
-## Regent
-
-The Regent has a wheelbase of 3.164 m. The garage and the Bay use identifier 5. The Bica is still the starting car.
+The starting car is the Tartan Mulligan (`AShadyportCar::DefaultCar`).
 
 See the [garage and the controls](../OpenBay.md#garagem-da-base), the [driving profiles](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDriving.h) and the [fleet catalogue](../../Source/Shadyport/Gameplay/Vehicles/ShadyportPlayableFleet.cpp).
 
@@ -228,15 +208,15 @@ From outside, E takes the first free seat, starting with the wheel. Interactions
 
 ## Trunks in the game
 
-In the driver's seat, the E key opens and closes the trunk. The Bica, the Apex and the Regent open to 40° and the Tidal GT to 35°. The Wharf opens the two side doors at the rear and the Thunder lowers the tailgate of the box.
+In the driver's seat, the E key opens and closes the trunk. Most boots open to 68°. The Proxity Hauler opens the two rear doors and the Ironhorn Goliath lowers the tailgate.
 
-To regenerate the panels of the five models other than the Tidal, run `node Tools/export_fleet_panels.mjs`. The Tidal keeps its own exporter. To test the six models in the Bay, create `output/fleet-boots` and start the game with `-ShadyportWalkthrough -ShadyportShoulderTest -FleetBootCheck`. Check the six `FLEET_BOOT PASS` lines and the closed, halfway and open captures.
+To test the boots in the Bay, create `output/fleet-boots` and start the game with `-ShadyportWalkthrough -ShadyportShoulderTest -FleetBootCheck`. Check one `FLEET_BOOT PASS` line per car and the closed, halfway and open captures.
 
 ## Driving posture · 18 December 2026
 
 The approved proposal is **04 Desportiva**. In the garage GT, the original proposal moved the seat back 7 cm, lowered it 4 cm and raised the steering column 7.9 cm. The adjustment in Unreal now aligns the cushion with the pelvis and moves the backrest away from the torso. The driver's spine leans 12° more, with compensation in the neck. The [profile of each car](../../Source/Shadyport/Gameplay/Vehicles/ShadyportDrivingPose.h) positions the head and the rim in relation to the chassis and the feet in relation to the pelvis. The passengers keep their seats. The modular backpack is hidden while driving.
 
-The Lambo uses the flat-bottomed steering wheel of its own cabin. The rim, the red mark, the spokes and the controls turn together. The driver's seat follows the new alignment of the spine. The update of the driver's bones stays active when the bodywork covers the character, including on the Wharf's client.
+The Lambo uses the flat-bottomed steering wheel of its own cabin. The rim, the red mark, the spokes and the controls turn together. The driver's seat follows the new alignment of the spine. The update of the driver's bones stays active when the bodywork covers the character, including on the client of a van.
 
 When re-exporting the interiors, check the part ranges in ShadyportFleetMeshes.cpp, the lateral orientation of the steering wheel, the hands on the rim and the height of the eyes through the window. Test the studio GT and the garage one separately.
 
@@ -246,7 +226,7 @@ To check in Unreal in game mode, get in as driver in the TestZone and bring the 
 
 ### Passengers · Desportiva 04
 
-The eight cars have a front right seat. The third occupant travels behind the front passenger, in the right side seat, in both GTs, the Bica, the Wharf, the Thunder, the Apex and the Regent. The Lambo has two seats. The passengers follow the suspension of the cabin, put away the backpack and rest their hands next to their thighs. The angle of the legs depends on the room for the feet. Only the driver follows the steering wheel.
+Every car has a front right seat. In the Auroch, Tartan, Stern and Ironhorn a third occupant travels behind the front passenger. The others have two seats. The passengers follow the suspension of the cabin, put away the backpack and rest their hands next to their thighs. The angle of the legs depends on the room for the feet. Only the driver follows the steering wheel.
 
 In the TestZone, the network trial uses two Unreal instances in game mode with `-RenderOffscreen`. After `Shadyport.TestSteering road N` on the host, use `Shadyport.TestPassenger 1` or `Shadyport.TestPassenger 2` on the host, wait for replication and start `Shadyport.TestPassenger sample` on both players. The client drives with `Shadyport.TestSteering road sample`. Check both corners, the attachment to the bodywork, the position of the hip, the height of the clothing in relation to the expected cushion and the angles of the knees and elbows. The trial assigns the seat directly and does not assess entry through the door.
 

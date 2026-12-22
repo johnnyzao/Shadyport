@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # Match all relevant areas, including shared files. Arguments never come from Git.
 AREAS = {
-    "vehicles": ("vehicle|veiculo|fleet|frota|drift|maregt|cabin(?!et)|pneu|lugares|lambo|urus", "drift fleet"),
+    "vehicles": ("vehicle|veiculo|fleet|frota|drift|maregt|cabin(?!et)|pneu|lugares|lambo|auroch", "drift fleet"),
     "camera": ("camera|shoulder|ombro|aim|mira|crosshair", "shoulder settings languages"),
     "animation": ("anim|pose|locom|carry|pele|skin|amplitude|gesture|gesto|character|personage|medkit|seringa", "locomotion shoulder skin amplitudes"),
     "weapons": ("weapon|arma|equipment|equipamento|estaleiro|damage|impact|caldeira|grenade", "duel languages skin amplitudes"),

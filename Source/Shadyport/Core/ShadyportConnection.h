@@ -35,7 +35,7 @@ public:
     FString LastAddress=TEXT("127.0.0.1:7777");
     FString LastSale;
     int32 LastProfile=0;
-    int32 LastGarageCar=1;
+    int32 LastGarageCar=0; // AShadyportCar::DefaultCar until the player picks one
     // The last visit was an Alpha-Tester room, so a lost connection selects TestZone.
     bool bAlpha=false;
     // Weapons loaded by the opening, one entry for each round of the cylinder.

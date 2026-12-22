@@ -1,0 +1,12 @@
+hole -200 -20 99 24 daylight between the blade of the wing and its painted base, as on the real car
+hole 32 -83 91 4 daylight between the mirror and the side window
+speck 172 -84 57 14 joint of the front bumper, a drawn line
+speck 204 -46 56 9 joint of the front bumper beside the front lid, a drawn line
+speck -145 -92 77 12 joint of the rear bumper above the arch, a drawn line
+speck -183 -20 95 24 louvres and dark mesh of the engine cover seen between the wing and the lid
+speck 183 -86 23 4 painted tail between the side intake and the black corner
+speck -128 -89 45 5 edge of a wheel spoke
+speck 45 -75 90 6 black foot of the mirror and lower frame of the window
+speck 215 -53 41 5 running light in the side intake
+speck 184 -61 63 5 dark edge of the headlamp
+hole 180 -89 14 4 dark back of the front corner seen under its lower edge

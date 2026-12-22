@@ -46,7 +46,7 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
             FActorSpawnParameters Params;
             Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
             auto* Car=World->SpawnActor<AShadyportCar>(Base+FVector(0,200,-28),FRotator::ZeroRotator,Params);
-            if (!Car || !Car->SelectFleetCar(1)) { Phase=5; UE_LOG(LogTemp,Error,TEXT("REPAIR_NET FAIL spawn")); return; }
+            if (!Car || !Car->SelectFleetCar(AShadyportCar::DefaultCar)) { Phase=5; UE_LOG(LogTemp,Error,TEXT("REPAIR_NET FAIL spawn")); return; }
             TargetCar=Car;
             Car->BrokenPanes=1;
             Car->Integrity=80;
@@ -127,7 +127,7 @@ void FShadyportDamageTest::RepairNet(UWorld* World,ELevelTick,float)
     static double Travel=0;
     static int Samples=0;
     static bool Opening=false,Closing=false;
-    const double Angle=Car->Bonnet->GetRelativeRotation().Pitch;
+    const double Angle=Car->Bonnet->GetRelativeRotation().Pitch*Car->EngineEnd();
     if (Phase==0 || Phase==2)
     {
         if (!Car->bRepairHood) return;

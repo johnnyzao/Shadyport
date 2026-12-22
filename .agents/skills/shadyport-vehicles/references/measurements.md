@@ -77,7 +77,7 @@ Lessons for the next car:
 
 - Front and rear depth sheets also see the tyres under the bumper. Mask them out, or the lip is solved up to 30 cm behind its place and shows as loose black shards.
 - Where the scan has little data, draw the profile (splitter, sill, arch leg). Do not let the solver extrapolate.
-- Keep the arch lips outside the tyre radius plus steering clearance while drawing. Run `python Tests/urus_uv.py --fleet <folder>` before opening Unreal.
+- Keep the arch lips outside the tyre radius plus steering clearance while drawing. Run `python Tests/auroch_uv.py --fleet <folder>` before opening Unreal.
 - Keep mirrors out of the seam samples, or the front pillar bulges.
 - Clean Blender renders are not enough. The shards on the lip were only recognised in the Unreal captures.
 - The game culls back faces. Without an inner side, the roof and pillars vanish when seen through a window. Give the fixed skin a reversed copy at the same position. A lining set 2 cm inwards pierced tight folds as black specks, and trimming it reopened holes. Glass also needs an inner face.

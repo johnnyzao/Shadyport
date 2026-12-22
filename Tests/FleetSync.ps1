@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=19221,[ValidateRange(0,200)][int]$LagMs=0,[switch]$LowGraphics,[ValidateRange(10,120)][int]$ObserverFPS=120,
-    [ValidateRange(0,9)][int]$FleetOffset=0,[switch]$Packaged,[switch]$HeadlessObserver,[switch]$AllModels,[ipaddress]$ServerAddress="127.0.0.1",[string]$JoinRun)
+    [ValidateRange(0,11)][int]$FleetOffset=0,[switch]$Packaged,[switch]$HeadlessObserver,[switch]$AllModels,[ipaddress]$ServerAddress="127.0.0.1",[string]$JoinRun)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -32,7 +32,10 @@ if ($Packaged) {
     Write-Output "Windows Development $editor SHA256 $packageHash"
     Set-Content -LiteralPath "$dir/executable.sha256" -Value $packageHash
 }
-$expected=if ($AllModels) {4860} else {3420}
+# ShadyportFleetSync.inl: two cars per garage model, 16 steps each, three final steps and the pairs.
+$models=12
+$slots=2*$models
+$expected=$slots*(16*$models+3+8*$(if ($AllModels) {$models} else {1}))
 function Start-FleetPeer([string]$role,[string]$travel){
     $log=Join-Path $dir "$role.log"
     $options='-FleetSync -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
@@ -153,9 +156,9 @@ try {
         if ($mesh.first[$i].EndsWith('=00000000')) {throw "Missing rendered mesh at index $i"}
         if (!$HeadlessObserver -and $mesh.first[$i] -cne $mesh.second[$i]) {throw "Mesh mismatch $($mesh.first[$i]) $($mesh.second[$i])"}
     }
-    for ($slot=0;$slot -lt 20;++$slot) {
+    for ($slot=0;$slot -lt $slots;++$slot) {
         $original=($mesh.first[$slot] -split "mesh=")[1]
-        if ($mesh.first[3220+$slot].EndsWith("=$original") -or !$mesh.first[3240+$slot].EndsWith("=$original")) {
+        if ($mesh.first[$slots*(16*$models+1)+$slot].EndsWith("=$original") -or !$mesh.first[$slots*(16*$models+2)+$slot].EndsWith("=$original")) {
             throw "Unexpected collision or repair geometry in slot $slot"
         }
     }

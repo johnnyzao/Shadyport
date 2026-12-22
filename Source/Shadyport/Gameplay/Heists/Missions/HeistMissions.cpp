@@ -277,10 +277,11 @@ namespace
             {return Item.Id==Id && Item.Kind==Jobs::Cargo && Item.Count==1 && !Item.bPersonal;});
     }
 
-    AShadyportCar* FindWharf(UWorld* World)
+    static_assert(Jobs::CargoVan==AShadyportCar::ProxityVariant);
+    AShadyportCar* FindVan(UWorld* World)
     {
         for (TActorIterator<AShadyportCar> It(World);It;++It)
-            if (It->FleetIndex()==Jobs::Wharf && It->Running()) return *It;
+            if (It->FleetIndex()==Jobs::CargoVan && It->Running()) return *It;
         return nullptr;
     }
 }
@@ -430,7 +431,7 @@ struct FHeistMissionRun
         case Jobs::NightShift: return Original(31,0,Jobs::Antibiotics)!=0;
         case Jobs::WrongPainting: return PlanPaintings();
         case Jobs::SpecialDelivery:
-            Van=FindWharf(World);
+            Van=FindVan(World);
             if (!Fixture(33,3) || !Van.IsValid()) return false;
             Freight.ItemId=Reserve(33,3,Jobs::Cargo);
             return Freight.ItemId!=0;
@@ -637,7 +638,7 @@ FString UHeistMissions::OfferDetail(int32 Slot) const
     case Jobs::WrongPainting:
         return FString::Printf(TEXT("Find the painting that matches the clue in one of three wardrobes. %d credits."),Prize);
     case Jobs::SpecialDelivery:
-        return FString::Printf(TEXT("Drive special cargo from the warehouse to the dock in a Wharf without damage. %d credits."),Prize);
+        return FString::Printf(TEXT("Drive special cargo from the warehouse to the dock in a Proxity Hauler without damage. %d credits."),Prize);
     case Jobs::LostEvidence:
         return FString::Printf(TEXT("Take the evidence bag from the Police Station. Bring a police pass. %d credits."),Prize);
     case Jobs::InsideJob:
@@ -1175,9 +1176,9 @@ void UHeistMissions::Update()
         // The garage van may leave the server while the crew is still on foot.
         // Cache one candidate until we can bind the precise trunk by item ID.
         if (!Freight.InitialIntegrity &&
-            (!Run->Van.IsValid() || !Run->Van->Running() || Run->Van->FleetIndex()!=Jobs::Wharf))
+            (!Run->Van.IsValid() || !Run->Van->Running() || Run->Van->FleetIndex()!=Jobs::CargoVan))
         {
-            Run->Van=FindWharf(GetWorld());
+            Run->Van=FindVan(GetWorld());
             if (!Run->Van.IsValid()) { Finish(Lost); return; }
         }
         if (!Freight.Taken)
@@ -1197,7 +1198,7 @@ void UHeistMissions::Update()
             if (Held)
             {
                 Destination=Warehouse;
-                Status=TEXT("Load the cargo into a Wharf trunk within 25 m of the warehouse.");
+                Status=TEXT("Load the cargo into a Proxity Hauler within 25 m of the warehouse.");
                 return;
             }
             Run->Van.Reset();
@@ -1210,7 +1211,7 @@ void UHeistMissions::Update()
                 }
         }
         auto* Car=Run->Van.Get();
-        if (!Car || Car->FleetIndex()!=Jobs::Wharf || !HasCargo(Car->FieldStock,Freight.ItemId)) { Finish(Lost); return; }
+        if (!Car || Car->FleetIndex()!=Jobs::CargoVan || !HasCargo(Car->FieldStock,Freight.ItemId)) { Finish(Lost); return; }
         if (!Freight.Intact(Freight.ItemId,Car->Integrity))
         {
             Finish(TEXT("Mission failed. The van took damage."));
@@ -1223,7 +1224,7 @@ void UHeistMissions::Update()
             Finish();
             return;
         }
-        Status=TEXT("Drive the loaded Wharf to the dock without damage.");
+        Status=TEXT("Drive the loaded Proxity Hauler to the dock without damage.");
         return;
     }
     case Jobs::InsideJob:

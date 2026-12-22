@@ -563,7 +563,7 @@ namespace ShadyportStudio
             if (bPrintingGarage || !FApp::CanEverRender()) return;
             bPrintingGarage=true;
             const FString Folder=FPaths::ProjectDir()/TEXT("output")/(TEXT("garage-")+FGuid::NewGuid().ToString());
-            FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Folder,Id=2,Frames=0](float) mutable
+            FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Folder,Id=AShadyportCar::FirstGarageCar+1,Frames=0](float) mutable
             {
                 UTexture* Image=nullptr;
                 const auto State=Portrait(Car(Id),Image);

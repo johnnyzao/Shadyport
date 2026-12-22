@@ -26,8 +26,8 @@ namespace
     int32 PitFace(uint64 Anchor) { return int32(Anchor&0x1ffff); }
     constexpr uint64 FlipBit=1ull<<44;
     constexpr int32 ShellPart=0;
-    // Urus has 11 interactive parts. Take one bit from its sequence only.
-    int32 PitPart(uint64 Anchor,int32 Variant) { return (Anchor>>45)&(Variant==AShadyportCar::UrusVariant ? 15 : 7); }
+    // Cars with door parts have up to 12 interactive parts. Take one bit from their sequence only.
+    int32 PitPart(uint64 Anchor,int32 Variant) { return (Anchor>>45)&(AShadyportCar::HasDoorParts(Variant) ? 15 : 7); }
 
     FVector Barycentre(const TArray<FVector3f>& Points,FIntVector Face,uint64 Anchor,FVector& N)
     {
@@ -40,7 +40,7 @@ namespace
 
 struct FShadyportPanelGeometry
 {
-    TSharedPtr<FShadyportPanelSource> Shapes[11];
+    TSharedPtr<FShadyportPanelSource> Shapes[12];
     uint8 Broken=0;
     bool HasSource(int32 Part) const
     {
@@ -178,6 +178,7 @@ void AShadyportCar::UpdateFleetDamage()
         auto* Piece=Bay<0 ? FleetParts[Part].Get() : MotorParts[Bay].Get();
         // Use closed mounts even during a repair or while the hatch is raised.
         FVector Mount=Piece->GetRelativeLocation();
+        if (const int32 Slide=Part-FirstSlidingPart; Bay<0 && HasCargoDoors(FleetVariant) && (Slide==0 || Slide==1)) Mount=SlideAnchors[Slide];
         if (Bay>=0 && Bay<5) Mount=HoodAnchors[Bay];
         else if (Bay>=5 && Piece->GetAttachParent()!=Body.Get()) Mount+=Piece->GetAttachParent()->GetRelativeLocation();
         const FVector3f Shift(Mount-Origin);
@@ -598,7 +599,7 @@ void AShadyportCar::RegisterPulse(uint64 Anchor,bool CountDamage)
         Pits.RemoveAt(0,1,EAllowShrinking::No);
         PitsDirty=true;
     }
-    Pits.Add(Anchor|(uint64(++Stamp)<<(FleetVariant==UrusVariant ? 49 : 48)));
+    Pits.Add(Anchor|(uint64(++Stamp)<<(HasDoorParts(FleetVariant) ? 49 : 48)));
     if (Part==ShellPart && !Shape.Glazing[PitFace(Anchor)] && CountDamage)
     {
         FVector N;
@@ -639,7 +640,7 @@ void AShadyportCar::RefreshPits(bool Rebuild)
         const FVector P=Barycentre(Panels->Vertices(Part),Faces[PitFace(Address)],Address,N);
         const bool Glass=Panels->Glass(Part,PitFace(Address));
         if (BrokenPanes & Panels->Source(Part).Pane(PitFace(Address))) continue;
-        Pitting->Add(*Piece,P,N,Glass,int32(Address>>(FleetVariant==UrusVariant ? 49 : 48)));
+        Pitting->Add(*Piece,P,N,Glass,int32(Address>>(HasDoorParts(FleetVariant) ? 49 : 48)));
     }
 }
 

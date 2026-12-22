@@ -40,12 +40,12 @@ struct FShadyportDamageTest
     static void TestBumperPush(UWorld* World)
     {
         if (!World || World->GetNetMode()!=NM_Standalone) return;
-        for (int32 Model : {1,7})
+        for (int32 Model : {AShadyportCar::TartanVariant,AShadyportCar::LamboVariant})
         {
             const FVector Start(0,Model*2000,12000);
             auto* A=World->SpawnActor<AShadyportCar>(Start,FRotator::ZeroRotator);
             auto* B=World->SpawnActor<AShadyportCar>(Start+FVector(1000,0,0),FRotator::ZeroRotator);
-            if (!A || !B || !A->SelectFleetCar(Model) || !B->SelectFleetCar(3))
+            if (!A || !B || !A->SelectFleetCar(Model) || !B->SelectFleetCar(AShadyportCar::IronhornVariant))
             {
                 if (A) A->Destroy();
                 if (B) B->Destroy();
@@ -81,7 +81,7 @@ struct FShadyportDamageTest
                 if (B->WheelHub(I).X<=0 && Before[I]!=B->WheelAngles[I]) ++RollingRear;
             UE_LOG(LogTemp,Display,TEXT("BUMPER_PUSH model=%d rollingRear=%d"),Model,RollingRear);
             const double Moved=B->GetActorLocation().X-Origin.X;
-            UE_LOG(LogTemp,Display,TEXT("BUMPER_PUSH model=%d cm=%.2f %s"),Model,Moved,Moved>10 && RollingRear==4 ? TEXT("PASS") : TEXT("FAIL"));
+            UE_LOG(LogTemp,Display,TEXT("BUMPER_PUSH model=%d cm=%.2f %s"),Model,Moved,Moved>10 && RollingRear==2 ? TEXT("PASS") : TEXT("FAIL"));
             A->Destroy();
             B->Destroy();
         }
@@ -94,7 +94,7 @@ struct FShadyportDamageTest
         auto* Car=World->SpawnActor<AShadyportCar>(Origin,FRotator::ZeroRotator);
         if (!Car) { UE_LOG(LogTemp,Error,TEXT("PANEL_CONTACT spawn failed")); return; }
         bool Ok=true;
-        for (int32 Model:{8,9,1,7,8})
+        for (int32 Model:{8,9,11,7,8})
         {
             if (!Car->SelectFleetCar(Model)) { Ok=false; break; }
             int32 Hits=0;
@@ -150,11 +150,11 @@ struct FShadyportDamageTest
         Box->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
         Box->SetCollisionResponseToAllChannels(ECR_Block);
         Box->RegisterComponent();
-        // Variant order: reserved, Bica, Wharf, Thunder, Apex, Regent, Tidal GT, Lambo, Wind RS, Spark 600, Urus.
+        // Variant order: seven retired, Lambo, Wind RS, Spark 600, Auroch, Tartan, Stern, Nightline, Kouki, Sopra, Rennard, Proxity, Ironhorn.
         constexpr int32 FleetSize=AShadyportCar::LastGarageCar+1;
         constexpr int32 Hits[][4]={
-            {17,14,10,8},{14,11,8,6},{23,19,15,12},{27,23,19,15},{20,16,13,10},
-            {20,16,13,10},{17,14,10,8},{17,14,10,8},{10,7,5,4},{10,7,5,4},{20,16,13,10}
+            {},{},{},{},{},{},{},
+            {17,14,10,8},{10,7,5,4},{10,7,5,4},{20,16,13,10},{14,11,8,6},{20,16,13,10},{17,14,10,8},{17,14,10,8},{17,14,10,8},{17,14,10,8},{23,19,15,12},{27,23,19,15}
         };
         static_assert(UE_ARRAY_COUNT(Hits)==FleetSize);
         constexpr float PairSpeeds[]={10,20,29.99f,30,40,60,80,100,120,160,180};
@@ -167,7 +167,7 @@ struct FShadyportDamageTest
             Car->Speed=0;
             if (!Car->SelectFleetCar(I)) { Ok=false; break; }
             Car->ResetDamage();
-            if (I==1)
+            if (I==AShadyportCar::TartanVariant)
             {
                 // Match the playable FleetProfile trial in Tests/rules.cpp (75 km/h, one second).
                 const FVector Origin=Start+FVector(0,-5000,0);
@@ -195,7 +195,7 @@ struct FShadyportDamageTest
                 const bool Stable=Angle>=70 && DriftSlip>23 && DriftSlip<33 &&
                     DriftSpeed*.036f>68 && DriftSpeed*.036f<73 &&
                     Distance>=700 && Car->Contacts.IsEmpty() && FMath::Abs(Car->Slip)<3 && FMath::Abs(Car->DriveMotion.Spin)<.1f;
-                UE_LOG(LogTemp,Display,TEXT("FLEET_COLLISION Bica %s yaw=%.2f slip=%.2f speed=%.1f distance=%.1f release=%.2f"),
+                UE_LOG(LogTemp,Display,TEXT("FLEET_COLLISION Tartan %s yaw=%.2f slip=%.2f speed=%.1f distance=%.1f release=%.2f"),
                     Stable ? TEXT("PASS") : TEXT("FAIL"),Angle,DriftSlip,DriftSpeed,Distance,Car->Slip);
                 Ok &= Stable;
                 Car->DriveMotion={};
@@ -234,13 +234,13 @@ struct FShadyportDamageTest
             const int32 Expected[]={0,0,0,2*Hits[I][0],Hits[I][0],Hits[I][1],Hits[I][2],Hits[I][3],
                 Hits[I][Top<=80 ? 3 : 2],Hits[I][3],Hits[I][3],Hits[I][LimitKmh<70 ? 2 : 3]};
             static_assert(UE_ARRAY_COUNT(Speeds)==UE_ARRAY_COUNT(Expected));
-            if (I==2)
+            if (I==AShadyportCar::ProxityVariant)
             {
                 Car->ResetDamage();
                 int32 VanHits=0;
                 while (Car->Running() && VanHits<20) { Strike(false,85); ++VanHits; }
                 Ok &= VanHits==(Top<=85 ? 12 : 14) && !Car->Running();
-                UE_LOG(LogTemp,Display,TEXT("FLEET_WALL Wharf kmh=85 hits=%d hp=%d"),VanHits,Car->Integrity);
+                UE_LOG(LogTemp,Display,TEXT("FLEET_WALL Proxity kmh=85 hits=%d hp=%d"),VanHits,Car->Integrity);
             }
             for (int32 K=0;K<UE_ARRAY_COUNT(Speeds);++K)
             {
@@ -323,6 +323,7 @@ struct FShadyportDamageTest
             for (int32 Model:AShadyportCar::GarageCars)
             {
                 const bool Selected=Car->SelectFleetCar(Model);
+                if (!AShadyportCar::IsFourWheeled(Model)) continue; // motorcycles have no bonnet
                 int32 Passed=0;
                 const FVector Edge=Car->CollisionExtent()+FVector(90,90,0);
                 for (const FVector Offset:{FVector(-Edge.X,0,0),FVector(Edge.X,0,0),FVector(0,Edge.Y,0),FVector(0,-Edge.Y,0)})
@@ -336,12 +337,14 @@ struct FShadyportDamageTest
                     Car->UpdateHood(.5f);
                     const bool Moving=Car->Bonnet && Car->HoodPhase>0 && Car->HoodPhase<1;
                     Car->UpdateHood(.6f);
-                    const bool Open=Moving && Car->bRepairHood && Car->Bonnet->GetRelativeRotation().Pitch>39;
+                    const bool Open=Moving && Car->bRepairHood && Car->Bonnet->GetRelativeRotation().Pitch*Car->EngineEnd()>39; // hinged at the other end when the engine is behind
                     Mechanic->GetCharacterMovement()->Velocity=FVector(15,0,0);
                     PC->TradeTick(Mechanic);
                     Mechanic->GetCharacterMovement()->StopMovementImmediately();
                     Car->UpdateHood(.8f);
                     if (Selected && Open && !Car->bRepairHood && Car->HoodPhase==0) ++Passed;
+                    else UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REPAIR_HOOD step model=%d applying=%d moving=%d open=%d repair=%d phase=%.2f"),
+                        Model,int(PC->Applying),int(Moving),int(Open),int(Car->bRepairHood),Car->HoodPhase);
                 }
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REPAIR_HOOD %s model=%d directions=%d/4"),
                     Passed==4 ? TEXT("PASS") : TEXT("FAIL"),Model,Passed);

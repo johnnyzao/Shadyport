@@ -1,4 +1,4 @@
-"""Reduce the approved textured Urus study without changing its atlas or source."""
+"""Reduce the approved textured Auroch study without changing its atlas or source."""
 from pathlib import Path
 import bpy, json, struct, numpy as np
 root=Path(__file__).resolve().parents[2]

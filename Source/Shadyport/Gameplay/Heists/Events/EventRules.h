@@ -12,7 +12,7 @@ namespace BayHeists::Events
     inline constexpr int FirstCrate=15, Crates=10;
     inline constexpr int ZoneSites[]={32,31,34};
     struct Stop { int X,Y,Z; };
-    // Centre of the parked Wharf at road level, in centimetres.
+    // Centre of the parked van at road level, in centimetres.
     inline constexpr Stop Parking[]={
         {-14900,9500,0}, {11800,-1100,0}, {-21000,76700,383},
         {-7400,76600,383}, {-18300,107700,396}

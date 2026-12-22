@@ -28,7 +28,6 @@ namespace ShadyportFleetMeshes
     {
 
         TSharedPtr<FGeometry> Steering;
-        TArray<TSharedPtr<FGeometry>> Brakes;
         TArray<TSharedPtr<FGeometry>> LowerLODs;
         FName Paint;
         FName BodyModel;
@@ -46,12 +45,11 @@ namespace ShadyportFleetMeshes
     inline FName PaneSlot(uint8 Bit) { return FName(TEXT("CabinGlass"),int32(Bit)); }
     UMaterialInterface* WindowMaterial(bool Open=false);
     void ShowPanes(UStaticMeshComponent& Part,uint8 Broken);
-    // Original proportions. The GT and the Apex borrow cabin parts from these.
+    // Original proportions.
     bool Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts);
     // The drivable model, raised to the height of its class.
     bool PrepareGarageCar(int32 Variant);
     bool Prepare(int32 Variant,const TCHAR* Slug,const TCHAR* Paint);
-    bool WheelFace(int32 Model,FName Slot,int32 Face);
     UStaticMesh* BuildSteering(int32 Variant,const TArray<FPart>& Parts);
     bool LoadRaised(int32 Variant,const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>& Parts);
     UStaticMesh* BuildDentable(const FGeometry& Geometry);

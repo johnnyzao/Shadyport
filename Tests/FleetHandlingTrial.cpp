@@ -5,9 +5,9 @@ using namespace ShadyportDriving;
 int main()
 {
     int failures=0;
-    for(int id=0;id<8;++id)
+    constexpr int id=7; // Only the Lambo changes in this trial.
     {
-        const auto stock=FleetProfile(id<6 ? VehicleClass(id) : VehicleClass::Supercar,id);
+        const auto stock=FleetProfile(VehicleClass::Supercar,id);
         const auto trial=FleetHandlingTrial(stock,id);
         float maxSlip=0,maxResidual=0,minGain=100;
         for(int hz : {30,60,120,240})

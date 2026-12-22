@@ -24,19 +24,20 @@ namespace ShadyportRoad
         // Track and centre height in metres, static front load, front torque share,
         // tyre, steering and yaw response, then suspension damping scale.
         constexpr Profile fleet[]={
-            {1.72f,.42f,.44f,.36f,1,1,1,1},
-            {1.42f,.51f,.59f,.50f,.86f,1.10f,.92f,.95f}, // Bica
-            {1.65f,.76f,.56f,0,.78f,.84f,1.18f,.89f}, // Wharf
-            {2.38f,.94f,.36f,.35f,.83f,.79f,1.16f,1.14f}, // Thunder
-            {1.88f,.68f,.54f,.40f,.91f,.92f,1.07f,1.08f}, // Apex
-            {1.76f,.55f,.52f,0,.95f,.97f,1.09f,1.03f}, // Regent
-            {1.74f,.46f,.47f,0,.98f,1.03f,.98f,1}, // Tidal GT
             {1.72f,.42f,.44f,.36f,1,1,1,1}, // Lambo
             {0,.61f,.48f,0,1.08f,.96f,1.12f,1}, // Wind RS
             {0,.58f,.49f,0,1.05f,1.10f,1.04f,1}, // Spark
-            {1.90f,.65f,.52f,.42f,.94f,.95f,1.05f,1.04f} // Urus
+            {1.90f,.65f,.52f,.42f,.94f,.95f,1.05f,1.04f}, // Auroch
+            {1.54f,.52f,.60f,.65f,.92f,1.05f,.96f,1.f}, // Tartan
+            {1.62f,.53f,.52f,0,.94f,.95f,1.11f,1.02f}, // Stern
+            {1.48f,.46f,.55f,.40f,.98f,1.03f,.98f,1.02f}, // Nightline
+            {1.47f,.45f,.55f,0,.95f,1.06f,.94f,1.f}, // Kouki
+            {1.52f,.45f,.53f,0,.97f,1.03f,1.f,1.02f}, // Sopra
+            {1.54f,.44f,.41f,.36f,.99f,1.03f,.97f,1.02f}, // Rennard
+            {1.60f,.66f,.58f,1.f,.82f,.90f,1.10f,.94f}, // Proxity, front drive
+            {1.74f,.80f,.55f,.35f,.82f,.84f,1.18f,1.06f} // Ironhorn, four-wheel drive
         };
-        return fleet[id>=1 && id<=10 ? id : 0];
+        return fleet[id>=7 && id<=18 ? id-7 : 0];
     }
 
     inline float LockLimit(float u,float ratio,Profile car)

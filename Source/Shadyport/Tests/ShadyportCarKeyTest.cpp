@@ -85,7 +85,7 @@ namespace
                 Car->SetGarageHome(Spot);
                 Car->Park();
                 Car->bEast=Runner->East();
-                Check(Car->SelectFleetCar(1),TEXT("model"));
+                Check(Car->SelectFleetCar(AShadyportCar::DefaultCar),TEXT("model"));
                 Place(20,-195);
                 Next();
                 break;

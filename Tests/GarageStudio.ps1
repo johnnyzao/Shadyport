@@ -24,11 +24,10 @@ if ($p.ExitCode -ne 0 -or !$saved -or ($lines -match 'Garage print failed|Fatal 
     throw "Garage studio failed (exit $($p.ExitCode)). See $log"
 }
 $folder=Join-Path $root ('output/'+$saved.Matches[0].Groups[1].Value)
-foreach ($id in 0..10) {
+foreach ($id in 8..19) { # car<ID+1>, from the Lambo on
     $image=Get-Item -LiteralPath (Join-Path $folder "car$id.bgra")
     if ($image.Length -ne 768*480*4) { throw "Incomplete portrait $id in $folder" }
 }
-if ((Get-FileHash "$folder/car0.bgra").Hash -eq (Get-FileHash "$folder/car1.bgra").Hash) {
-    throw 'The two GT paint variants produced identical portraits.'
-}
-Write-Output "Garage studio PASS (11 portraits, distinct GT colours): $folder"
+$hashes=8..19 | ForEach-Object { (Get-FileHash -LiteralPath (Join-Path $folder "car$_.bgra")).Hash }
+if (@($hashes | Select-Object -Unique).Count -ne 12) { throw 'Two garage cars produced identical portraits.' }
+Write-Output "Garage studio PASS (12 distinct portraits): $folder"

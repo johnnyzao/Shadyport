@@ -17,6 +17,7 @@
 #include "ShadyportDents.h"
 #include "ShadyportDriving.h"
 #include "ShadyportDrivingPose.h"
+#include "ShadyportPassengerPose.h"
 #include "ShadyportFleetHeight.h"
 #include "ShadyportImpactRules.h"
 #include "ShadyportSfx.h"
@@ -847,8 +848,7 @@ void AShadyportCar::Tick(float Dt)
             {
                 Face.Pitch=Face.Roll=0;
                 const FRotator Heading(0,Face.Yaw,0);
-                // Thunder has a third axle.
-                const int32 HubCount=FleetVariant ? FleetHubs.Num() : 4;
+                const int32 HubCount=FleetHubs.Num();
                 Roads.Init(FVector2D(-BIG_NUMBER,0.),HubCount);
                 TArray<FVector,TInlineAllocator<6>> Samples;
                 FVector Mean=FVector::ZeroVector;
@@ -1272,7 +1272,7 @@ void AShadyportCar::Tick(float Dt)
         USoundWave* Idle=nullptr;
         USoundWave* Start=nullptr;
         USoundWave* Drive=nullptr;
-        const FString Model=FString(FleetVariant==UrusVariant ? FleetName(4) : FleetName()).Replace(TEXT(" "),TEXT("_"));
+        const FString Model=FString(FleetName(FleetVariant)).Replace(TEXT(" "),TEXT("_"));
         // Keep the generic engine available in builds without the bike bank.
         if (!IsMotorcycle() || FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Audio/Engines/")+Model+TEXT("_Start")))
         {
@@ -1374,7 +1374,7 @@ void AShadyportCar::Tick(float Dt)
             const bool bReverse=Speed<-5.f;
             const float Ratio=bReverse ? -Speed/DriveTune().ReverseSpeed : V;
             const float Pedal=Gas*Speed<0.f && FMath::Abs(Speed)>50.f ? 0.f : Throttle;
-            MotorGears.Update(FleetVariant==UrusVariant ? 4 : FleetVariant,Ratio,Pedal,bReverse,Dt);
+            MotorGears.Update(FleetVariant,Ratio,Pedal,bReverse,Dt);
         }
         else MotorGears={};
         const float Rev=MotorGears.Rev;
@@ -1556,7 +1556,7 @@ void AShadyportCharacter::PressCar()
 {
     if (GCarHold.Who==this) return;
     if (!Ride) { UseCar(); return; }
-    const bool Opening=Ride->FleetIndex()>=1 && Ride->FleetIndex()<=7 &&
+    const bool Opening=AShadyportCar::HasScissorDoors(Ride->FleetIndex()) &&
         ShadyportImpact::CanExit(Ride->ExitSpeedCmSec(),false);
     GCarHold={this,GetWorld()->GetTimeSeconds(),Ride.Get(),RideSeat,Opening};
     if (Opening)
@@ -1637,7 +1637,7 @@ void AShadyportCharacter::ServerUseCar_Implementation(FRotator ExitView)
     uint8 Free=0;
     while (Car->Occupant(Free)) ++Free;
     if (Free>=Car->SeatCount()) return;
-    if (Free==2 && Car->FleetIndex()==AShadyportCar::UrusVariant)
+    if (Free==2 && AShadyportCar::HasDoorParts(Car->FleetIndex()))
     {
         Car->bRearAccessLeft=Car->GetActorTransform().InverseTransformPosition(GetActorLocation()).Y<0.;
         Car->ForceNetUpdate();
@@ -1670,7 +1670,9 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
     // The other side is only for a blocked own side, tried beside the seat, close to the
     // body and at the middle of the car. The ends are the last resort.
     const double Own=RideSeat==0 ? -1. : 1., Wide=Extent.Y+88., Near=Extent.Y+48., End=Extent.X+102.;
-    const double SeatX=Car->IsMotorcycle() ? 0. : Car->GetActorTransform().InverseTransformPosition(SeatedHead()).X;
+    // From the back of a coupe people come out through the front door.
+    const double SeatX=Car->IsMotorcycle() ? 0. : RideSeat==2 && AShadyportCar::DoorLeaves(Car->FleetIndex())==2
+        ? ShadyportPassengerPose::Fit(Car->FleetIndex(),1).X : Car->GetActorTransform().InverseTransformPosition(SeatedHead()).X;
     TArray<FVector,TInlineAllocator<8>> Offsets;
     for (const double Y:{Own,-Own})
         Offsets.Append({FVector(SeatX,Y*Wide,0),FVector(SeatX,Y*Near,0),FVector(0,Y*Wide,0)});
@@ -1702,43 +1704,6 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
     if (bRollingExit) RecentExits().Add(this,{Car,GetWorld()->GetTimeSeconds()});
     RideSeat=0;
     Ride=nullptr;
-#if !UE_BUILD_SHIPPING
-    if (!bForce && Car->Driver==this && GetNetMode()==NM_Standalone &&
-        Car->FleetIndex()==1 && FParse::Param(FCommandLine::Get(),TEXT("BicaExit")))
-    {
-        struct FExitTrace
-        {
-            FTimerHandle Timer;
-            FVector Last;
-            double Distance=0;
-            float Elapsed=0;
-        };
-        auto Trace=MakeShared<FExitTrace>();
-        Trace->Last=Car->GetActorLocation();
-        const TWeakObjectPtr<AShadyportCar> Vehicle(Car);
-        GetWorldTimerManager().SetTimer(Trace->Timer,FTimerDelegate::CreateWeakLambda(this,[this,Vehicle,Trace,Exit]()
-        {
-            AShadyportCar* Bica=Vehicle.Get();
-            Trace->Elapsed+=.025f;
-            if (!Bica || Ride || Bica->Driver || Trace->Elapsed>16.f)
-            {
-                GetWorldTimerManager().ClearTimer(Trace->Timer);
-                return;
-            }
-            const FVector Here=Bica->GetActorLocation();
-            Trace->Distance+=FVector::Dist2D(Trace->Last,Here);
-            const FVector Ground(0,0,66);
-            if (FVector::Dist2D(Trace->Last,Here)>.01)
-                DrawDebugLine(GetWorld(),Trace->Last-Ground,Here-Ground,FColor::Cyan,false,12.f,0,5.f);
-            Trace->Last=Here;
-            DrawDebugSphere(GetWorld(),Exit-FVector(0,0,85),18.f,12,FColor::Yellow,false,.04f,0,2.f);
-            if (GEngine)
-                GEngine->AddOnScreenDebugMessage(1731512,.15f,FColor::Cyan,
-                    FString::Printf(TEXT("BICA | Desde F: %.2f m  |  Personagem ao centro do carro: %.2f m"),
-                    Trace->Distance*.01,FVector::Dist2D(GetActorLocation(),Here)*.01));
-        }),.025f,true);
-    }
-#endif
     if (Car->Driver==this) Car->ReleaseDriver(!bForce);
     if (!Free && !Car->Running())
     {
@@ -1782,7 +1747,7 @@ bool AShadyportCar::HasSmoke() const
 }
 bool AShadyportCar::BodyMatchesDamage() const
 {
-    return VisibleDents==Crumple && VisibleSideFolds==SideFolds && VisibleIntegrity==Integrity && (!FleetVariant || FleetFoldsReady());
+    return VisibleDents==Crumple && VisibleSideFolds==SideFolds && VisibleIntegrity==Integrity && FleetFoldsReady();
 }
 bool AShadyportCar::HasDentMesh() const
 {

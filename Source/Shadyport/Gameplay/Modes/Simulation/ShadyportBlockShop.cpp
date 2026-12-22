@@ -397,10 +397,10 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
         Out.Title=TEXT("Buy car");
         Out.Corner=TEXT("Unlimited balance");
         Out.Note=TEXT("Delivered to the first free spot.");
-        static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Compact"),TEXT("Van"),TEXT("Off-road"),TEXT("SUV"),TEXT("Sedan"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Motorcycle"),TEXT("Motorcycle"),TEXT("SUV")};
-        static_assert(UE_ARRAY_COUNT(Models)==AShadyportCar::LastGarageCar+1);
+        static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Motorcycle"),TEXT("Motorcycle"),TEXT("SUV"),TEXT("Hot hatch"),TEXT("Sedan"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Van"),TEXT("Pickup")};
+        static_assert(UE_ARRAY_COUNT(Models)==AShadyportCar::GarageCount);
         for (int32 I:AShadyportCar::GarageCars)
-            Out.Cards.Add({ShadyportStudio::Car(I+1),AShadyportCar::FleetName(I),Models[I]});
+            Out.Cards.Add({ShadyportStudio::Car(I+1),AShadyportCar::FleetName(I),Models[I-AShadyportCar::FirstGarageCar]});
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
         Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::TestZoneCars),TEXT("Close")});
         return;

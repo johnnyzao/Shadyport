@@ -315,12 +315,12 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         static const bool AllPanes=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAllPanes"));
         static const bool Front=FParse::Param(FCommandLine::Get(),TEXT("ShadyportWindshield"));
         const FVector Offset=Front ? FVector(600,0,0) : FVector(0,-600,0);
-        static int32 Model=1, Stage=0, Triangles=0;
+        static int32 Model=AShadyportCar::FirstGarageCar, Stage=0, Triangles=0;
         static double Ready=0;
         static TWeakObjectPtr<ACameraActor> Camera;
         if (Model>AShadyportCar::LastGarageCar) return;
-        // Independent expected inventory. Wharf has no rear window, Apex has two quarter panes.
-        constexpr uint8 Inventory[]={15,63,13,63,255,63,15,15,0,0,255};
+        // Independent expected inventory. The van has no rear window, the Auroch has two quarter panes.
+        constexpr uint8 Inventory[]={0,0,0,0,0,0,0,15,0,0,255,63,63,63,63,63,63,13,63};
         static_assert(UE_ARRAY_COUNT(Inventory)==AShadyportCar::LastGarageCar+1);
         const uint8 TargetMask=AllPanes ? Inventory[Model] : (Front ? 1 : 4);
         uint8 Masks[10]={};
@@ -405,7 +405,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             {
                 Driver->Ride=nullptr;
                 Car->Destroy();
-                do { ++Model; } while (Model<=AShadyportCar::LastGarageCar && !AShadyportCar::IsGarageCar(Model));
+                do { ++Model; } while (Model<=AShadyportCar::LastGarageCar && !AShadyportCar::IsFourWheeled(Model));
                 Stage=0;
                 if (Model>AShadyportCar::LastGarageCar) UE_LOG(LogTemp,Display,TEXT("GLASS_NET PASS"));
             }
@@ -420,7 +420,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
         const FVector Head=Car->Driver->SeatedHead();
         const FVector Aim=Head+FVector(0,20,-7);
-        const FVector Eye=Aim+(Victim ? (AllPanes ? FVector(445,20,36) : FVector(405,-115,40)) : Front ? FVector(445,20,36) : FVector(37,-330,20))*(Model==3 ? 1.4 : 1.);
+        const FVector Eye=Aim+(Victim ? (AllPanes ? FVector(445,20,36) : FVector(405,-115,40)) : Front ? FVector(445,20,36) : FVector(37,-330,20))*(Model==AShadyportCar::IronhornVariant ? 1.4 : 1.);
         Camera->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
         Camera->GetCameraComponent()->FieldOfView=Victim ? 34 : 37;
         Camera->GetCameraComponent()->bConstrainAspectRatio=false;
@@ -469,7 +469,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         if (!Ok) return;
         FFileHelper::SaveStringToFile(TEXT("ok"),*File(int(Victim)));
         Ready=0;
-        if (++Stage>RepairStage) { do { ++Model; } while (Model<=AShadyportCar::LastGarageCar && !AShadyportCar::IsGarageCar(Model)); Stage=0; }
+        if (++Stage>RepairStage) { do { ++Model; } while (Model<=AShadyportCar::LastGarageCar && !AShadyportCar::IsFourWheeled(Model)); Stage=0; }
         if (Model>AShadyportCar::LastGarageCar) UE_LOG(LogTemp,Display,TEXT("GLASS_NET PASS"));
         return;
     }

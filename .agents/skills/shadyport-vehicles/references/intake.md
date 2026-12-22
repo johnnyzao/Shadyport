@@ -46,10 +46,12 @@ A generated car has no usable cabin or wheels. Take the cabin of a similar car o
 
 A rebuilt car needs no code. A new one does, and the arrays must grow together:
 
-- `ShadyportCar.h`: garage range and special variants. The Urus is defined as the last one, so check every use before extending.
+- `ShadyportCar.h`: garage range and special variants. IDs 0 to 6 are retired: never reuse them, and add the new car after the last one.
 - `ShadyportPlayableFleet.cpp`: name, slug, default paint, class, boot distance and collision shapes.
-- `ShadyportFleetMeshes.cpp`: part count, levels of detail and pane tags. Only the Urus loads LOD1 and LOD2 today.
-- Ride height, driving pose, seats, side doors, shop, admin list and the translation table. Search for `UrusVariant`, `LastFourWheelVariant` and `LastGarageCar`.
+- `ShadyportFleetMeshes.cpp`: part count, levels of detail and pane tags. The drawn cars load LOD1, LOD2 and the far LOD3 (`Tools/Atelier/CarBody/far.py`), whose small colours are merged into `M_FleetTint`. `-FleetClassic` turns the far level off for comparison.
+- Ride height, driving pose, seats, side doors, shop, admin list and the translation table. Search for `IronhornVariant` and `LastGarageCar`.
+- Name: a maker and a nickname, no real model names. The user chooses it. The engine sounds are found by it: `Content/Shadyport/Audio/Engines/<Name_With_Underscores>_<Layer>`, imported with `Tools/Audio/import_car_motors.py`, so renaming a car renames them.
+- Garage picture: `Content/Shadyport/Fleet/Studio/car<ID+1>.bgra`, made by `Tests/GarageStudio.ps1`.
 - `Tests/<car>_uv.py`, copied from the nearest car.
 
 A longer table cannot go through Live Coding. It needs a normal build and a new game session. Read `shadyport-driving-tests` before touching the driving profile.

@@ -147,7 +147,7 @@ void FShadyportDamageNet::TickTyres(AShadyportCharacter& Runner)
         return FPaths::GetPath(Log);
     }();
     if (!FPaths::GetCleanFilename(Dir).StartsWith(TEXT("tyre-net-"))) return;
-    static int32 Model=1,Step=0,Run=0;
+    static int32 Model=AShadyportCar::FirstGarageCar,Step=0,Run=0;
     static double Since=0;
     static bool bActed=false,bDone=false;
     if (bDone) return;
@@ -180,7 +180,7 @@ void FShadyportDamageNet::TickTyres(AShadyportCharacter& Runner)
         if (!Car)
         {
             Car=World->SpawnActor<AShadyportCar>(TyreTestAt,FRotator::ZeroRotator);
-            if (!Car || !Car->SelectFleetCar(Model<TyreModels ? Model : 3)) return Fail(TEXT("spawn"));
+            if (!Car || !Car->SelectFleetCar(Model<TyreModels ? Model : AShadyportCar::IronhornVariant)) return Fail(TEXT("spawn"));
             if (Model>=TyreModels)
             {
                 // Already damaged before the last client joins. One armoured tyre burst and another one shot away from it.
@@ -366,7 +366,7 @@ void FShadyportDamageNet::TickTyres(AShadyportCharacter& Runner)
                 Ground->RegisterComponent();
             }
             if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
-            const FVector Aim=Car->GetActorLocation()+FVector(90,20,-10), Eye=Aim+FVector(250,470,45)*(Model==3 ? 1.5 : 1.);
+            const FVector Aim=Car->GetActorLocation()+FVector(90,20,-10), Eye=Aim+FVector(250,470,45)*(Model==AShadyportCar::IronhornVariant ? 1.5 : 1.);
             Camera->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
             Camera->GetCameraComponent()->FieldOfView=46;
             Camera->GetCameraComponent()->bConstrainAspectRatio=false;

@@ -84,7 +84,7 @@ namespace
             for (TActorIterator<AShadyportCar> It(World);It;++It)
             {
                 if (!It->Driver || !It->Driver->IsPlayerControlled() || It->Driver->IsLocallyControlled() ||
-                    It->FleetIndex()>7 || (Seat==2 && It->FleetIndex()==7) || (P->Ride && P->Ride!=*It)) continue;
+                    Seat>=It->SeatCount() || (P->Ride && P->Ride!=*It)) continue;
                 P->Ride=*It;
                 P->RideSeat=Seat;
                 P->ForceNetUpdate();
@@ -96,7 +96,7 @@ namespace
         for (TActorIterator<AShadyportCharacter> It(World);It;++It)
         {
             auto* P=*It;
-            if (!P->Ride || P->RideSeat<1 || P->RideSeat>2 || P->Ride->FleetIndex()>7) continue;
+            if (!P->Ride || P->RideSeat<1 || P->RideSeat>2 || P->Ride->IsMotorcycle()) continue;
             const int32 Model=P->Ride->FleetIndex(),Seat=P->RideSeat;
             FTimerHandle Tick,End;
             auto& Timers=World->GetTimerManager();

@@ -1723,7 +1723,7 @@ void UShadyportBodyMesh::TickComponent(float DeltaTime,ELevelTick TickType,FActo
     // Keep the normal visibility budget outside the hold and its release frame.
     const auto* Runner=Cast<AShadyportCharacter>(GetOwner());
     // The closed cabin can occlude the driver for many frames (especially
-    // the Wharf). The steering IK must still run on both network peers.
+    // the van). The steering IK must still run on both network peers.
     const bool bDriving=Runner && Runner->Ride;
     if (Runner && Runner->DesignIndex()==ShadyportPump::Design && !Runner->Utility && !Runner->HasCase() && Runner->OnFootNow() &&
         ShadyportReload::Running(Runner->ReloadUntil,Runner->Clock(),ShadyportPump::Design))

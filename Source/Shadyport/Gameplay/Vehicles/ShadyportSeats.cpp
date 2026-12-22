@@ -1,5 +1,6 @@
 #include "ShadyportSeats.h"
 #include "ShadyportCar.h"
+#include "ShadyportPassengerPose.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportKeys.h"
 #include "EngineUtils.h"
@@ -35,7 +36,7 @@ void ShadyportSeats::Close(const AShadyportCharacter& Runner)
     if (GPicker.Who==&Runner) GPicker={};
 }
 
-int32 AShadyportCar::SeatCount() const { return IsMotorcycle() ? 1 : FleetVariant==7 ? 2 : 3; }
+int32 AShadyportCar::SeatCount() const { return IsMotorcycle() ? 1 : ShadyportPassengerPose::HasSeat(FleetVariant,2) ? 3 : 2; }
 AShadyportCharacter* AShadyportCar::Occupant(int32 Seat) const
 {
     for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)

@@ -18,11 +18,11 @@ struct Run
 int main()
 {
     int failures=0;
-    for(int id=1;id<=7;++id)
+    constexpr int id=7; // The Lambo is the only car with integrated handling.
     for(int hz:{30,60,120,240})
     for(float sign:{-1.f,1.f})
     {
-        const auto stock=FleetProfile(id<6 ? VehicleClass(id) : VehicleClass::Supercar,id);
+        const auto stock=FleetProfile(VehicleClass::Supercar,id);
         const auto t=IntegratedHandling(stock,id);
         Run base(t.ForwardSpeed),turn=base,small=base,braked=base;
         for(int i=0;i<hz/2;++i) braked.step(t,hz,-1,0);
@@ -57,7 +57,7 @@ int main()
             hold.step(t,hz,1,0);
             if(hold.slip*sign>-6) { unassisted=float(i+1)/hz; alignedAt=hold.speed/t.ForwardSpeed; }
         }
-        // Regente replay, 00:20-00:23. Release by time, even at modest slip.
+        // Release by time, even at modest slip.
         Run bend(t.ForwardSpeed*5.f/6.f);
         for(int i=0;i<3*hz/2;++i) bend.step(t,hz,1,sign);
         Run unwind=bend;
@@ -94,19 +94,6 @@ int main()
             if(i>=hz && !crossed && drift.slip*sign>0) crossed=float(i-hz+1)/hz;
             if(i<hz) drop.step(t,hz,0,sign,true);
             slow.step(t,hz,1,sign,true);
-        }
-        if(id==6 || id==4)
-        {
-            Run normal(95/.036f),powered=normal,coast=normal;
-            for(int i=0;i<hz;++i)
-            {
-                normal.step(t,hz,1,sign);
-                powered.step(t,hz,1,sign,true);
-                coast.step(t,hz,0,sign,true);
-                if(i+1==hz*2/5 && powered.peak<12) ++failures;
-            }
-            if(!(powered.peak>30 && coast.peak>30 && coast.peak<40 &&
-                 (id!=6 || normal.speed*.036f>85))) ++failures;
         }
         if(hz==120 && sign==1) printf("at %.1f peak %.1f %.2f caught %.2f/%.2f residual %.1f reverse %.1f drift %.1f drop %.1f switch %.3f\n",initial,hold.peak,alignedAt,unassisted,caught,counter.slip,reverse.peak,drift.peak,drop.peak,crossed);
         if(!(sustained.peak<36 && turn.path()>20 && braked.path()>turn.path() && turn.path()>base.path() && turn.peak>10 && turn.peak<34 && small.peak<6 &&

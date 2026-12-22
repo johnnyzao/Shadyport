@@ -11,7 +11,7 @@ Apply the [root rules](../../../AGENTS.md), [shadyport-graphics](../shadyport-gr
 
 **The source mesh is a ruler, never the game mesh.** Material borders and panel gaps are drawn as lines first and become edges of a new mesh. Do not decimate the source and cut it afterwards: decimation moves the edges away from the real borders, and every cut then leaves slivers, teeth and paint on the wrong side. That is what broke the first Urus and Lambo.
 
-The shared builder is `Tools/Atelier/CarBody/`. The Urus and the Lambo were made with it, were accepted by the player in the game, and are the two worked examples, in `cars/urus/` and `cars/lambo/`. Start a new car from the Lambo: it uses every option learned since the Urus.
+The shared builder is `Tools/Atelier/CarBody/`. The Urus and the Lambo were made with it, were accepted by the player in the game, and are the two worked examples, in `cars/auroch/` and `cars/lambo/`. Start a new car from the Lambo: it uses every option learned since the Urus.
 
 ## Choose the path
 

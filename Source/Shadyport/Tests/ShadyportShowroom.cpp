@@ -63,11 +63,9 @@ namespace
             if (Now-S.Since<6) return true;
             S.Phase=0;
         }
-        const bool ApexCabin=FParse::Param(FCommandLine::Get(),TEXT("ApexCabinTest"));
         const bool FleetCabin=FParse::Param(FCommandLine::Get(),TEXT("FleetCabinTest"));
-        const bool Cabin=ApexCabin || FleetCabin;
-        if (S.Variant>(ApexCabin ? 1 : FleetCabin ? 2*AShadyportCar::GarageCount-1 : AShadyportCar::GarageCount-1)) return Stop(true);
-        const int32 Model=ApexCabin ? 4 : AShadyportCar::GarageCars[FMath::Max(S.Variant,0)/(FleetCabin ? 2 : 1)];
+        if (S.Variant>(FleetCabin ? 2*AShadyportCar::GarageCount-1 : AShadyportCar::GarageCount-1)) return Stop(true);
+        const int32 Model=AShadyportCar::GarageCars[FMath::Max(S.Variant,0)/(FleetCabin ? 2 : 1)];
         if (S.Phase==0)
         {
             if (S.Car.IsValid()) S.Car->Destroy();
@@ -94,7 +92,7 @@ namespace
         Car->SetActorLocationAndRotation(Stage,FRotator::ZeroRotator);
         Car->ResetMotion();
 
-        // Front three-quarter view with the nose to the right, as in the Apex study.
+        // Front three-quarter view with the nose to the right, as in the first concept study.
         const FBox Box=Car->GetComponentsBoundingBox(true);
         const FVector Centre=Box.GetCenter();
         const double Radius=Box.GetExtent().Size();
@@ -104,10 +102,10 @@ namespace
         const FVector Eye=Centre+Dir*(Radius/FMath::Sin(VerticalHalf));
         S.Camera->SetActorLocationAndRotation(Eye,(Centre-Eye).Rotation());
         S.Camera->GetCameraComponent()->SetFieldOfView(Fov);
-        // -ApexCabinTest with Shadyport.Showroom checks both the windscreen and side glass.
-        if (Cabin)
+        // -FleetCabinTest with Shadyport.Showroom checks both the windscreen and side glass.
+        if (FleetCabin)
         {
-            const FVector Target=Stage+FVector(Model==3 ? 68 : Model==2 ? 27 : 0,0,Box.Max.Z-Stage.Z-52);
+            const FVector Target=Stage+FVector(Model==AShadyportCar::IronhornVariant ? 40 : Model==AShadyportCar::ProxityVariant ? 27 : 0,0,Box.Max.Z-Stage.Z-52);
             const FVector View=Target+(S.Variant%2==1 ? FVector(40,350,55) : FVector(390,55,155));
             S.Camera->SetActorLocationAndRotation(View,(Target-View).Rotation());
             S.Camera->GetCameraComponent()->SetFieldOfView(46.f);
@@ -117,10 +115,10 @@ namespace
         if (S.Phase==1 && Now-S.Since>(FleetCabin ? 1.2 : 3.))
         {
             auto& Config=GetHighResScreenshotConfig();
-            if (Cabin) Config.SetResolution(1280,800);
+            if (FleetCabin) Config.SetResolution(1280,800);
             else Config.SetResolution(2560,1600);
             Config.SetFilename(S.Folder/(S.Variant<0 ? FString(TEXT("Warm.png")) : FString::Printf(TEXT("Showroom_%d.png"),S.Variant)));
-            Config.bMaskEnabled=!Cabin;
+            Config.bMaskEnabled=!FleetCabin;
             Config.bDumpBufferVisualizationTargets=false;
             Config.SetHDRCapture(false);
             World->GetGameViewport()->Viewport->TakeHighResScreenShot();

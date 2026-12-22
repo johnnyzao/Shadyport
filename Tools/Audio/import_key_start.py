@@ -1,11 +1,11 @@
-"""Import the seven extended car starters, keeping original cues intact."""
+"""Import the extended Lambo starter, keeping original cues intact."""
 from pathlib import Path
 import wave
 import unreal as ue
 
 source = Path(__file__).resolve().parents[2] / "Assets/Vehicles/Audio/Engines"
 destination = "/Game/Shadyport/Audio/Engines"
-for model in ("Apex", "Bica", "Lambo", "Regent", "Thunder", "Tidal_GT", "Wharf"):
+for model in ("Lambo",):
     name = model + "_KeyStart"
     path = source / (name + ".wav")
     with wave.open(str(path)) as wav:

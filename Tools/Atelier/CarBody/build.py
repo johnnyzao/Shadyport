@@ -4,7 +4,7 @@ python -B Tools/Atelier/CarBody/build.py <car> [--measure] [--install] [--lod 0]
 
 cars/<car>/ holds what is different in each car: car.py (lines, areas, smoothing), fit.py (parts, cabin, wells, wheels),
 extras.py (separate solids) and measure.py (source to sheets). Works in output/<car>-body and writes carfleet/ there.
---measure forces new sheets, --install copies the result to Content/Shadyport/Fleet.
+--measure forces new sheets, --install copies the result to Content/Shadyport/Fleet and makes the far level (LOD3) there with far.py.
 Needs Python with NumPy, SciPy, Pillow and trimesh, plus Blender and Node in the PATH.
 """
 import argparse
@@ -70,6 +70,7 @@ def main():
                 print("left out, the game does not read it yet:", file.name)
                 continue
             shutil.copy2(file, FLEET)
+        print(run(sys.executable, "-B", str(HERE / "far.py"), a.car))
         print("installed in", FLEET)
 
 

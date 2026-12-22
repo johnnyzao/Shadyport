@@ -35,7 +35,7 @@ namespace
         int32 Checks=0,Failed=0;
         enum { Open, Tight, OwnBlocked, BothBlocked, SlideLeft, SlideRight, Neighbour, Cases };
         const TCHAR* Names[]={TEXT("open"),TEXT("tight"),TEXT("own_blocked"),TEXT("both_blocked"),TEXT("slide_left"),TEXT("slide_right"),TEXT("neighbour")};
-        for (const int32 Model:{1,2,3,4,5,6,7,10})
+        for (const int32 Model:{7,10,11,12,13,14,15,16,17,18})
         {
             auto* Car=World->SpawnActor<AShadyportCar>(Centre+FVector(0,0,73),FRotator::ZeroRotator,Always);
             auto* Rider=World->SpawnActor<AShadyportCharacter>(Centre+FVector(0,1500,100),FRotator::ZeroRotator,Always);
