@@ -221,7 +221,7 @@ bool ShadyportFieldGrid::CanPlace(const TArray<FShadyportFieldItem>& Items,const
     if (Item.Id<=0 || !Fits(Cell,Shape)) return false;
     for (const FShadyportFieldItem& Present : Items)
     {
-        if (IgnoreId>0 && Present.Id==IgnoreId) continue;
+        if (Present.Cell==HotbarCell || (IgnoreId>0 && Present.Id==IgnoreId)) continue;
         const FTraits OtherShape=Traits(Present.Kind);
         if (Present.Id<=0 || !Fits(Present.Cell,OtherShape) || Overlaps(Cell,Shape,Present.Cell,OtherShape)) return false;
     }
@@ -255,6 +255,7 @@ int32 ShadyportFieldGrid::Used(const TArray<FShadyportFieldItem>& Items)
     for (const FShadyportFieldItem& Item : Items)
     {
         const FTraits Shape=Traits(Item.Kind);
+        if (Item.Cell==HotbarCell) continue;
         Total+=Shape.Width*Shape.Height;
     }
     return Total;
@@ -275,7 +276,7 @@ int32 ShadyportFieldGrid::FindStack(const TArray<FShadyportFieldItem>& Items,con
     if (Cell!=INDEX_NONE && !Fits(Cell,Shape)) return INDEX_NONE;
     return Items.IndexOfByPredicate([&](const FShadyportFieldItem& Present)
     {
-        return Present.Id!=Item.Id && Present.Kind==Item.Kind && Present.bPersonal==Item.bPersonal &&
+        return Present.Cell!=HotbarCell && Present.Id!=Item.Id && Present.Kind==Item.Kind && Present.bPersonal==Item.bPersonal &&
             Present.Count<StackLimit(Item.Kind) && (Cell==INDEX_NONE || Overlaps(Cell,Shape,Present.Cell,Shape));
     });
 }

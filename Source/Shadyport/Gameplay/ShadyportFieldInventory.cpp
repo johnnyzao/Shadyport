@@ -321,7 +321,19 @@ void AShadyportPlayerController::SyncFieldPack(AShadyportCharacter& Runner)
 {
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
     if (!Game) return;
-    FieldShortcuts.SetNumZeroed(HotbarSize(Wallet.Pack));
+    const int32 Slots=HotbarSize(Wallet.Pack);
+    // When downsizing, keep occupied keys reachable until their stacks fit again.
+    for (int32 I=FieldShortcuts.Num()-1;I>=Slots;--I)
+    {
+        if (auto* Held=Find(FieldPack,FieldShortcuts[I]); Held && Held->Cell==HotbarCell)
+        {
+            const int32 Free=FirstFit(FieldPack,*Held,Held->Id);
+            if (Free==INDEX_NONE) break;
+            Held->Cell=uint8(Free);
+        }
+        FieldShortcuts.Pop();
+    }
+    if (FieldShortcuts.Num()<Slots) FieldShortcuts.SetNumZeroed(Slots);
     const auto Sync=[&](uint8 Kind,int32 Count)
     {
         int32 Present=0;
@@ -632,6 +644,8 @@ bool AShadyportPlayerController::ConsumeFieldSupply(int32 Kind)
         { return Item.Kind==Kind && Item.Id!=Id && !FieldShortcuts.Contains(Item.Id); }) : nullptr;
     const int32 NextId=Next ? Next->Id : 0;
     for (int32& Key : FieldShortcuts) if (Key==Id) Key=NextId;
+    if (NextId && FieldShortcuts.Contains(NextId))
+        if (auto* Spare=Find(FieldPack,NextId)) Spare->Cell=HotbarCell;
     Remove(Holder,Id);
     ForceNetUpdate();
     return true;
@@ -847,6 +861,15 @@ void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool
     TArray<FShadyportFieldItem> Loss;
     for (const auto& Item : FieldPack)
         if (Item.Kind!=Case && (!Item.bPersonal || (bDeath && Supplies(Item.Kind)))) Loss.Add_GetRef(Item).bPersonal=false;
+    TArray<FShadyportFieldItem> Overflow;
+    for (auto& Drop : Loss)
+    {
+        if (Drop.Cell!=HotbarCell) continue;
+        const int32 Free=FirstFit(Loss,Drop,Drop.Id);
+        if (Free!=INDEX_NONE) Drop.Cell=uint8(Free);
+        else Insert(Overflow,Drop);
+    }
+    Loss.RemoveAll([](const auto& Drop){return Drop.Cell==HotbarCell;});
     if (bDeath)
     {
         // Supplies are lost like any other object. The next sync takes them out of the backpack.
@@ -860,7 +883,7 @@ void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool
         {
             FShadyportFieldItem Dropped=Item;
             if (Runner && IsVest(Item.Kind)) Dropped.StoredArmor=Runner->Armor;
-            Insert(Loss,Dropped);
+            if (!Insert(Loss,Dropped)) Insert(Overflow,Dropped);
         }
     if (bDrop && Runner && !Loss.IsEmpty())
     {
@@ -868,11 +891,17 @@ void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool
         FCollisionQueryParams Trace(SCENE_QUERY_STAT(FieldDropFloor),false,Runner);
         FHitResult Floor;
         if (GetWorld()->LineTraceSingleByChannel(Floor,Origin,Origin-FVector(0,0,350),ECC_WorldStatic,Trace))
+        {
             AShadyportFieldCache::Create(*GetWorld(),AShadyportFieldCache::Person,Floor.ImpactPoint,
                 PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Loss,
                 FRotationMatrix::MakeFromZX(Floor.ImpactNormal,Runner->GetActorForwardVector()).Rotator());
+            if (!Overflow.IsEmpty())
+                AShadyportFieldCache::Create(*GetWorld(),AShadyportFieldCache::Person,Floor.ImpactPoint+FVector(45,0,0),
+                    PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Overflow,
+                    FRotationMatrix::MakeFromZX(Floor.ImpactNormal,Runner->GetActorForwardVector()).Rotator());
+        }
     }
-    for (int32& Key : FieldShortcuts) if (Find(Loss,Key)) Key=0;
+    for (int32& Key : FieldShortcuts) if (Find(Loss,Key) || Find(Overflow,Key)) Key=0;
     // A sale or a new job takes the goods, not the ammunition or a spare pouch. Only a knockout drops them.
     FieldPack.RemoveAll([bDrop](const FShadyportFieldItem& Item)
         { return !Item.bPersonal && (bDrop || (!IsAmmo(Item.Kind) && !IsPouch(Item.Kind))); });
@@ -1048,7 +1077,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
                 // The units joined a stack already in the backpack, which takes the key. Nothing moved: no key.
                 const auto* Left=Find(*External,ItemId);
                 if (Left && Left->Count==Item.Count) return;
-                Taken=FieldPack.FindByPredicate([&](const FShadyportFieldItem& Entry){return Entry.Kind==Item.Kind && !Entry.bPersonal;});
+                Taken=FieldPack.FindByPredicate([&](const FShadyportFieldItem& Entry){return Entry.Cell!=HotbarCell && Entry.Kind==Item.Kind && !Entry.bPersonal;});
                 if (!Taken) return;
             }
             Item=*Taken;
@@ -1057,13 +1086,31 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         const int32 Previous=FieldShortcuts.IndexOfByKey(ItemId);
         if (Cell==INDEX_NONE)
         {
-            if (Previous!=INDEX_NONE) FieldShortcuts[Previous]=0;
+            if (Previous==INDEX_NONE) return;
+            if (auto* Held=Find(FieldPack,ItemId))
+            {
+                const int32 Free=FirstFit(FieldPack,*Held,ItemId);
+                if (Free==INDEX_NONE) { CityNotice(TEXT("The item does not fit there"),true); return; }
+                Held->Cell=uint8(Free);
+            }
+            FieldShortcuts[Previous]=0;
         }
         else
         {
             if (!CanBindShortcut(FieldShortcuts,FieldCarried(),FieldEquipment,Item,Cell)) return;
             if (Previous!=INDEX_NONE) Swap(FieldShortcuts[Previous],FieldShortcuts[Cell]);
-            else FieldShortcuts[Cell]=ItemId;
+            else
+            {
+                if (auto* Old=Find(FieldPack,FieldShortcuts[Cell]))
+                {
+                    if (Applying && FieldApplying==Old->Id) return;
+                    const int32 Free=FirstFit(FieldPack,*Old,ItemId);
+                    if (Free==INDEX_NONE) { CityNotice(TEXT("No space for the item being replaced"),true); return; }
+                    Old->Cell=uint8(Free);
+                }
+                FieldShortcuts[Cell]=ItemId;
+            }
+            if (auto* Held=Find(FieldPack,ItemId)) Held->Cell=HotbarCell;
         }
         ForceNetUpdate();
         return;
@@ -1139,6 +1186,8 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             Item.Cell=uint8(Cell);
             FieldEquipment.Add(Item);
         }
+        if (!IsWeapon(Item.Kind))
+            for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;
         if (IsPouch(Item.Kind))
         {
             // A smaller pouch closes up the gaps between the objects.
@@ -1222,7 +1271,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         {
             int32 Room=0;
             for (const auto& Entry : *Destination)
-                if (Entry.Kind==Arriving.Kind && Entry.bPersonal==Arriving.bPersonal && Entry.Id!=Arriving.Id)
+                if (Entry.Cell!=HotbarCell && Entry.Kind==Arriving.Kind && Entry.bPersonal==Arriving.bPersonal && Entry.Id!=Arriving.Id)
                     Room+=FMath::Max(0,StackLimit(Entry.Kind)-Entry.Count);
             if (Room<Arriving.Count)
             {
@@ -1253,8 +1302,9 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             if (Item.Count) Find(*Source,ItemId)->Count=Item.Count;
             else
             {
-                // Inside the backpack, or from the pouch, the key follows the units to the stack that took them.
-                const int32 Key=(Source==&FieldPack || Source==&FieldPouch) && Destination==&FieldPack && !FieldShortcuts.Contains(Into) ? Into : 0;
+                // Only a protected pouch shortcut follows a merge into the backpack.
+                const int32 Key=Source==&FieldPouch && Destination==&FieldPack && !FieldShortcuts.Contains(Into) ? Into : 0;
+                if (Key && FieldShortcuts.Contains(ItemId)) Find(FieldPack,Key)->Cell=HotbarCell;
                 for (int32& Slot : FieldShortcuts) if (Slot==ItemId) Slot=Key;
                 Remove(*Source,ItemId);
             }
@@ -1276,6 +1326,8 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     }
     if (Source==Destination)
     {
+        if (Item.Cell==HotbarCell)
+            for (int32& Key : FieldShortcuts) if (Key==ItemId) Key=0;
         Find(*Source,ItemId)->Cell=uint8(Cell);
         if (Source==External) SyncFieldTarget(*Runner);
         ForceNetUpdate();
@@ -1322,6 +1374,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         }
         Remove(*Source,Item.Id);
         Item.Cell=uint8(Cell);
+        if (Destination==&FieldPack && Source==&FieldPouch && FieldShortcuts.Contains(Item.Id)) Item.Cell=HotbarCell;
         Destination->Add(Item);
         if (Destination==External || (Source==&FieldEquipment && IsWeapon(Item.Kind)))
             for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;

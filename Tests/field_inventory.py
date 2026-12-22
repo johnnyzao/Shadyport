@@ -18,7 +18,7 @@ import journey_profile
 
 ROOT = Path(__file__).resolve().parents[1]
 # The boot scenario needs a garage vehicle in the city.
-BAY = "/Game/Shadyport/Maps/PortoGaia?Profile=0?Garagem=1"
+BAY = "/Game/Shadyport/Maps/PortoGaia?Profile=0?Garagem=11"
 TESTZONE = "/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit"
 PROBE_LINE = "SHADYPORT_FIELD_PROBE "
 PILLS = 21  # ShadyportTrade::Pills. Slots 11, 12, 14, 15 and 16 are retired.
@@ -387,6 +387,7 @@ def exercise_container_hotbar(probe):
     probe.run("grenadekit city")
     probe.run("arm 2 -1 48")  # The kit has no spare weapon: keep a R-880 in the backpack.
     probe.run("arm 4 -1 120")
+    probe.run("carkey F")  # Keep vehicle entry separate from the boot interaction.
     for place, view in (("house", 2), ("car", 3)):
         probe.run(place)
         state = probe.tap("E")
@@ -395,18 +396,20 @@ def exercise_container_hotbar(probe):
         # From the backpack.
         hover, state = probe.drag("pack", state["grenade_cell"], "hotbar", 4)
         assert hover["dragged"] == grenade and hover["can_drop"], hover
-        assert state["hot5"] == state["grenade"] == grenade, state
+        assert state["hot5"] == grenade and state["grenade"] != grenade, state
         # A weapon that is not equipped stays refused.
         hover, state = probe.drag("pack", state["weapon_cell"], "hotbar", 2)
         assert hover["dragged"] and not hover["can_drop"] and not state["hot3"], (hover, state)
         # Removed with the right button, then bound again with the key under the pointer.
-        assert not probe.press("hotbar", 4, "right")["hot5"]
-        assert probe.press("pack", state["grenade_cell"], "Five")["hot5"] == grenade
+        state = probe.press("hotbar", 4, "right")
+        assert not state["hot5"] and state["grenade"] == grenade, state
+        state = probe.press("pack", state["grenade_cell"], "Five")
+        assert state["hot5"] == grenade
         if view == 2:
-            # Any other object straight from the container: taken to the backpack and bound.
+            # Any other object straight from the container: bound without occupying a backpack cell.
             item, count = state["pills"], state["pack"]
             hover, state = probe.drag("external", state["pills_cell"], "hotbar", 2)
-            assert hover["can_drop"] and state["hot3"] == item and state["pack"] == count + 1, (hover, state)
+            assert hover["can_drop"] and state["hot3"] == item and state["pack"] == count, (hover, state)
             assert not probe.press("hotbar", 2, "right")["hot3"]
         assert not probe.press("hotbar", 4, "right")["hot5"]
         probe.tap("Escape")

@@ -35,6 +35,8 @@ namespace ShadyportFieldGrid
     inline constexpr uint8 WeaponBase=32, Silk=64, Watch=65, Case=66, Cash=67;
     // Most cash in one cell. Anything above it opens another stack.
     inline constexpr int32 CashStack=50000;
+    // A carried stack assigned to a key has no backpack coordinates.
+    inline constexpr uint8 HotbarCell=255;
     inline constexpr int32 Columns=6, Rows=5, Capacity=Columns*Rows;
 
     inline constexpr uint8 UtilityBase=70;

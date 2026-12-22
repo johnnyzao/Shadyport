@@ -156,11 +156,7 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
                 break;
             }
         }
-        for (const auto& Item : FieldPack)
-        {
-            const auto Def=Describe(Item.Kind);
-            if (Item.Id) V.UsedCells+=Def.Width*Def.Height;
-        }
+        V.UsedCells=Used(FieldPack);
         return V;
     }
 
@@ -200,8 +196,8 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     Detail(V.Pack,FieldPack,false);
     Detail(V.Equipment,FieldEquipment,true);
     Detail(V.External,FieldExternal,false);
-    for (const auto& Item : FieldPack)
-        if (Item.Id) { const auto Def=Describe(Item.Kind); V.UsedCells+=Def.Width*Def.Height; }
+    V.Pack.RemoveAll([](const FItem& Entry){return Entry.Cell==HotbarCell;});
+    V.UsedCells=Used(FieldPack);
     V.PackName=ShadyportTrade::ItemName(Wallet.Pack);
     if (ShadyportTrade::Valid(Wallet.Pack))
     {

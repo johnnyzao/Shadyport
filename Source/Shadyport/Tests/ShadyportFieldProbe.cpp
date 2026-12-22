@@ -344,6 +344,27 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             const auto Pack=[&](int32 Kind){ return Counts(Controller.FieldView().Pack,Kind); };
             bOk=Expect(TEXT("plates"),Pack(Plate),{5,2}) && Expect(TEXT("syringes"),Pack(Syringe),{1,1}) &&
                 Expect(TEXT("cocaine"),Pack(Cocaine),{10});
+            const auto Before=Controller.FieldView();
+            const auto* Full=Before.Pack.FindByPredicate([](const FItem& Entry){return Entry.Name==ItemName(Plate) && Entry.Count==5;});
+            if (!Full) bOk=false;
+            else
+            {
+                Controller.ServerFieldMove(Ticket,Full->Id,uint8(EZone::Hotbar),2);
+                const auto Bound=Controller.FieldView();
+                bOk&=Expect(TEXT("plates in backpack"),Pack(Plate),{2}) &&
+                    Expect(TEXT("plates on hotbar"),Counts(Bound.Hotbar,Plate),{5}) &&
+                    Bound.UsedCells+Full->Width*Full->Height==Before.UsedCells && Amount(Controller.Wallet.Carry,Plate)==7;
+                auto& Carried=FShadyportFieldProbeAccess::Pack(Controller);
+                const auto Saved=Carried;
+                for (int32 I=0;I<Capacity;++I)
+                    if (!ShadyportFieldGrid::Insert(Carried,{900000+I,Plate,0,false})) break;
+                bOk&=Controller.FieldView().UsedCells==Capacity;
+                Controller.ServerFieldMove(Ticket,Full->Id,uint8(EZone::Hotbar),INDEX_NONE);
+                bOk&=Expect(TEXT("full backpack keeps hotbar stack"),Counts(Controller.FieldView().Hotbar,Plate),{5});
+                Carried=Saved;
+                Controller.ServerFieldMove(Ticket,Full->Id,uint8(EZone::Pack),Full->Cell);
+                bOk&=Expect(TEXT("plates returned"),Pack(Plate),{5,2}) && Counts(Controller.FieldView().Hotbar,Plate).IsEmpty();
+            }
             const auto Move=[&](int32 Kind,int32 Units)
             {
                 const auto View=Controller.FieldView();
