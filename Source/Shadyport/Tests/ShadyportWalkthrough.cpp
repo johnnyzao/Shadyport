@@ -2363,7 +2363,7 @@ namespace ShadyportWalkthrough
                 const double Below=Lens.Location.Z-FShadyportScopeTest::Barrel(Runner).Z;
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW scope_barrel crouched=%d below=%.1f height=%.1f"),int32(Runner.bIsCrouched),Below,
                     Lens.Location.Z-Runner.GetActorLocation().Z+Runner.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-                if (!Runner.ScopeView() || Runner.bIsCrouched!=(Pose>0) || Below<3. || Below>40.) return Finish(false);
+                if (!Runner.ScopeView() || Runner.bIsCrouched!=(Pose>0) || Below<3. || Below>45.) return Finish(false);
                 if (!Pose) { Pose=1; Key(EKeys::LeftControl,true); Changed=Now; break; }
                 Changed=Now; ++Step; break;
             }

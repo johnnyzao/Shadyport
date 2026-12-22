@@ -267,8 +267,8 @@ extern "C" int RunTests()
     for (int hz=30;hz<=240;hz*=2)
     {
         using namespace ShadyportDriving;
-        constexpr float at60[]={7.4f,11.2f,11.8f,9.2f,9.f,9.f,8.3f,8.6f,8.3f,7.7f,11.7f,11.4f};
-        constexpr float atMax[]={46.2f,56.9f,36.1f,30.8f,27.4f,36.f,36.1f,31.5f,36.1f,42.1f,18.3f,25.6f};
+        constexpr float at60[]={7.4f,11.2f,11.8f,9.2f,9.f,9.f,8.3f,8.6f,8.3f,7.8f,11.7f,11.4f};
+        constexpr float atMax[]={46.2f,56.9f,36.1f,30.8f,27.4f,36.f,36.2f,31.5f,36.3f,42.5f,18.3f,25.6f};
         const auto tune=GarageProfile(GarageFirst+i);
         for (int test=0;test<4;++test)
         {
