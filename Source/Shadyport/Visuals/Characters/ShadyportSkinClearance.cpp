@@ -31,6 +31,15 @@ namespace
     {
         return FMath::PointDistToSegment(P,A,B);
     }
+    // The approved motion was judged on Raven. Hush's loose shirt measures as a thick arm and a wide chest, which held
+    // his arms out by up to MaxPush, so he takes her measures and keeps the same poses. Centimetres; each slice is
+    // relative to its spine bone: bone, height, depth centre, half width, half depth.
+    constexpr double SharedUpper=5.1, SharedFore=2.7, SharedHand=3.1, SharedThigh=9.7, SharedSlice=4.86;
+    constexpr struct { int32 Bone; double Z,Y,A,B; } SharedBands[]={
+        {0,-9.6,1.5,1.0,9.3},{0,-4.7,-0.2,4.1,10.8},{0,0.1,-0.3,6.2,11.8},{1,-1.0,-0.1,10.0,11.8},
+        {2,-3.1,-0.3,14.6,11.0},{2,1.7,0.4,13.7,10.2},{3,-1.4,0.3,11.7,8.3},{3,3.4,0.3,11.1,9.1},
+        {4,-0.7,1.7,11.9,10.0},{4,4.1,1.2,13.3,11.2},{5,-3.0,2.8,14.3,12.0},{5,1.9,2.2,12.9,11.8},
+        {5,6.7,0.5,11.9,9.9},{5,11.6,-1.1,12.1,7.4}};
 }
 
 void FShadyportSkinClearance::Build(const USkeletalMeshComponent& Worn,const FReferenceSkeleton& Ref)
@@ -40,6 +49,26 @@ void FShadyportSkinClearance::Build(const USkeletalMeshComponent& Worn,const FRe
     LeadRef=&Ref;
     bReady=false;
     Bands.Reset();
+    static const TCHAR* const Spine[]={TEXT("pelvis"),TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05")};
+    if (Mesh && Mesh->GetFName()==TEXT("SK_Hush"))
+    {
+        TArray<FVector3f> Unused;
+        Shape=0;
+        ShadyportSkinSample::Bind(Worn,Unused,&Shape);
+        UpperRadius=SharedUpper; ForeRadius=SharedFore; HandRadius=SharedHand; ThighRadius=SharedThigh;
+        for (const auto& Slice : SharedBands)
+        {
+            FBand Band;
+            Band.Bone=Ref.FindBoneIndex(Spine[Slice.Bone]);
+            if (Band.Bone==INDEX_NONE) continue;
+            Band.H=SharedSlice; Band.Z=Slice.Z; Band.Y0=Slice.Y; Band.A=Slice.A; Band.B=Slice.B;
+            Band.Rest.SetRotation(FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Band.Bone).GetRotation());
+            Bands.Add(Band);
+        }
+        bReady=Bands.Num()==int32(UE_ARRAY_COUNT(SharedBands));
+        UE_LOG(LogTemp,Log,TEXT("SKIN_CLEARANCE %s ready=%d shared bands=%d"),*Mesh->GetName(),bReady,Bands.Num());
+        return;
+    }
     // The skin of the body chosen in the wardrobe: base mesh plus its body morphs.
     const FSkeletalMeshLODRenderData* Data=ShadyportSkinSample::Lod(Worn);
     TArray<FVector3f> Skin;
@@ -65,7 +94,6 @@ void FShadyportSkinClearance::Build(const USkeletalMeshComponent& Worn,const FRe
     for (const TCHAR* Name : {TEXT("pelvis"),TEXT("neck_01"),TEXT("upperarm_l"),TEXT("lowerarm_l"),TEXT("hand_l"),TEXT("middle_02_l"),TEXT("thigh_l"),TEXT("calf_l")})
         if (Own.FindBoneIndex(Name)==INDEX_NONE || Ref.FindBoneIndex(Name)==INDEX_NONE) return;
 
-    static const TCHAR* const Spine[]={TEXT("pelvis"),TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05")};
     const double Low=At(TEXT("pelvis")).Z-12., High=At(TEXT("neck_01")).Z;
     constexpr int32 Count=14;
     TArray<double> Xs[Count], Ys[Count], Upper, Fore, Hand, Thigh;

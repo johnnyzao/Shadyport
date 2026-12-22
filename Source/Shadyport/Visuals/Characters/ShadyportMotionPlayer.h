@@ -26,8 +26,10 @@ struct FShadyportMotionPlayer
     // A mirrored (left-handed) body plays the opposite side, because the whole pose is reflected later.
     struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false, FreeHands=false; };
     void Update(const AShadyportCharacter& Actor, float Dt, const FStance& Stance);
-    // Torso, neck and arms of the sampled gait, blended over an equipped pose.
-    void ApplyUpper(const FReferenceSkeleton& Ref, TArrayView<FTransform> Pose, double Weight) const;
+    // Torso, neck and arms of the sampled gait, blended over an equipped pose. Joints is how far the joints also
+    // leave the equipped clip's offsets for the body's own, which empty hands use. Open is the share of that for
+    // the fingers of the weapon hand, 0 while they hold it.
+    void ApplyUpper(const FReferenceSkeleton& Ref, TArrayView<FTransform> Pose, double Weight, double Joints=0., double Open=0.) const;
     // Normalized stride, shared with the free arm. Negative outside the gaits.
     bool CrouchStudy() const;
     double Stride() const;

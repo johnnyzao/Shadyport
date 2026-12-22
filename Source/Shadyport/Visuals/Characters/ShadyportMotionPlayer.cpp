@@ -726,17 +726,22 @@ bool FShadyportMotionPlayer::Sample(const USkeletalMesh& Mesh)
     return true;
 }
 
-void FShadyportMotionPlayer::ApplyUpper(const FReferenceSkeleton& Ref,TArrayView<FTransform> Pose,double Weight) const
+void FShadyportMotionPlayer::ApplyUpper(const FReferenceSkeleton& Ref,TArrayView<FTransform> Pose,double Weight,double Joints,double Open) const
 {
     if (Weight<=0. || !bReady || Local.Num()!=Pose.Num() || Ref.GetNum()!=Pose.Num()) return;
     TArray<FTransform,TInlineAllocator<128>> Parts;
     Parts.SetNum(Pose.Num());
     for (int32 I=Spine;I<Pose.Num();++I)
         if (I==Spine || Ref.BoneIsChildOf(I,Spine)) Parts[I]=Pose[I].GetRelativeTransform(Pose[Ref.GetParentIndex(I)]);
+    static const FName WeaponHand(TEXT("hand_r"));
+    const int32 Hand=Ref.FindBoneIndex(WeaponHand);
     for (int32 I=Spine;I<Pose.Num();++I)
     {
         if (I!=Spine && !Ref.BoneIsChildOf(I,Spine)) continue;
-        // Offsets stay with the body, so the limbs keep their length.
+        // The weapon clips set the collars about 2 cm wider than this body: without Joints the shoulders and
+        // fingers shifted as a weapon came out and snapped back in one frame once it was away.
+        if (const double Share=Hand!=INDEX_NONE && Ref.BoneIsChildOf(I,Hand) ? Joints*Open : Joints; Share>0.)
+            Parts[I].SetTranslation(FMath::Lerp(Parts[I].GetTranslation(),Local[I].GetTranslation(),Share));
         Parts[I].SetRotation(FQuat::Slerp(Parts[I].GetRotation(),Local[I].GetRotation(),Weight).GetNormalized());
         Pose[I]=Parts[I]*Pose[Ref.GetParentIndex(I)];
     }

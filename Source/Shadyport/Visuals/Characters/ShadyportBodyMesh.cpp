@@ -2068,7 +2068,13 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         Runner->OnFootNow() && !IsSimulatingPhysics())
     {
         if (Upper>0. && (bSampled || Motion.Sample(*Mesh)))
-            Motion.ApplyUpper(Mesh->GetRefSkeleton(),GetEditableComponentSpaceTransforms(),Upper);
+        {
+            // The sight pose keeps the joints it was approved with, so they return as the weapon comes up. The
+            // weapon hand takes the grip's fingers before the model shows, at 36% of the gesture.
+            const double Open=HandGesture.Model==INDEX_NONE ? 1. : 1.-FMath::SmoothStep(.1,.34,HandGesture.Time/HandGesture.Gesture());
+            Motion.ApplyUpper(Mesh->GetRefSkeleton(),GetEditableComponentSpaceTransforms(),Upper,
+                Upper*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight))),Open);
+        }
         // The eyes still follow the view while the weapon hangs.
         const int32 Neck=Mesh->GetRefSkeleton().FindBoneIndex(TEXT("neck_01"));
         const double LowTorso=double(LowTorsoShare)*CrouchUpper;
