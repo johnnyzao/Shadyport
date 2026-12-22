@@ -427,6 +427,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             Controller.FieldTick(*Runner);
             const int32 Ticket=FShadyportFieldProbeAccess::NextRequest(Controller);
             Controller.ServerFieldAccess(Ticket,uint8(EMode::Loot),Box);
+            Box->RevealAll();
             const auto Stored=[Box](int32 Kind)
             {
                 TArray<int32> Result;
@@ -533,6 +534,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
                     Controller.ServerFieldMove(0,Item->Id,uint8(Zone),Cell);
             };
             Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
+            Box->RevealAll();
             // The house box is full, so make room for the two stacks.
             Box->Stock.SetNum(2);
             Move(FieldPack,15000,EZone::External);
@@ -707,6 +709,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             bOk&=Check(TEXT("split"),Units(FieldPack,Shells)==TArray<int32>{24,10});
             // Into the box and back, with the number of units intact.
             Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
+            Box->RevealAll();
             Box->Stock.SetNum(2);
             for (int32 Pass=0;Pass<2;++Pass)
                 if (const auto* Item=FieldPack.FindByPredicate(Open))
@@ -769,6 +772,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
                     Menu.Apply(Controller,*Runner,FShadyportAdminMenu::FEntry(*Entry),false);
                 bOk&=Check(TEXT("menu"),FieldPack.FilterByPredicate(Same).Num()==2);
                 Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
+                Box->RevealAll();
                 Box->Stock.SetNum(2);
                 if (const auto* Item=FieldPack.FindByPredicate(Same))
                     Controller.ServerFieldMove(0,Item->Id,uint8(EZone::External),INDEX_NONE);
@@ -948,6 +952,7 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             // Straight from a box, and back into it.
             Pouch.Reset();
             Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
+            Box->RevealAll();
             Box->Stock.Reset();
             Give(Box->Stock,MedicKit,1);
             Move(IdOf(Box->Stock,MedicKit),EZone::Pouch);
