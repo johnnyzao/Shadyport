@@ -39,9 +39,9 @@ def roll(state):
     drawers, wardrobe, safe = boxes = [items(state, f"box{i}") for i in range(3)]
     d, w, s = map(totals, boxes)
     check(len(drawers) == 2 and d[PICK] == 1 and 75 <= d[CASH] <= 225, drawers)
-    check(len(wardrobe) == 3 and 50 <= w[CASH] <= 150 and w[64]+w[15] == 1
-          and (w[14] == 1 or 6 <= w[80] <= 12), wardrobe)
-    check(len(safe) == 1+s[65] and s[65] <= 1 and 250 <= s[CASH] <= 550, safe)
+    check(len(wardrobe) in (2, 3) and 30 <= w[CASH] <= 90 and w[64]+w[15] == 1
+          and (len(wardrobe) == 2 or 6 <= w[80] <= 12), wardrobe)
+    check(len(safe) == 1+s[64]+s[65] and s[64] <= 1 and s[65] <= 1 and 200 <= s[CASH] <= 500, safe)
     ids = {row[0] for box in boxes for row in box}
     check(len(ids) == sum(map(len, boxes)), "shared stock ID", boxes)
     return boxes, ids
@@ -92,7 +92,11 @@ def until(who, predicate, label, seconds=15):
             raise TimeoutError((who, label, state))
 
 
+LANDING = .4  # an item cannot be clicked while it flies to its cell
+
+
 def click(who, row, stock, bag):
+    time.sleep(LANDING)
     command(who, "down", row[0])
     command(who, "up", row[0])
     stock.remove(row)
@@ -102,6 +106,7 @@ def click(who, row, stock, bag):
 
 def race(row):
     # Both controllers must press the same visible item before either releases it.
+    time.sleep(LANDING)
     for who in (A, B):
         command(who, "down", row[0])
     deadline = 621355968000000000 + time.time_ns()//100 + 5_000_000  # UTC, Unreal ticks
@@ -192,7 +197,7 @@ def exercise():
         finally:
             command(who, "use", 0)
         if consume:
-            check(float(state["time"])-float(before["time"]) >= 19.5, "safe opened early", state)
+            check(float(state["time"])-float(before["time"]) >= 4.5, "safe opened early", state)
 
     def close(who):
         command(who, "close")

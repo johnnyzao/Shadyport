@@ -439,6 +439,15 @@ void AShadyportPlayerController::SyncFieldTarget(AShadyportCharacter& Runner)
         FieldSubtitle=Box->Title;
         const uint8 Status=Box->Stock.IsEmpty() ? 2 : 1;
         if ((Box->FurnitureIndex!=INDEX_NONE || Box->HeistSite<=-2) && Box->FurnitureState!=Status) Box->SetFurnitureState(Status);
+        Box->Search();
+        // Only what has already appeared leaves the server.
+        const auto Seen=Box->Stock.FilterByPredicate([Box](const FShadyportFieldItem& Item){return !Box->IsHidden(Item.Id);});
+        if (Seen!=FieldExternal)
+        {
+            FieldExternal=Seen;
+            ForceNetUpdate();
+        }
+        return;
     }
     if (auto* Car=Cast<AShadyportCar>(Target))
     {
@@ -1001,6 +1010,20 @@ void AShadyportPlayerController::ServerFieldDelete_Implementation(int32 Request,
     ForceNetUpdate();
 }
 
+void AShadyportPlayerController::ServerTakeShown_Implementation(AShadyportFieldCache* Shelf,int32 Item)
+{
+    if (!Shelf || !Shelf->IsShelf() || !Shelf->FindShown(Item) || FieldAuthorityMode) return;
+    // The same steps as the window, in one go: reach, permission, alarm, space and records. No client ever asks with
+    // this number, so its window stays closed.
+    constexpr int32 Quiet=-1;
+    ServerFieldAccess_Implementation(Quiet,Mode(EMode::Loot),Shelf);
+    if (FieldAuthorityMode==Mode(EMode::Loot) && FieldTarget.Get()==Shelf)
+        ServerFieldMove_Implementation(Quiet,Item,uint8(EZone::Pack),INDEX_NONE);
+    if (FieldTarget.Get()==Shelf && Shelf->Stock.IsEmpty() && Shelf->FurnitureState!=2) Shelf->SetFurnitureState(2);
+    Shelf->Expose();
+    ServerFieldAccess_Implementation(Quiet,0,nullptr);
+}
+
 void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell)
 {
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
@@ -1019,6 +1042,8 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     auto* Source=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
         Find(FieldPouch,ItemId) ? &FieldPouch : External && Find(*External,ItemId) ? External : nullptr;
     if (!Source) return;
+    auto* Searched=Cast<AShadyportFieldCache>(FieldTarget.Get());
+    if (Source==External && Searched && Searched->IsHidden(ItemId)) return;
     FShadyportFieldItem Item=*Find(*Source,ItemId);
     const uint8 LootKind=Item.Kind;
     const int32 LootCount=Item.Count;
@@ -1027,12 +1052,12 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     // Whatever really leaves the drawer flies to the backpack. The hotbar goes through the backpack move above.
     FVector LootFrom=FVector::ZeroVector;
     const auto* Drawer=Source==External && Zone!=EZone::External && Zone!=EZone::Hotbar ? Cast<AShadyportFieldCache>(FieldTarget.Get()) : nullptr;
-    const bool bFromDrawer=Drawer && Drawer->LootPoint(LootFrom);
+    const bool bFromDrawer=Drawer && Drawer->LootPoint(LootFrom,ItemId);
     ON_SCOPE_EXIT
     {
         if (!bFromDrawer) return;
         const auto* Left=Find(*External,ItemId);
-        if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind,LootCount>=CashStack,LootFrom);
+        if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind,LootCount>=CashStack,LootFrom,!Drawer->IsShelf());
     };
     if (Source==External && (IsValuable(Item.Kind) || Item.Kind==Case))
     {
@@ -1312,6 +1337,8 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             Arriving.Count-=Added;
             Joined+=Added;
             Into=Open.Id;
+            // Units that join a stack still to appear bring it into view, or they would seem lost.
+            if (Destination==External && Searched) Searched->Reveal(Into);
             Transferred(Added,Into,Source!=Destination && (FromHouse || (Source==External && IsValuable(Item.Kind))));
         }
         if (Joined)

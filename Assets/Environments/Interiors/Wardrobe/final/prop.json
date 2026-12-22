@@ -1,0 +1,136 @@
+{
+ "id": "Wardrobe",
+ "title": "Roupeiro de duas portas",
+ "family": "HouseFurniture",
+ "sheet": "../../DrawerChest/final",
+ "atlas": 1024,
+ "size_cm": [
+  120,
+  62,
+  210
+ ],
+ "mount": "floor",
+ "budget": 1200,
+ "content": "Interiors",
+ "moves": {
+  "DoorLeft": {
+   "pivot_cm": [
+    26.2,
+    56.45,
+    0
+   ],
+   "yaw": 98,
+   "label": "Porta esquerda"
+  },
+  "DoorRight": {
+   "pivot_cm": [
+    26.2,
+    -56.45,
+    0
+   ],
+   "yaw": -98,
+   "label": "Porta direita"
+  }
+ },
+ "meshes": {
+  "": {
+   "hide": {
+    "Fittings": {
+     "regions": [
+      "ply",
+      "plyedge",
+      "metal",
+      "runner"
+     ]
+    }
+   },
+   "collision": [
+    {
+     "centre_cm": [
+      -1.8,
+      0,
+      105.0
+     ],
+     "size_cm": [
+      58.4,
+      120,
+      210
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body",
+    "Fittings"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1.8,
+      0,
+      105.0
+     ],
+     "size_cm": [
+      58.4,
+      120,
+      210
+     ]
+    }
+   ]
+  },
+  "_DoorLeft": {
+   "parts": [
+    "DoorLeft"
+   ],
+   "pivot_cm": [
+    26.2,
+    56.45,
+    108.9
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1.1,
+      -28.27,
+      0
+     ],
+     "size_cm": [
+      2.2,
+      56.55,
+      195.8
+     ]
+    }
+   ]
+  },
+  "_DoorRight": {
+   "parts": [
+    "DoorRight"
+   ],
+   "pivot_cm": [
+    26.2,
+    -56.45,
+    108.9
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1.1,
+      28.27,
+      0
+     ],
+     "size_cm": [
+      2.2,
+      56.55,
+      195.8
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

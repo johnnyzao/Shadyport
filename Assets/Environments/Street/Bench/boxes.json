@@ -1,0 +1,266 @@
+{
+ "id": "Bench",
+ "size": [
+  180,
+  62,
+  84
+ ],
+ "boxes": [
+  {
+   "name": "FrontLeg_L",
+   "group": "fixed",
+   "center": [
+    25.0,
+    69.0,
+    20.5
+   ],
+   "size": [
+    6,
+    6,
+    41
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "FrontLeg_R",
+   "group": "fixed",
+   "center": [
+    25.0,
+    -69.0,
+    20.5
+   ],
+   "size": [
+    6,
+    6,
+    41
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "RearLeg_L",
+   "group": "fixed",
+   "center": [
+    -28.0,
+    69.0,
+    42.0
+   ],
+   "size": [
+    6,
+    6,
+    84
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "RearLeg_R",
+   "group": "fixed",
+   "center": [
+    -28.0,
+    -69.0,
+    42.0
+   ],
+   "size": [
+    6,
+    6,
+    84
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Rail_L",
+   "group": "fixed",
+   "center": [
+    1.5,
+    69.0,
+    38.5
+   ],
+   "size": [
+    53,
+    6,
+    5
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Rail_R",
+   "group": "fixed",
+   "center": [
+    1.5,
+    -69.0,
+    38.5
+   ],
+   "size": [
+    53,
+    6,
+    5
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Arm_L",
+   "group": "fixed",
+   "center": [
+    2.5,
+    69.0,
+    61.5
+   ],
+   "size": [
+    55,
+    6,
+    3
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Arm_R",
+   "group": "fixed",
+   "center": [
+    2.5,
+    -69.0,
+    61.5
+   ],
+   "size": [
+    55,
+    6,
+    3
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "ArmPost_L",
+   "group": "fixed",
+   "center": [
+    25.0,
+    69.0,
+    50.5
+   ],
+   "size": [
+    6,
+    6,
+    19
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "ArmPost_R",
+   "group": "fixed",
+   "center": [
+    25.0,
+    -69.0,
+    50.5
+   ],
+   "size": [
+    6,
+    6,
+    19
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Seat0",
+   "group": "fixed",
+   "center": [
+    -11.75,
+    0.0,
+    43.0
+   ],
+   "size": [
+    10.5,
+    180,
+    4
+   ],
+   "material": "face"
+  },
+  {
+   "name": "Seat1",
+   "group": "fixed",
+   "center": [
+    0.45,
+    0.0,
+    43.0
+   ],
+   "size": [
+    10.5,
+    180,
+    4
+   ],
+   "material": "face"
+  },
+  {
+   "name": "Seat2",
+   "group": "fixed",
+   "center": [
+    12.65,
+    0.0,
+    43.0
+   ],
+   "size": [
+    10.5,
+    180,
+    4
+   ],
+   "material": "face"
+  },
+  {
+   "name": "Seat3",
+   "group": "fixed",
+   "center": [
+    24.85,
+    0.0,
+    43.0
+   ],
+   "size": [
+    10.5,
+    180,
+    4
+   ],
+   "material": "face"
+  },
+  {
+   "name": "Back0",
+   "group": "fixed",
+   "center": [
+    -23.0,
+    0.0,
+    55.0
+   ],
+   "size": [
+    4,
+    180,
+    10
+   ],
+   "material": "face"
+  },
+  {
+   "name": "Back1",
+   "group": "fixed",
+   "center": [
+    -23.0,
+    0.0,
+    67.0
+   ],
+   "size": [
+    4,
+    180,
+    10
+   ],
+   "material": "face"
+  },
+  {
+   "name": "Back2",
+   "group": "fixed",
+   "center": [
+    -23.0,
+    0.0,
+    79.0
+   ],
+   "size": [
+    4,
+    180,
+    10
+   ],
+   "material": "face"
+  }
+ ],
+ "motions": {}
+}

@@ -26,7 +26,7 @@ namespace BayHeists
     struct BankVault
     {
         enum Phase : unsigned char { Sealed, GateOpen, Drilling, Jammed, Open };
-        static constexpr int Duration = TierFourBox(36,14).OpenSeconds;
+        static constexpr int Duration = int(TierFourBox(36,14).OpenSeconds);
         Phase State = Sealed;
         int Cipher = 0, Decoded = 0;
         int Stops = 0;

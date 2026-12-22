@@ -131,6 +131,7 @@ struct FShadyportLootTest
                 View->PostProcessSettings.MotionBlurAmount=0.f;
                 Lens=Camera;
                 Box->SetFurnitureState(1);
+                Box->RevealAll();
                 return true;
             }
             if (Now<Ready) return true;

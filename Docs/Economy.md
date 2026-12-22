@@ -83,47 +83,47 @@ Outside missions, closing an eligible incident pays up to 200 cr and an arrest p
 
 | Level | ID · Site | Average cr | Worst 10% | Best 10% | Cells | Walk s | Total s | cr/min | Repeat cr/min |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 0 · Small House | 1202.72 | 586.72 | 2116.23 | 6.40 | 255.8 | 300.8 | 239.93 | — |
-| 1 | 1 · Small House | 1196.86 | 87.32 | 2210.80 | 6.22 | 129.6 | 172.5 | 416.38 | — |
-| 1 | 2 · Small House | 1193.63 | 91.15 | 2211.58 | 6.22 | 90.8 | 133.7 | 535.75 | — |
-| 1 | 3 · Small House | 1205.48 | 95.72 | 2217.17 | 6.22 | 250.7 | 293.6 | 246.39 | — |
-| 1 | 4 · Small House | 1202.74 | 107.73 | 2215.11 | 6.25 | 318.0 | 360.9 | 199.93 | — |
-| 1 | 5 · Small House | 1204.01 | 117.19 | 2211.79 | 6.25 | 323.3 | 366.2 | 197.24 | — |
-| 1 | 6 · Corner Store | 1499.15 | 966.72 | 2472.66 | 4.24 | 124.8 | 171.8 | 523.59 | — |
-| 1 | 7 · Corner Store | 1488.03 | 967.92 | 2471.52 | 4.20 | 235.5 | 282.5 | 316.07 | — |
-| 1 | 8 · Corner Store | 1497.24 | 966.55 | 2476.18 | 4.24 | 330.0 | 377.0 | 238.27 | — |
-| 1 | 9 · Gas Station | 1297.64 | 965.50 | 1633.67 | 6.66 | 145.1 | 176.1 | 442.08 | — |
-| 1 | 10 · Gas Station | 1298.60 | 965.24 | 1632.49 | 6.66 | 230.6 | 261.6 | 297.83 | — |
-| 1 | 11 · ATM | 899.99 | 764.86 | 1035.81 | 1.00 | 130.2 | 177.2 | 304.77 | — |
-| 1 | 12 · ATM | 899.42 | 763.62 | 1035.07 | 1.00 | 61.9 | 108.9 | 495.32 | — |
-| 1 | 13 · ATM | 899.95 | 764.47 | 1035.01 | 1.00 | 245.2 | 292.2 | 184.82 | — |
-| 1 | 14 · ATM | 900.52 | 764.46 | 1035.88 | 1.00 | 319.6 | 366.6 | 147.37 | — |
-| 1 | 15 · Street | 597.38 | 329.70 | 869.41 | 2.65 | 167.3 | 193.3 | 185.41 | — |
-| 1 | 16 · Street | 601.33 | 329.96 | 871.67 | 2.65 | 82.1 | 108.1 | 333.71 | — |
-| 1 | 17 · Street | 598.34 | 329.78 | 869.78 | 2.65 | 66.0 | 92.0 | 390.32 | — |
-| 1 | 18 · Street | 598.24 | 329.99 | 870.58 | 2.64 | 106.7 | 132.7 | 270.40 | — |
-| 1 | 19 · Street | 599.17 | 327.83 | 870.97 | 2.66 | 221.9 | 247.9 | 145.00 | — |
-| 1 | 20 · Street | 599.23 | 329.10 | 871.00 | 2.66 | 232.9 | 258.9 | 138.87 | — |
-| 1 | 21 · Street | 599.32 | 329.42 | 871.48 | 2.65 | 236.7 | 262.7 | 136.87 | — |
-| 1 | 22 · Street | 597.31 | 328.59 | 871.86 | 2.65 | 205.4 | 231.4 | 154.90 | — |
-| 1 | 23 · Street | 600.29 | 331.22 | 870.29 | 2.65 | 317.7 | 343.7 | 104.79 | — |
-| 1 | 24 · Street | 599.70 | 329.48 | 870.67 | 2.66 | 302.0 | 328.0 | 109.70 | — |
-| 2 | 25 · Townhouse | 3500.73 | 2402.47 | 4591.25 | 6.19 | 110.7 | 167.7 | 1252.30 | 219.94 |
-| 2 | 26 · Townhouse | 3504.39 | 2393.13 | 4592.12 | 6.20 | 61.1 | 118.1 | 1780.10 | 220.17 |
-| 2 | 27 · Townhouse | 3506.30 | 2418.82 | 4595.26 | 6.20 | 330.9 | 387.9 | 542.36 | 220.29 |
-| 2 | 28 · Fabric Shop | 2505.37 | 1727.02 | 3271.62 | 5.40 | 93.3 | 124.3 | 1209.67 | 238.99 |
-| 2 | 29 · Electronics Store | 3796.02 | 3550.00 | 4050.00 | 5.49 | 328.9 | 356.9 | 638.11 | 305.31 |
-| 2 | 30 · Pawn Shop | 4013.97 | 2651.62 | 7484.05 | 5.50 | 238.9 | 294.9 | 816.55 | 252.45 |
-| 3 | 31 · Hospital | 9103.72 | 8294.65 | 9905.49 | 15.06 | 260.6 | 296.6 | 1841.78 | 442.64 |
-| 3 | 32 · Jewelry Store | 8007.37 | 7061.68 | 8901.50 | 9.49 | 89.1 | 175.1 | 2743.31 | 374.18 |
-| 3 | 33 · Dock Warehouse | 7005.70 | 6577.75 | 7429.48 | 13.39 | 66.0 | 106.0 | 3966.41 | 339.53 |
-| 3 | 34 · Marina Yacht | 13224.09 | 10100.06 | 16301.12 | 14.00 | 345.3 | 431.3 | 1839.83 | 500.91 |
-| 4 | 35 · Police Station | 18408.06 | 17174.11 | 19636.33 | 8.54 | 117.64 | 176.64 | 6252.57 | 512.05 |
-| 4 | 36 · Bay Bank | 30010.92 | 28308.35 | 31799.24 | 21.97 | 87.02 | 252.02 | 7144.85 | 628.94 |
+| 1 | 0 · Small House | 1200.91 | 524.95 | 2159.52 | 6.71 | 255.8 | 285.8 | 252.14 | — |
+| 1 | 1 · Small House | 1205.12 | 102.18 | 2259.62 | 6.53 | 129.6 | 158.8 | 455.36 | — |
+| 1 | 2 · Small House | 1206.04 | 96.15 | 2251.68 | 6.53 | 90.8 | 120.0 | 603.15 | — |
+| 1 | 3 · Small House | 1198.91 | 77.34 | 2248.39 | 6.50 | 250.7 | 279.8 | 257.09 | — |
+| 1 | 4 · Small House | 1200.21 | 83.84 | 2248.55 | 6.50 | 318.0 | 347.1 | 207.44 | — |
+| 1 | 5 · Small House | 1194.86 | 61.08 | 2242.71 | 6.47 | 323.3 | 352.4 | 203.45 | — |
+| 1 | 6 · Corner Store | 1495.63 | 967.43 | 2485.50 | 3.56 | 124.8 | 156.8 | 572.34 | — |
+| 1 | 7 · Corner Store | 1501.18 | 966.60 | 2492.67 | 3.57 | 235.5 | 267.5 | 336.74 | — |
+| 1 | 8 · Corner Store | 1502.84 | 967.18 | 2482.26 | 3.57 | 330.0 | 362.0 | 249.07 | — |
+| 1 | 9 · Gas Station | 1295.76 | 963.64 | 1632.77 | 6.00 | 145.1 | 176.1 | 441.44 | — |
+| 1 | 10 · Gas Station | 1300.79 | 968.00 | 1632.48 | 6.00 | 230.6 | 261.6 | 298.34 | — |
+| 1 | 11 · ATM | 899.01 | 763.59 | 1034.79 | 1.00 | 130.2 | 177.2 | 304.44 | — |
+| 1 | 12 · ATM | 899.86 | 764.30 | 1035.08 | 1.00 | 61.9 | 108.9 | 495.56 | — |
+| 1 | 13 · ATM | 900.88 | 764.63 | 1036.00 | 1.00 | 245.2 | 292.2 | 185.01 | — |
+| 1 | 14 · ATM | 898.78 | 764.74 | 1034.76 | 1.00 | 319.6 | 366.6 | 147.09 | — |
+| 1 | 15 · Street | 598.83 | 330.21 | 870.52 | 2.65 | 167.3 | 193.3 | 185.86 | — |
+| 1 | 16 · Street | 602.27 | 329.83 | 870.45 | 2.65 | 82.1 | 108.1 | 334.23 | — |
+| 1 | 17 · Street | 597.89 | 329.42 | 871.54 | 2.65 | 66.0 | 92.0 | 390.03 | — |
+| 1 | 18 · Street | 598.20 | 329.37 | 870.46 | 2.64 | 106.7 | 132.7 | 270.38 | — |
+| 1 | 19 · Street | 597.92 | 327.42 | 869.87 | 2.66 | 221.9 | 247.9 | 144.70 | — |
+| 1 | 20 · Street | 599.88 | 330.08 | 871.76 | 2.65 | 232.9 | 258.9 | 139.02 | — |
+| 1 | 21 · Street | 598.50 | 328.72 | 870.57 | 2.65 | 236.7 | 262.7 | 136.68 | — |
+| 1 | 22 · Street | 598.73 | 329.68 | 871.79 | 2.65 | 205.4 | 231.4 | 155.27 | — |
+| 1 | 23 · Street | 599.50 | 331.22 | 870.02 | 2.65 | 317.7 | 343.7 | 104.65 | — |
+| 1 | 24 · Street | 600.87 | 329.13 | 870.84 | 2.66 | 302.0 | 328.0 | 109.91 | — |
+| 2 | 25 · Townhouse | 3502.15 | 2337.16 | 5007.17 | 6.41 | 110.7 | 143.7 | 1462.01 | 225.70 |
+| 2 | 26 · Townhouse | 3493.92 | 2338.54 | 5013.95 | 6.39 | 61.1 | 94.1 | 2227.35 | 225.17 |
+| 2 | 27 · Townhouse | 3501.58 | 2333.63 | 5001.87 | 6.41 | 330.9 | 363.9 | 577.35 | 225.67 |
+| 2 | 28 · Fabric Shop | 2493.83 | 1722.64 | 3270.37 | 5.39 | 93.3 | 121.8 | 1228.82 | 238.83 |
+| 2 | 29 · Electronics Store | 3800.50 | 3550.00 | 4050.00 | 5.50 | 328.9 | 356.4 | 639.75 | 305.88 |
+| 2 | 30 · Pawn Shop | 3998.02 | 2641.52 | 7384.47 | 5.50 | 238.9 | 294.9 | 813.30 | 251.45 |
+| 3 | 31 · Hospital | 9099.43 | 8004.69 | 9718.74 | 15.89 | 260.6 | 288.6 | 1891.94 | 445.32 |
+| 3 | 32 · Jewelry Store | 7994.08 | 7061.95 | 8880.65 | 9.49 | 89.1 | 175.1 | 2738.76 | 373.56 |
+| 3 | 33 · Dock Warehouse | 7002.88 | 6573.53 | 7429.95 | 13.40 | 66.0 | 107.5 | 3909.48 | 338.99 |
+| 3 | 34 · Marina Yacht | 13266.47 | 10113.88 | 16818.61 | 14.71 | 345.3 | 431.8 | 1843.59 | 502.36 |
+| 4 | 35 · Police Station | 18403.69 | 14855.86 | 21933.83 | 8.54 | 117.64 | 172.64 | 6395.92 | 512.88 |
+| 4 | 36 · Bay Bank | 30006.01 | 28263.44 | 31836.07 | 21.98 | 87.02 | 252.02 | 7143.68 | 628.84 |
 
-**Observed progression in cr/min per trip** — N1 104.79–535.75 · N2 542.36–1 780.10 · N3 1 839.83–3 966.41 · N4 6 252.57–7 144.85. The margin between H3 and Townhouse 27 is only 6.61 cr/min. A real detour can invert that order. On repetition, the highest nominal ceiling of N1 is 187.50 (1 500 / 8 min, before counting the opening), below the 219.94 of N2. The maximums of N2 and N3 are 305.31 and 500.91, below the next minimums of 339.53 and 512.05.
+**Observed progression in cr/min per trip** — N1 104.65–603.15 · N2 577.35–2 227.35 · N3 1 843.59–3 909.48 · N4 6 395.92–7 143.68. The levels overlap at the edges. H3 yields 25.80 cr/min more than the remote Townhouse 27, and Townhouse 26, the one nearest to an entry, passes the hospital and the yacht because its wall safe now opens in 5 s. The three townhouses average 1 422.24, below every N3 site. On repetition, the highest nominal ceiling of N1 is 187.50 (1 500 / 8 min, before counting the opening), below the 225.17 of N2. The maximums of N2 and N3 are 305.88 and 502.36, below the next minimums of 338.99 and 512.88.
 
-**[assumed] Adjustments to the targets** — Hospital from 6 000 to 9 100 and Marina Yacht from 7 500 to 13 200 to compensate for the trip and exceed Townhouse 26. Police Station from 12 000 to 18 400 to overtake the yacht on repetition. With 12 000 and a cycle of 2 157 s, the police station would yield 333.80 cr/min. The targets are trial parameters. The actual average depends on the draw.
+**[assumed] Adjustments to the targets** — Hospital from 6 000 to 9 100 and Marina Yacht from 7 500 to 13 200 to compensate for the trip. They passed Townhouse 26 until its wall safe dropped from 25 to 5 s. Police Station from 12 000 to 18 400 to overtake the yacht on repetition. With 12 000 and a cycle of 2 153 s, the police station would yield 334.42 cr/min. The targets are trial parameters. The actual average depends on the draw.
 
 <a id="tempo-até-cada-mochila"></a>
 ## Time to each backpack
@@ -132,44 +132,44 @@ Average minutes per person to gather each price starting from zero, including th
 
 | Backpack | Price cr | N1 starter | N2 equipped | N3 equipped | Police station ÷ 3 | Bank ÷ 3 |
 |---|---:|---:|---:|---:|---:|---:|
-| Bica | 1 200 | 11.61 | 17.18 | 7.99 | 10.70 | 14.16 |
-| Vazante | 5 000 | 25.58 | 17.18 | 7.99 | 11.48 | 14.16 |
-| Giro | 9 000 | 44.38 | 20.90 | 8.01 | 53.16 | 32.18 |
-| Mareta | 15 000 | 69.82 | 35.97 | 32.24 | 95.51 | 70.53 |
-| Calafate | 40 000 | 176.68 | 86.08 | 61.60 | 286.62 | 238.79 |
+| Bica | 1 200 | 11.21 | 16.74 | 8.03 | 10.39 | 14.30 |
+| Vazante | 5 000 | 24.92 | 16.74 | 8.03 | 17.40 | 14.30 |
+| Giro | 9 000 | 42.91 | 20.76 | 8.05 | 52.98 | 32.58 |
+| Mareta | 15 000 | 67.95 | 35.03 | 32.23 | 96.35 | 70.26 |
+| Calafate | 40 000 | 172.45 | 83.53 | 61.62 | 285.77 | 238.49 |
 
 ### Hourly gain with losses
 
 | Route by ID | Target per person (cr/h) | Result (cr/h) | Assumptions |
 |---|---:|---:|---|
-| New · 0 → 7 → 10 | 12 000–18 000 | 14 144.14 | Lockpick from H1, no C2 key or crowbar. Average cycle of 643 s. |
-| Equipped · 18 → 21 → 0 → 7 → 10 → 22 → 12 | 25 000–35 000 | 27 261.36 | Crowbar already acquired. Average cycle of 682.30 s. |
-| Equipped · 25 → 28 → 29 | 25 000–35 000 | 31 383.93 | Cycle of 955 s. Does not deduct lockpick renewal. |
-| Equipped · 33 → 32 | 25 000–35 000 | 33 033.57 | 183.59 s of total travel, cycle of 1 284 s. Code at the container, six separate cargo cells and one drill charge of 1 000 per attempt. |
-| Team of three · 25 → 28 → 32 → (36) → 33 and 30 → 34 → 27 → 29 → 26 | 30 000–45 000 | **30 311.22** | Alternates the routes, buys one drill per visit and enters the bank when available. 15% loss per carrier. |
+| New · 0 → 7 → 10 | 12 000–18 000 | 14 307.90 | Lockpick from H1, no C2 key or crowbar. Average cycle of 628 s. |
+| Equipped · 18 → 21 → 0 → 7 → 10 → 22 → 12 | 25 000–35 000 | 27 846.82 | Crowbar already acquired. Average cycle of 667.3 s. |
+| Equipped · 25 → 28 → 29 | 25 000–35 000 | 32 011.85 | Cycle of 931 s. Does not deduct lockpick renewal. |
+| Equipped · 33 → 32 | 25 000–35 000 | 32 999.29 | 185.09 s of total travel, cycle of 1 284 s. Code at the container, six separate cargo cells and one drill charge of 1 000 per attempt. |
+| Team of three · 25 → 28 → 32 → (36) → 33 and 30 → 34 → 27 → 29 → 26 | 30 000–45 000 | **30 911.42** | Alternates the routes, buys one drill per visit and enters the bank when available. 15% loss per carrier. |
 | Police · Patrol and Alarm Response | 12 000–20 000 | **14 101.88** | One patrol followed by two alerts, average wait of 240 s per alert. Includes salary for active duty. |
 | Civilian · Bank Parcel and Pharmacy Run | 8 000–12 000 | **8 105.76** | Equally likely choice, 10% of interruptions before the last delivery. |
 
-**Repeating a single site** falls short of the team's target. The [N4 trial](../Tests/heist_economy_four.cpp) includes the charge at 1 000 and the lockpicks. The costs are 1 100 at the police station and 2 200 at the bank. The estimate is only 8 093 and 9 769 cr/h per person. It applies `(0,85 × média − custo) × 3 600 / (3 × ciclo em segundos)` with cycles of 2 157 and 2 863 s.
+**Repeating a single site** falls short of the team's target. The [N4 trial](../Tests/heist_economy_four.cpp) includes the charge at 1 000 and the lockpicks. The costs are 1 100 at the police station and 2 200 at the bank. The estimate is only 8 106 and 9 768 cr/h per person. It applies `(0,85 × média − custo) × 3 600 / (3 × ciclo em segundos)` with cycles of 2 153 and 2 863 s.
 
 **[assumed] Savings per level.** Walking at 5 m/s, flat distance multiplied by 1.25, 20 s extra per site, 2 s sale, purchase with 5 s at the counter and full loss of the cargo in 15% of the saving attempts. The bank adds up the 12 locks in series and the 90 s of drilling with no jamming. Walking with gold, preparing passes, driving, competition and waiting for players within the 80 m can change the results. The simulators share the game's draw, but keep coordinates, travel assumptions and part of the dimensions in standalone C++.
 
 <a id="recalibração-por-perfil"></a>
 ### Recalibration by profile
 
-**All three averages meet the targets.** The team is 311.22 cr/h above the minimum and the civilian 105.76. The police margin is 2 101.88. These are simulation results. The server payment and the players' times require validation in a match.
+**All three averages meet the targets.** The team is 911.42 cr/h above the minimum and the civilian 105.76. The police margin is 2 101.88. These are simulation results. The server payment and the players' times require validation in a match.
 
 [heist_economy_roles.cpp](../Tests/heist_economy_roles.cpp) posts each purchase, loss and payment to two accounts over the same routes and draws. Each of the 14 scenarios measures 10 000 consecutive hours after one hour of warm-up. Each tenth is the average of the 1 000 extreme hours after the change. Net values in cr/h per person.
 
 | Profile | Before | After | Change | Worst 10% | Best 10% |
 |---|---:|---:|---:|---:|---:|
-| Team of three | 26 812.62 | 30 311.22 | +3 498.60 | 17 820.43 | 41 229.18 |
+| Team of three | 27 353.62 | 30 911.42 | +3 557.80 | 18 152.34 | 41 645.66 |
 | Police | 4 260.38 | 14 101.88 | +9 841.50 | 11 384.55 | 16 322.30 |
 | Civilian | 4 802.35 | 8 105.76 | +3 303.41 | 5 817.60 | 10 158.30 |
 
 **[assumed] Common conditions.** Each profile runs separately, on foot at 5 m/s, with a 25% ground detour and crossing the bridges at their ends. No competition for the cargo or restock blocks at 80 m. The cost counts in the hour of the purchase and the income in the hour of the payment. Losing loot or failing a mission prevents the credit, with no second debit.
 
-- **Team.** The drill drops from 6 000 to 3 000. The tools go at the end of the visit, so the team pays for the whole drill even when charges are left over. In 34 986 purchases, the saving per person and hour is `34 986 × 3 000 / (3 × 10 000)`. Purchases drop from 8 688.21 to 5 189.61 cr/h. 31 710.68 from sales and 3 790.15 from missions stay the same. The three players have balance for the material, start from different entries and wait for the last one at the market. The first route takes three crowbars and three lockpicks, plus twelve if there is a bank. The second takes one crowbar and four lockpicks. In the 8 747 banks, they enter through the front, solve the cipher in 10 s and open safes during the 90 s of drilling, with 5 s per resumption and up to two jams. Each one takes a bar. There are 30 s until a new visit to the same city. The Smash and Run and Captain's Safe rewards are split once and are kept in losses on the way to the wharf. Each carrier sells their own cargo. The average per three does not imply transfer between players.
+- **Team.** The drill drops from 6 000 to 3 000. The tools go at the end of the visit, so the team pays for the whole drill even when charges are left over. In 35 578 purchases, the saving per person and hour is `35 578 × 3 000 / (3 × 10 000)`. Purchases drop from 8 835.22 to 5 277.42 cr/h. 32 334.56 from sales and 3 854.28 from missions stay the same. The three players have balance for the material, start from different entries and wait for the last one at the market. The first route takes three crowbars and three lockpicks, plus twelve if there is a bank. The second takes one crowbar and four lockpicks. In the 8 895 banks, they enter through the front, solve the cipher in 10 s and open safes during the 90 s of drilling, with 5 s per resumption and up to two jams. Each one takes a bar. There are 30 s until a new visit to the same city. The Smash and Run and Captain's Safe rewards are split once and are kept in losses on the way to the wharf. Each carrier sells their own cargo. The average per three does not imply transfer between players.
 - **Police.** Rewards and incidents yield 4 260.38 cr/h. The salary adds 19 683 payments of 5 000 in 10 000 hours. The counter starts at zero after the warm-up, accumulates full periods of 1 800 s and keeps the remainder between hours. Only the excess of each motionless wait above 300 s suspends the count. The wait varies uniformly between 120 and 360 s. There are 5–15 s of reaction and 20–80 s of suspect presence. If the police officer arrives before the exit, there is a 50% chance of an arrest. Of the 74 677 responses, 21 968 arrive in time. 37 338 patrols, 7 508 arrests and 29 192 single closures before the alarm expires also count.
 - **Civilian.** Pharmacy Run rises from 500 to 1 050. With 60 062 completed deliveries, the increase is `60 062 × 550 / 10 000`. Bank Parcel stays at 300 per delivery, paid once in 59 975 completions. Each acceptance and interaction takes 5 s. The pharmacy requires passing through the hospital and two houses. The bank suspends collection for 105 s per heist, with 2 010 waits. Each of the 13 045 interruptions costs 30 s and a new random entry.
 

@@ -378,9 +378,9 @@ float AShadyportCharacter::CrosshairSpread() const
     const auto Open=ShotSpread();
     return float(ShadyportFps::DriftOf(DesignIndex(),Open.Drift))+Open.Random;
 }
-void AShadyportCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_NetQuantize10 From)
+void AShadyportCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_NetQuantize10 From,bool bInside)
 {
-    ShadyportLootGesture::Play(*this,Kind,bFull ? ShadyportFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),true);
+    ShadyportLootGesture::Play(*this,Kind,bFull ? ShadyportFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),bInside);
 }
 void AShadyportCharacter::StartFire()
 {

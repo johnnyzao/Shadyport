@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Bollard_Body_LOD0": 204,
+  "total": 204,
+  "size_cm": [
+   16.0,
+   16.0,
+   95.0
+  ]
+ },
+ "LOD1": {
+  "SM_Bollard_Body_LOD1": 120,
+  "total": 120,
+  "size_cm": [
+   16.0,
+   16.0,
+   95.0
+  ]
+ },
+ "LOD2": {
+  "SM_Bollard_Body_LOD2": 70,
+  "total": 70,
+  "size_cm": [
+   16.0,
+   16.0,
+   95.0
+  ]
+ }
+}

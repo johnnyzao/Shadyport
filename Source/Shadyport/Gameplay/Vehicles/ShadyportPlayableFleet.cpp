@@ -197,21 +197,53 @@ void AShadyportCar::SetCoat(int32 Index)
     ForceNetUpdate();
 }
 
+void AShadyportCar::PaintPiece(UStaticMeshComponent* Piece,int32 Index)
+{
+    const UStaticMesh* Mesh=Piece ? Piece->GetStaticMesh() : nullptr;
+    const int32 Slot=Mesh ? Mesh->GetMaterialIndex(TEXT("paint")) : INDEX_NONE;
+    // Only the shared car surface takes a coat. The motorcycles keep their own paint.
+    if (Slot==INDEX_NONE || !Coats().IsValidIndex(Index) || !Mesh->GetMaterial(Slot) || Mesh->GetMaterial(Slot)->GetFName()!=TEXT("M_CarSurface")) return;
+    const TCHAR* Asset=Coats()[Index].Asset;
+    auto* Paint=Asset ? LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Vehicles/%s.%s"),Asset,Asset)) : nullptr;
+    Piece->SetMaterial(Slot,Paint ? Paint : Mesh->GetMaterial(Slot));
+}
+
+bool AShadyportCar::Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr<UStaticMeshComponent>>& Pieces)
+{
+    if (!IsGarageCar(Variant) || !FApp::CanEverRender()) return false;
+    const auto& Entry=Variants[Variant];
+    const auto Add=[&](UStaticMesh* Mesh,const FVector& At,const FQuat& Turn=FQuat::Identity)
+    {
+        if (!Mesh) return;
+        auto* Piece=NewObject<UStaticMeshComponent>(Parent.GetOwner());
+        Piece->SetupAttachment(&Parent);
+        Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Piece->SetCanEverAffectNavigation(false);
+        Piece->SetStaticMesh(Mesh);
+        Piece->SetRelativeLocationAndRotation(At,Turn);
+        Piece->RegisterComponent();
+        Pieces.Add(Piece);
+    };
+    TArray<ShadyportFleetMeshes::FPart> Parts,Bay;
+    if (!ShadyportFleetMeshes::LoadRaised(Variant,Entry.Slug,Entry.Paint,Parts)) return false;
+    for (const auto& Part:Parts) Add(ShadyportFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points),Part.Offset);
+    if (!IsFourWheeled(Variant)) return true;
+    if (ShadyportFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay))
+        for (const auto& Part:Bay) Add(ShadyportFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points),Part.Offset);
+    // Same place as in ApplyFleetVariant, measured from the floor.
+    if (ShadyportDrivingPose::HasProfile(Variant))
+    {
+        const auto Fit=ShadyportDrivingPose::Fit(Variant);
+        Add(ShadyportFleetMeshes::BuildSteering(Variant,Parts),FVector(Fit.RimX,Fit.Y,Fit.RimZ+73.),ShadyportDrivingPose::WheelRotation(Variant,0));
+    }
+    return true;
+}
+
 void AShadyportCar::ApplyCoat()
 {
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !Coats().IsValidIndex(Coat)) return;
-    const TCHAR* Asset=Coats()[Coat].Asset;
-    auto* Paint=Asset ? LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Vehicles/%s.%s"),Asset,Asset)) : nullptr;
-    const auto Cover=[Paint](UStaticMeshComponent* Piece)
-    {
-        const UStaticMesh* Mesh=Piece ? Piece->GetStaticMesh() : nullptr;
-        const int32 Slot=Mesh ? Mesh->GetMaterialIndex(TEXT("paint")) : INDEX_NONE;
-        // Only the shared car surface takes a coat. The motorcycles keep their own paint.
-        if (Slot==INDEX_NONE || !Mesh->GetMaterial(Slot) || Mesh->GetMaterial(Slot)->GetFName()!=TEXT("M_CarSurface")) return;
-        Piece->SetMaterial(Slot,Paint ? Paint : Mesh->GetMaterial(Slot));
-    };
-    for (const auto& Piece:FleetParts) Cover(Piece);
-    for (const auto& Piece:MotorParts) Cover(Piece);
+    for (const auto& Piece:FleetParts) PaintPiece(Piece,Coat);
+    for (const auto& Piece:MotorParts) PaintPiece(Piece,Coat);
     UE_LOG(LogTemp,Verbose,TEXT("SHADYPORT_COAT car=%s coat=%d net=%d own=%d"),FleetName(),int32(Coat),int32(GetNetMode()),int32(GetOwner()!=nullptr));
 }
 

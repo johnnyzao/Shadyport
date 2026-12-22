@@ -1,0 +1,48 @@
+{
+ "id": "Bookcase",
+ "title": "Estante de livros",
+ "family": "HouseFurniture",
+ "sheet": "../../DrawerChest/final",
+ "atlas": 1024,
+ "size_cm": [
+  94,
+  34,
+  195
+ ],
+ "budget": 600,
+ "moves": {
+  "Case": {
+   "offset_cm": [
+    0,
+    71.44,
+    0
+   ],
+   "label": "Deslizar"
+  }
+ },
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      97.5
+     ],
+     "size_cm": [
+      34,
+      94,
+      195
+     ]
+    }
+   ]
+  }
+ },
+ "mount": "floor",
+ "content": "Interiors",
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

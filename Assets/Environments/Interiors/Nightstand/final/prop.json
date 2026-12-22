@@ -1,0 +1,101 @@
+{
+ "id": "Nightstand",
+ "title": "Mesa de cabeceira",
+ "family": "HouseFurniture",
+ "sheet": "../../DrawerChest/final",
+ "atlas": 1024,
+ "size_cm": [
+  46,
+  40,
+  52
+ ],
+ "mount": "floor",
+ "budget": 1200,
+ "content": "Interiors",
+ "moves": {
+  "Drawer": {
+   "offset_cm": [
+    27.2,
+    0,
+    0
+   ],
+   "label": "Gaveta"
+  }
+ },
+ "meshes": {
+  "": {
+   "hide": {
+    "Body": {
+     "regions": [
+      "runner"
+     ]
+    },
+    "Drawer": {
+     "regions": [
+      "ply",
+      "plyedge",
+      "runner"
+     ],
+     "behind_cm": 12
+    }
+   },
+   "collision": [
+    {
+     "centre_cm": [
+      -1.4,
+      0,
+      26
+     ],
+     "size_cm": [
+      37.2,
+      46,
+      52
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1.4,
+      0,
+      26
+     ],
+     "size_cm": [
+      37.2,
+      46,
+      52
+     ]
+    }
+   ]
+  },
+  "_Drawer": {
+   "parts": [
+    "Drawer"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0.4,
+      0,
+      28
+     ],
+     "size_cm": [
+      32,
+      40,
+      38
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

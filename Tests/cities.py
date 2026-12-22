@@ -18,7 +18,7 @@ J={"auditoria-portogaia":("PortoGaia",["-nullrhi","-CityAudit"]),"auditoria-mari
 
 def run(name):
     level,extra=J[name]; log=out/f"{name}.log"; log.unlink(missing_ok=True); (out/name).mkdir(exist_ok=True)
-    cmd=[ed,str(root/"Shadyport.uproject"),f"/Game/Shadyport/Maps/{level}","-game","-unattended","-NoSound","-NoLiveCoding","-NoAnalytics","-NoSteam","-NoSplash","-NoCrashDialog","-nop4","-multiprocess",
+    cmd=[ed,str(root/"Shadyport.uproject"),f"/Game/Shadyport/Maps/{level}","-game","-unattended","-NoSound","-FullHouses","-NoLiveCoding","-NoAnalytics","-NoSteam","-NoSplash","-NoCrashDialog","-nop4","-multiprocess",
       "-NoSaveConfig","-NoAssetRegistryCacheWrite","-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",f"-abslog={log}",f"-UserDir={out/('u-'+name)}",f"-ModelContextProtocolPort={19510+list(J).index(name)}",*extra]
     try: run_game(cmd,cwd=root,timeout=240,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
     except subprocess.TimeoutExpired: print(name,"TEMPO ESGOTADO")

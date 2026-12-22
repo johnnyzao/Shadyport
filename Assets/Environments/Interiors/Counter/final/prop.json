@@ -1,0 +1,17 @@
+{
+ "id": "Counter",
+ "title": "Balcão",
+ "second_view": "Costas",
+ "family": "ShopFurniture",
+ "sheet": ".",
+ "atlas": 1024,
+ "size_cm": [180, 68, 105],
+ "mount": "floor",
+ "budget": 600,
+ "content": "Interiors",
+ "moves": {},
+ "meshes": {
+  "": {"collision": [{"centre_cm": [0, 0, 52.5], "size_cm": [68, 180, 105]}]}
+ },
+ "lod_screen": [1.0, 0.3, 0.12]
+}

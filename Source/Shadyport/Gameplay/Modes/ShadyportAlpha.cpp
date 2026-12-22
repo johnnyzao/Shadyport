@@ -51,9 +51,8 @@ void ShadyportAlpha::AssignSide(const UWorld& World,AShadyportPlayerState& Playe
 
 FVector ShadyportAlpha::EntryCentre()
 {
-    // Level with the customers' side of both counters, so each is equally close.
-    const FVector Desks=(FShadyportBlockShop::CarDesk+FShadyportBlockShop::EquipmentDesk)*.5;
-    return FShadyportBlock::Origin+Desks+FVector(-350,0,100);
+    // Between the two shops, so each is equally close.
+    return FShadyportBlock::Origin+FVector(-4200,0,100);
 }
 
 FTransform ShadyportAlpha::Entry(int32 Index)

@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "SM_GlassCase_Body_LOD0": 126,
+  "SM_GlassCase_Glass_LOD0": 2,
+  "total": 128,
+  "size_cm": [
+   55.0,
+   110.0,
+   140.0
+  ]
+ },
+ "LOD1": {
+  "SM_GlassCase_Body_LOD1": 62,
+  "SM_GlassCase_Glass_LOD1": 2,
+  "total": 64,
+  "size_cm": [
+   55.0,
+   110.0,
+   140.0
+  ]
+ },
+ "LOD2": {
+  "SM_GlassCase_Body_LOD2": 42,
+  "SM_GlassCase_Glass_LOD2": 2,
+  "total": 44,
+  "size_cm": [
+   55.0,
+   110.0,
+   140.0
+  ]
+ }
+}

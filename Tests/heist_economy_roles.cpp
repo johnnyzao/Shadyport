@@ -61,7 +61,7 @@ void Contracts()
     CheckSource("Heists/PoliceShift.h",{"ActiveUntil=Now+IdleSeconds","Earned-=SalarySeconds","Wallet.Credits+=SalaryPay"});
     CheckSource("Heists/ShadyportHouse.cpp",{"FMath::Min("+to_string(Close)+",ShadyportTrade::Limit",
         "AlertEnds=Now+"+to_string(AlertLife),"Cycle.Alert.Due+15"});
-    CheckSource("ShadyportFieldInventory.cpp",{"DrillUses>=3","AddUnits(FieldPack,Kind,1,false",
+    CheckSource("ShadyportFieldInventory.cpp",{"DrillUses>=3","AddUnits(FieldPack,Kind,1,bTopUpKit",
         "!Item.bPersonal&&(bDrop||(!IsAmmo(Item.Kind)&&!IsPouch(Item.Kind)))"});
     CheckSource("ShadyportCity.h",{"Dispatch(-900,-430,295)","Depot(15100,-600,95)",
         "Market(-8950,-11500,105)","Exchange(15300,420,95)"});
@@ -329,7 +329,7 @@ int VaultSeconds(int Stops, Crew& Team)
 
 int Visit(Crew& Team, int Id, Random& Rng)
 {
-    int Manual=0, Drill=0, Cart=0;
+    double Manual=0, Drill=0, Cart=0;
     bool Code=false;
     if (Id==34) assert(Team.Picks>=3);
     if (Id==32 || Id==33) assert(Team.Bars==3);

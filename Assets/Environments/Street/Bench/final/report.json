@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Bench_Body_LOD0": 310,
+  "total": 310,
+  "size_cm": [
+   62.0,
+   180.0,
+   84.0
+  ]
+ },
+ "LOD1": {
+  "SM_Bench_Body_LOD1": 174,
+  "total": 174,
+  "size_cm": [
+   62.0,
+   180.0,
+   84.0
+  ]
+ },
+ "LOD2": {
+  "SM_Bench_Body_LOD2": 98,
+  "total": 98,
+  "size_cm": [
+   62.0,
+   180.0,
+   84.0
+  ]
+ }
+}

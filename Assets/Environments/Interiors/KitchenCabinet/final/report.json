@@ -1,0 +1,38 @@
+{
+ "LOD0": {
+  "SM_KitchenCabinet_Body_LOD0": 92,
+  "SM_KitchenCabinet_Fittings_LOD0": 38,
+  "SM_KitchenCabinet_DoorLeft_LOD0": 136,
+  "SM_KitchenCabinet_DoorRight_LOD0": 136,
+  "total": 402,
+  "size_cm": [
+   38.0,
+   85.0,
+   72.0
+  ]
+ },
+ "LOD1": {
+  "SM_KitchenCabinet_Body_LOD1": 44,
+  "SM_KitchenCabinet_Fittings_LOD1": 6,
+  "SM_KitchenCabinet_DoorLeft_LOD1": 52,
+  "SM_KitchenCabinet_DoorRight_LOD1": 52,
+  "total": 154,
+  "size_cm": [
+   38.0,
+   85.0,
+   72.0
+  ]
+ },
+ "LOD2": {
+  "SM_KitchenCabinet_Body_LOD2": 32,
+  "SM_KitchenCabinet_Fittings_LOD2": 4,
+  "SM_KitchenCabinet_DoorLeft_LOD2": 18,
+  "SM_KitchenCabinet_DoorRight_LOD2": 18,
+  "total": 72,
+  "size_cm": [
+   38.0,
+   85.0,
+   72.0
+  ]
+ }
+}

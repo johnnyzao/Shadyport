@@ -1,0 +1,147 @@
+{
+ "id": "Dumpster",
+ "title": "Contentor",
+ "family": "StreetFurniture",
+ "sheet": "../../StreetLamp/final",
+ "atlas": 1024,
+ "size_cm": [
+  180,
+  105,
+  135
+ ],
+ "mount": "floor",
+ "budget": 1200,
+ "content": "Interiors",
+ "bevel_m": 1.8,
+ "moves": {
+  "Lid": {
+   "pivot_cm": [
+    -51.25,
+    0,
+    121.25
+   ],
+   "offset_cm": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "pitch": 100,
+   "label": "Tampa"
+  }
+ },
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      67
+     ],
+     "size_cm": [
+      100,
+      176,
+      134
+     ]
+    }
+   ],
+   "hide": {
+    "Body": {
+     "regions": [
+      "dark"
+     ]
+    }
+   }
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      60
+     ],
+     "size_cm": [
+      100,
+      176,
+      120
+     ]
+    }
+   ]
+  },
+  "_Lid": {
+   "parts": [
+    "Lid"
+   ],
+   "pivot_cm": [
+    -51.25,
+    0,
+    121.25
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      127
+     ],
+     "size_cm": [
+      100,
+      174,
+      13
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ],
+ "views": {
+  "macro": [
+   [
+    -1.6,
+    -1.7,
+    1.5
+   ],
+   [
+    -0.3,
+    -0.6,
+    0.95
+   ],
+   70
+  ],
+  "inside": [
+   [
+    -1.5,
+    -1.1,
+    2.6
+   ],
+   [
+    0,
+    0,
+    1
+   ],
+   60
+  ],
+  "lidside": [
+   [
+    1.2,
+    -3.2,
+    1.7
+   ],
+   [
+    0.55,
+    -0.8,
+    1.7
+   ],
+   70
+  ]
+ }
+}

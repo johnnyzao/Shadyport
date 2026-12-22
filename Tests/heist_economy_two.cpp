@@ -129,10 +129,11 @@ Haul Draw(int Id)
         });
         const int Capacity = TierTwoBox(Id, B).Cells;
         assert(Cells <= Capacity && (Cells > 0) == (Capacity > 0));
-        if (Id <= 27 && B == 2) assert(Seen[117] != Seen[120]);
+        if (Id <= 27 && B == 1) assert(Seen[117] != Seen[120]);
+        if (Id <= 27 && B == 2) assert(!Seen[117] && Seen[Trade::Pills] != Seen[114]);
         if (Id == 28 && B > 0) assert(Seen[Silk]);
-        if (Id == 29 && B == 0) assert(Seen[116] != Seen[118]);
-        if (Id == 29 && B == 1) assert(Seen[115] && Seen[121]);
+        if (Id == 29 && B == 0) assert(Seen[121]);
+        if (Id == 29 && B == 1) assert(Seen[115] && Seen[116] != Seen[118]);
         if (Id == 30 && B == 2) assert(Seen[Ammo] && !(Seen[PX9S] && Seen[DesertHawk]));
         H.Cells += Cells;
     }
@@ -152,9 +153,9 @@ double Walk(Point A, Point B)
     return std::hypot(A.X-B.X, A.Y-B.Y) * 1.25 / 5.;
 }
 
-int Visit(int Id)
+double Visit(int Id)
 {
-    int Seconds = 20;
+    double Seconds = 20;
     for (int B = 0; B < TierTwoBoxCount(Id); ++B) Seconds += TierTwoBox(Id, B).OpenSeconds;
     return Seconds;
 }

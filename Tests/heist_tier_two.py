@@ -73,8 +73,10 @@ def interact(site, slot, seconds, bag, kinds=(), tool=None):
         h.check(opened["alarm"] == IDLE, "sensor fired before taking loot", opened)
     if tool == PICK:
         bag.subtract({PICK: 1})
-    view = h.command(HOST)
-    h.check(float(opened["progress"]) >= seconds and h.items(opened, "stock") == stock
+    # The loot appears a piece at a time, in six seconds at most.
+    view = h.until(HOST, lambda s: h.items(s, "ext") == stock, "whole container", 8) if kinds else h.command(HOST)
+    one_press = kinds and not tool and seconds < 6
+    h.check(float(opened["progress"]) >= (0 if one_press else seconds) and h.items(opened, "stock") == stock
             and h.totals(h.items(view)) == bag, "duration, tool cost or automatic loot", opened, view, bag)
     if not kinds:
         h.check(opened["state"] == "2" and opened["mode"] == view["mode"] == "0"

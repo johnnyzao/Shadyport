@@ -18,6 +18,7 @@
 #include "ShadyportSlotArt.h"
 #include "ShadyportStore.h"
 #include "ShadyportAmmoCard.h"
+#include "ShadyportTurntable.h"
 #include "Engine/World.h"
 
 namespace ShadyportDockStore
@@ -115,12 +116,15 @@ void FShadyportBlockShop::BuyCar(AShadyportPlayerController& PC)
 {
     if (!PC.AdminMode() || !bLab || Row<0 || Row>=AShadyportCar::GarageCount) return;
     const int32 Model=AShadyportCar::GarageCars[Row];
+    const bool bShowroom=View==EView::Showroom;
     SetView(PC,EView::Closed);
-    if (PC.HasAuthority()) DeliverCar(PC,Model);
-    else PC.ServerTestZoneCar(Model);
+    // From the catalogue the next colour is up to the shop.
+    const int32 Coat=bShowroom ? ShownCoat : INDEX_NONE;
+    if (PC.HasAuthority()) DeliverCar(PC,Model,Coat);
+    else PC.ServerTestZoneCar(Model,Coat);
 }
 
-void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
+void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model,int32 Coat)
 {
     auto* World=PC.GetWorld();
     if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !AShadyportCar::IsGarageCar(Model)) return;
@@ -131,13 +135,13 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
     {
         const auto Token=++NextOrder;
         PendingCars.Add(&PC,Token);
-        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model]
+        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model,Coat]
         {
             if (PC.GetWorld()!=World) return;
             auto* State=World->GetGameState<AShadyportGameState>();
             if (!State || !State->Block) return;
             auto& Shop=State->Block->Shop;
-            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model);
+            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model,Coat);
         }));
         return;
     }
@@ -167,7 +171,7 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model)
                 Say(TEXT("Model unavailable"));
                 return;
             }
-            Car->SetCoat(NextCoat++%AShadyportCar::Coats().Num()); // each order comes in the next colour
+            Car->SetCoat(AShadyportCar::Coats().IsValidIndex(Coat) ? Coat : NextCoat++%AShadyportCar::Coats().Num()); // each order comes in the next colour
             Car->SetGarageHome(Spot);
             Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
             Car->ResetMotion();
@@ -221,7 +225,8 @@ void FShadyportBlockShop::SetView(AShadyportPlayerController& PC,EView Next)
     {
         if (auto* P=Cast<AShadyportCharacter>(PC.GetPawn())) P->SuspendMatchInput();
         Tab=0;
-        Row=View==EView::Cars ? 0 : FMath::Max(0,View==EView::Shop ? Selected : Slots.IndexOfByKey(Selected));
+        bTurning=false;
+        Row=View==EView::Showroom ? Shown : View==EView::Cars ? 0 : FMath::Max(0,View==EView::Shop ? Selected : Slots.IndexOfByKey(Selected));
     }
     PC.FlushPressedKeys();
     PC.bShowMouseCursor=Open();
@@ -271,7 +276,38 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
         }
         if (!Open() && AtCars(*P) && ShadyportKeys::Is(EShadyportAction::Use,Key))
         {
-            SetView(PC,EView::Cars);
+            SetView(PC,EView::Showroom);
+            return true;
+        }
+        if (View==EView::Showroom)
+        {
+            const auto Pick=[&](int32& Value,int32 Next)
+            {
+                if (Value==Next) return;
+                Value=Next;
+                ShadyportSfx::Menu(&PC,ShadyportSfx::EMenu::Move);
+            };
+            constexpr int32 Cars=AShadyportCar::GarageCount;
+            const int32 Coats=AShadyportCar::Coats().Num();
+            const auto Step=[&](int32 By) { Pick(Row,(Row+Cars+By)%Cars); };
+            if (Key==EKeys::Escape || ShadyportKeys::Is(EShadyportAction::Use,Key)) SetView(PC,EView::Closed);
+            else if (Key==EKeys::Left || Key==EKeys::MouseScrollUp) Step(-1);
+            else if (Key==EKeys::Right || Key==EKeys::MouseScrollDown) Step(1);
+            else if (Key==EKeys::Up || Key==EKeys::Down) Pick(ShownCoat,(ShownCoat+Coats+(Key==EKeys::Down ? 1 : -1))%Coats);
+            else if (Key==EKeys::Enter) BuyCar(PC);
+            else if (Key==EKeys::LeftMouseButton)
+            {
+                const auto Hit=ShadyportTurntable::Under(ShadyportStore::Pointer(PC),Row);
+                switch (Hit.Zone)
+                {
+                case ShadyportTurntable::EZone::Previous: Step(-1); break;
+                case ShadyportTurntable::EZone::Next: Step(1); break;
+                case ShadyportTurntable::EZone::Coat: Pick(ShownCoat,Hit.Coat); break;
+                case ShadyportTurntable::EZone::Buy: BuyCar(PC); break;
+                case ShadyportTurntable::EZone::Bar: break;
+                default: bTurning=true; break;
+                }
+            }
             return true;
         }
         if (View==EView::Cars)

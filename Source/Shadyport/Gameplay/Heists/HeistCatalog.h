@@ -23,6 +23,27 @@ namespace BayHeists
     {
         return Id<TierOneCount ? BlockModel(Id,Index) : Id<=30 ? TierTwoModel(Id,Index) : Id<=34 ? TierThreeModel(Id,Index) : Id==37 ? 8 : TierFourModel(Id,Index);
     }
+    // Nothing to open: the bookcase, the shop shelf and the gold cart show their loot and take one press.
+    constexpr bool OnSight(int Model) { return Model==5 || Model==10 || Model==25; }
+    // Everything else needs the key held for its time. The window only appears at the end.
+    constexpr bool OneTouch(int Id,int Index)
+    {
+        const Container Spec=ContainerAt(Id,Index);
+        return Spec.Cells>0 && !Spec.RequiredItem && OnSight(ModelAt(Id,Index));
+    }
+    // A piece standing on its own, as in the TestZone, asks for no tool. The long ones are cut to five seconds.
+    constexpr double LooseSeconds(int Model)
+    {
+        if (Model<0 || Model>25 || Model==24 || OnSight(Model)) return 0;
+        switch (Model)
+        {
+        case 6: case 7: case 8: case 13: case 20: case 22: return 5;
+        case 9: return 3;
+        case 11: case 12: return 1;
+        case 21: case 23: return 4;
+        default: return 1.5;
+        }
+    }
     constexpr bool HasSidePanel(int Id,int Index)
     {
         return Index==0 && ((Id>=0 && Id<25) || Id==28 || Id==30);

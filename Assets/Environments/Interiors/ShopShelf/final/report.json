@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_ShopShelf_Body_LOD0": 138,
+  "total": 138,
+  "size_cm": [
+   48.0,
+   110.0,
+   182.0
+  ]
+ },
+ "LOD1": {
+  "SM_ShopShelf_Body_LOD1": 64,
+  "total": 64,
+  "size_cm": [
+   48.0,
+   110.0,
+   182.0
+  ]
+ },
+ "LOD2": {
+  "SM_ShopShelf_Body_LOD2": 48,
+  "total": 48,
+  "size_cm": [
+   48.0,
+   110.0,
+   182.0
+  ]
+ }
+}

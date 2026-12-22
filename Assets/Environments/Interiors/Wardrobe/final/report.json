@@ -1,0 +1,38 @@
+{
+ "LOD0": {
+  "SM_Wardrobe_Body_LOD0": 84,
+  "SM_Wardrobe_Fittings_LOD0": 90,
+  "SM_Wardrobe_DoorLeft_LOD0": 136,
+  "SM_Wardrobe_DoorRight_LOD0": 136,
+  "total": 446,
+  "size_cm": [
+   62.0,
+   120.0,
+   210.0
+  ]
+ },
+ "LOD1": {
+  "SM_Wardrobe_Body_LOD1": 46,
+  "SM_Wardrobe_Fittings_LOD1": 14,
+  "SM_Wardrobe_DoorLeft_LOD1": 52,
+  "SM_Wardrobe_DoorRight_LOD1": 52,
+  "total": 164,
+  "size_cm": [
+   62.0,
+   120.0,
+   210.0
+  ]
+ },
+ "LOD2": {
+  "SM_Wardrobe_Body_LOD2": 32,
+  "SM_Wardrobe_Fittings_LOD2": 4,
+  "SM_Wardrobe_DoorLeft_LOD2": 18,
+  "SM_Wardrobe_DoorRight_LOD2": 18,
+  "total": 72,
+  "size_cm": [
+   62.0,
+   120.0,
+   210.0
+  ]
+ }
+}

@@ -47,6 +47,15 @@ for path in sorted([*SOURCE.rglob("*.cpp"), *SOURCE.rglob("*.h")]):
             if ACCENT.search(text) or (" " in text.strip() and WORDS.search(text)):
                 errors.append(f"{path.relative_to(ROOT).as_posix()}:{number} Portuguese in the source: {text!r}")
 
+# The signs over the doors of the TestZone town live in its plan, not in a TEXT literal.
+PLAN = SOURCE / "Visuals/ShadyportTestTownPlan.inl"
+for number, line in enumerate(PLAN.read_text(encoding="utf-8").splitlines(), 1):
+    sign = re.match(r'TOWN_ROOM\("([^"]+)"', line)
+    if sign:
+        literals.add(sign[1])
+        if sign[1] not in english:
+            errors.append(f"{PLAN.name}:{number} sign without Portuguese: {sign[1]!r}")
+
 for text, number in english.items():
     # "%s + click", "%d items" and "Code copied to share: %s" are joined in code.
     if text not in literals and re.sub(r"^%[sd] | %s$", "", text) not in literals:

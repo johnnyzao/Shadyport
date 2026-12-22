@@ -1,0 +1,73 @@
+{
+ "id": "GlassCase",
+ "title": "Vitrina",
+ "second_view": "Costas",
+ "family": "ShopFurniture",
+ "sheet": "../../Counter/final",
+ "atlas": 1024,
+ "size_cm": [
+  110,
+  55,
+  140
+ ],
+ "mount": "floor",
+ "budget": 600,
+ "content": "Interiors",
+ "moves": {
+  "Glass": {
+   "hide": true,
+   "label": "Tirar o vidro"
+  }
+ },
+ "meshes": {
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      70
+     ],
+     "size_cm": [
+      55,
+      110,
+      140
+     ]
+    }
+   ]
+  },
+  "_Glass": {
+   "parts": [
+    "Glass"
+   ],
+   "pivot_cm": [
+    25.6,
+    0,
+    73
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      25.6,
+      0,
+      73
+     ],
+     "size_cm": [
+      1,
+      102,
+      118
+     ]
+    }
+   ],
+   "glass": "M_ShopGlass"
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

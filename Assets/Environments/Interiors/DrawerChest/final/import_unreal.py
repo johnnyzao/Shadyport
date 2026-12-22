@@ -50,7 +50,9 @@ def material():
 wood = material()
 SHELL = ((-1.4, 0, 45), (45.2, 80, 90))
 DRAWERS = ((.5, 0, 48.4), (40, 73, 76))
-for name, (centre, size) in {'SM_DrawerChest': SHELL, 'SM_DrawerChest_Body': SHELL, 'SM_DrawerChest_Drawers': DRAWERS}.items():
+# Bottom to top. With these three in place the game opens the chest one drawer at a time.
+TRAYS = {f'SM_DrawerChest_Drawer{i}': ((.5, 0, 17 + 28*i), (40, 73, 22)) for i in range(3)}
+for name, (centre, size) in {'SM_DrawerChest': SHELL, 'SM_DrawerChest_Body': SHELL, 'SM_DrawerChest_Drawers': DRAWERS, **TRAYS}.items():
     opt = put(u.FbxImportUI(), automated_import_should_detect_type=False, import_mesh=True, import_as_skeletal=False,
               mesh_type_to_import=u.FBXImportType.FBXIT_STATIC_MESH, import_materials=False, import_textures=False, import_animations=False)
     put(opt.static_mesh_import_data, combine_meshes=True, auto_generate_collision=False, generate_lightmap_u_vs=False,

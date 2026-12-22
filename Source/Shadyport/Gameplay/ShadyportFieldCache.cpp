@@ -1,18 +1,68 @@
 #include "ShadyportFieldCache.h"
+#include "ShadyportFurnitureMeshes.h"
 #include "Heists/HeistCatalog.h"
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
+#include "ShadyportFieldInventoryUI.h"
 #include "ShadyportSfx.h"
-#include "Components/AudioComponent.h"
+#include "ShadyportLootGesture.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundAttenuation.h"
 #include "EngineUtils.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/ScopeExit.h"
 #include "Net/UnrealNetwork.h"
+
+namespace LootRules=ShadyportLootReveal;
+
+namespace
+{
+    // Longer than any normal frame. After this nobody is looking.
+    constexpr double SearchGap=.3;
+
+    // Until the three drawers are imported one by one, the chest has them in a single mesh.
+    bool JoinedDrawers()
+    {
+        const auto* Chest=ShadyportFurnitureMeshes::Find(0);
+        return Chest && Chest->Moves.Num()==1;
+    }
+
+    int32 RarityOf(const FShadyportFieldItem& Item)
+    {
+        using namespace ShadyportFieldGrid;
+        return IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Describe(Item.Kind).Rarity;
+    }
+
+    // Soft white spot, opaque in the middle.
+    UTexture2D* GlowMap()
+    {
+        static TStrongObjectPtr<UTexture2D> Shared;
+        if (Shared.IsValid()) return Shared.Get();
+        constexpr int32 N=64;
+        TArray<FColor> Pixels;
+        Pixels.Reserve(N*N);
+        for (int32 Y=0;Y<N;++Y)
+            for (int32 X=0;X<N;++X)
+            {
+                const double Left=FMath::Clamp(1.-FVector2D((2.*X+1)/N-1,(2.*Y+1)/N-1).Size(),0.,1.);
+                Pixels.Add(FColor(255,255,255,uint8(255*Left*Left*(3.-2.*Left))));
+            }
+        const TConstArrayView64<uint8> Bytes(reinterpret_cast<const uint8*>(Pixels.GetData()),Pixels.Num()*sizeof(FColor));
+        if (auto* Map=UTexture2D::CreateTransient(N,N,PF_B8G8R8A8,NAME_None,Bytes))
+        {
+            Map->SRGB=false;
+            Map->UpdateResource();
+            Shared.Reset(Map);
+        }
+        return Shared.Get();
+    }
+}
 
 AShadyportFieldCache::AShadyportFieldCache()
 {
@@ -32,6 +82,8 @@ void AShadyportFieldCache::BeginPlay()
     Super::BeginPlay();
     OnRep_Kind();
     OnRep_Furniture();
+    if (HasAuthority()) Expose();
+    else OnRep_Shown();
 }
 
 void AShadyportFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -44,6 +96,11 @@ void AShadyportFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
     DOREPLIFETIME(AShadyportFieldCache,FurnitureState);
     DOREPLIFETIME(AShadyportFieldCache,OpeningUntil);
     DOREPLIFETIME(AShadyportFieldCache,bAlertLight);
+    DOREPLIFETIME(AShadyportFieldCache,bSearching);
+    DOREPLIFETIME(AShadyportFieldCache,Drawn);
+    DOREPLIFETIME(AShadyportFieldCache,Glow);
+    DOREPLIFETIME(AShadyportFieldCache,bBare);
+    DOREPLIFETIME(AShadyportFieldCache,OnBoards);
 }
 
 void AShadyportFieldCache::OnRep_Kind()
@@ -97,7 +154,103 @@ void AShadyportFieldCache::SetFurnitureState(uint8 State)
 {
     FurnitureState=State;
     OpeningUntil=0;
+    OpeningBy.Reset();
     bDrilling=false;
+    if (!State)
+    {
+        // Closed again, with whatever the refill puts inside.
+        Hidden.Reset();
+        Shelf.Reset();
+        bSearched=bSearching=false;
+        Drawn=Glow=0;
+        OnRep_Furniture();
+        Expose();
+        ForceNetUpdate();
+        return;
+    }
+    if (State==2) Hidden.Reset();
+    if (!bSearched) BeginSearch();
+    Publish(Hidden.IsEmpty() ? LootRules::Stages(Shape()) : FMath::Max<int32>(Drawn,1),0);
+    // The state itself changed, even when the drawers did not.
+    OnRep_Furniture();
+    ForceNetUpdate();
+}
+
+void AShadyportFieldCache::SetBare(bool Bare)
+{
+    if (!HasAuthority()) return;
+    Expose();
+    if (bBare==Bare) return;
+    bBare=Bare;
+    ForceNetUpdate();
+}
+
+void AShadyportFieldCache::BeginSearch()
+{
+    bSearched=true;
+    Hidden.Reset();
+    Shelf.Reset();
+    Clock=LootRules::FClock();
+    SearchedAt=-1;
+    Drawn=0;
+    // Already in plain sight.
+    if (IsShelf()) return;
+    const int32 Steps=LootRules::Stages(Shape());
+    double Total=LootRules::Flight;
+    int32 Last=INDEX_NONE;
+    for (int32 I=0;I<Stock.Num();++I)
+    {
+        const int32 Step=LootRules::StageOf(I,Stock.Num(),Steps);
+        Hidden.Add(Stock[I].Id);
+        Shelf.Add(Stock[I].Id,uint8(Step));
+        Total+=LootRules::WaitFor(RarityOf(Stock[I]))+(Step!=Last ? LootRules::Pull : 0.);
+        Last=Step;
+    }
+    Clock.Pace=LootRules::Pace(Total,Kind==Person);
+}
+
+void AShadyportFieldCache::Search()
+{
+    if (!HasAuthority() || Kind==Safe) return;
+    if (!bSearched) BeginSearch();
+    const double Now=GetWorld()->GetTimeSeconds(), Step=Now-SearchedAt;
+    if (SearchedAt<0 || Step>SearchGap) Clock.Pause();
+    else Clock.Spent+=Step;
+    SearchedAt=Now;
+    int32 Opened=Drawn;
+    uint8 Lit=0;
+    while (Hidden.Num())
+    {
+        const auto* Item=Stock.FindByPredicate([Id=Hidden[0]](const FShadyportFieldItem& Entry){return Entry.Id==Id;});
+        if (Item)
+        {
+            const int32 Rarity=RarityOf(*Item);
+            if (!Clock.Reveal(Shelf.FindRef(Item->Id),Rarity,Opened))
+            {
+                if (Clock.Glows(Rarity)) Lit=uint8(Rarity+1);
+                break;
+            }
+        }
+        Hidden.RemoveAt(0);
+    }
+    // A finished search leaves nothing closed, so the piece never reads as untouched.
+    Publish(Hidden.IsEmpty() ? LootRules::Stages(Shape()) : Opened,Lit);
+}
+
+void AShadyportFieldCache::RevealAll()
+{
+    if (!bSearched) BeginSearch();
+    Hidden.Reset();
+    Publish(LootRules::Stages(Shape()),0);
+}
+
+void AShadyportFieldCache::Publish(int32 Opened,uint8 Lit)
+{
+    const bool bLeft=Hidden.Num()>0;
+    if (Drawn==Opened && Glow==Lit && bSearching==bLeft) return;
+    Drawn=uint8(Opened);
+    Glow=Lit;
+    bSearching=bLeft;
     OnRep_Furniture();
     ForceNetUpdate();
 }
@@ -109,34 +262,32 @@ void AShadyportFieldCache::SetOpening(double Until)
     ForceNetUpdate();
 }
 
-int32 AShadyportFieldCache::OpenSeconds() const
+double AShadyportFieldCache::OpenSeconds() const
 {
-    if (FurnitureIndex!=INDEX_NONE) return BayHeists::ContainerAt(HeistSite,FurnitureIndex).OpenSeconds;
-    // The drawer chest placed on its own opens like the one in the houses.
-    return HeistSite==-2 ? BayHeists::Furniture[0].OpenSeconds : 0;
+    if (FurnitureIndex==INDEX_NONE) return BayHeists::LooseSeconds(ModelId());
+    return BayHeists::OneTouch(HeistSite,FurnitureIndex) ? 0. : BayHeists::ContainerAt(HeistSite,FurnitureIndex).OpenSeconds;
 }
 
-double AShadyportFieldCache::DrawerTravel() const
+bool AShadyportFieldCache::HoldsLoot() const
 {
-    if (FurnitureState) return FurnitureState==2 ? 1. : .75;
-    const auto* State=GetWorld()->GetGameState();
-    const int32 Seconds=OpenSeconds();
-    if (OpeningUntil<=0 || Seconds<=0 || !State) return 0;
-    // A quick pull that eases out, in step with Drawer_A and Drawer_B.
-    const double Left=FMath::Clamp((OpeningUntil-State->GetServerWorldTimeSeconds())/Seconds,0.,1.);
-    return .75*(1.-Left*Left*Left);
+    return FurnitureIndex==INDEX_NONE || BayHeists::ContainerAt(HeistSite,FurnitureIndex).Cells>0;
 }
 
-void AShadyportFieldCache::SoundDrawers()
+int32 AShadyportFieldCache::ModelId() const
 {
-    const bool bPull=!FurnitureState && OpeningUntil>0;
-    if (bPull==bPulled) return;
-    bPulled=bPull;
-    if (!bPull)
-    {
-        if (!FurnitureState && PullVoice.IsValid()) PullVoice->FadeOut(.08f,0.f);
-        return;
-    }
+    if (FurnitureIndex!=INDEX_NONE) return HeistSite<0 ? INDEX_NONE : BayHeists::ModelAt(HeistSite,FurnitureIndex);
+    return HeistSite<=-2 && HeistSite>=-43 ? -2-HeistSite : INDEX_NONE;
+}
+
+LootRules::EShape AShadyportFieldCache::Shape() const
+{
+    const int32 Model=ModelId();
+    // The evidence room has a drawer cabinet in place of the deposit boxes.
+    return HeistSite==36 && Model==23 ? LootRules::EShape::Drawer : LootRules::Shape(Model);
+}
+
+void AShadyportFieldCache::SoundDrawer() const
+{
     if (!ShadyportSfx::CanPlay(GetWorld())) return;
     static TStrongObjectPtr<USoundAttenuation> Room;
     if (!Room.IsValid())
@@ -147,37 +298,85 @@ void AShadyportFieldCache::SoundDrawers()
         Room->Attenuation.AttenuationShapeExtents=FVector(500.);
         Room->Attenuation.FalloffDistance=900.f;
     }
-    if (auto* Cue=ShadyportSfx::Load(FMath::RandBool() ? TEXT("Drawer_A") : TEXT("Drawer_B")))
-        PullVoice=UGameplayStatics::SpawnSoundAtLocation(this,Cue,GetActorLocation()+FVector(0,0,60),
+    if (auto* Cue=ShadyportSfx::Load(Drawn%2 ? TEXT("Drawer_A") : TEXT("Drawer_B")))
+        UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation()+FVector(0,0,60),
             FRotator::ZeroRotator,.14f,1.f,0.f,Room.Get());
 }
 
 void AShadyportFieldCache::Tick(float Delta)
 {
     Super::Tick(Delta);
-    SoundDrawers();
-    const double Goal=DrawerTravel();
-    const bool bWasClosed=Slid<=0;
-    Slid=FMath::FInterpConstantTo(Slid,Goal,Delta,Goal>.75 ? 1. : 2.5);
-    if (bWasClosed!=(Slid<=0)) OnRep_Furniture();
-    else if (auto* Piece=SlidingDrawers.Get())
+    const double Now=GetWorld()->GetTimeSeconds();
+    if (HasAuthority() && Glow && Now-SearchedAt>SearchGap) Publish(Drawn,0);
+    bool bMoving=false;
+    for (int32 Group=0;Group<Groups;++Group)
     {
-        FVector Place=Piece->GetRelativeRotation().UnrotateVector(Piece->GetRelativeLocation());
-        Place.X=32.64*Slid;
-        Piece->SetRelativeLocation(Piece->GetRelativeRotation().RotateVector(Place));
+        if (Settled(Group)) continue;
+        bMoving=true;
+        const double T=(Now-PulledAt[Group])/LootRules::Travel;
+        Slid[Group]=T>=1 ? Goal[Group] : FMath::Lerp(SlidFrom[Group],Goal[Group],LootRules::Ease(T));
     }
-    if (Slid==Goal && (FurnitureState || OpeningUntil<=0)) SetActorTickEnabled(false);
+    if (bMoving) LayOut();
+    TendGlow(Delta);
+    if (!bMoving && !Glow && Shine<=0) SetActorTickEnabled(false);
 }
 
 void AShadyportFieldCache::OnRep_Furniture()
 {
-    const bool StandalonePiece=FurnitureIndex==INDEX_NONE && HeistSite<=-2 && HeistSite>=-43;
-    if (!StandalonePiece && (FurnitureIndex<0 || HeistSite<0)) return;
-    const int32 Model=StandalonePiece ? -2-HeistSite : BayHeists::ModelAt(HeistSite,FurnitureIndex);
+    const int32 Piece=ModelId();
+    // Late arrivals take the final position. Everyone else, the server included, sees the travel.
+    const bool bAtOnce=!HasActorBegunPlay();
+    if (Glow && !bAtOnce) SetActorTickEnabled(true);
+    if (Piece==INDEX_NONE) return;
+    const auto Way=Shape();
+    const bool bJoined=Piece==0 && JoinedDrawers();
+    for (int32 Group=0;Group<Groups;++Group)
+    {
+        double Wanted=FurnitureState ? LootRules::Open(Way,Group,Drawn) : 0.;
+        // Until the drawers are imported one by one, the three move out together, a step for each.
+        if (bJoined) Wanted=Group || !FurnitureState ? 0. : .25*Drawn;
+        if (bAtOnce) Slid[Group]=Goal[Group]=Wanted;
+        else if (Goal[Group]!=Wanted)
+        {
+            Goal[Group]=Wanted;
+            SlidFrom[Group]=Slid[Group];
+            PulledAt[Group]=GetWorld()->GetTimeSeconds();
+            SetActorTickEnabled(true);
+        }
+    }
+    if (!bAtOnce && Drawn>Heard && Piece==0) SoundDrawer();
+    Heard=Drawn;
+    LayOut();
+}
+
+void AShadyportFieldCache::LayOut()
+{
+    const bool StandalonePiece=FurnitureIndex==INDEX_NONE;
+    const int32 Model=ModelId();
+    if (Model==INDEX_NONE) return;
+    const auto Way=Shape();
     Mesh->SetVisibility(false);
     Mesh->SetWorldScale3D(FVector::OneVector);
     const FRotator Facing(0,FurnitureIndex==1 || (HeistSite==36 && Model==23) ? 180 : 0,0);
     const double FloorOffset=StandalonePiece ? 0 : (HeistSite==36 && (Model==31 || FurnitureIndex==0)) ? 0 : HeistSite>=15 && HeistSite<25 ? 22 : HeistSite>=6 ? 50 : FurnitureIndex==1 ? 54 : 22;
+    for (auto& Face:Faces) Face=FFace();
+    const auto Place=[&](FFace& Face,const FVector& Centre,const FVector& Size,const FVector& Slide,bool bSwings)
+    {
+        if (Size.X*Size.Y*Size.Z<=Face.Size.X*Face.Size.Y*Face.Size.Z) return;
+        Face={Facing.RotateVector(Centre-FVector(0,0,FloorOffset)),Size,Facing.RotateVector(Slide),bSwings};
+    };
+    TArray<FVector,TInlineAllocator<Groups>> Pivots;
+    FBox Whole(ForceInit);
+    ON_SCOPE_EXIT
+    {
+        // Nothing moves: items leave from the front of a shelf and from the top of anything else.
+        const FVector Middle=Whole.GetCenter();
+        if (Way==LootRules::EShape::Fixed && Whole.IsValid)
+            Place(Faces[0],LootRules::Shelf(Model) ? FVector(Whole.Max.X-8,Middle.Y,FMath::Lerp(Whole.Min.Z,Whole.Max.Z,.6)) :
+                FVector(Middle.X,Middle.Y,Whole.Max.Z),Whole.GetSize(),FVector::ZeroVector,false);
+        // Two doors leave one gap, in the middle.
+        if (Way==LootRules::EShape::Doors) Faces[0].Centre=(Faces[0].Centre+Faces[1].Centre)*.5;
+    };
     int32 N=0;
     const auto Part=[&](FVector Center,FVector Size,FVector Pivot,FVector Slide,double Yaw,double Pitch,bool bStock,const TCHAR* Finish)
     {
@@ -201,10 +400,17 @@ void AShadyportFieldCache::OnRep_Furniture()
             else FurnitureParts.Add(Piece);
         }
         ++N;
-        const double Open=FurnitureState==2 ? 1. : FurnitureState==1 ? .75 : 0.;
+        const bool bMoves=Way!=LootRules::EShape::Fixed && (!Slide.IsZero() || Yaw!=0 || Pitch!=0);
+        const bool bGroups=Way==LootRules::EShape::Drawers || Way==LootRules::EShape::Doors;
+        const int32 Group=!bMoves ? INDEX_NONE : !bGroups ? 0 : FMath::Min(Pivots.AddUnique(Pivot),Groups-1);
+        const double Open=bMoves ? Slid[Group] : 0.;
+        if (bMoves && !bStock) Place(Faces[Group],Center,Size,Slide,Yaw!=0);
+        Whole+=FBox(Center-Size*.5,Center+Size*.5);
         const FRotator Swing(Pitch*Open,Yaw*Open,0);
         Piece->SetVisibility(!bStock || FurnitureState!=2);
-        if (bStock) Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        // Only a closed part blocks. An open door or drawer never stands in anybody's way.
+        const bool bSolid=!bStock && (!bMoves || (Slid[Group]<=0 && Goal[Group]<=0));
+        Piece->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
         const FVector Local=Pivot+Swing.RotateVector(Center-Pivot)+Slide*Open-FVector(0,0,FloorOffset);
         Piece->SetRelativeTransform(FTransform(Facing.Quaternion()*Swing.Quaternion(),Facing.RotateVector(Local),Size/100.));
     };
@@ -224,56 +430,268 @@ void AShadyportFieldCache::OnRep_Furniture()
         Part(Origin+FVector(0,0,40),FVector(5,5,80),Fixed,Fixed,0,0,false,TEXT("road"));
         Part(Origin+FVector(0,0,87),FVector(8,24,26),Fixed,Fixed,0,0,false,TEXT("floor"));
         Part(Origin+FVector(5,0,91),FVector(2,16,5),Fixed,Fixed,0,0,false,TEXT("amber"));
-        if (FurnitureParts.Last().IsValid()) FurnitureParts.Last()->SetVisibility(bAlertLight);
+        // The lamp is the part just laid out, not the last one: the furniture itself comes after it.
+        if (auto* Lamp=FurnitureParts[N-1].Get()) Lamp->SetVisibility(bAlertLight);
     }
-    if (Model==0)
+    if (const auto* Set=ShadyportFurnitureMeshes::Find(Model))
     {
-        // Drawer chest. Closed it is a single mesh without the hidden trays. Open it is the shell plus the three drawers.
-        const auto Load=[](const TCHAR* Suffix)
+        // Closed it is a single mesh without the hidden faces. Open it is the body plus the moving parts.
+        const auto Component=[&](const TCHAR* Suffix)
         {
-            return LoadObject<UStaticMesh>(nullptr,*FString::Printf(
-                TEXT("/Game/Shadyport/Environments/Interiors/SM_DrawerChest%s.SM_DrawerChest%s"),Suffix,Suffix));
-        };
-        auto* Closed=Load(TEXT(""));
-        auto* Shell=Load(TEXT("_Body"));
-        auto* Drawers=Load(TEXT("_Drawers"));
-        if (Closed && Shell && Drawers)
-        {
-            // Late arrivals and dedicated servers take the final position. Everyone else sees the travel.
-            if (!HasActorBegunPlay() || GetNetMode()==NM_DedicatedServer)
-                Slid=FurnitureState==2 ? 1. : FurnitureState==1 ? .75 : 0.;
-            else SetActorTickEnabled(true);
-            const double Open=Slid;
-            for (int32 I=0; I<2; ++I)
+            UStaticMeshComponent* Piece=FurnitureParts.IsValidIndex(N) ? FurnitureParts[N].Get() : nullptr;
+            if (!Piece)
             {
-                UStaticMeshComponent* Piece=FurnitureParts.IsValidIndex(N) ? FurnitureParts[N].Get() : nullptr;
-                const bool bShow=I==0 || Open>0;
-                if (!Piece)
-                {
-                    if (!bShow) break;
-                    Piece=NewObject<UStaticMeshComponent>(this);
-                    Piece->SetupAttachment(Mesh);
-                    Piece->SetCanEverAffectNavigation(false);
-                    Piece->SetCollisionResponseToAllChannels(ECR_Ignore);
-                    Piece->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
-                    Piece->SetStaticMesh(I ? Drawers : Closed);
-                    Piece->RegisterComponent();
-                    if (FurnitureParts.IsValidIndex(N)) FurnitureParts[N]=Piece;
-                    else FurnitureParts.Add(Piece);
-                }
-                ++N;
-                if (I==0) Piece->SetStaticMesh(Open>0 ? Shell : Closed);
-                if (I) SlidingDrawers=Piece;
-                Piece->SetVisibility(bShow);
-                // Moving drawers only block once open, so the server and the clients agree.
-                Piece->SetCollisionEnabled(I==0 || FurnitureState ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
-                const FVector Local((I ? 32.64*Open : 0.),0,-FloorOffset);
-                Piece->SetRelativeLocationAndRotation(Facing.RotateVector(Local),Facing);
+                Piece=NewObject<UStaticMeshComponent>(this);
+                Piece->SetupAttachment(Mesh);
+                Piece->SetCanEverAffectNavigation(false);
+                Piece->SetCollisionResponseToAllChannels(ECR_Ignore);
+                Piece->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+                Piece->SetStaticMesh(ShadyportFurnitureMeshes::Load(*Set,Suffix));
+                Piece->RegisterComponent();
+                if (FurnitureParts.IsValidIndex(N)) FurnitureParts[N]=Piece;
+                else FurnitureParts.Add(Piece);
             }
-            return;
+            ++N;
+            return Piece;
+        };
+        bool bOpen=false;
+        for (int32 Group=0;Group<Groups;++Group) bOpen|=Slid[Group]>0;
+        const bool bParts=Set->Moves.Num() && (bOpen || !Set->bClosedMesh);
+        const TCHAR* Still=bParts ? Set->Body : TEXT("");
+        auto* Body=Component(Still);
+        if (bWhole==bParts)
+        {
+            Body->SetStaticMesh(ShadyportFurnitureMeshes::Load(*Set,Still));
+            bWhole=!bParts;
         }
+        Body->SetVisibility(true);
+        Body->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Body->SetRelativeLocationAndRotation(FVector(0,0,-FloorOffset),Facing);
+        if (const UStaticMesh* Shown=Body->GetStaticMesh()) Whole+=Shown->GetBoundingBox();
+        for (int32 I=0;I<Set->Moves.Num();++I)
+        {
+            // Nobody has opened it yet: the parts are not even created.
+            if (!bParts && !FurnitureParts.IsValidIndex(N)) break;
+            const auto& Move=Set->Moves[I];
+            auto* Piece=Component(Move.Suffix);
+            const double Out=Slid[I];
+            Piece->SetVisibility(bParts && !(Move.bLifts && FurnitureState));
+            Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            const FRotator Swing(Move.Pitch*Out,Move.Yaw*Out,0);
+            Piece->SetRelativeTransform(FTransform(Facing.Quaternion()*Swing.Quaternion(),
+                Facing.RotateVector(Move.Pivot+Move.Slide*Out-FVector(0,0,FloorOffset))));
+            if (Model==0) Trays[I]=Piece;
+            const UStaticMesh* Panel=Piece->GetStaticMesh();
+            if (!Panel || Move.bLifts || Model==0) continue;
+            // The front of a drawer, the whole of a door or lid.
+            const FBox Box=Panel->GetBoundingBox();
+            const bool bDrawer=Move.Slide.X>0;
+            const FVector Front=bDrawer ? FVector(Box.Max.X-1.5,Box.GetCenter().Y,Box.GetCenter().Z) : Box.GetCenter();
+            Place(Faces[I],Move.Pivot+Front,bDrawer ? FVector(3,Box.GetSize().Y,Box.GetSize().Z) : Box.GetSize(),Move.Slide,Move.Yaw!=0);
+        }
+        if (Model==0)
+            for (int32 Group=0;Group<Groups;++Group)
+                Place(Faces[Group],FVector(20,0,17+28*Group),FVector(3,74,26),Set->Moves[0].Slide,false);
+        return;
     }
 #include "Heists/HouseBlocks.inl"
+}
+
+bool AShadyportFieldCache::IsShelf() const { return LootRules::Shelf(ModelId()); }
+
+const FShadyportShownItem* AShadyportFieldCache::FindShown(int32 Item) const
+{
+    return Item ? OnBoards.FindByPredicate([Item](const FShadyportShownItem& Each) { return Each.Id==Item; }) : nullptr;
+}
+
+void AShadyportFieldCache::Expose()
+{
+    if (!HasAuthority() || !IsShelf()) return;
+    const auto Before=OnBoards.Num();
+    bool bChanged=false;
+    for (auto& Each:OnBoards)
+        if (Each.Id && !Stock.ContainsByPredicate([&Each](const FShadyportFieldItem& Item) { return Item.Id==Each.Id; }))
+        {
+            Each=FShadyportShownItem();
+            bChanged=true;
+        }
+    for (const auto& Item:Stock)
+    {
+        if (FindShown(Item.Id)) continue;
+        const int32 Free=OnBoards.IndexOfByPredicate([](const FShadyportShownItem& Each) { return !Each.Id; });
+        auto& Each=Free==INDEX_NONE ? OnBoards.AddDefaulted_GetRef() : OnBoards[Free];
+        Each.Id=Item.Id;
+        Each.Kind=Item.Kind;
+        Each.bFull=Item.Count>=ShadyportFieldGrid::CashStack;
+        bChanged=true;
+    }
+    if (!bChanged && Before==OnBoards.Num()) return;
+    OnRep_Shown();
+    ForceNetUpdate();
+}
+
+FVector AShadyportFieldCache::ShelfPlace(int32 Place) const
+{
+    // Top of the boards of the final meshes, from chest height outwards.
+    const bool bShop=ModelId()==10;
+    static constexpr double Books[]={113.5,79.,44.5,148.,8.}, Goods[]={110.7,74.3,38.,147.1,11.};
+    const int32 Row=bShop ? 5 : 4, Board=FMath::Min(Place/Row,4), Column=Place%Row;
+    // From the middle to the ends, so a shelf with little on it does not look lopsided.
+    const int32 Turn=(Column+1)/2*(Column%2 ? 1 : -1);
+    const double Step=bShop ? 19. : 20., Shift=bShop ? 0. : -.5;
+    const bool bBack=FurnitureIndex==1;
+    // Same height as in LayOut, where the origin of a piece in a building is above its floor.
+    const double Floor=FurnitureIndex==INDEX_NONE ? 0. : HeistSite>=15 && HeistSite<25 ? 22. : HeistSite>=6 ? 50. : FurnitureIndex==1 ? 54. : 22.;
+    const FVector Local(bShop ? 9. : 5.,(Turn+Shift)*Step,(bShop ? Goods : Books)[Board]-Floor);
+    return bBack ? FVector(-Local.X,-Local.Y,Local.Z) : Local;
+}
+
+FVector AShadyportFieldCache::ShownCentre(int32 Place) const
+{
+    return GetActorTransform().TransformPositionNoScale(ShelfPlace(Place)+FVector(0,0,7));
+}
+
+void AShadyportFieldCache::OnRep_Shown()
+{
+    if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !IsShelf()) return;
+    while (ShownParts.Num()<OnBoards.Num()) ShownParts.Add(nullptr);
+    for (int32 I=0;I<ShownParts.Num();++I)
+    {
+        auto& Part=ShownParts[I];
+        const bool bThere=OnBoards.IsValidIndex(I) && OnBoards[I].Id;
+        UStaticMesh* Object=bThere ? ShadyportLootGesture::Model(OnBoards[I].Kind,OnBoards[I].bFull ? ShadyportFieldGrid::CashStack : 1) : nullptr;
+        if (!Object)
+        {
+            if (Part) Part->SetVisibility(false);
+            continue;
+        }
+        if (!Part)
+        {
+            Part=NewObject<UStaticMeshComponent>(this);
+            Part->SetupAttachment(Mesh);
+            Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Part->SetGenerateOverlapEvents(false);
+            Part->SetCanEverAffectNavigation(false);
+            Part->SetCastShadow(false);
+            Part->SetCullDistance(1800.f);
+            Part->RegisterComponent();
+        }
+        if (Part->GetStaticMesh()!=Object) Part->SetStaticMesh(Object);
+        // Standing on the board, long side along it, never larger than its place.
+        const FBox Box=Object->GetBoundingBox();
+        FQuat Lay=ShadyportLootGesture::Turn(*Object);
+        const bool bAlong=Box.GetSize().X>=Box.GetSize().Y;
+        // Turn lays the long side on X. Boards run along Y.
+        Lay=FQuat(FVector::UpVector,UE_DOUBLE_HALF_PI)*Lay;
+        const double Long=bAlong ? Box.GetSize().X : Box.GetSize().Y, Deep=bAlong ? Box.GetSize().Y : Box.GetSize().X;
+        const double Fit=FMath::Min(1.,FMath::Min3(17./FMath::Max(.1,Long),22./FMath::Max(.1,Deep),25./FMath::Max(.1,Box.GetSize().Z)));
+        const FVector Foot=ShelfPlace(I), Centre=Box.GetCenter();
+        const FVector Middle=Lay.RotateVector(FVector(Centre.X,Centre.Y,0)*Fit);
+        Part->SetRelativeTransform(FTransform(Lay,FVector(Foot.X-Middle.X,Foot.Y-Middle.Y,Foot.Z-Box.Min.Z*Fit),FVector(Fit)));
+        Part->SetVisibility(true);
+    }
+}
+
+int32 AShadyportFieldCache::Aimed(const FVector& Eye,const FVector& Look,FVector& Where) const
+{
+    int32 Result=0;
+    // About twenty degrees around the crosshair.
+    double Best=.94;
+    for (int32 I=0;I<OnBoards.Num();++I)
+    {
+        if (!OnBoards[I].Id) continue;
+        const FVector At=ShownCentre(I);
+        const double Straight=(At-Eye).GetSafeNormal()|Look;
+        if (Straight<=Best) continue;
+        Best=Straight;
+        Result=OnBoards[I].Id;
+        Where=At;
+    }
+    return Result;
+}
+
+int32 AShadyportFieldCache::FaceNow() const
+{
+    return FMath::Clamp(int32(Drawn)-1,0,LootRules::Stages(Shape())-1);
+}
+
+FVector AShadyportFieldCache::SpillPoint() const
+{
+    if (ModelId()==INDEX_NONE) return Mesh->Bounds.Origin+FVector(0,0,Mesh->Bounds.BoxExtent.Z);
+    const int32 Group=FaceNow();
+    const auto& Face=Faces[Group];
+    const int32 Moving=ModelId()==0 && JoinedDrawers() ? 0 : Group;
+    return GetActorTransform().TransformPositionNoScale(Face.Centre+Face.Slide*Slid[Moving]);
+}
+
+void AShadyportFieldCache::TendGlow(float Delta)
+{
+    if (GetNetMode()==NM_DedicatedServer) return;
+    static constexpr float Levels[]={0,0,0,.4f,.8f,1,1};
+    const float Wanted=Levels[FMath::Min<int32>(Glow,UE_ARRAY_COUNT(Levels)-1)];
+    Shine=FMath::FInterpTo(Shine,Wanted,Delta,Wanted>Shine ? 8.f : 7.f);
+    if (!Glow && Shine<.01f) Shine=0;
+    if (Shine<=0)
+    {
+        for (auto& Plane:GlowPlanes) if (Plane.IsValid()) Plane->SetVisibility(false);
+        return;
+    }
+    if (!GlowPaint)
+    {
+        auto* Soft=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineMaterials/Widget3DPassThrough_Translucent"));
+        auto* Sheet=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane"));
+        auto* Map=GlowMap();
+        if (!Soft || !Sheet || !Map) return;
+        GlowPaint=UMaterialInstanceDynamic::Create(Soft,this);
+        GlowPaint->SetTextureParameterValue(TEXT("SlateUI"),Map);
+        GlowPaint->SetScalarParameterValue(TEXT("OpacityFromTexture"),1.f);
+        GlowPaint->SetVectorParameterValue(TEXT("BackColor"),FLinearColor::Transparent);
+        for (auto& Plane:GlowPlanes)
+        {
+            auto* Piece=NewObject<UStaticMeshComponent>(this);
+            Piece->SetupAttachment(Mesh);
+            Piece->SetUsingAbsoluteScale(true);
+            Piece->SetStaticMesh(Sheet);
+            Piece->SetMaterial(0,GlowPaint);
+            Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Piece->SetCanEverAffectNavigation(false);
+            Piece->SetCastShadow(false);
+            Piece->RegisterComponent();
+            Plane=Piece;
+        }
+    }
+    if (Glow)
+    {
+        const FLinearColor Colour=ShadyportFieldInventoryUI::RarityColour(Glow-1);
+        GlowPaint->SetVectorParameterValue(TEXT("TintColorAndOpacity"),FLinearColor(Colour.R*3,Colour.G*3,Colour.B*3,Shine*.8f));
+    }
+    else
+    {
+        FLinearColor Fading;
+        if (GlowPaint->GetVectorParameterValue(FName(TEXT("TintColorAndOpacity")),Fading))
+            GlowPaint->SetVectorParameterValue(TEXT("TintColorAndOpacity"),Fading.CopyWithNewOpacity(Shine*.8f));
+    }
+    const auto& Face=Faces[FaceNow()];
+    const bool bPiece=ModelId()!=INDEX_NONE;
+    const FTransform Here(GetActorQuat(),SpillPoint());
+    const double Wide=bPiece ? FMath::Clamp(Face.Size.Y*.9,20.,120.) : 50.;
+    // Behind a door the light fills the opening. In a drawer it lies inside and rises above the front.
+    const double High=Face.bSwings ? FMath::Clamp(Face.Size.Z*.7,20.,90.) : 30.;
+    const bool bDrawer=!Face.Slide.IsZero();
+    const FVector Back=bDrawer ? -Face.Slide.GetSafeNormal() : FVector::ZeroVector;
+    const FVector Lying=Face.bSwings ? FVector(0,0,2-Face.Size.Z*.5) : Back*14+FVector(0,0,bDrawer ? 7 : 2);
+    const FVector Standing=Face.bSwings ? FVector::ZeroVector : Back*10+FVector(0,0,bDrawer ? 20 : 14);
+    if (auto* Pool=GlowPlanes[0].Get())
+    {
+        Pool->SetWorldTransform(FTransform(GetActorQuat(),Here.TransformPosition(Lying),FVector(.27,Wide/100,1)));
+        Pool->SetVisibility(true);
+    }
+    if (auto* Beam=GlowPlanes[1].Get())
+    {
+        // Upright, facing the front of the piece.
+        Beam->SetWorldTransform(FTransform(GetActorQuat()*FRotator(-90,0,0).Quaternion(),Here.TransformPosition(Standing),FVector(High/100,Wide/100,1)));
+        Beam->SetVisibility(true);
+    }
 }
 
 const TCHAR* AShadyportFieldCache::Label(EKind Type)
@@ -294,17 +712,26 @@ FVector AShadyportFieldCache::Handle() const
     return GetActorLocation()+FVector(0,0,FurnitureIndex==INDEX_NONE && HeistSite<=-2 ? 45. : 0.);
 }
 
-bool AShadyportFieldCache::LootPoint(FVector& Point) const
+bool AShadyportFieldCache::LootPoint(FVector& Point,int32 Item) const
 {
-    const auto* Drawers=SlidingDrawers.Get();
-    if (!Drawers || !Drawers->GetStaticMesh() || Slid<=0) return false;
-    const FBox Box=Drawers->GetStaticMesh()->GetBoundingBox();
-    Point=Drawers->GetComponentTransform().TransformPosition(FVector(Box.Max.X-14.,Box.GetCenter().Y,Box.Max.Z-6.));
+    if (LootRules::Shelf(ModelId()))
+    {
+        const int32 Place=OnBoards.IndexOfByPredicate([Item](const FShadyportShownItem& Each) { return Each.Id==Item; });
+        if (Place==INDEX_NONE) return false;
+        Point=ShownCentre(Place);
+        return true;
+    }
+    const int32 Group=JoinedDrawers() ? 0 : FMath::Min<int32>(Shelf.FindRef(Item),Groups-1);
+    const auto* Tray=Trays[Group].Get();
+    if (!Tray || !Tray->GetStaticMesh() || Slid[Group]<=0) return false;
+    const FBox Box=Tray->GetStaticMesh()->GetBoundingBox();
+    Point=Tray->GetComponentTransform().TransformPosition(FVector(Box.Max.X-14.,Box.GetCenter().Y,Box.Max.Z-6.));
     return true;
 }
 
 bool AShadyportFieldCache::CanReach(const AShadyportCharacter& Runner) const
 {
+    if (bBare) return false;
     if (HeistSite==-26 || (HeistSite>=-43 && HeistSite<=-28)) return false;
     if (!Runner.OnFootNow() ||
         FVector::DistSquared(Runner.GetActorLocation(),Handle())>FMath::Square(252.)) return false;

@@ -22,17 +22,17 @@ namespace BayHeists
         return Id < 31 || Id > 34 ? 0 : Id == 32 ? 6 : 5;
     }
 
-    struct TierThreeFixture { int Model, Cells, Seconds, Tool; const char* Name; };
+    struct TierThreeFixture { int Model, Cells; double Seconds; int Tool; const char* Name; };
     inline constexpr TierThreeFixture TierThreePanel{31, 0, 3, 0, HEIST_TEXT("Alarm panel")};
     inline constexpr TierThreeFixture TierThreeDisplay{11, 2, 1, CrowbarKind, HEIST_TEXT("Glass display")};
     inline constexpr TierThreeFixture TierThreeSafe{8, 12, 60, DrillKind, HEIST_TEXT("Large safe")};
     inline constexpr TierThreeFixture TierThreeFixtures[][6] = {
         {
             // The restricted door has already consumed the medical pass.
-            {17, 8, 6, 0, HEIST_TEXT("Pharmacy cabinet")},
-            {18, 4, 1, 0, HEIST_TEXT("Nursing cart")},
-            {15, 4, 2, 0, HEIST_TEXT("Filing cabinet")},
-            {16, 4, 5, PickKind, HEIST_TEXT("Office desk")},
+            {17, 8, 1.5, 0, HEIST_TEXT("Pharmacy cabinet")},
+            {18, 4, 1.5, 0, HEIST_TEXT("Nursing cart")},
+            {15, 4, 1.5, 0, HEIST_TEXT("Filing cabinet")},
+            {16, 4, 1.5, PickKind, HEIST_TEXT("Office desk")},
             TierThreePanel
         },
         {
@@ -40,16 +40,16 @@ namespace BayHeists
             TierThreeSafe, TierThreePanel
         },
         {
-            {16, 4, 2, 0, HEIST_TEXT("Dispatch desk")},
+            {16, 4, 1.5, 0, HEIST_TEXT("Dispatch desk")},
             {21, 12, 4, CrowbarKind, HEIST_TEXT("Wooden crate")},
             {22, 30, 10, DispatchCodeKind, HEIST_TEXT("Shipping container")},
-            {21, 12, 2, 0, HEIST_TEXT("Cargo pallet")},
+            {21, 12, 4, 0, HEIST_TEXT("Cargo pallet")},
             TierThreePanel
         },
         {
-            {1, 2, 1, 0, HEIST_TEXT("Nightstand")},
-            {2, 8, 2, 0, HEIST_TEXT("Double wardrobe")},
-            {3, 4, 1, 0, HEIST_TEXT("Bar cabinet")},
+            {1, 2, 1.5, 0, HEIST_TEXT("Nightstand")},
+            {2, 8, 1.5, 0, HEIST_TEXT("Double wardrobe")},
+            {3, 4, 1.5, 0, HEIST_TEXT("Bar cabinet")},
             TierThreeSafe, TierThreePanel
         }
     };
@@ -94,7 +94,7 @@ namespace BayHeists
             if (Box == 0)
             {
                 Put(Antibiotics, 1);
-                Put(Rand(0, 1) ? Surgery : Medicine, 1);
+                Put(Rand(1, 10) <= 9 ? Surgery : Medicine, 1);
             }
             else if (Box == 1)
             {
@@ -104,14 +104,15 @@ namespace BayHeists
             }
             else if (Box == 2)
             {
-                Put(Documents, 1);
+                Put(Cash, Rand(150, 250));
+                if (Rand(1, 20) == 1) Put(Documents, 1);
                 if (Rand(1, 5) == 1) Put(PolicePass, 1);
                 if (Rand(1, 10) == 1) Put(BankPass, 1);
             }
             else
             {
                 Put(Laptop, 1);
-                Put(Cash, Rand(350, 800));
+                Put(Cash, Rand(600, 1050));
                 if (Rand(1, 4) == 1) Put(MedicalPass, 1);
             }
         }
@@ -149,11 +150,11 @@ namespace BayHeists
                 if (Rand(0, 1)) Put(PistolAmmo, Rand(6, 24));
             }
         }
-        else if (Box == 0) Put(Cash, Rand(340, 740));
+        else if (Box == 0) Put(Cash, Rand(150, 450));
         else if (Box == 1)
         {
-            Put(Rand(0, 1) ? Laptop : Statuette, 1);
-            if (Rand(0, 1)) Put(Perfume, 1);
+            Put(Perfume, 1);
+            if (Rand(1, 20) == 1) Put(Statuette, 1);
         }
         else if (Box == 2)
         {
@@ -163,6 +164,7 @@ namespace BayHeists
         else
         {
             Put(Rand(0, 1) ? Violin : Painting, 1);
+            Put(Rand(0, 1) ? Laptop : Statuette, 1);
             Put(Diamonds, 1);
         }
     }

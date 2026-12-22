@@ -6,6 +6,7 @@
 #include "ShadyportCaldera.h"
 #include "ShadyportTradeRules.h"
 #include "ShadyportFieldGrid.h"
+#include "ShadyportLootReveal.h"
 #include "ShadyportShipyard.h"
 #include "ShadyportSeats.h"
 #include "Engine/Texture2D.h"
@@ -86,7 +87,7 @@ namespace
         return Items.FindByPredicate([Index](const FItem& I)
         {
             const int32 X=Index%Columns-I.Cell%Columns, Y=Index/Columns-I.Cell/Columns;
-            return I.Id && X>=0 && X<I.Width && Y>=0 && Y<I.Height;
+            return I.Id && !I.Flying() && X>=0 && X<I.Width && Y>=0 && Y<I.Height;
         });
     }
 
@@ -686,6 +687,16 @@ namespace
                 const int32 W=FMath::Clamp(int32(I->Width),1,Columns-N%Columns);
                 const int32 H=FMath::Clamp(int32(I->Height),1,Rows-N/Columns);
                 Tile(B,V,L,CellArea(Grid,N,L.G,W,H),*I,!V.Dragged && Over.Zone==Zone && Over.Id==I->Id,false);
+                // The outline of its rarity fades as it lands. Epic and better also light the tile.
+                constexpr float Settle=.45f;
+                const float Since=I->Arrival-float(ShadyportLootReveal::Flight);
+                if (I->Arrival>=0 && Since<Settle)
+                {
+                    const auto A=CellArea(Grid,N,L.G,W,H);
+                    const float Left=1-Since/Settle;
+                    if (Rank(*I)>=ShadyportFieldGrid::Epic) B.Panel(A.X,A.Y,A.W,A.H,Shade(*I,.55f*Left),3*S);
+                    Outline(B,A,Shade(*I,Left),2.5f*S,3*S);
+                }
             }
         }
 
@@ -725,8 +736,24 @@ namespace
             }
             B.DrawLabel(V.SourceOwner,X,MidY,17*S,White,L.Actions[0].X-X-8*S,0,EFace::Label,20);
         }
-        const bool Hover=Over.Zone==EZone::Action && Over.Cell==0;
+        const bool Hover=V.bTakingAll || (Over.Zone==EZone::Action && Over.Cell==0);
         KeyCap(B,L,L.Actions[0].X,TEXT("1×"),TEXT("Take all"),Hover);
+    }
+
+    // Items on their way from the open furniture to their cells, on an arc.
+    void DrawFlights(const FClay& B,const FView& V,const FLayout& L)
+    {
+        for (const auto& I:V.External)
+        {
+            if (!I.Id || !I.Flying()) continue;
+            const float T=FMath::Clamp(I.Arrival/float(ShadyportLootReveal::Flight),0.f,1.f), E=T*T*(3-2*T);
+            const FArea End=CellArea(L.ExternalGrid,I.Cell,L.G,I.Width,I.Height);
+            const FVector2D From=V.FlightFrom, To(End.CX(),End.CY());
+            const FVector2D Top(From.X+(To.X-From.X)*.35,FMath::Min(From.Y,To.Y)-64);
+            const FVector2D At=From*((1-E)*(1-E))+Top*(2*E*(1-E))+To*(E*E);
+            const float Size=.5f+.5f*E;
+            Tile(B,V,L,{float(At.X)-End.W*Size*.5f,float(At.Y)-End.H*Size*.5f,End.W*Size,End.H*Size},I,false,false);
+        }
     }
 
     void DrawEquipment(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
@@ -905,6 +932,16 @@ namespace
     }
 }
 
+bool FItem::Flying() const
+{
+    return Arrival>=0 && Arrival<ShadyportLootReveal::Flight;
+}
+
+FLinearColor RarityColour(int32 Rarity)
+{
+    return Paint(Rarities[FMath::Clamp(Rarity,0,int32(ShadyportFieldGrid::Legendary))]);
+}
+
 FHit Hit(const FView& View,float Width,float Height,FVector2D Position)
 {
     if (Width<=0 || Height<=0) return {};
@@ -925,6 +962,7 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
         DrawEquipment(Board,View,Layout,Over);
         DrawGrid(Board,View,Layout,EZone::Pack,Over);
         if (View.Mode!=EMode::Player) DrawGrid(Board,View,Layout,EZone::External,Over);
+        if (View.Mode==EMode::Loot) DrawFlights(Board,View,Layout);
         if (View.PendingDelete)
         {
             const auto* Item=Visible(View,View.PendingDelete);

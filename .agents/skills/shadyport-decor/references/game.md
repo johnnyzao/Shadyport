@@ -4,35 +4,35 @@ Only after the player approves the model. Check first whether there is a standin
 
 ## Archive and import
 
-Copy the final sources to `Assets/Environments/<Interiors or area>/<Piece>/final/`: image, `CONTROL.md`, `prop.json`, scripts, sheet if it owns one, GLBs and `.blend`. Correct `sheet` to the new relative path. Then:
+Copy the final sources to `Assets/Environments/<Interiors or area>/<Piece>/final/`: image, `CONTROL.md`, `prop.json`, scripts, sheet if it owns one, GLBs and `.blend`. Correct `sheet` to the new relative path. Sheets and scripts shared by several pieces live in `Assets/Environments/Shared/`. Then:
 
 ```powershell
 blender -b <Piece>.blend --python-exit-code 1 -P .agents/skills/shadyport-decor/scripts/export_prop.py
 $env:SHADYPORT_PROP='<full path of final>'; python Tools/RunTest.py -n 1 -- <UnrealEditor-Cmd.exe> <Shadyport.uproject> "-ExecutePythonScript=<full path of import_prop.py>" -RenderOffscreen -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics "-abslog=<log>"
 ```
 
-Look for `PROP_IMPORT PASS` in the log. The importer compares triangles and size with the sources. `/Game/Shadyport/Environments/Interiors` is already in `DirectoriesToAlwaysCook`. Another folder has to be added there, or the piece vanishes from the packaged game.
+Several folders separated by `;` go in one run, which is much faster than one editor per piece. Look for `PROP_IMPORT PASS` for each piece and `PROP_IMPORT DONE` at the end. A shared sheet is imported once, from the folder that owns it, and never redone by the pieces that borrow it. A clear pane names its material in `glass` in its mesh rule. The importer compares triangles and size with the sources. `/Game/Shadyport/Environments/Interiors` is already in `DirectoriesToAlwaysCook`. Another folder has to be added there, or the piece vanishes from the packaged game.
 
 ## Code
 
 Edit source only through Bulk, always chained: `python -B Tools/Bulk.py edit "<task>" && <edit> && python -B Tools/Bulk.py ready`. It refuses during someone's build, and an edit that goes on anyway breaks theirs. Build with `Tools/Build.ps1`.
 
-House and robbery furniture lives in `AShadyportFieldCache`. The block kit draws each model number, and the chest of drawers replaces model 0 in `OnRep_Furniture`:
+House and robbery furniture lives in `AShadyportFieldCache`. The block kit draws each model number until the row of the model in [ShadyportFurnitureMeshes.h](../../../../Source/Shadyport/Gameplay/ShadyportFurnitureMeshes.h) finds all its meshes imported. A new piece is one more row there, checked by `python Tests/furniture_meshes.py`:
 
 - Closed is one mesh. When it starts to open, the body and the moving part take its place.
 - Load the meshes softly. If one is missing the blocks come back, so the game never shows a hole.
-- Late arrivals and dedicated servers take the final position. Everyone else sees the travel.
-- Moving parts only block once open, so the server and the clients agree.
+- Late arrivals take the final position. Everyone else, the server included, runs the travel.
+- Only closed parts block. What is open never stands in a player's way.
 - Tick runs only while something moves.
-- The names `DrawerTravel`, `SoundDrawers` and `SlidingDrawers` belong to the first piece. When the second opening piece arrives, turn them into one table of model, meshes, movement and sound. Do not copy the block. A door turns around its hinge instead of sliding.
+- `ShadyportLootReveal::Shape` says how each model opens and `Open` how far. Doors and lids open once, 16 degrees, and stay: the inside must not show and taking things out moves nothing. Shelves never open and use the global loot gesture. Only the sound still belongs to the chest (`SoundDrawer`). Export each drawer or door as its own mesh.
 
 Pieces that only decorate do not belong there: place them with the map, repeated ones as instances, without shadows when small.
 
-**Opening.** Holding E for two seconds opens it, leaves quickly and eases out, and closes again if the key is released. That is the approved feel. `OpenSeconds` sets the time per piece. A lock, a tool or a longer robbery is a gameplay decision and needs the player.
+**Opening.** Holding the key opens the piece, 1.5 s for ordinary furniture ([times](../../../../Docs/Heists.md#opening-times)), and then it opens [part by part while the loot appears](../../../../Docs/Heists.md#how-loot-appears), chosen by the player on 22 December 2026. Only what shows its loot, the bookcase, the shop shelf and the gold cart, takes one press (`BayHeists::OnSight`). A lock, a tool or a longer robbery is a gameplay decision and needs the player.
 
 **Reach.** Standalone pieces have their origin on the floor. `Handle()` measures the reach at mid height. Check it for low, tall and wall pieces.
 
-**Loot.** Taking things out uses the single approved gesture. `LootPoint` gives the place the object leaves from. Other loot than desk money and the drawer needs its own request.
+**Loot.** Taking things out uses the single approved gesture. `LootPoint` gives the place the object leaves from. Desk money, the chest of drawers and shelves have it. Other loot needs its own request.
 
 **TestZone.** Put one near the entrance, beside the chest of drawers and out of the way (`TendFurniture` in `ShadyportBlock.cpp`). It refills when the player walks away. Any visible name is in English with its pt-PT entry.
 
@@ -42,7 +42,7 @@ Follow [shadyport-sound](../../shadyport-sound/SKILL.md), then this, learned wit
 
 - The sound is the opening, not a hit. A drawer slides, a door turns, a safe lets go. Knocks were rejected as «um som a bater, eu quero a abrir».
 - Short and clean. The approved **Direto** is one 0.8 s slide over a two second movement. Slides that lasted the whole movement were rejected as long and noisy.
-- Two takes of the same sound, picked at random, one per hold, faded out in 0.08 s if the key is released.
+- Two takes of the same sound in turn, one for each drawer that opens.
 - The movement follows the sound: fast at first, easing out.
 - Look in [Furniture](../../../../Assets/Shared/Audio/Furniture/README.md) first. Another wooden drawer can use the same takes.
 - Gain 0.14, full level up to 5 m because the camera is behind the player, silent at 14 m.

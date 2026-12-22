@@ -47,7 +47,7 @@ def start(who, url, *extra, render=False, max_fps=35):
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         mcp_port = probe.getsockname()[1]
-    options = ["-game", "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended",
+    options = ["-game", "-FullHouses", "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended",
                "-NoSteam", "-NoAnalytics", "-NoCrashDialog", "-NoLogTimes", "-forcelogflush",
                "-windowed", "-ResX=1152", "-ResY=720", f"-ExecCmds=t.MaxFPS {max_fps}",
                f"-ModelContextProtocolPort={mcp_port}", f"-UserDir={folder/who}",

@@ -35,7 +35,7 @@ void Contracts()
     constexpr int Models[][6] = {{17,18,15,16,31}, {11,11,11,11,8,31}, {16,21,22,21,31}, {1,2,3,8,31}};
     constexpr int Tools[][6] = {{0,0,0,100,0}, {101,101,101,101,106,0}, {0,101,109,0,0}, {0,0,0,106,0}};
     constexpr int Sizes[][6] = {{8,4,4,4,0}, {2,2,2,2,12,0}, {4,12,30,12,0}, {2,8,4,12,0}};
-    constexpr int Times[][6] = {{6,1,2,5,3}, {1,1,1,1,60,3}, {2,4,10,2,3}, {1,2,1,60,3}};
+    constexpr double Times[][6] = {{1.5,1.5,1.5,1.5,3}, {1,1,1,1,60,3}, {1.5,4,10,4,3}, {1.5,1.5,1.5,60,3}};
     auto Unexpected = [](int, int) { assert(false); return 0; };
     for (int Id : {-1, 0, 30, 31, 32, 33, 34, 35, 100})
     {
@@ -166,7 +166,8 @@ Haul Draw(int Id, Grid& Pack, Grid& Cargo)
         if (Id == 33 && B == 0) assert(Seen[Cash]);
         if (Id == 33 && B == 2) assert(Seen[Server] && Cargo.Used == 6);
         if (Id == 34 && B == 2) assert(Seen[112]);
-        if (Id == 34 && B == 3) assert(Seen[125] && (Seen[126] != Seen[131]));
+        if (Id == 34 && B == 1) assert(Seen[114] && !Seen[121]);
+        if (Id == 34 && B == 3) assert(Seen[125] && (Seen[126] != Seen[131]) && (Seen[121] != Seen[127]));
         H.Credits += Value;
         H.Cells += Stock.Used;
     }
@@ -195,9 +196,9 @@ double Travel(int Id)
     return Approach + Walk(P, Dock);
 }
 
-int Visit(int Id)
+double Visit(int Id)
 {
-    int Seconds = 20;
+    double Seconds = 20;
     if (Id <= 30)
         for (int B = 0; B < TierTwoBoxCount(Id); ++B) Seconds += TierTwoBox(Id, B).OpenSeconds;
     else
@@ -239,10 +240,14 @@ void Survey(int Id)
     assert(Low < Mean && Mean < High && std::abs(Mean-S.MeanCredits) <= .02*S.MeanCredits);
     const double Trip = Travel(Id)+Visit(Id)+Sale;
     const double Rate = 60.*Mean/Trip, Repeat = 60.*Mean/(S.RefillSeconds+Visit(Id));
+    // The three townhouses count as one place: the nearest to an entry pays by the minute for its location.
+    double Houses = 0;
+    for (int J = 25; J <= 27; ++J) Houses += 20.*TierTwoDefinition(J).MeanCredits/(Travel(J)+Visit(J)+Sale);
+    assert(Rate > Houses);
     for (int J = 25; J <= 30; ++J)
     {
         const Site Other = TierTwoDefinition(J);
-        assert(Rate > 60.*Other.MeanCredits/(Travel(J)+Visit(J)+Sale));
+        assert(J <= 27 || Rate > 60.*Other.MeanCredits/(Travel(J)+Visit(J)+Sale));
         assert(Repeat > 60.*Other.MeanCredits/(Other.RefillSeconds+Visit(J)));
     }
     std::printf("%2d %-15s %8.2f %8.2f %8.2f %5.2f %4d %6.1f %6.1f %7.2f %6.2f\n",

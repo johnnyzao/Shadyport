@@ -1,4 +1,4 @@
-"""blender -b DrawerChest.blend --python-exit-code 1 -P export_unreal.py. Three meshes, three LODs each, front +X in Unreal."""
+"""blender -b DrawerChest.blend --python-exit-code 1 -P export_unreal.py. Six meshes, three LODs each: closed, shell, the drawers together and each drawer on its own, front +X in Unreal."""
 import bpy, json, math, os
 from mathutils import Matrix
 D=os.path.dirname(os.path.abspath(__file__)); R=json.load(open(D+'/regions.json')); N=1024; out={}
@@ -26,7 +26,7 @@ bpy.context.scene.unit_settings.scale_length=1
 bpy.context.view_layer.update()
 for lod in range(3):
     b=bpy.data.objects[f'SM_DrawerChest_Body_LOD{lod}']; d=[bpy.data.objects[f'SM_DrawerChest_Drawer{i}_LOD{lod}'] for i in range(3)]
-    for name,src,shut in (('SM_DrawerChest',[b]+d,True),('SM_DrawerChest_Body',[b],False),('SM_DrawerChest_Drawers',d,False)):
+    for name,src,shut in (('SM_DrawerChest',[b]+d,True),('SM_DrawerChest_Body',[b],False),('SM_DrawerChest_Drawers',d,False),*((f'SM_DrawerChest_Drawer{i}',[d[i]],False) for i in range(3))):
         o=merged(f'{name}_L{lod}x',src,shut); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
         bpy.ops.export_scene.fbx(filepath=f'{D}/fbx/{name}_L{lod}.fbx',use_selection=True,object_types={'MESH'},mesh_smooth_type='OFF',use_tspace=False,add_leaf_bones=False,bake_anim=False,apply_unit_scale=True,apply_scale_options='FBX_SCALE_NONE')
         out[f'{name}_L{lod}']=sum(len(p.vertices)-2 for p in o.data.polygons)

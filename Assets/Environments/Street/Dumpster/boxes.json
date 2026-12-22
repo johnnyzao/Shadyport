@@ -1,0 +1,206 @@
+{
+ "id": "Dumpster",
+ "size": [
+  180,
+  105,
+  135
+ ],
+ "boxes": [
+  {
+   "name": "Body",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    64.0
+   ],
+   "size": [
+    92,
+    164,
+    96
+   ],
+   "material": "body"
+  },
+  {
+   "name": "Rim",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    116.0
+   ],
+   "size": [
+    100,
+    174,
+    8
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "PinPlate_L",
+   "group": "fixed",
+   "center": [
+    0.0,
+    84.0,
+    92.0
+   ],
+   "size": [
+    16,
+    4,
+    16
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "PinPlate_R",
+   "group": "fixed",
+   "center": [
+    0.0,
+    -84.0,
+    92.0
+   ],
+   "size": [
+    16,
+    4,
+    16
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "Pin_L",
+   "group": "fixed",
+   "center": [
+    0.0,
+    88.0,
+    92.0
+   ],
+   "size": [
+    6,
+    4,
+    6
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Pin_R",
+   "group": "fixed",
+   "center": [
+    0.0,
+    -88.0,
+    92.0
+   ],
+   "size": [
+    6,
+    4,
+    6
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "WheelF_L",
+   "group": "fixed",
+   "center": [
+    36.0,
+    62.0,
+    8.0
+   ],
+   "size": [
+    16,
+    8,
+    16
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "WheelF_R",
+   "group": "fixed",
+   "center": [
+    36.0,
+    -62.0,
+    8.0
+   ],
+   "size": [
+    16,
+    8,
+    16
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "WheelB_L",
+   "group": "fixed",
+   "center": [
+    -36.0,
+    62.0,
+    8.0
+   ],
+   "size": [
+    16,
+    8,
+    16
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "WheelB_R",
+   "group": "fixed",
+   "center": [
+    -36.0,
+    -62.0,
+    8.0
+   ],
+   "size": [
+    16,
+    8,
+    16
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Lid",
+   "group": "Lid",
+   "center": [
+    0.0,
+    0.0,
+    127.5
+   ],
+   "size": [
+    100,
+    172,
+    15
+   ],
+   "material": "face"
+  },
+  {
+   "name": "LidGrip",
+   "group": "Lid",
+   "center": [
+    51.25,
+    0.0,
+    123.0
+   ],
+   "size": [
+    2.5,
+    60,
+    4
+   ],
+   "material": "dark"
+  }
+ ],
+ "motions": {
+  "Lid": {
+   "pivot": [
+    -50,
+    0,
+    121
+   ],
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "pitch": 100
+  }
+ }
+}

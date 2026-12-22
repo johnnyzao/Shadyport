@@ -1,0 +1,101 @@
+{
+ "id": "CashRegister",
+ "title": "Caixa registadora",
+ "family": "ShopFurniture",
+ "sheet": "../../Counter/final",
+ "atlas": 1024,
+ "size_cm": [
+  42,
+  40,
+  25
+ ],
+ "mount": "floor",
+ "budget": 1200,
+ "content": "Interiors",
+ "moves": {
+  "Drawer": {
+   "offset_cm": [
+    27.2,
+    0,
+    0
+   ],
+   "label": "Gaveta"
+  }
+ },
+ "meshes": {
+  "": {
+   "hide": {
+    "Body": {
+     "regions": [
+      "deep",
+      "runner"
+     ]
+    },
+    "Drawer": {
+     "regions": [
+      "tray",
+      "runner",
+      "deep"
+     ]
+    }
+   },
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      12.5
+     ],
+     "size_cm": [
+      40,
+      42,
+      25
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1.3,
+      0,
+      12.5
+     ],
+     "size_cm": [
+      37.4,
+      42,
+      25
+     ]
+    }
+   ]
+  },
+  "_Drawer": {
+   "parts": [
+    "Drawer"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      2,
+      0,
+      5.5
+     ],
+     "size_cm": [
+      36,
+      42,
+      11
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

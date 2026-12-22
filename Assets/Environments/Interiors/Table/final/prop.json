@@ -1,0 +1,87 @@
+{
+ "id": "Table",
+ "title": "Mesa",
+ "family": "HouseFurniture",
+ "sheet": "../../DrawerChest/final",
+ "atlas": 1024,
+ "size_cm": [
+  135,
+  80,
+  76
+ ],
+ "budget": 600,
+ "moves": {},
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      73
+     ],
+     "size_cm": [
+      80,
+      135,
+      6
+     ]
+    },
+    {
+     "centre_cm": [
+      -37,
+      -64.5,
+      35
+     ],
+     "size_cm": [
+      6,
+      6,
+      70
+     ]
+    },
+    {
+     "centre_cm": [
+      -37,
+      64.5,
+      35
+     ],
+     "size_cm": [
+      6,
+      6,
+      70
+     ]
+    },
+    {
+     "centre_cm": [
+      37,
+      -64.5,
+      35
+     ],
+     "size_cm": [
+      6,
+      6,
+      70
+     ]
+    },
+    {
+     "centre_cm": [
+      37,
+      64.5,
+      35
+     ],
+     "size_cm": [
+      6,
+      6,
+      70
+     ]
+    }
+   ]
+  }
+ },
+ "mount": "floor",
+ "content": "Interiors",
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

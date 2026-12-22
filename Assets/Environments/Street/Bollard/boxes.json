@@ -1,0 +1,71 @@
+{
+ "id": "Bollard",
+ "size": [
+  16,
+  16,
+  95
+ ],
+ "boxes": [
+  {
+   "name": "Base",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    4.5
+   ],
+   "size": [
+    16,
+    16,
+    9
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Shaft",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    42.5
+   ],
+   "size": [
+    11.0,
+    11.0,
+    67
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "Band",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    79.0
+   ],
+   "size": [
+    12,
+    12,
+    6
+   ],
+   "material": "face"
+  },
+  {
+   "name": "Head",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    88.5
+   ],
+   "size": [
+    14,
+    14,
+    13
+   ],
+   "material": "dark"
+  }
+ ],
+ "motions": {}
+}

@@ -63,9 +63,9 @@ namespace ShadyportPrompt
         return PC.bMessageRefused && PC.GetWorld()->GetTimeSeconds()<PC.MessageUntil;
     }
 
-    // Seconds above zero mean that the key is held. Line stacks a second key under the first.
+    // Seconds above zero mean that the key is held, and from three on the wait is written. Line stacks a second key under the first.
     inline void Action(const FClay& Base,const AShadyportPlayerController& PC,const FVector& Where,const FString& Key,
-        const FString& What,int32 Seconds=0,int32 Line=0)
+        const FString& What,float Seconds=0,int32 Line=0)
     {
         const double Now=PC.GetWorld()->GetTimeSeconds();
         // The caption rises into place when the object changes or comes back into reach.
@@ -78,9 +78,10 @@ namespace ShadyportPrompt
         constexpr float Px=20;
         const float Shown=FMath::Clamp(float(Now-PC.PromptStart)/.16f,0.f,1.f);
         const FString Text=ShadyportText::Show(What);
-        const FString Time=Seconds>0 ? FString::Printf(TEXT("·  %d s"),Seconds) : FString();
+        const bool bLong=Seconds>=3;
+        const FString Time=bLong ? FString::Printf(TEXT("·  %d s"),FMath::RoundToInt32(Seconds)) : FString();
         const float Cap=FMath::Max(Px*1.6f,Wide(B,Key,Px)+Px*.7f),High=Px*1.6f,Words=Wide(B,Text,Px);
-        const float Total=Cap+10+Words+(Seconds>0 ? 10+Wide(B,Time,Px) : 0);
+        const float Total=Cap+10+Words+(bLong ? 10+Wide(B,Time,Px) : 0);
         FVector2D At=Place(B,PC,Where,Total*.5f);
         At.Y+=Line*42+6*(1-Shown);
         const float X=At.X-Total*.5f;
@@ -91,11 +92,11 @@ namespace ShadyportPrompt
         if (Seconds>0)
         {
             B.Box(X+5,At.Y+High*.5f+4,Cap-10,3,Sand.CopyWithNewOpacity(Shown));
-            Ink(B,Time,X+Cap+20+Words,At.Y,Px,Haze.CopyWithNewOpacity(Shown));
+            if (bLong) Ink(B,Time,X+Cap+20+Words,At.Y,Px,Haze.CopyWithNewOpacity(Shown));
         }
     }
 
-    inline void Action(const FClay& Base,const AShadyportPlayerController& PC,const FVector& Where,const FString& What,int32 Seconds=0)
+    inline void Action(const FClay& Base,const AShadyportPlayerController& PC,const FVector& Where,const FString& What,float Seconds=0)
     {
         Action(Base,PC,Where,ShadyportKeys::Name(EShadyportAction::Use),What,Seconds);
     }

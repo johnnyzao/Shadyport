@@ -372,6 +372,7 @@ void AHeistEvents::Finish()
             const int32 Remaining=Home->OriginalUnits.FindRef(LotId);
             Prize->Stock.RemoveAll([this,Remaining](const FShadyportFieldItem& Item)
                 {return CityEvents::Outstanding(LotId,Item.Id,Remaining);});
+            Prize->Expose();
             if (Home->Cycle.Locks[CityEvents::LotIndex].Open && Prize->Stock.IsEmpty()) Prize->SetFurnitureState(2);
             Prize->ForceNetUpdate();
         }

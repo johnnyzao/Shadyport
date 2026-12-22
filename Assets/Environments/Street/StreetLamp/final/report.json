@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_StreetLamp_Body_LOD0": 340,
+  "total": 340,
+  "size_cm": [
+   140.0,
+   60.0,
+   520.0
+  ]
+ },
+ "LOD1": {
+  "SM_StreetLamp_Body_LOD1": 168,
+  "total": 168,
+  "size_cm": [
+   140.0,
+   60.0,
+   520.0
+  ]
+ },
+ "LOD2": {
+  "SM_StreetLamp_Body_LOD2": 92,
+  "total": 92,
+  "size_cm": [
+   140.0,
+   60.0,
+   520.0
+  ]
+ }
+}

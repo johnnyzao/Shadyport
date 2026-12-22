@@ -5,7 +5,7 @@ namespace BayHeists
     enum class Alarm { Idle, Pending, Silent, Loud, Closed };
     enum class Event { Enter, Open, Take, Seen, AlarmRaised, Respond, Arrest, Exit, Deliver, Sell, Disconnect };
     struct Site { int Id, Tier, MeanCredits, RefillSeconds; const char* Name; };
-    struct Container { int Id, SiteId, Cells, OpenSeconds, RequiredItem; };
+    struct Container { int Id, SiteId, Cells; double OpenSeconds; int RequiredItem; };
     struct Item { int Kind, Width, Height, StackLimit, Credits; };
     struct Incident { Alarm State = Alarm::Idle; double Due = 0; int Offender = -1; };
     struct Signal { Event Type; int PlayerId, SiteId, ContainerId, Kind, Quantity; double Time; };

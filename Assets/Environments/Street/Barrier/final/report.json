@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Barrier_Body_LOD0": 96,
+  "total": 96,
+  "size_cm": [
+   60.0,
+   200.0,
+   100.0
+  ]
+ },
+ "LOD1": {
+  "SM_Barrier_Body_LOD1": 52,
+  "total": 52,
+  "size_cm": [
+   60.0,
+   200.0,
+   100.0
+  ]
+ },
+ "LOD2": {
+  "SM_Barrier_Body_LOD2": 28,
+  "total": 28,
+  "size_cm": [
+   60.0,
+   200.0,
+   100.0
+  ]
+ }
+}

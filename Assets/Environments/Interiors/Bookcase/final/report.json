@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Bookcase_Case_LOD0": 150,
+  "total": 150,
+  "size_cm": [
+   34.0,
+   94.0,
+   195.0
+  ]
+ },
+ "LOD1": {
+  "SM_Bookcase_Case_LOD1": 70,
+  "total": 70,
+  "size_cm": [
+   34.0,
+   94.0,
+   195.0
+  ]
+ },
+ "LOD2": {
+  "SM_Bookcase_Case_LOD2": 48,
+  "total": 48,
+  "size_cm": [
+   34.0,
+   94.0,
+   195.0
+  ]
+ }
+}

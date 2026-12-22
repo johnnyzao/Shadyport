@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_RangeTarget_Body_LOD0": 248,
+  "total": 248,
+  "size_cm": [
+   50.0,
+   60.0,
+   180.0
+  ]
+ },
+ "LOD1": {
+  "SM_RangeTarget_Body_LOD1": 100,
+  "total": 100,
+  "size_cm": [
+   50.0,
+   60.0,
+   180.0
+  ]
+ },
+ "LOD2": {
+  "SM_RangeTarget_Body_LOD2": 86,
+  "total": 86,
+  "size_cm": [
+   50.0,
+   60.0,
+   180.0
+  ]
+ }
+}

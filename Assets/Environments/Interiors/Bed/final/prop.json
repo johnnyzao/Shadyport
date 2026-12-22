@@ -1,0 +1,51 @@
+{
+ "id": "Bed",
+ "title": "Cama",
+ "family": "HouseSoft",
+ "sheet": "../../../Shared/HouseSoft",
+ "atlas": 1024,
+ "size_cm": [
+  105,
+  202,
+  60
+ ],
+ "budget": 600,
+ "moves": {},
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      4.5,
+      0,
+      22
+     ],
+     "size_cm": [
+      193,
+      105,
+      44
+     ]
+    },
+    {
+     "centre_cm": [
+      -96.5,
+      0,
+      30
+     ],
+     "size_cm": [
+      9,
+      105,
+      60
+     ]
+    }
+   ]
+  }
+ },
+ "mount": "floor",
+ "content": "Interiors",
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

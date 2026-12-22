@@ -1,6 +1,22 @@
-# Nightstand · technical block
+# Nightstand
 
-Measurements W × D × H in cm · 46 × 40 × 52. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Without final approval or integration.
+## Final model
+
+Approved by the player on 22 December 2026, from `final/concept.png`. W × D × H 46 × 40 × 52 cm, pivot on the floor, front −X in Blender and +X in Unreal. Exported, imported in Unreal on 22 December 2026, not checked in the game yet.
+
+| Mesh in `/Game/Shadyport/Environments/Interiors` | Triangles near / mid / far |
+|---|---|
+| `SM_Nightstand` | 226 / 92 / 48 |
+| `SM_Nightstand_Body` | 88 / 38 / 32 |
+| `SM_Nightstand_Drawer` | 174 / 74 / 32 |
+
+Sheet `T_HouseFurniture`, 1024, borrowed from [DrawerChest](../DrawerChest/final/). Model 1 of the block kit, connected in [ShadyportFurnitureMeshes.h](../../../../Source/Shadyport/Gameplay/ShadyportFurnitureMeshes.h). Until the import the game shows blocks of the same size.
+
+From `final/`: `blender -b --factory-startup --python-exit-code 1 -P build.py`, then `export_prop.py` of the [decoration skill](../../../../.agents/skills/shadyport-decor/references/game.md). Differences from the image in [CONTROL.md](final/CONTROL.md).
+
+## Technical block
+
+Measurements W × D × H in cm · 46 × 40 × 52. Origin centred on the floor, front −X in Blender and +X in Unreal. Neutral materials. Replaced by the final model above.
 
 Blender 4.5.15 LTS · GLB reimported, 10 boxes, 120 triangles, maximum error 0.000002 cm. SHA-256 4115ef46c39f1a75e24070bdc030bfc130af80ef885849351a359a7ad3c3c079.
 

@@ -130,7 +130,8 @@ def loot(who, site, index, seconds):
         h.command(who, "use", 0)
     opened = probe(who, site, index)
     h.check(opened["open"] == opened["state"] == opened["wanted"] == "1"
-            and float(opened["progress"]) >= seconds and h.items(opened, "stock") == stock
+            # Under six seconds without a tool it opens with one press.
+            and float(opened["progress"]) >= (seconds if seconds >= 6 else 0) and h.items(opened, "stock") == stock
             and h.totals(h.items(view)) == h.totals(h.items(opened)) == bag, "opening or auto-loot", opened, view)
     row = next((r for r in stock if r[1] == h.CASH), stock[0])
     h.click(who, row, stock, bag)

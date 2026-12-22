@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "SM_CashRegister_Body_LOD0": 74,
+  "SM_CashRegister_Drawer_LOD0": 140,
+  "total": 214,
+  "size_cm": [
+   40.0,
+   42.0,
+   25.0
+  ]
+ },
+ "LOD1": {
+  "SM_CashRegister_Body_LOD1": 46,
+  "SM_CashRegister_Drawer_LOD1": 66,
+  "total": 112,
+  "size_cm": [
+   40.0,
+   42.0,
+   25.0
+  ]
+ },
+ "LOD2": {
+  "SM_CashRegister_Body_LOD2": 34,
+  "SM_CashRegister_Drawer_LOD2": 18,
+  "total": 52,
+  "size_cm": [
+   40.0,
+   42.0,
+   25.0
+  ]
+ }
+}

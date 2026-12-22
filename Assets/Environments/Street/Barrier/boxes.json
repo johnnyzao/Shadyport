@@ -1,0 +1,59 @@
+{
+ "id": "Barrier",
+ "name": "Barreira de betão",
+ "size": [
+  200,
+  60,
+  100
+ ],
+ "boxes": [
+  {
+   "name": "Base",
+   "group": "fixed",
+   "center": [
+    0,
+    0,
+    5
+   ],
+   "size": [
+    60,
+    200,
+    10
+   ],
+   "material": "body"
+  },
+  {
+   "name": "Slope",
+   "group": "fixed",
+   "center": [
+    0,
+    0,
+    22.5
+   ],
+   "size": [
+    60,
+    200,
+    25
+   ],
+   "material": "body",
+   "top": 30
+  },
+  {
+   "name": "Wall",
+   "group": "fixed",
+   "center": [
+    0,
+    0,
+    67.5
+   ],
+   "size": [
+    30,
+    200,
+    65
+   ],
+   "material": "body",
+   "top": 20
+  }
+ ],
+ "motions": {}
+}

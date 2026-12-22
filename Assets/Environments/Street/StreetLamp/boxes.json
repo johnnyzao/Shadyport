@@ -1,0 +1,146 @@
+{
+ "id": "StreetLamp",
+ "size": [
+  60,
+  140,
+  520
+ ],
+ "boxes": [
+  {
+   "name": "Base",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    3.0
+   ],
+   "size": [
+    24,
+    24,
+    6
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Skirt",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    48.0
+   ],
+   "size": [
+    17.0,
+    17.0,
+    84
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Pole",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    302.5
+   ],
+   "size": [
+    10,
+    10,
+    425
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "Finial",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    517.5
+   ],
+   "size": [
+    12,
+    12,
+    5
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Arm",
+   "group": "fixed",
+   "center": [
+    53.0,
+    0.0,
+    501.0
+   ],
+   "size": [
+    96,
+    6,
+    6
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "Stem",
+   "group": "fixed",
+   "center": [
+    98.0,
+    0.0,
+    493.0
+   ],
+   "size": [
+    6,
+    6,
+    10
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "ShadeTop",
+   "group": "fixed",
+   "center": [
+    98.0,
+    0.0,
+    482.0
+   ],
+   "size": [
+    24,
+    24,
+    12
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Shade",
+   "group": "fixed",
+   "center": [
+    98.0,
+    0.0,
+    469.0
+   ],
+   "size": [
+    60,
+    60,
+    14
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Diffuser",
+   "group": "fixed",
+   "center": [
+    98.0,
+    0.0,
+    460.5
+   ],
+   "size": [
+    36,
+    36,
+    3
+   ],
+   "material": "face"
+  }
+ ],
+ "motions": {}
+}

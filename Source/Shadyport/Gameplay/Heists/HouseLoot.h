@@ -19,12 +19,13 @@ namespace BayHeists
             Put(Cash, Rand(75, 225));
             break;
         case 1: // Wardrobe. At least two distinct stacks even after inventory merging.
-            Put(Rand(1, 5) <= 4 ? Silk : ShadyportTrade::Pills, 1);
-            Put(Cash, Rand(50, 150));
+            Put(Rand(1, 5) == 1 ? Silk : ShadyportTrade::Pills, 1);
+            Put(Cash, Rand(30, 90));
             if (Rand(0, 1)) Put(PistolAmmo, Rand(6, 12));
             break;
-        case 2: // Small safe
-            Put(Cash, Rand(250, 550));
+        case 2: // Small safe. The best of the house.
+            Put(Cash, Rand(200, 500));
+            if (Rand(1, 5) <= 4) Put(Silk, 1);
             if (Rand(1, 5) == 1) Put(Watch, 1);
             break;
         }

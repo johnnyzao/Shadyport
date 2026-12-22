@@ -58,7 +58,13 @@ namespace ShadyportFieldInventoryUI
         int32 Count=1;
         // Cash shows its value in the corner instead of a number of units.
         bool bCash=false;
+        // Seconds since it left the furniture, or -1 when it was already there. It flies first, then lands in its cell.
+        float Arrival=-1;
+        bool Flying() const;
     };
+
+    // Colour of a rarity (ShadyportFieldGrid::ERarity), the same in the tiles and in the glow of an open drawer.
+    FLinearColor RarityColour(int32 Rarity);
 
     struct FView
     {
@@ -79,6 +85,9 @@ namespace ShadyportFieldInventoryUI
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
         // Objects waiting their turn in a sweep or in "Take all".
         TArray<int32> Queued;
+        // Where items leave the open furniture, on this canvas.
+        FVector2D FlightFrom=FVector2D::ZeroVector;
+        bool bTakingAll=false;
         FIntPoint GrabOffset=FIntPoint::ZeroValue;
         FVector2D Cursor=FVector2D::ZeroVector;
         bool bCanDrop=false;

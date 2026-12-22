@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Table_Body_LOD0": 156,
+  "total": 156,
+  "size_cm": [
+   80.0,
+   135.0,
+   76.0
+  ]
+ },
+ "LOD1": {
+  "SM_Table_Body_LOD1": 80,
+  "total": 80,
+  "size_cm": [
+   80.0,
+   135.0,
+   76.0
+  ]
+ },
+ "LOD2": {
+  "SM_Table_Body_LOD2": 50,
+  "total": 50,
+  "size_cm": [
+   80.0,
+   135.0,
+   76.0
+  ]
+ }
+}

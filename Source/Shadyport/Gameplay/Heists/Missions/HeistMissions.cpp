@@ -137,6 +137,7 @@ struct FHeistMissionReservation : Jobs::Reservation
 {
     TWeakObjectPtr<AShadyportHouse> Home;
     TWeakObjectPtr<AShadyportFieldCache> Box;
+    bool bWasBare=false;
 
     static TSharedPtr<FHeistMissionReservation> Acquire(AShadyportHouse& Site,AShadyportFieldCache& Cache,
         int32 Kind,int32 Item)
@@ -148,7 +149,7 @@ struct FHeistMissionReservation : Jobs::Reservation
             if (Existing->Box.Get()!=&Cache || !Existing->Source.Matches(Site.SiteId,Kind,Item,Site.LootCycle)) return {};
             return Existing;
         }
-        const bool Inserted=!Item;
+        const bool Inserted=!Item, bWasBare=Cache.bBare;
         if (Inserted)
         {
             if (!Site.AddEventLoot(FixtureIndex,uint8(Kind),1)) return {};
@@ -160,6 +161,7 @@ struct FHeistMissionReservation : Jobs::Reservation
         Prop->Source={Site.SiteId,Kind,Item,Site.LootCycle};
         Prop->Index=FixtureIndex;
         Prop->Added=Inserted;
+        Prop->bWasBare=bWasBare;
         Site.MissionProp=Prop;
         return Prop;
     }
@@ -176,8 +178,10 @@ struct FHeistMissionReservation : Jobs::Reservation
                 Outstanding(Site->SiteId,Cache->FurnitureIndex,Item.Kind,Item.Id,Site->LootCycle,Originals);
         });
         if (!Removed) return;
+        Cache->Expose();
         Site->OriginalUnits.Remove(Source.Item);
         if (Site->Cycle.Locks[Index].Open && Cache->Stock.IsEmpty()) Cache->SetFurnitureState(2);
+        else if (bWasBare && Cache->Stock.IsEmpty()) Cache->SetBare(true);
         Cache->ForceNetUpdate();
     }
 };

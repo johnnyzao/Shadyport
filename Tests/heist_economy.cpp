@@ -126,7 +126,7 @@ void Survey(int Id)
     double Approach = Walk(Entries[0], Sites[Id]);
     for (Point Entry : Entries) Approach = std::min(Approach, Walk(Entry, Sites[Id]));
     const double Travel = Approach + Walk(Sites[Id], Dock);
-    int Open = 0;
+    double Open = 0;
     for (int B = 0; B < BoxCount(Id); ++B) Open += BoxSpec(Id, B).OpenSeconds;
     std::array<int, N> Values{};
     std::array<int, MedicalPass + 1> Seen{};
@@ -176,7 +176,7 @@ struct Trip
     {
         Seconds += Walk(Position, Sites[Id]) + Overhead;
         Position = Sites[Id];
-        int Open = 0;
+        double Open = 0;
         for (int B = 0; B < BoxCount(Id); ++B)
         {
             const auto Spec = BoxSpec(Id, B);

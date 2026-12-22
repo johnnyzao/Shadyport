@@ -1,0 +1,117 @@
+{
+ "id": "RangeTarget",
+ "name": "Alvo de carreira de tiro",
+ "size": [
+  60,
+  50,
+  180
+ ],
+ "boxes": [
+  {
+   "name": "FootL",
+   "group": "fixed",
+   "center": [
+    0,
+    -22,
+    2.5
+   ],
+   "size": [
+    50,
+    5,
+    5
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "FootR",
+   "group": "fixed",
+   "center": [
+    0,
+    22,
+    2.5
+   ],
+   "size": [
+    50,
+    5,
+    5
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "Cross",
+   "group": "fixed",
+   "center": [
+    0,
+    0,
+    7
+   ],
+   "size": [
+    4,
+    49,
+    4
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "PostL",
+   "group": "fixed",
+   "center": [
+    0,
+    -22,
+    45
+   ],
+   "size": [
+    4,
+    4,
+    80
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "PostR",
+   "group": "fixed",
+   "center": [
+    0,
+    22,
+    45
+   ],
+   "size": [
+    4,
+    4,
+    80
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "Board",
+   "group": "fixed",
+   "center": [
+    2.8,
+    0,
+    111
+   ],
+   "size": [
+    1.6,
+    60,
+    78
+   ],
+   "material": "face"
+  },
+  {
+   "name": "Head",
+   "group": "fixed",
+   "center": [
+    2.8,
+    0,
+    165
+   ],
+   "size": [
+    1.6,
+    28,
+    30
+   ],
+   "material": "face"
+  }
+ ],
+ "motions": {}
+}

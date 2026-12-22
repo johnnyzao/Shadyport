@@ -35,7 +35,10 @@ namespace ShadyportHeistAdmin
     static_assert(ModelCount == 42);
     static constexpr const TCHAR* Commands[] = { TEXT("Restock site"), TEXT("Trigger alarm"), TEXT("Stop alarm") };
     static constexpr int32 Actions = UE_ARRAY_COUNT(Commands);
-    static constexpr bool StoresLoot(int32 Model) { return Model < 24 || Model == 25; }
+    // Shared with the furniture of the TestZone town.
+    const TCHAR* PieceName(int32 Model) { return Models[Model]; }
+    // The fridge is scenery, like everything from the vault door on but the gold cart.
+    bool StoresLoot(int32 Model) { return (Model < 24 && Model != 4) || Model == 25; }
 
     static bool IsItem(int32 Kind)
     {
@@ -129,6 +132,7 @@ namespace ShadyportHeistAdmin
                 Models[Model], MoveTemp(Stock), Facing);
             if (!Box) return;
             Box->HeistSite = -2 - Model;
+            Box->SetBare(!StoresLoot(Model));
             Box->SetFurnitureState(0);
             Menu.Spawned.Add(Box);
             Menu.Status = FString::Printf(TEXT("Spawned: %s"), Models[Model]);

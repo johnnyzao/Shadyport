@@ -52,7 +52,7 @@ void Contracts()
         {
             const auto Box = TierFourBox(Id, B);
             assert(Box.Id == B && Box.SiteId == Id && *TierFourName(Id, B));
-            const auto Check = [&](int Model, int Cells, int Seconds, int Tool)
+            const auto Check = [&](int Model, int Cells, double Seconds, int Tool)
             {
                 assert(TierFourModel(Id, B) == Model && Box.Cells == Cells);
                 assert(Box.OpenSeconds == Seconds && Box.RequiredItem == Tool);
@@ -60,8 +60,8 @@ void Contracts()
             };
             if (!Bank)
             {
-                if (B == 0) Check(19,6,3,0);
-                if (B == 1) Check(14,6,4,PickKind);
+                if (B == 0) Check(19,6,1.5,0);
+                if (B == 1) Check(14,6,1.5,PickKind);
                 if (B == 2) Check(20,8,30,PolicePass);
                 if (B == 3) Check(31,0,3,0);
             }
@@ -133,9 +133,9 @@ double Travel(int Id)
     return Approach + Walk(P, Dock);
 }
 
-int Visit(int Id)
+double Visit(int Id)
 {
-    int Seconds = 20;
+    double Seconds = 20;
     if (Id <= 34)
         for (int B = 0; B < TierThreeBoxCount(Id)-1; ++B) Seconds += TierThreeBox(Id, B).OpenSeconds;
     else
@@ -185,7 +185,7 @@ void Survey(int Id)
                 if (Id == 36 && B == 15) assert(K == Gold && Q == 1);
             });
             assert(Stacks > 0 && Stock.Used <= Size);
-            if (Id == 35 && B == 0) assert(Stacks == 2 && Stock.Used == 3);
+            if (Id == 35 && B == 0) assert(Stacks == Stock.Used-1 && Stacks <= 2);
             if (Id == 36) assert(Stacks == (B == 15 ? 3 : 1));
             Cells += Stock.Used;
         }

@@ -50,6 +50,9 @@ struct FShadyportBlock
     inline static const FVector FurniturePost{-4720,210,0};
     TWeakObjectPtr<class AShadyportFieldCache> Furniture;
     void TendFurniture(AShadyportGameMode& GM,const AShadyportCharacter& Runner);
+    // Furniture of the town, one piece spawned per frame. Each closes and refills when you walk away.
+    TArray<TWeakObjectPtr<class AShadyportFieldCache>> TownFurniture;
+    void TendTown(AShadyportGameMode& GM,const AShadyportCharacter& Runner);
     FShadyportBlockShop Shop;
     TWeakObjectPtr<AShadyportCar> Cars[3];
     double TrafficAt=0,PatrolAt=0,EnterAt=0,StepAt=0,NoticeUntil=0;

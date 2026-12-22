@@ -1,0 +1,93 @@
+{
+ "id": "StreetLamp",
+ "title": "Candeeiro de rua",
+ "family": "StreetFurniture",
+ "sheet": ".",
+ "atlas": 1024,
+ "size_cm": [
+  60,
+  140,
+  520
+ ],
+ "mount": "floor",
+ "budget": 400,
+ "content": "Interiors",
+ "bevel_m": 1.8,
+ "moves": {},
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      46
+     ],
+     "size_cm": [
+      20,
+      20,
+      92
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      0,
+      306
+     ],
+     "size_cm": [
+      13,
+      13,
+      428
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ],
+ "views": {
+  "shade": [
+   [
+    -2.1,
+    -1.5,
+    4.2
+   ],
+   [
+    -0.75,
+    0,
+    4.72
+   ],
+   60
+  ],
+  "shadelow": [
+   [
+    -2.0,
+    -1.2,
+    3.4
+   ],
+   [
+    -0.75,
+    0,
+    4.65
+   ],
+   60
+  ],
+  "foot": [
+   [
+    -1.1,
+    -0.8,
+    1.0
+   ],
+   [
+    0,
+    0,
+    0.4
+   ],
+   60
+  ]
+ }
+}

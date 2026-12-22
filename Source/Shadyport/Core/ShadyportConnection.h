@@ -171,6 +171,8 @@ public:
     bool ConsumeFieldSupply(int32 Kind);
     UFUNCTION(Server,Reliable) void ServerFieldAccess(int32 Request,uint8 Mode,AActor* Target);
     UFUNCTION(Server,Reliable) void ServerFieldDelete(int32 Request,int32 Item);
+    // One item off a shelf, straight to the backpack.
+    UFUNCTION(Server,Reliable) void ServerTakeShown(class AShadyportFieldCache* Shelf,int32 Item);
     UFUNCTION(Server,Reliable) void ServerFieldMove(int32 Request,int32 Item,uint8 Zone,int32 Cell);
     UFUNCTION(Server,Reliable) void ServerFieldUse(int32 Item);
     UFUNCTION(Client,Reliable) void ClientFieldAccess(int32 Request,uint8 Mode);
@@ -208,7 +210,7 @@ public:
     // Purchases at the TestZone desks of a shared room run on the server.
     UFUNCTION(Server,Reliable) void ServerTestZoneEquip(int32 Design,int32 Rarity);
     UFUNCTION(Server,Reliable) void ServerTestZoneAmmo(int32 Ammo);
-    UFUNCTION(Server,Reliable) void ServerTestZoneCar(int32 Model);
+    UFUNCTION(Server,Reliable) void ServerTestZoneCar(int32 Model,int32 Coat=-1);
     UFUNCTION(Server,Reliable) void ServerTestZonePractice(EShadyportTestZonePractice Action);
     bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return SettingsPanel.Keys.bCapture; }
@@ -276,6 +278,24 @@ private:
     // Objects waiting to pass, one at a time. "Take all" uses the same queue without a button held.
     TArray<int32> FieldQueue;
     double FieldQueueNext=0;
+    // The furniture this window asked for, and when each of its items appeared. An item seen before never flies again.
+    TWeakObjectPtr<AActor> FieldSource;
+    TMap<int32,double> FieldArrivals;
+    TSet<int32> FieldKnown;
+    // Loot sounds of this window: what already landed, the reel in progress and everything still ringing.
+    TSet<int32> FieldLanded;
+    TArray<TWeakObjectPtr<class UAudioComponent>> FieldVoices;
+    TWeakObjectPtr<class UAudioComponent> FieldReel;
+    double FieldReelFrom=0;
+    uint8 FieldReelRarity=0;
+    int32 FieldStage=0,FieldPlace=0;
+    class UAudioComponent* FieldCue(const TCHAR* Name,float Pitch=1.f);
+    void EndFieldCues();
+    double FieldOpenedAt=0;
+    // "Take all" goes on while items keep appearing. A second click stops it.
+    bool bFieldTakeAll=false;
+    double FieldTakeAt=0;
+    void FieldRevealTick();
     void FieldSweepTick();
     void FieldQueueTick();
     void EndFieldSweep();

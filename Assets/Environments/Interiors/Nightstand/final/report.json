@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "SM_Nightstand_Body_LOD0": 88,
+  "SM_Nightstand_Drawer_LOD0": 174,
+  "total": 262,
+  "size_cm": [
+   40.0,
+   46.0,
+   52.0
+  ]
+ },
+ "LOD1": {
+  "SM_Nightstand_Body_LOD1": 38,
+  "SM_Nightstand_Drawer_LOD1": 74,
+  "total": 112,
+  "size_cm": [
+   40.0,
+   46.0,
+   52.0
+  ]
+ },
+ "LOD2": {
+  "SM_Nightstand_Body_LOD2": 32,
+  "SM_Nightstand_Drawer_LOD2": 32,
+  "total": 64,
+  "size_cm": [
+   40.0,
+   46.0,
+   52.0
+  ]
+ }
+}

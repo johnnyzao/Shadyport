@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "SM_Locker_Body_LOD0": 60,
+  "SM_Locker_Door_LOD0": 112,
+  "total": 172,
+  "size_cm": [
+   52.0,
+   45.0,
+   188.0
+  ]
+ },
+ "LOD1": {
+  "SM_Locker_Body_LOD1": 26,
+  "SM_Locker_Door_LOD1": 24,
+  "total": 50,
+  "size_cm": [
+   52.0,
+   45.0,
+   188.0
+  ]
+ },
+ "LOD2": {
+  "SM_Locker_Body_LOD2": 18,
+  "SM_Locker_Door_LOD2": 16,
+  "total": 34,
+  "size_cm": [
+   52.0,
+   45.0,
+   188.0
+  ]
+ }
+}

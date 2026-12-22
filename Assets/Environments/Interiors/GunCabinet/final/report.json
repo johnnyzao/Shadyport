@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "SM_GunCabinet_Body_LOD0": 226,
+  "SM_GunCabinet_Right_LOD0": 56,
+  "SM_GunCabinet_Left_LOD0": 84,
+  "total": 366,
+  "size_cm": [
+   55.0,
+   120.0,
+   205.0
+  ]
+ },
+ "LOD1": {
+  "SM_GunCabinet_Body_LOD1": 44,
+  "SM_GunCabinet_Right_LOD1": 28,
+  "SM_GunCabinet_Left_LOD1": 32,
+  "total": 104,
+  "size_cm": [
+   55.0,
+   120.0,
+   205.0
+  ]
+ },
+ "LOD2": {
+  "SM_GunCabinet_Body_LOD2": 42,
+  "SM_GunCabinet_Right_LOD2": 12,
+  "SM_GunCabinet_Left_LOD2": 12,
+  "total": 66,
+  "size_cm": [
+   55.0,
+   120.0,
+   205.0
+  ]
+ }
+}

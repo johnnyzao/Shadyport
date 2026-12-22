@@ -1,6 +1,6 @@
 # Bahia heists
 
-In Bahia, put on the mask to be able to rob. The free test rules waive it. Open **M** to choose the destination and check the missions. Hold **E** next to the container. Once open, click a stack to transfer it whole or drag it to choose the position. If there is not enough space, leave it for another trip. Another player can open the same inventory and take what is left. To sell, stay **2 s on foot** at the side counter of the wharf (153 / 4.2) or on the loading strip (X from 150 to 155, Y from −1.75 to 1.75).
+In Bahia, put on the mask to be able to rob. The free test rules waive it. Open **M** to choose the destination and check the missions. Press **E** next to the container: the window opens at once and the [loot appears a piece at a time](#how-loot-appears). Containers that need a tool, key, card or code are still held, and so is the pharmacy cabinet. Click a stack to transfer it whole or drag it to choose the position. If there is not enough space, leave it for another trip. Another player can open the same inventory and take what is left. To sell, stay **2 s on foot** at the side counter of the wharf (153 / 4.2) or on the loading strip (X from 150 to 155, Y from −1.75 to 1.75).
 
 **First run without tools** — In H1, take the banknotes from the chest of drawers. Head east to C2 and G2 and take the banknotes from each register. With all three stacks intact, you sell for at least 1 275 credits. The Bica costs 1 200 in the table used by the trial. If the site has already been cleaned out, look for another available register. See the [prices and results per site](Economy.md#economia-dos-assaltos).
 
@@ -19,20 +19,20 @@ The centres are in metres in the Unreal world, X / Y in ascending ID order. The 
 | Level · ID | Destination and centres | What to try | Police warning | Target (cr) | Restock |
 |---|---|---|---|---:|---:|
 | 1 · 0–5 | Small House H1–H6 · −5 / 775 · −60 / 90 · −60 / −90 · −144 / 784 · −360 / 1016 · −179 / 1050 | Keep the lockpick from the drawer for the safe. H2–H6 may be empty (1/12). | Sensor in 1/3 of the houses, silent after 15 s | 1 200 | 10 min |
-| 1 · 6–8 | Corner Store C1–C3 · −126 / 0 · 65 / 773 · −273 / 1051 | Register 3 s, shelf 2 s. The safe requires that store's key and another 20 s. | 20 s after the first item taken | 1 500 | 8 min |
+| 1 · 6–8 | Corner Store C1–C3 · −126 / 0 · 65 / 773 · −273 / 1051 | Register 3 s, shelf in one press. The safe requires that store's key and another 5 s. | 20 s after the first item taken | 1 500 | 8 min |
 | 1 · 9–10 | Gas Station G1–G2 · −133 / 95 · 86 / 777 | Look for a crowbar on the shelf before opening the workshop (4 s). | 20 s after the first item taken | 1 300 | 8 min |
 | 1 · 11–14 | ATM A1–A4 · −88 / 57 · 149 / −24 · −146 / 764 · −361 / 1050 | Crowbar for 25 s for 750–1 050 in banknotes. | Immediate | 900 | 6 min |
 | 1 · 15–19 | Street R1–R5 · −294 / 387.9 · −34 / −155 · 118 / −166 · 175 / 330 · −285 / 668 | Open the crate in 4 s with no tool. | No local alarm | 600 | 6 min |
 | 1 · 20–24 | Street R6–R10 · −182 / 732 · 34 / 730 · 256 / 726 · −381 / 1039 · −83 / 1095 | Look for lockpicks and a crowbar, besides the banknotes. | No local alarm | 600 | 6 min |
-| 2 · 25–27 | Townhouse · −141 / −95 · 133 / 131 · −249 / 1033 | Switch off the panel (3 s). Keep one lockpick for the desk (5 s) and another for the wall safe (25 s). | 30 s to intervene | 3 500 | 15 min |
-| 2 · 28 | Fabric Shop · −30 / −42.5 | Register and shelf are free. Lockpick for the storeroom locker (4 s). | 20 s after the first item taken | 2 500 | 10 min |
+| 2 · 25–27 | Townhouse · −141 / −95 · 133 / 131 · −249 / 1033 | Switch off the panel (3 s). Keep one lockpick for the desk (1.5 s) and another for the wall safe (5 s). | 30 s to intervene | 3 500 | 15 min |
+| 2 · 28 | Fabric Shop · −30 / −42.5 | Register and shelf are free. Lockpick for the storeroom locker (1.5 s). | 20 s after the first item taken | 2 500 | 10 min |
 | 2 · 29 | Electronics Store · −183 / 1087 | Crowbar for the display case (1 s). The server (3 s) cuts cameras within a 200 m radius for 180 s. | Immediate when the crime starts | 3 800 | 12 min |
 | 2 · 30 | Pawn Shop · −210 / 777 | Register is free, display case with crowbar. Gun cabinet with police pass or drill (30 s). | 20 s after the first item taken | 4 000 | 15 min |
-| 3 · 31 | Hospital · −74 / 777 | Public reception. Use the medical pass on the restricted door. Pharmacy 6 s, cart 1 s, filing cabinet 2 s, desk with lockpick 5 s. | Pharmacy silent, 15 s | 9 100 | 20 min |
+| 3 · 31 | Hospital · −74 / 777 | Public reception. Use the medical pass on the restricted door. Pharmacy, cart, filing cabinet and desk with lockpick, 1.5 s each. | Pharmacy silent, 15 s | 9 100 | 20 min |
 | 3 · 32 | Jewelry Store · 43 / 43 | Crowbar for the four display cases (1 s each). Decide whether to stay for the drill (60 s). | Immediate siren | 8 000 | 20 min |
-| 3 · 33 | Dock Warehouse · 118 / 0 | Bring a crowbar. Check the dispatch (2 s) and use the code or the drill on the container (10 s). Reserve 3 × 2 for the server. | Immediate, with cameras | 7 000 | 20 min |
-| 3 · 34 | Marina Yacht · −284 / 1137 | Board by the west gangplank with a lockpick. Table, wardrobe and bar take 4 s in total. Safe with drill, 60 s. | Silent, 15 s | 13 200 | 25 min |
-| 4 · 35 | Police Station · −30 / 151 | Police pass at the entrance. Evidence 3 s, locker with lockpick 4 s, armoury with another pass or drill 30 s. | Immediate siren | 18 400 | 35 min |
+| 3 · 33 | Dock Warehouse · 118 / 0 | Bring a crowbar. Check the dispatch (1.5 s) and use the code or the drill on the container (10 s). Reserve 3 × 2 for the server. | Immediate, with cameras | 7 000 | 20 min |
+| 3 · 34 | Marina Yacht · −284 / 1137 | Board by the west gangplank with a lockpick. Table, wardrobe and bar take 1.5 s each. Safe with drill, 60 s. | Silent, 15 s | 13 200 | 25 min |
+| 4 · 35 | Police Station · −30 / 151 | Police pass at the entrance. Evidence 1.5 s, locker with lockpick 1.5 s, armoury with another pass or drill 30 s. | Immediate siren | 18 400 | 35 min |
 | 4 · 36 | Bay Bank · 22 / 0 | Front at 17.2 / −7.9 or back at 17.2 / 7.9. Combine lockpicks and drill. | 30 or 90 s, then another 15 s until the siren | 30 000 | 45 min |
 
 ## Gaia house · H1
@@ -43,11 +43,11 @@ The server creates the house in `SpawnFieldCaches`. Each world assembles the she
 
 | Order | Container | Cells | Time | Contents |
 |---|---|---:|---:|---|
-| 0 | Chest of drawers | 4 | 2 s | Lockpick and 75–225 credits |
-| 1 | Wardrobe | 8 | 2 s | Silk (80%) or pills, 50–150 credits and ammunition or Fonte |
-| 2 | Small safe | 6 | 20 s | 250–550 credits and a 20% chance of a watch |
+| 0 | Chest of drawers | 4 | 1.5 s | Lockpick and 75–225 credits |
+| 1 | Wardrobe | 8 | 1.5 s | Pills or silk (20%), 30–90 credits and ammunition or Fonte |
+| 2 | Small safe | 6 | 5 s | 200–500 credits, silk (80%) and a 20% chance of a watch |
 
-Hold the interaction key and click the item to take it. Dragging chooses the destination. The lockpick is only consumed when the safe opens. Interrupted progress loses one second for every four seconds of pause. The sensor is drawn on each restock with a probability of 1/3. The first crime schedules a silent warning for 15 seconds later. The following actions postpone the restock, without restarting the warning countdown. The house only restocks after 600 seconds and with all players at least 80 m away.
+Hold the interaction key until the piece opens and click the item to take it ([times](#opening-times)). Dragging chooses the destination. The lockpick is only consumed when the safe opens. Interrupted progress loses one second for every four seconds of pause. The sensor is drawn on each restock with a probability of 1/3. The first crime schedules a silent warning for 15 seconds later. The following actions postpone the restock, without restarting the warning countdown. The house only restocks after 600 seconds and with all players at least 80 m away.
 
 H1 corresponds to ID 0 in the catalogue. The isolated trial `heist_loot.cpp`, seed 1219, obtained 1 195.78 cr on average, with 582.40 and 2 111.69 in the extreme tenths. The joint sample uses another seed. In stocked H2–H6 the drawer contains 1–2 lockpicks and 190–330 cr, with additional draws for a store key (30%) and a medical pass (10%).
 
@@ -116,3 +116,58 @@ python Tools/RunTest.py -n 1 -- python -B Tests/heist_testzone.py --development
 `L74/bench-701y5ouj/comparison.json` compares the 13 old containers with 37 sites and 113 containers in the same Development DLL 9332, in three pairs AB, BA and AB. Police host without rendering and remote thief at 1280 × 720, 40% scale, with one warm-up lap. Market, fabric, watches and wharf, 5 s per point. The median of the average server game thread time, excluding EventWait, went from 0.719 to 0.788 ms. The client went from 2.05 to 2.21 FPS. The frame rate is too low to draw conclusions about smoothness in normal conditions. No distant container measured in the new system had an active tick or replication. The comparison predates changes to persistence, the shop and the panels.
 
 The trials use assisted positioning. Continuous travel measurements, full coverage of the police station, additional missions and networked events are missing. Stage 7 uses provisional pieces. The final models await approval.
+
+## Opening times
+
+Every piece that opens asks for the key held down, with a lockpick, crowbar, key or drill where it always needed one. The window appears at the end.
+
+| Piece | Hold |
+|---|---|
+| Drawers, wardrobes, desks, cabinets, carts, lockers, evidence box | 1.5 s |
+| Register | 3 s |
+| Small safe, store safe, wall safe | 5 s |
+| Bookcase, shop shelf, gold cart | One press: their loot is in plain sight |
+
+Display cases, street crates, ATMs, deposit boxes, the shipping container, the gun cabinets and the large drilled safe keep their own times. In the TestZone town no piece asks for a tool and none takes more than 5 s.
+
+**Where the value is.** The best items sit where people lock things up: safes, lockers, display cases and gun cabinets. Unlocked drawers and wardrobes give one about once in twenty. The average of each site did not change. The house wardrobe is the exception: silk one time in five.
+
+## Which furniture holds loot
+
+Not every piece is worth opening. The main ones always hold loot. The common ones are drawn on each restock, and the one left out is **bare** until the next: no caption, no reaction to the key, never opens.
+
+| Place | Drawn | Bare on a visit |
+|---|---|---|
+| Small house | Wardrobe | Half of the restocks |
+| Townhouse | Office desk, wardrobe | Always one of them |
+| Hospital | Nursing cart, filing cabinet | One of them, unless its loot does not fit elsewhere (about 3 in 10) |
+| Dock warehouse | Cargo pallet | Half of the restocks |
+| Marina yacht | Nightstand, bar cabinet | Always one of them |
+
+A bare piece hands its whole roll to the others in the same place, so a visit keeps its value. It never goes behind anything harder than a lockpick, nor from a locked piece into an open one. Shops, the jewelry store, the police station, the bank, ATMs and street crates draw nothing: they have few pieces and jobs or tools count on them. A job that hides a prop in a bare piece brings it back while the job lasts.
+
+The TestZone town has no draw: every piece that opens holds loot, the fridge included, so it can be tried at any time. In the heist sites the fridge is scenery. The rules are in [HouseDraw.h](../Source/Shadyport/Gameplay/Heists/HouseDraw.h), checked by `python Tests/house_draw.py`. Game tests launch with `-FullHouses`, which turns the draw off outside Shipping.
+
+## How loot appears
+
+The furniture opens in the world while the player already has the window open. A set of three drawers opens one at a time from the bottom and stays stepped. Doors and lids open once, 16 degrees, so the inside does not show, and a single drawer opens halfway. They stay like that until the piece refills: taking things out moves nothing. What is open never blocks a player. Room doors, gates and the vault still open fully. Each item leaves the part that is open and flies to its cell. From Rare up the inside glows in the colour of its rarity first, which people nearby also see.
+
+Closed means nobody touched it and open means somebody searched it. The furniture does not tell whether anything is left.
+
+| Rarity | Common, Uncommon | Rare | Epic | Covert | Legendary |
+|---|---|---|---|---|---|
+| Wait (s) | 0.30 | 0.35 | 0.60 | 0.80 | 1.10 |
+
+Each part adds 0.35 s and the flight 0.32 s. No container takes more than 6 s: fuller ones speed up as a whole. Dropped bags and bodies take half the time. Boots and the safe at the base show everything at once.
+
+**Sound.** Each part starts a reel that stops on the item, and the note says the rarity, from a dry click to the three-note fanfare of a Legendary. Several items in one part climb a scale. The eleven sounds and their recipe are in [Loot](../Assets/Interface/Inventory/Audio/Loot/README.md). They are silent until `Tools/import_loot_sounds.py` has brought them into Unreal.
+
+The server runs the search and everybody looking shares it. It stops when nobody looks: what appeared stays in view, unopened drawers stay closed and the item in progress starts over. A client only receives items that have appeared, and the server refuses any other. An item a player puts inside is visible at once. **Take all** goes on while items appear and a second click stops it. The crime counts from the press.
+
+### Shelves
+
+The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption over the item in the crosshair says what it is. One press takes that item, which goes to the hand and into the backpack with the same gesture as the desk money, and leaves the board for everyone. With no room in the backpack it stays. An empty shelf has no caption.
+
+The server keeps the contents and publishes only number, kind and place (`AShadyportFieldCache::Expose`). `ServerTakeShown` runs the same checks as the window: reach, permission, alarm and space. Each item is one component, without shadow or collision, hidden beyond 18 m. Kinds without a model of their own show the tied sack.
+
+[ShadyportLootReveal.h](../Source/Shadyport/Gameplay/ShadyportLootReveal.h) holds the times and shapes, and `python Tests/loot_reveal.py` checks them.

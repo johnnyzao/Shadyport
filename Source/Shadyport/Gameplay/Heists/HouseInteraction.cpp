@@ -13,6 +13,11 @@ void AShadyportPlayerController::ReleaseFurniture()
     GetWorldTimerManager().ClearTimer(FurnitureTimer);
     if (auto* Box=OpeningFurniture.Get())
     {
+        if (Box->FurnitureIndex==INDEX_NONE && Box->OpeningBy.Get()==this)
+        {
+            Box->OpeningBy.Reset();
+            Box->SetOpening(0);
+        }
         if (auto* Home=Cast<AShadyportHouse>(Box->GetOwner()))
         {
             const int32 Index=Box->FurnitureIndex;
@@ -26,7 +31,6 @@ void AShadyportPlayerController::ReleaseFurniture()
                 Home->Cycle.Locks[Index].Release(GetWorld()->GetTimeSeconds());
             }
         }
-        else if (Box->FurnitureIndex==INDEX_NONE && Box->OpeningUntil>0) Box->SetOpening(0);
     }
     OpeningFurniture.Reset();
     OpeningRunner.Reset();
@@ -43,22 +47,24 @@ void AShadyportPlayerController::AdvanceFurniture()
         ReleaseFurniture();
         ClientFieldAccess(FieldAuthorityRequest,0);
     };
+    // A piece on its own has no place, lock or alarm, only the wait.
     if (Box && Box->FurnitureIndex==INDEX_NONE)
     {
-        // A piece outside a heist site has no lock, owner or alarm. Only the hold counts.
         if (!Runner || GetPawn()!=Runner || Runner->Out() || Runner->Downed() ||
             Runner->HP+Runner->Armor<OpeningHealth || !Box->CanReach(*Runner))
         {
             Cancel();
             return;
         }
-        const double Time=GetWorld()->GetTimeSeconds();
-        if (!Box->FurnitureState)
+        if (!Box->FurnitureState && Box->OpeningBy.IsValid() && Box->OpeningBy.Get()!=this) { Cancel(); return; }
+        const double Now=GetWorld()->GetTimeSeconds();
+        if (!Box->FurnitureState && Box->OpeningBy.Get()!=this)
         {
-            if (Box->OpeningUntil<=0) Box->SetOpening(Time+Box->OpenSeconds());
-            if (Time<Box->OpeningUntil) return;
-            Box->SetFurnitureState(Box->Stock.IsEmpty() ? 2 : 1);
+            Box->OpeningBy=this;
+            Box->SetOpening(Now+Box->OpenSeconds());
         }
+        if (!Box->FurnitureState && Now<Box->OpeningUntil) return;
+        if (!Box->FurnitureState) Box->SetFurnitureState(Box->Stock.IsEmpty() ? 2 : 1);
         ServerFieldAccess_Implementation(FieldAuthorityRequest,uint8(ShadyportFieldInventoryUI::EMode::Loot),Box);
         return;
     }
@@ -72,6 +78,8 @@ void AShadyportPlayerController::AdvanceFurniture()
     auto& Holder=Home->Opening[Index];
     if (Holder.IsValid() && Holder.Get()!=this) { Cancel(); return; }
     auto Spec=BayHeists::ContainerAt(Home->SiteId,Index);
+    const bool bOneTouch=BayHeists::OneTouch(Home->SiteId,Index);
+    if (bOneTouch) Spec.OpenSeconds=0;
     if (Spec.RequiredItem==109 && Home->DispatchCode!=0 &&
         Home->KnownCodes.FindRef(State->GetPlayerId())==Home->DispatchCode) Spec.RequiredItem=0;
     if (Box->bDrilling || Home->Cycle.Locks[Index].Open) Spec.RequiredItem=0;
@@ -109,7 +117,12 @@ void AShadyportPlayerController::AdvanceFurniture()
         Home->Crime(*Runner);
     }
     if (Box->bDrilling && Now<Box->OpeningUntil) return;
-    if (!Lock.Hold(Spec,State->GetPlayerId(),Now,true,[this](int Kind){return SpendHeistTool(uint8(Kind));}))
+    const auto Hold=[&]
+    {
+        return Lock.Hold(Spec,State->GetPlayerId(),Now,true,[this](int Kind){return SpendHeistTool(uint8(Kind));});
+    };
+    // The first call only takes the lock. One press opens it in the same instant.
+    if (!Hold() && !(bOneTouch && Hold()))
     {
         if (!Box->OpeningUntil)
         {

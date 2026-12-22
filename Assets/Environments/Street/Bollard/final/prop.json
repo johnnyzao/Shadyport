@@ -1,0 +1,55 @@
+{
+ "id": "Bollard",
+ "title": "Pilarete",
+ "family": "StreetFurniture",
+ "sheet": "../../StreetLamp/final",
+ "atlas": 1024,
+ "size_cm": [
+  16,
+  16,
+  95
+ ],
+ "mount": "floor",
+ "budget": 400,
+ "content": "Interiors",
+ "bevel_m": 1.8,
+ "moves": {},
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      47.5
+     ],
+     "size_cm": [
+      15,
+      15,
+      95
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ],
+ "views": {
+  "head": [
+   [
+    -0.55,
+    -0.35,
+    1.05
+   ],
+   [
+    0,
+    0,
+    0.84
+   ],
+   70
+  ]
+ }
+}

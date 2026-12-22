@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_LitterBin_Body_LOD0": 152,
+  "total": 152,
+  "size_cm": [
+   48.0,
+   48.0,
+   100.0
+  ]
+ },
+ "LOD1": {
+  "SM_LitterBin_Body_LOD1": 78,
+  "total": 78,
+  "size_cm": [
+   48.0,
+   48.0,
+   100.0
+  ]
+ },
+ "LOD2": {
+  "SM_LitterBin_Body_LOD2": 46,
+  "total": 46,
+  "size_cm": [
+   48.0,
+   48.0,
+   100.0
+  ]
+ }
+}

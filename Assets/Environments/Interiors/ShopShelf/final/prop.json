@@ -1,0 +1,40 @@
+{
+ "id": "ShopShelf",
+ "title": "Prateleira de loja",
+ "second_view": "Costas",
+ "family": "ShopFurniture",
+ "sheet": "../../Counter/final",
+ "atlas": 1024,
+ "size_cm": [
+  110,
+  48,
+  182
+ ],
+ "mount": "floor",
+ "budget": 600,
+ "content": "Interiors",
+ "moves": {},
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      91
+     ],
+     "size_cm": [
+      48,
+      110,
+      182
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

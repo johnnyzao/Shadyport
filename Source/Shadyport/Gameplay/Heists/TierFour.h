@@ -17,11 +17,11 @@ namespace BayHeists
         return Id == 35 ? 4 : Id == 36 ? 20 : 0;
     }
 
-    struct TierFourFixture { int Model, Cells, Seconds, Tool; const char* Name; };
+    struct TierFourFixture { int Model, Cells; double Seconds; int Tool; const char* Name; };
     inline constexpr TierFourFixture TierFourPanel{31, 0, 3, 0, HEIST_TEXT("Alarm panel")};
     inline constexpr TierFourFixture StationFixtures[] = {
-        {19, 6, 3, 0, HEIST_TEXT("Evidence box")},
-        {14, 6, 4, PickKind, HEIST_TEXT("Metal locker")},
+        {19, 6, 1.5, 0, HEIST_TEXT("Evidence box")},
+        {14, 6, 1.5, PickKind, HEIST_TEXT("Metal locker")},
         {20, 8, 30, PolicePass, HEIST_TEXT("Gun cabinet")},
         TierFourPanel
     };
@@ -76,7 +76,7 @@ namespace BayHeists
             {
                 // Three cells remain for goods seized during this session.
                 Put(Evidence, 1);
-                Put(Diamonds, 1);
+                if (Rand(1, 4) == 1) Put(Diamonds, 1);
             }
             else if (Box == 1)
             {
@@ -87,6 +87,7 @@ namespace BayHeists
             {
                 Put(Cash, Rand(6000, 8000));
                 Put(Diamonds, 1);
+                if (Rand(1, 4) <= 3) Put(Diamonds, 1);
                 Put(PistolAmmo, Rand(12, 48));
                 if (Rand(1, 50) == 1) Put(Rand(0, 1) ? PX9S : DesertHawk, 1);
             }

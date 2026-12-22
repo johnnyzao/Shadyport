@@ -43,7 +43,7 @@ public:
     // The object on its way to the backpack (ShadyportLootGesture.cpp). Only drawn, never decides what is taken.
     FShadyportLootThrow Loot;
     // An item left a container at this point. Full marks a complete stack of cash.
-    UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind,bool bFull,FVector_NetQuantize10 From);
+    UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind,bool bFull,FVector_NetQuantize10 From,bool bInside=true);
     int32 VisiblePack=0;
     virtual void Landed(const FHitResult& Hit) override;
     // Cars are floor like any other, never a base: a moving car drives out from under whoever stands on it.

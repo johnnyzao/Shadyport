@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Counter_Body_LOD0": 122,
+  "total": 122,
+  "size_cm": [
+   68.0,
+   180.0,
+   105.0
+  ]
+ },
+ "LOD1": {
+  "SM_Counter_Body_LOD1": 58,
+  "total": 58,
+  "size_cm": [
+   68.0,
+   180.0,
+   105.0
+  ]
+ },
+ "LOD2": {
+  "SM_Counter_Body_LOD2": 42,
+  "total": 42,
+  "size_cm": [
+   68.0,
+   180.0,
+   105.0
+  ]
+ }
+}

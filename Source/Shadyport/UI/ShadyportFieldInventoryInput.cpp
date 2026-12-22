@@ -3,6 +3,8 @@
 #include "ShadyportKeys.h"
 #include "ShadyportFieldCache.h"
 #include "Heists/HeistCapacity.h"
+#include "ShadyportLootReveal.h"
+#include "ShadyportRoles.h"
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportTide.h"
 #include "ShadyportGameState.h"
@@ -15,6 +17,7 @@
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
 #include "InputKeyEventArgs.h"
+#include "Components/AudioComponent.h"
 
 namespace
 {
@@ -166,6 +169,18 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     V.PouchSpaces=FieldPouchSpaces();
     if (V.Mode!=EMode::Player)
         for (const auto& Item : FieldExternal) V.External.Add(Card(Item));
+    V.bTakingAll=bFieldTakeAll;
+    if (const auto* Box=Cast<AShadyportFieldCache>(FieldSource.Get()); Box && FieldArrivals.Num())
+    {
+        const double Clock=GetWorld()->GetRealTimeSeconds();
+        for (auto& Entry:V.External)
+            if (const double* At=FieldArrivals.Find(Entry.Id)) Entry.Arrival=float(Clock-*At);
+        int32 W=0,H=0;
+        FVector2D Pixel;
+        GetViewportSize(W,H);
+        if (const double Unit=FMath::Min(W/1152.,H/684.);Unit>0)
+            V.FlightFrom=(ProjectWorldLocationToScreen(Box->SpillPoint(),Pixel) ? Pixel : FVector2D(W*.5,H*.5))/Unit;
+    }
     V.SourceName=FieldTitle;
     V.SourceDetail=FieldSubtitle;
     BayHeists::StockGrid ContainerGrid{FieldContainerCells};
@@ -273,7 +288,10 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
 void AShadyportPlayerController::ClientFieldAccess_Implementation(int32 Request,uint8 ModeValue)
 {
     if (Request==FieldRequest) bHoldingFurniture=false;
-    if (Request==FieldRequest) SetFieldMode(ModeValue);
+    if (Request!=FieldRequest) return;
+    SetFieldMode(ModeValue);
+    // On a slow connection the window was already open: what arrives with the answer was already there.
+    FieldOpenedAt=GetWorld()->GetRealTimeSeconds();
 }
 
 void AShadyportPlayerController::SetFieldMode(uint8 ModeValue)
@@ -284,6 +302,11 @@ void AShadyportPlayerController::SetFieldMode(uint8 ModeValue)
     bFieldPointerDown=false;
     EndFieldSweep();
     FieldQueue.Reset();
+    FieldArrivals.Reset();
+    FieldKnown.Reset();
+    EndFieldCues();
+    bFieldTakeAll=false;
+    FieldOpenedAt=GetWorld()->GetRealTimeSeconds();
     bShowMouseCursor=FieldOpen();
     if (FieldOpen())
     {
@@ -297,8 +320,12 @@ void AShadyportPlayerController::SetFieldMode(uint8 ModeValue)
 void AShadyportPlayerController::RequestField(uint8 ModeValue,AActor* Target)
 {
     const auto* Box=Cast<AShadyportFieldCache>(Target);
-    bHoldingFurniture=Box && (Box->FurnitureIndex!=INDEX_NONE || (!Box->FurnitureState && Box->OpenSeconds()>0));
-    if (!bHoldingFurniture) SetFieldMode(ModeValue);
+    FieldSource=ModeValue==Mode(EMode::Loot) ? Target : nullptr;
+    bHoldingFurniture=Box && (!Box->HoldsLoot() || (!Box->FurnitureState && Box->OpenSeconds()>0));
+    // The window opens at the press. Whoever may not rob waits for the server, which refuses or resolves the alarm.
+    const auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    const bool bAsk=Box && Box->FurnitureIndex!=INDEX_NONE && (!Runner || !ShadyportRoles::CanRob(*Runner));
+    if (!bHoldingFurniture && !bAsk) SetFieldMode(ModeValue);
     ServerFieldAccess(++FieldRequest,ModeValue,Target);
 }
 
@@ -364,8 +391,97 @@ void AShadyportPlayerController::SelectFieldItem(int32 Id)
 void AShadyportPlayerController::PlayerTick(float DeltaTime)
 {
     Super::PlayerTick(DeltaTime);
+    FieldRevealTick();
     FieldSweepTick();
     FieldQueueTick();
+}
+
+UAudioComponent* AShadyportPlayerController::FieldCue(const TCHAR* Name,float Pitch)
+{
+    if (!ShadyportSfx::CanPlay(GetWorld())) return nullptr;
+    auto* Cue=ShadyportSfx::Load(Name);
+    auto* Voice=Cue ? UGameplayStatics::SpawnSound2D(this,Cue,.14f,Pitch) : nullptr;
+    FieldVoices.RemoveAll([](const TWeakObjectPtr<UAudioComponent>& Entry){return !Entry.IsValid() || !Entry->IsPlaying();});
+    if (Voice) FieldVoices.Add(Voice);
+    return Voice;
+}
+
+void AShadyportPlayerController::EndFieldCues()
+{
+    // Closing the window silences the loot, so a long jackpot never follows the player out.
+    for (const auto& Voice:FieldVoices) if (Voice.IsValid()) Voice->FadeOut(.05f,0.f);
+    FieldVoices.Reset();
+    FieldLanded.Reset();
+    FieldReel.Reset();
+    FieldReelRarity=0;
+    FieldReelFrom=0;
+    FieldStage=FieldPlace=0;
+}
+
+void AShadyportPlayerController::FieldRevealTick()
+{
+    const auto* Box=Cast<AShadyportFieldCache>(FieldSource.Get());
+    if (!Box || FieldLocalMode!=Mode(EMode::Loot)) return;
+    const double Now=GetWorld()->GetRealTimeSeconds();
+    // What had already appeared when the window opened is simply there.
+    const bool bFresh=Now-FieldOpenedAt<.25;
+    bool bFlying=false;
+    for (const auto& Item:FieldExternal)
+    {
+        const bool bNew=!FieldKnown.Contains(Item.Id);
+        const int32 Rarity=IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Describe(Item.Kind).Rarity;
+        if (bNew && !bFresh)
+        {
+            FieldArrivals.Add(Item.Id,Now);
+            // Short searches run faster than the reel, which stops when its item comes out.
+            if (FieldReel.IsValid()) FieldReel->FadeOut(.015f,0.f);
+            FieldReel.Reset();
+            FieldReelRarity=0;
+            // The next glow may reach this client a moment after the item.
+            FieldReelFrom=Now+.08;
+            if (FieldStage!=Box->StagesOpen()) { FieldStage=Box->StagesOpen(); FieldPlace=0; }
+            const int32 Rise=Rarity<2 ? ShadyportLootReveal::Semitones(FieldStage-1,FieldPlace) : 0;
+            ++FieldPlace;
+            FieldCue(*FString::Printf(TEXT("Loot_Rarity%d"),FMath::Clamp(Rarity,0,5)),FMath::Pow(2.f,Rise/12.f));
+        }
+        else if (bNew && bFieldTakeAll && !FieldSwept.Contains(Item.Id))
+        {
+            FieldSwept.Add(Item.Id);
+            FieldQueue.Add(Item.Id);
+        }
+        FieldKnown.Add(Item.Id);
+        const double* At=FieldArrivals.Find(Item.Id);
+        if (!At) continue;
+        if (Now-*At>=ShadyportLootReveal::Land && !FieldLanded.Contains(Item.Id))
+        {
+            FieldLanded.Add(Item.Id);
+            FieldCue(Rarity>=ShadyportLootReveal::FirstReel ? TEXT("Loot_LandHigh") : TEXT("Loot_Land"));
+        }
+        if (Now-*At<ShadyportLootReveal::Flight) bFlying=true;
+        else if (bFieldTakeAll && !FieldSwept.Contains(Item.Id))
+        {
+            FieldSwept.Add(Item.Id);
+            FieldQueue.Add(Item.Id);
+        }
+    }
+    const int32 Lit=int32(Box->RarityLit())-1;
+    if (Lit<ShadyportLootReveal::FirstReel)
+    {
+        // The light went out with no item: nobody is searching any more.
+        if (FieldReel.IsValid()) FieldReel->FadeOut(.05f,0.f);
+        FieldReel.Reset();
+        FieldReelRarity=0;
+    }
+    else if (!FieldReelRarity && Now>=FieldReelFrom)
+    {
+        FieldReelRarity=uint8(Lit);
+        FieldReel=FieldCue(*FString::Printf(TEXT("Loot_Reel%d"),FMath::Min(Lit,5)));
+    }
+    // Items put inside by hand were in the backpack before, so they do not fly.
+    for (const auto* Grid:{&FieldPack,&FieldPouch}) for (const auto& Item:*Grid) FieldKnown.Add(Item.Id);
+    // The furniture and the items reach a client apart, so the last one may still be on its way.
+    if (bFlying || Box->bSearching || FieldQueue.Num()) FieldTakeAt=Now;
+    else if (Now-FieldTakeAt>.6) bFieldTakeAll=false;
 }
 
 void AShadyportPlayerController::EndFieldSweep()
@@ -488,6 +604,14 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         }
         if (auto* Box=AShadyportFieldCache::Nearby(Runner))
         {
+            if (Box->IsShelf() && !FieldOpen())
+            {
+                FVector Eye,Where;
+                FRotator Look;
+                GetPlayerViewPoint(Eye,Look);
+                if (const int32 Item=Box->Aimed(Eye,Look.Vector(),Where)) ServerTakeShown(Box,Item);
+                return true;
+            }
             RequestField(Mode(EMode::Loot),Box);
             return true;
         }
@@ -574,6 +698,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
                 FieldSwept.Reset();
                 FieldSwept.Add(Target.Id);
                 FieldQueue.Reset();
+                bFieldTakeAll=false;
                 FieldQueueNext=GetWorld()->GetRealTimeSeconds()+QueuePace;
             }
             return true;
@@ -657,12 +782,26 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
     if (Target.Zone==EZone::Action)
     {
         // Footer buttons of inventory study 01: Take all (container footer) and Close (equipment footer).
-        if (Target.Cell==0 && FieldLocalMode!=Mode(EMode::Player) && FieldExternal.Num())
+        const auto* Box=Cast<AShadyportFieldCache>(FieldSource.Get());
+        if (Target.Cell==0 && (bFieldTakeAll || FieldQueue.Num()))
+        {
+            bFieldTakeAll=false;
+            FieldQueue.Reset();
+        }
+        else if (Target.Cell==0 && FieldLocalMode!=Mode(EMode::Player) && (FieldExternal.Num() || Box))
         {
             FieldSweepFrom=Zone(EZone::External);
             FieldSweepTo=Zone(EZone::Pack);
-            FieldQueue.Reset();
-            for (const auto& Item : FieldExternal) if (Item.Id) FieldQueue.Add(Item.Id);
+            FieldSwept.Reset();
+            bFieldTakeAll=Box!=nullptr;
+            const double Now=FieldTakeAt=GetWorld()->GetRealTimeSeconds();
+            for (const auto& Item : FieldExternal)
+            {
+                const double* At=FieldArrivals.Find(Item.Id);
+                if (!Item.Id || (At && Now-*At<ShadyportLootReveal::Flight)) continue;
+                FieldQueue.Add(Item.Id);
+                FieldSwept.Add(Item.Id);
+            }
         }
         else if (Target.Cell==1) CloseFieldInventory();
     }

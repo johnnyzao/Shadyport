@@ -1,0 +1,55 @@
+{
+ "id": "LitterBin",
+ "title": "Papeleira",
+ "family": "StreetFurniture",
+ "sheet": "../../StreetLamp/final",
+ "atlas": 1024,
+ "size_cm": [
+  48,
+  48,
+  100
+ ],
+ "mount": "floor",
+ "budget": 600,
+ "content": "Interiors",
+ "bevel_m": 1.8,
+ "moves": {},
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      50
+     ],
+     "size_cm": [
+      48,
+      48,
+      100
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ],
+ "views": {
+  "mouth": [
+   [
+    -1.0,
+    -0.7,
+    1.25
+   ],
+   [
+    0,
+    0,
+    0.8
+   ],
+   70
+  ]
+ }
+}

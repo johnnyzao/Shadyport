@@ -139,6 +139,10 @@ public:
     // Colours of the bodywork. The first is the paint the car is built with.
     struct FCoat { const TCHAR* Name; const TCHAR* Asset; FColor Swatch; };
     static TConstArrayView<FCoat> Coats();
+    // Paints one piece of a car. Pieces without the shared car surface stay as they are.
+    static void PaintPiece(UStaticMeshComponent* Piece,int32 Index);
+    // The parts of a model for display, on the floor of Parent, with the same meshes the cars share and no collision.
+    static bool Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr<UStaticMeshComponent>>& Pieces);
     void SetCoat(int32 Index);
     int32 CoatIndex() const { return Coat; }
     FVector CollisionExtent() const { return FleetExtent(FleetVariant); }

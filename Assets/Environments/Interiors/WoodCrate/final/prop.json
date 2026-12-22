@@ -1,0 +1,140 @@
+{
+ "id": "WoodCrate",
+ "title": "Caixote de madeira",
+ "family": "YardProps",
+ "sheet": "../../../Shared/YardProps",
+ "atlas": 1024,
+ "size_cm": [
+  115,
+  90,
+  90
+ ],
+ "mount": "floor",
+ "budget": 900,
+ "content": "Interiors",
+ "moves": {
+  "Lid": {
+   "pivot_cm": [
+    -44.4,
+    0,
+    86
+   ],
+   "pitch": 100,
+   "label": "Tampa"
+  }
+ },
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      45
+     ],
+     "size_cm": [
+      88.8,
+      115,
+      90
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -42.6,
+      0,
+      42.9
+     ],
+     "size_cm": [
+      3.6,
+      115,
+      85.8
+     ]
+    },
+    {
+     "centre_cm": [
+      42.6,
+      0,
+      42.9
+     ],
+     "size_cm": [
+      3.6,
+      115,
+      85.8
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      -55.7,
+      42.9
+     ],
+     "size_cm": [
+      81.6,
+      3.6,
+      85.8
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      55.7,
+      42.9
+     ],
+     "size_cm": [
+      81.6,
+      3.6,
+      85.8
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      0,
+      2
+     ],
+     "size_cm": [
+      81.6,
+      107.8,
+      4
+     ]
+    }
+   ]
+  },
+  "_Lid": {
+   "parts": [
+    "Lid"
+   ],
+   "pivot_cm": [
+    -44.4,
+    0,
+    86
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      44.4,
+      0,
+      2
+     ],
+     "size_cm": [
+      88.8,
+      115,
+      4
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "SM_WoodCrate_Body_LOD0": 360,
+  "SM_WoodCrate_Lid_LOD0": 194,
+  "total": 554,
+  "size_cm": [
+   90.0,
+   115.0,
+   90.0
+  ]
+ },
+ "LOD1": {
+  "SM_WoodCrate_Body_LOD1": 156,
+  "SM_WoodCrate_Lid_LOD1": 42,
+  "total": 198,
+  "size_cm": [
+   90.0,
+   115.0,
+   90.0
+  ]
+ },
+ "LOD2": {
+  "SM_WoodCrate_Body_LOD2": 8,
+  "SM_WoodCrate_Lid_LOD2": 10,
+  "total": 18,
+  "size_cm": [
+   90.0,
+   115.0,
+   90.0
+  ]
+ }
+}

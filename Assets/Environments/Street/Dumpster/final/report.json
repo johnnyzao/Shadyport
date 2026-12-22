@@ -1,0 +1,32 @@
+{
+ "LOD0": {
+  "SM_Dumpster_Body_LOD0": 410,
+  "SM_Dumpster_Lid_LOD0": 96,
+  "total": 506,
+  "size_cm": [
+   105.0,
+   180.0,
+   135.0
+  ]
+ },
+ "LOD1": {
+  "SM_Dumpster_Body_LOD1": 172,
+  "SM_Dumpster_Lid_LOD1": 62,
+  "total": 234,
+  "size_cm": [
+   105.0,
+   180.0,
+   135.0
+  ]
+ },
+ "LOD2": {
+  "SM_Dumpster_Body_LOD2": 96,
+  "SM_Dumpster_Lid_LOD2": 54,
+  "total": 150,
+  "size_cm": [
+   105.0,
+   180.0,
+   135.0
+  ]
+ }
+}

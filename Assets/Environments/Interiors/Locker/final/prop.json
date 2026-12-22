@@ -1,0 +1,140 @@
+{
+ "id": "Locker",
+ "title": "Cacifo metálico",
+ "family": "YardProps",
+ "sheet": "../../../Shared/YardProps",
+ "atlas": 1024,
+ "size_cm": [
+  45,
+  52,
+  188
+ ],
+ "mount": "floor",
+ "budget": 500,
+ "content": "Interiors",
+ "moves": {
+  "Door": {
+   "pivot_cm": [
+    23.1,
+    -19.2,
+    94
+   ],
+   "yaw": -98,
+   "label": "Porta"
+  }
+ },
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      -1.25,
+      0,
+      94
+     ],
+     "size_cm": [
+      49.5,
+      45,
+      188
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1.25,
+      -22,
+      94
+     ],
+     "size_cm": [
+      49.5,
+      1,
+      188
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.25,
+      22,
+      94
+     ],
+     "size_cm": [
+      49.5,
+      1,
+      188
+     ]
+    },
+    {
+     "centre_cm": [
+      -25.5,
+      0,
+      94
+     ],
+     "size_cm": [
+      1,
+      43,
+      188
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.25,
+      0,
+      186.5
+     ],
+     "size_cm": [
+      49.5,
+      43,
+      3
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.25,
+      0,
+      2.2
+     ],
+     "size_cm": [
+      49.5,
+      43,
+      4.4
+     ]
+    }
+   ]
+  },
+  "_Door": {
+   "parts": [
+    "Door"
+   ],
+   "pivot_cm": [
+    23.1,
+    -19.2,
+    94
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -1,
+      19.2,
+      1
+     ],
+     "size_cm": [
+      2,
+      38.4,
+      181
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

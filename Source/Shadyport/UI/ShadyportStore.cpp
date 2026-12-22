@@ -368,7 +368,7 @@ namespace ShadyportStore
         {
             const auto* GS=PC.GetWorld() ? PC.GetWorld()->GetGameState<AShadyportGameState>() : nullptr;
             if (PC.SettingsOpen()) return false;
-            if (GS && GS->Block && GS->Block->Shop.Open()) { GS->Block->Shop.Page(PC,Page); return true; }
+            if (GS && GS->Block && GS->Block->Shop.Open() && GS->Block->Shop.View!=FShadyportBlockShop::EView::Showroom) { GS->Block->Shop.Page(PC,Page); return true; }
             if (PC.Trading()) { ShadyportTrade::Page(PC,Page); return true; }
             if (PC.Admin && PC.Admin->bOpen) { PC.Admin->Page(Page); return true; }
             return false;

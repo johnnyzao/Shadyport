@@ -7,9 +7,9 @@ namespace BayHeists
     inline constexpr Site HouseSpec{1, 1, 1200, 600, "Small House"};
     inline constexpr int PickKind = 100;
     inline constexpr Container Furniture[] = {
-        {0, HouseSpec.Id, 4, 2, 0},
-        {1, HouseSpec.Id, 8, 2, 0},
-        {2, HouseSpec.Id, 6, 20, PickKind}
+        {0, HouseSpec.Id, 4, 1.5, 0},
+        {1, HouseSpec.Id, 8, 1.5, 0},
+        {2, HouseSpec.Id, 6, 5, PickKind}
     };
 
     struct Lock

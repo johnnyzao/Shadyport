@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Sofa_Body_LOD0": 512,
+  "total": 512,
+  "size_cm": [
+   85.0,
+   198.0,
+   85.0
+  ]
+ },
+ "LOD1": {
+  "SM_Sofa_Body_LOD1": 206,
+  "total": 206,
+  "size_cm": [
+   85.0,
+   198.0,
+   85.0
+  ]
+ },
+ "LOD2": {
+  "SM_Sofa_Body_LOD2": 116,
+  "total": 116,
+  "size_cm": [
+   85.0,
+   198.0,
+   85.0
+  ]
+ }
+}

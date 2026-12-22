@@ -1,0 +1,132 @@
+{
+ "id": "RangeBench",
+ "name": "Bancada de tiro",
+ "size": [
+  160,
+  70,
+  105
+ ],
+ "boxes": [
+  {
+   "name": "Top",
+   "group": "fixed",
+   "center": [
+    0,
+    0,
+    87.5
+   ],
+   "size": [
+    70,
+    156,
+    5
+   ],
+   "material": "body"
+  },
+  {
+   "name": "Mat",
+   "group": "fixed",
+   "center": [
+    4,
+    0,
+    90.4
+   ],
+   "size": [
+    50,
+    110,
+    0.8
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "LegFL",
+   "group": "fixed",
+   "center": [
+    30,
+    -73,
+    42.5
+   ],
+   "size": [
+    5,
+    5,
+    85
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "LegFR",
+   "group": "fixed",
+   "center": [
+    30,
+    73,
+    42.5
+   ],
+   "size": [
+    5,
+    5,
+    85
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "LegBL",
+   "group": "fixed",
+   "center": [
+    -30,
+    -73,
+    42.5
+   ],
+   "size": [
+    5,
+    5,
+    85
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "LegBR",
+   "group": "fixed",
+   "center": [
+    -30,
+    73,
+    42.5
+   ],
+   "size": [
+    5,
+    5,
+    85
+   ],
+   "material": "trim"
+  },
+  {
+   "name": "Shelf",
+   "group": "fixed",
+   "center": [
+    0,
+    0,
+    26
+   ],
+   "size": [
+    58,
+    141,
+    3
+   ],
+   "material": "body"
+  },
+  {
+   "name": "Divider",
+   "group": "fixed",
+   "center": [
+    0,
+    -78,
+    82.5
+   ],
+   "size": [
+    70,
+    4,
+    45
+   ],
+   "material": "face"
+  }
+ ],
+ "motions": {}
+}

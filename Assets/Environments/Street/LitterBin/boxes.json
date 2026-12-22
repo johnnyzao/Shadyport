@@ -1,0 +1,131 @@
+{
+ "id": "LitterBin",
+ "size": [
+  48,
+  48,
+  100
+ ],
+ "boxes": [
+  {
+   "name": "PostF_L",
+   "group": "fixed",
+   "center": [
+    21.0,
+    21.0,
+    47.0
+   ],
+   "size": [
+    4,
+    4,
+    94
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "PostF_R",
+   "group": "fixed",
+   "center": [
+    21.0,
+    -21.0,
+    47.0
+   ],
+   "size": [
+    4,
+    4,
+    94
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "PostB_L",
+   "group": "fixed",
+   "center": [
+    -21.0,
+    21.0,
+    47.0
+   ],
+   "size": [
+    4,
+    4,
+    94
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "PostB_R",
+   "group": "fixed",
+   "center": [
+    -21.0,
+    -21.0,
+    47.0
+   ],
+   "size": [
+    4,
+    4,
+    94
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Body",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    40.0
+   ],
+   "size": [
+    42,
+    42,
+    64
+   ],
+   "material": "face"
+  },
+  {
+   "name": "Rim",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    74.0
+   ],
+   "size": [
+    47.0,
+    47.0,
+    4
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Base",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "size": [
+    44,
+    44,
+    3
+   ],
+   "material": "dark"
+  },
+  {
+   "name": "Roof",
+   "group": "fixed",
+   "center": [
+    0.0,
+    0.0,
+    97.0
+   ],
+   "size": [
+    48,
+    48,
+    6
+   ],
+   "material": "dark"
+  }
+ ],
+ "motions": {}
+}

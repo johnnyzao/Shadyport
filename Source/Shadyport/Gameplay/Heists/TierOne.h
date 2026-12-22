@@ -26,7 +26,7 @@ namespace BayHeists
         {
             if (Index==0) return {Index,Id,2,3,0};
             if (Index==1) return {Index,Id,6,2,0};
-            if (Id<9) return {Index,Id,6,20,FirstSafeKey+Id-6};
+            if (Id<9) return {Index,Id,6,5,FirstSafeKey+Id-6};
             return {Index,Id,12,4,CrowbarKind};
         }
         if (Id<15) return {Index,Id,4,25,CrowbarKind};

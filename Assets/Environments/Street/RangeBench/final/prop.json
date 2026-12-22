@@ -1,0 +1,111 @@
+{
+ "id": "RangeBench",
+ "title": "Bancada de tiro",
+ "family": "YardProps",
+ "sheet": "../../../Shared/YardProps",
+ "atlas": 1024,
+ "size_cm": [
+  160,
+  70,
+  105
+ ],
+ "mount": "floor",
+ "budget": 600,
+ "content": "Interiors",
+ "moves": {},
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      2.1,
+      84
+     ],
+     "size_cm": [
+      69,
+      155.8,
+      9.8
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      -78,
+      82.5
+     ],
+     "size_cm": [
+      70,
+      4,
+      45
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      2.1,
+      27.5
+     ],
+     "size_cm": [
+      56,
+      150,
+      3
+     ]
+    },
+    {
+     "centre_cm": [
+      -30,
+      -73,
+      41.5
+     ],
+     "size_cm": [
+      5,
+      5,
+      83
+     ]
+    },
+    {
+     "centre_cm": [
+      -30,
+      76,
+      41.5
+     ],
+     "size_cm": [
+      5,
+      5,
+      83
+     ]
+    },
+    {
+     "centre_cm": [
+      30,
+      -73,
+      41.5
+     ],
+     "size_cm": [
+      5,
+      5,
+      83
+     ]
+    },
+    {
+     "centre_cm": [
+      30,
+      76,
+      41.5
+     ],
+     "size_cm": [
+      5,
+      5,
+      83
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

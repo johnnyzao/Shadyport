@@ -13,12 +13,15 @@
 #include "ShadyportConnection.h"
 #include "ShadyportContact.h"
 #include "ShadyportFieldCache.h"
+#include "ShadyportTestTown.h"
 #include "Heists/HouseLoot.h"
+#include "Heists/HouseDraw.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 
 namespace ShadyportStreet { bool PracticeLooksReady(); }
+namespace ShadyportHeistAdmin { const TCHAR* PieceName(int32 Model); bool StoresLoot(int32 Model); }
 
 namespace
 {
@@ -278,6 +281,74 @@ void FShadyportBlock::TendFurniture(AShadyportGameMode& GM,const AShadyportChara
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE furniture=%s items=%d"),*Box->Title,Box->Stock.Num());
 }
 
+// The fridge is scenery in the heist sites.
+static bool OpensInTown(int32 Model) { return Model==4 || ShadyportHeistAdmin::StoresLoot(Model); }
+
+void FShadyportBlock::TendTown(AShadyportGameMode& GM,const AShadyportCharacter& Runner)
+{
+    const auto Pieces=ShadyportTestTown::Pieces();
+    const auto Fill=[&GM](int32 Model)
+    {
+        TArray<FShadyportFieldItem> Stock;
+        const auto Put=[&](int32 Kind,int32 Count)
+        {
+            FShadyportFieldItem Item{GM.AllocateFieldItem(),uint8(Kind),uint8(Stock.Num()),false};
+            Item.Count=Count;
+            Stock.Add(Item);
+        };
+        // Shelves show small things that fit in one hand.
+        if (Model==5 || Model==10)
+        {
+            using namespace ShadyportTrade;
+            static constexpr int32 Shop[]={Pills,Syringe,Pills,Plate,Cocaine,Syringe,Pills,Plate,Syringe,Pills};
+            static constexpr int32 Home[]={Pills,ShadyportFieldGrid::Cash,Syringe,Cocaine,ShadyportFieldGrid::Cash};
+            const auto Goods=Model==10 ? MakeArrayView(Shop) : MakeArrayView(Home);
+            for (const int32 Kind:Goods) Put(Kind,Kind==ShadyportFieldGrid::Cash ? FMath::RandRange(30,90) : 1);
+            return Stock;
+        }
+        if (!OpensInTown(Model)) return Stock;
+        const auto Roll=[](int32 Low,int32 High) { return FMath::RandRange(Low,High); };
+        BayHeists::RollHouse(Model==7 || Model==8 ? 2 : 1,Roll,[&](int32 Kind,int32 Count)
+        {
+            FShadyportFieldItem Item{GM.AllocateFieldItem(),uint8(Kind),uint8(Stock.Num()),false};
+            Item.Count=Count;
+            Stock.Add(Item);
+        });
+        return Stock;
+    };
+    // Everything that opens holds something here, so it can be tried at any time. The draw of the heist sites stays there.
+    const auto Refill=[&](AShadyportFieldCache& Box,int32 Model)
+    {
+        const bool bBare=!OpensInTown(Model);
+        if (bBare) Box.Stock.Reset();
+        else Box.Stock=Fill(Model);
+        Box.SetBare(bBare);
+        Box.SetFurnitureState(0);
+    };
+    if (TownFurniture.Num()<Pieces.Num())
+    {
+        const auto& Piece=Pieces[TownFurniture.Num()];
+        auto* Box=AShadyportFieldCache::Create(*GM.GetWorld(),AShadyportFieldCache::Crate,Origin+Piece.At,
+            ShadyportHeistAdmin::PieceName(Piece.Model),{},FRotator(0,Piece.Yaw,0));
+        if (Box)
+        {
+            Box->HeistSite=-2-Piece.Model;
+            Refill(*Box,Piece.Model);
+        }
+        TownFurniture.Add(Box);
+        if (TownFurniture.Num()==Pieces.Num())
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE town furniture=%d"),Pieces.Num());
+        return;
+    }
+    const auto Away=[&Runner](const AShadyportFieldCache& Box)
+    {
+        return FVector::DistSquared2D(Box.GetActorLocation(),Runner.GetActorLocation())>=FMath::Square(600.);
+    };
+    for (int32 I=0;I<Pieces.Num();++I)
+        if (auto* Box=TownFurniture[I].Get(); Box && Box->FurnitureState && Away(*Box))
+            Refill(*Box,Pieces[I].Model);
+}
+
 void FShadyportBlock::Step(AShadyportGameMode& GM)
 {
     auto* World=GM.GetWorld();
@@ -296,6 +367,7 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
         {
             if (P->GetActorLocation().Z < -500) GM.ResetRunner(P);
             TendFurniture(GM,*P);
+            TendTown(GM,*P);
             if (auto* PC=Cast<AShadyportPlayerController>(P->GetController()))
             {
                 PC->TradeTick(P);

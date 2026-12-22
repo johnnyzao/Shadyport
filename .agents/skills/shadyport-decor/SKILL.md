@@ -59,7 +59,7 @@ In [scripts](scripts/), all driven by one `prop.json` per piece. The [example](a
 | `import_prop.py` | Textures, material, meshes, levels and collision in Unreal |
 | [viewer.html](assets/viewer.html) | The page the player approves on |
 
-The kit rebuilt the approved chest of drawers identically on 22 December 2026, and a trial cupboard with a hinged door on a borrowed sheet passed the checks. `import_prop.py` generalises the importer that brought the chest in, but has not run in Unreal yet: watch its first run.
+The kit rebuilt the approved chest of drawers identically on 22 December 2026, and a trial cupboard with a hinged door on a borrowed sheet passed the checks. `import_prop.py` generalises the importer that brought the chest in. It imported 24 pieces on 22 December 2026, every one with PASS; their look in the game is not checked.
 
 ## Finished means
 

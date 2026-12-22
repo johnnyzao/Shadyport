@@ -1,5 +1,6 @@
 #include "ShadyportHouse.h"
 #include "HeistAudio.h"
+#include "HouseDraw.h"
 #include "TierOneLayout.h"
 #include "TierOneLoot.h"
 #include "TierTwoLayout.h"
@@ -111,27 +112,45 @@ void AShadyportHouse::Fill()
     AlertEnds=0;
     Publish(Vacant ? 1 : 0);
     if (Vacant) Cycle.RefillAt=GetWorld()->GetTimeSeconds()+BayHeists::Definition(SiteId).RefillSeconds;
+    TArray<FShadyportFieldItem> Rolls[20];
+    bool bWhole=true;
     for (int32 I=0; I<Boxes.Num(); ++I)
     {
         auto* Box=Boxes[I].Get();
-        if (!Box) continue;
+        if (!Box) { bWhole=false; continue; }
         Box->Stock.Reset();
+        Box->SetBare(false);
         Cycle.Locks[I].Open=Vacant;
         Box->SetFurnitureState(Vacant ? 2 : 0);
         if (Vacant) continue;
         const auto Rand=[](int Min,int Max){return FMath::RandRange(Min,Max);};
-        const auto Put=[Game,Box](int Kind,int Count)
+        const auto Put=[Game,&Roll=Rolls[I]](int Kind,int Count)
             {
                 FShadyportFieldItem Item{Game->AllocateFieldItem(),uint8(Kind),0,false};
                 Item.Count=Count;
                 if (ShadyportFieldGrid::IsWeapon(Item.Kind))
                     Item.Rarity=ShadyportFieldGrid::LowestRarity(Item.Kind-ShadyportFieldGrid::WeaponBase);
-                Box->Stock.Add(Item);
+                Roll.Add(Item);
             };
         if (SiteId<BayHeists::TierOneCount) BayHeists::RollTierOne(SiteId,I,Rand,Put);
         else if (SiteId<=30) BayHeists::RollTierTwo(SiteId,I,Rand,Put);
         else if (SiteId<=34) BayHeists::RollTierThree(SiteId,I,Rand,Put);
         else BayHeists::RollTierFour(SiteId,I,Rand,Put);
+    }
+    int32 Bare=Vacant || !bWhole ? INDEX_NONE :
+        BayHeists::DrawBare(SiteId,[](int Min,int Max){return FMath::RandRange(Min,Max);});
+#if !UE_BUILD_SHIPPING
+    // Game tests count on every piece holding its own roll.
+    if (FParse::Param(FCommandLine::Get(),TEXT("FullHouses"))) Bare=INDEX_NONE;
+#endif
+    if (Bare!=INDEX_NONE && !BayHeists::HandOver(SiteId,Bare,Rolls,ShadyportFieldGrid::Describe,ShadyportFieldGrid::StackLimit))
+        Bare=INDEX_NONE;
+    for (int32 I=0; I<Boxes.Num() && !Vacant; ++I)
+    {
+        auto* Box=Boxes[I].Get();
+        if (!Box) continue;
+        Box->Stock=MoveTemp(Rolls[I]);
+        Box->SetBare(I==Bare);
         const int32 Cells=BayHeists::ContainerAt(SiteId,I).Cells;
         if (!ensure(BayHeists::ArrangeRoll(Cells,Box->Stock,ShadyportFieldGrid::Describe)))
         {
@@ -375,6 +394,8 @@ bool AShadyportHouse::AddEventLoot(int32 Index,uint8 Kind,int32 Count)
     Item.Count=Count;
     if (!ShadyportFieldGrid::Insert(Box->Stock,Item,At)) return false;
     OriginalUnits.Add(Item.Id,Count);
+    // A mission prop brings a bare piece back into play.
+    Box->SetBare(false);
     if (Cycle.Locks[Index].Open) Box->SetFurnitureState(1);
     return true;
 }

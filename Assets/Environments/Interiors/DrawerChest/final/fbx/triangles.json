@@ -2,10 +2,19 @@
  "SM_DrawerChest_L0": 386,
  "SM_DrawerChest_Body_L0": 92,
  "SM_DrawerChest_Drawers_L0": 426,
+ "SM_DrawerChest_Drawer0_L0": 142,
+ "SM_DrawerChest_Drawer1_L0": 142,
+ "SM_DrawerChest_Drawer2_L0": 142,
  "SM_DrawerChest_L1": 142,
  "SM_DrawerChest_Body_L1": 40,
  "SM_DrawerChest_Drawers_L1": 162,
+ "SM_DrawerChest_Drawer0_L1": 54,
+ "SM_DrawerChest_Drawer1_L1": 54,
+ "SM_DrawerChest_Drawer2_L1": 54,
  "SM_DrawerChest_L2": 90,
  "SM_DrawerChest_Body_L2": 36,
- "SM_DrawerChest_Drawers_L2": 84
+ "SM_DrawerChest_Drawers_L2": 84,
+ "SM_DrawerChest_Drawer0_L2": 28,
+ "SM_DrawerChest_Drawer1_L2": 28,
+ "SM_DrawerChest_Drawer2_L2": 28
 }

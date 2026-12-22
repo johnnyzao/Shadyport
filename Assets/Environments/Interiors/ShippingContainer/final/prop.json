@@ -1,0 +1,191 @@
+{
+ "id": "ShippingContainer",
+ "title": "Contentor marítimo",
+ "family": "YardProps",
+ "sheet": "../../../Shared/YardProps",
+ "atlas": 1024,
+ "size_cm": [
+  244,
+  606,
+  259
+ ],
+ "mount": "floor",
+ "budget": 2400,
+ "content": "Interiors",
+ "moves": {
+  "Left": {
+   "pivot_cm": [
+    295.5,
+    -112,
+    0
+   ],
+   "yaw": -98,
+   "label": "Porta esquerda"
+  },
+  "Right": {
+   "pivot_cm": [
+    295.5,
+    112,
+    0
+   ],
+   "yaw": 98,
+   "label": "Porta direita"
+  }
+ },
+ "meshes": {
+  "": {
+   "hide": {
+    "Body": {
+     "regions": [
+      "inner",
+      "bwood"
+     ]
+    },
+    "Left": {
+     "regions": [
+      "inner"
+     ]
+    },
+    "Right": {
+     "regions": [
+      "inner"
+     ]
+    }
+   },
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      129.5
+     ],
+     "size_cm": [
+      602,
+      241,
+      259
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      -119.6,
+      130
+     ],
+     "size_cm": [
+      590,
+      4.8,
+      259
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      119.6,
+      130
+     ],
+     "size_cm": [
+      590,
+      4.8,
+      259
+     ]
+    },
+    {
+     "centre_cm": [
+      -300,
+      0,
+      130
+     ],
+     "size_cm": [
+      6,
+      244,
+      259
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      0,
+      254
+     ],
+     "size_cm": [
+      600,
+      238,
+      8
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      0,
+      9
+     ],
+     "size_cm": [
+      600,
+      238,
+      16
+     ]
+    }
+   ]
+  },
+  "_Left": {
+   "parts": [
+    "Left"
+   ],
+   "pivot_cm": [
+    295.5,
+    -112,
+    0
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      1.7,
+      55.6,
+      131
+     ],
+     "size_cm": [
+      4.5,
+      111,
+      228
+     ]
+    }
+   ]
+  },
+  "_Right": {
+   "parts": [
+    "Right"
+   ],
+   "pivot_cm": [
+    295.5,
+    112,
+    0
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      1.7,
+      -55.6,
+      131
+     ],
+     "size_cm": [
+      4.5,
+      111,
+      228
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

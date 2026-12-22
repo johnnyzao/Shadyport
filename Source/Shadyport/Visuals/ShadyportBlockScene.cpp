@@ -3,6 +3,8 @@
 #include "ShadyportBlockShop.h"
 #include "ShadyportBlock.h"
 #include "ShadyportScenery.h"
+#include "ShadyportTurntable.h"
+#include "ShadyportTestTown.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -13,6 +15,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/PackageName.h"
 
 void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
 {
@@ -90,7 +93,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         if (bLab && !Angle.IsZero()) Mesh->SetCollisionResponseToChannel(ECC_WorldDynamic,ECR_Ignore);
         Mesh->RegisterComponent();
     };
-    const auto Sign=[&](FVector Position,double Yaw,const TCHAR* Label,float Size)
+    const auto Sign=[&](FVector Position,double Yaw,const TCHAR* Label,float Size,bool bDarkBoard=false)
     {
         auto* Text=NewObject<UTextRenderComponent>(Owner);
         Text->SetupAttachment(Root);
@@ -98,7 +101,7 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         Text->SetRelativeRotation(FRotator(0,Yaw,0));
         Text->SetHorizontalAlignment(EHTA_Center);
         Text->SetVerticalAlignment(EVRTA_TextCenter);
-        Text->SetTextRenderColor(bLab && Position.X<0 ? FColor(9,24,46) : FColor(255,244,226));
+        Text->SetTextRenderColor(bLab && Position.X<0 && !bDarkBoard ? FColor(9,24,46) : FColor(255,244,226));
         Text->SetWorldSize(Size);
         Text->RegisterComponent();
         ShadyportText::Sign(*Text,Label);
@@ -159,27 +162,14 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
             }
             for (int I=0;I<5;++I)
                 Paint({-1150.+I*330,Y,1},{100,850,1},TEXT("azure"));
-            // Recessed counters face the pedestrian entrance.
+            // Sign on the wall behind the turntable and behind the table of weapons.
             const bool Cars=S<0;
-            const auto Desk=Cars ? FShadyportBlockShop::CarDesk : FShadyportBlockShop::EquipmentDesk;
-            const TCHAR* Trim=Cars ? TEXT("azure") : TEXT("mint");
-            Solid(Desk+FVector(170,0,186),{180,720,372},TEXT("petrol"));
-            Solid(Desk+FVector(0,0,43),{110,706,86},TEXT("ivory"));
-            Solid(Desk+FVector(-36,0,305),{346,810,36},Trim);
-            Paint(Desk+FVector(-58,0,68),{10,706,16},Trim);
-            for (int I=0;I<(Cars?1:3);++I)
-                Paint(Desk+FVector(77,Cars?0.:(I-1)*222.,160),{8,Cars?634.:202.,135},TEXT("glass"));
-            Paint(Desk+FVector(-210,0,302),{10,803,78},TEXT("ivory"));
-            Sign(Desk+FVector(-218,0,302),180,Cars ? TEXT("CARS") : TEXT("EQUIPMENT"),50);
-            for (double Edge : {-1.,1.})
-                Solid(Desk+FVector(-12,Edge*348,177),{48,30,215},Trim);
-            for (int I=0;I<12;++I)
-                Paint(Desk+FVector(-59,-324.+I*59,12),{6,55,18},I%2 ? TEXT("azure") : TEXT("mint"));
+            Paint({-3586,S*825,Cars ? 290. : 367.},{4,Cars ? 300. : 220.,Cars ? 58. : 43.},TEXT("petrol"));
+            Sign({-3589,S*825,Cars ? 290. : 367.},180,Cars ? TEXT("CARS") : TEXT("EQUIPMENT"),Cars ? 42.f : 30.f,true);
         }
         for (double S : {-1.,1.})
         {
             Paint({-4010,S*370,1},{2090,14,1},TEXT("ivory"));
-            Paint({-4200,S*835,1},{470,755,1},S<0 ? TEXT("azure") : TEXT("mint"));
         }
         // Five marked delivery bays, facing the open apron.
         for (int I=0;I<5;++I)
@@ -191,9 +181,24 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         }
         Solid({10000,0,265},{140,4600,530},TEXT("petrol"));
         Sign({9920,0,431},180,TEXT("03    /    TARGETS"),78);
+        // The final target when it has been imported, blocks until then.
+        UInstancedStaticMeshComponent* Boards=nullptr;
+        if (FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Environments/Interiors/SM_RangeTarget")))
+            if (auto* Board=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Environments/Interiors/SM_RangeTarget.SM_RangeTarget")))
+            {
+                Boards=NewObject<UInstancedStaticMeshComponent>(Owner);
+                Boards->SetMobility(EComponentMobility::Static);
+                Boards->SetupAttachment(Root);
+                Boards->SetStaticMesh(Board);
+                Boards->SetCollisionProfileName(TEXT("BlockAll"));
+                Boards->SetGenerateOverlapEvents(false);
+                Boards->SetCanEverAffectNavigation(false);
+                Boards->RegisterComponent();
+            }
         for (int I=-3;I<=3;++I)
         {
             const double Y=I*590.;
+            if (Boards) { Boards->AddInstance(FTransform(FRotator(0,180,0),FVector(9460,Y,0))); continue; }
             Solid({9460,Y,63},{65,74,126},TEXT("azure"));
             Solid({9460,Y,175},{46,168,168},TEXT("ivory"));
             for (int N=0;N<3;++N)
@@ -224,6 +229,9 @@ void ShadyportBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         Paint({FShadyportBlock::RigParked.X,FShadyportBlock::RigParked.Y,.8},{560,260,1},TEXT("azure"));
         for (int32 Id=FShadyportBlock::RigFirst;Id<=FShadyportBlock::RigLast;++Id)
             Paint(FShadyportBlock::RigPost(Id)+FVector(0,0,1.2),{150,150,1},TEXT("terracotta"));
+        ShadyportTestTown::Build(*Owner);
+        if (World->GetNetMode()!=NM_DedicatedServer)
+            World->SpawnActor<AShadyportTurntable>(Origin+AShadyportTurntable::Place,FRotator::ZeroRotator);
         return;
     }
 

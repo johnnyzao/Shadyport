@@ -1,0 +1,159 @@
+{
+ "id": "GunCabinet",
+ "title": "Armário de armas",
+ "family": "ShopFurniture",
+ "sheet": "../../Counter/final",
+ "atlas": 1024,
+ "size_cm": [
+  120,
+  55,
+  205
+ ],
+ "mount": "floor",
+ "budget": 1200,
+ "content": "Interiors",
+ "moves": {
+  "Right": {
+   "pivot_cm": [
+    25,
+    56.85,
+    0
+   ],
+   "yaw": 98,
+   "label": "Porta esquerda"
+  },
+  "Left": {
+   "pivot_cm": [
+    25,
+    -56.85,
+    0
+   ],
+   "yaw": -98,
+   "label": "Porta direita"
+  }
+ },
+ "meshes": {
+  "": {
+   "hide": {
+    "Body": {
+     "regions": [
+      "deep",
+      "wood",
+      "woodedge",
+      "woodbevel"
+     ]
+    }
+   },
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      102.5
+     ],
+     "size_cm": [
+      55,
+      120,
+      205
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -26,
+      0,
+      102.5
+     ],
+     "size_cm": [
+      3,
+      120,
+      205
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.5,
+      58.5,
+      102.5
+     ],
+     "size_cm": [
+      52,
+      3,
+      205
+     ]
+    },
+    {
+     "centre_cm": [
+      -1.5,
+      -58.5,
+      102.5
+     ],
+     "size_cm": [
+      52,
+      3,
+      205
+     ]
+    }
+   ]
+  },
+  "_DoorRight": {
+   "parts": [
+    "Right"
+   ],
+   "pivot_cm": [
+    25,
+    56.85,
+    0
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      23,
+      28.4,
+      102.5
+     ],
+     "size_cm": [
+      3,
+      56.5,
+      198
+     ]
+    }
+   ]
+  },
+  "_DoorLeft": {
+   "parts": [
+    "Left"
+   ],
+   "pivot_cm": [
+    25,
+    -56.85,
+    0
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      23,
+      -28.4,
+      102.5
+     ],
+     "size_cm": [
+      3,
+      56.5,
+      198
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

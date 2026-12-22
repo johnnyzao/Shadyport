@@ -42,13 +42,14 @@ def run():
     place("left",1)
     h.command(who,"use",1)
     h.command(who,"use",0)
-    h.check(h.command(who)["locks"]=="000","early release")
-    opening(wardrobe)
+    # One press is enough: letting go does not close it, and the loot appears a piece at a time.
+    h.until(who,lambda s:s["mode"]=="2" and s["locks"]=="010","one press")
+    h.until(who,lambda s:h.items(s,"ext")==wardrobe,"whole wardrobe",8)
     for row in list(wardrobe)[:2]:
         h.click(who,row,wardrobe,bag)
     close()
     h.check(h.items(h.command(who),"box1")==wardrobe,"remainder")
-    print("PASS entry, interruption, two clicks and remainder", flush=True)
+    print("PASS entry, one press, two clicks and remainder", flush=True)
     place("safe",2)
     h.command(who,"use",1)
     bay.wait(who,"SHADYPORT_CITY notice=Lockpick required",8)

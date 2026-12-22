@@ -66,11 +66,11 @@ namespace BayHeists
 
     // Model indices in the shared interior kit. Panel and camera server are
     // controls with no inventory. The wall safe occupies the bookcase point.
-    struct TierTwoFixture { int Model, Cells, Seconds, Tool; };
+    struct TierTwoFixture { int Model, Cells; double Seconds; int Tool; };
     inline constexpr TierTwoFixture TierTwoFixtures[][4] = {
-        {{16,4,5,PickKind}, {6,6,25,PickKind}, {2,8,2,0}, {31,0,3,0}},
-        {{9,2,3,0}, {10,6,2,0}, {14,6,4,PickKind}},
-        {{11,2,1,CrowbarKind}, {15,4,2,0}, {34,0,3,0}},
+        {{16,4,1.5,PickKind}, {6,6,5,PickKind}, {2,8,1.5,0}, {31,0,3,0}},
+        {{9,2,3,0}, {10,6,2,0}, {14,6,1.5,PickKind}},
+        {{11,2,1,CrowbarKind}, {15,4,1.5,0}, {34,0,3,0}},
         {{9,2,3,0}, {11,2,1,CrowbarKind}, {20,8,30,PolicePass}}
     };
 
@@ -92,6 +92,8 @@ namespace BayHeists
         return TierTwoFixtureAt(Id, Index).Model;
     }
 
+    // The best items sit where people lock things up: safes, lockers, displays and gun cabinets. Unlocked drawers
+    // and cupboards give one about once in twenty.
     // One call per container at server refill. Rand includes both endpoints.
     // Put receives whole stacks, including supplies with no resale value.
     template<class Random, class Add>
@@ -108,20 +110,21 @@ namespace BayHeists
             if (Box == 0)
             {
                 Put(Cash, Rand(200, 400));
-                if (Rand(0, 1)) Put(Documents, 1);
+                if (Rand(1, 4) == 1) Put(Documents, 1);
                 if (Rand(1, 4) == 1) Put(PickKind, Rand(1, 2));
             }
             else if (Box == 1)
             {
-                Put(Cash, Rand(400, 800));
+                Put(Cash, Rand(360, 720));
                 Put(Rand(0, 1) ? Watch : Coins, 1);
+                Put(Rand(0, 1) ? Ring : Necklace, 1);
+                if (Rand(1, 4) == 1) Put(Documents, 1);
                 if (Rand(1, 10) == 1) Put(BankPass, 1);
             }
             else
             {
-                Put(Rand(0, 1) ? Ring : Necklace, 1);
-                if (Rand(1, 3) == 1) Put(Perfume, 1);
-                if (Rand(0, 1)) Put(ShadyportTrade::Pills, 1);
+                Put(Rand(1, 3) == 1 ? Perfume : ShadyportTrade::Pills, 1);
+                if (Rand(1, 20) == 1) Put(Necklace, 1);
             }
         }
         else if (SiteId == 28)
@@ -142,11 +145,12 @@ namespace BayHeists
         }
         else if (SiteId == 29)
         {
-            if (Box == 0) Put(Rand(0, 1) ? Camera : Console, 1);
+            if (Box == 0) Put(Laptop, 1);
             else
             {
+                // The phone stays here: Inside Job asks for it.
                 Put(Phone, 1);
-                Put(Laptop, 1);
+                Put(Rand(0, 1) ? Camera : Console, 1);
                 if (Rand(0, 1)) Put(Radio, 1);
             }
         }

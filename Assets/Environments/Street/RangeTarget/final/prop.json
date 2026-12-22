@@ -1,0 +1,111 @@
+{
+ "id": "RangeTarget",
+ "title": "Alvo da carreira de tiro",
+ "family": "YardProps",
+ "sheet": "../../../Shared/YardProps",
+ "atlas": 1024,
+ "size_cm": [
+  60,
+  50,
+  180
+ ],
+ "mount": "floor",
+ "budget": 320,
+ "content": "Interiors",
+ "moves": {},
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      2.8,
+      0,
+      110
+     ],
+     "size_cm": [
+      1.6,
+      60,
+      80
+     ]
+    },
+    {
+     "centre_cm": [
+      2.8,
+      0,
+      165
+     ],
+     "size_cm": [
+      1.6,
+      25,
+      30
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      -22,
+      44
+     ],
+     "size_cm": [
+      4,
+      4,
+      84
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      22,
+      44
+     ],
+     "size_cm": [
+      4,
+      4,
+      84
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      0,
+      8
+     ],
+     "size_cm": [
+      4,
+      40,
+      4
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      -22,
+      2.5
+     ],
+     "size_cm": [
+      50,
+      5,
+      5
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      22,
+      2.5
+     ],
+     "size_cm": [
+      50,
+      5,
+      5
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

@@ -58,6 +58,8 @@ struct AShadyportFieldCache
         : Owner(&Site),HeistSite(Site.SiteId),FurnitureIndex(Index) { Site.Cache=this; }
     auto* GetOwner() const { return Owner; }
     void SetFurnitureState(int Value) { State=Value; }
+    bool bBare=false;
+    void SetBare(bool Bare) { bBare=Bare; }
     void ForceNetUpdate() { ++Updates; }
 };
 bool AShadyportHouse::AddEventLoot(int Index,uint8 Kind,int Count)
@@ -65,6 +67,7 @@ bool AShadyportHouse::AddEventLoot(int Index,uint8 Kind,int Count)
     if (Full || Cache->FurnitureIndex!=Index) return false;
     OriginalUnits[Next]=Count;
     Cache->Stock.push_back({Next++,Kind,Count});
+    Cache->SetBare(false);
     return true;
 }
 
@@ -238,8 +241,31 @@ static void Conservation()
     }
 }
 
+// A bare piece holds loot only while the job needs it, and stays open once somebody opened it.
+void BareAgain(int SiteId,int Index,int Kind)
+{
+    using Prop=FHeistMissionReservation;
+    for (const bool Opened : {false,true})
+    {
+        AShadyportHouse Site{.SiteId=SiteId};
+        AShadyportFieldCache Box(Site,Index);
+        Box.SetBare(true);
+        auto A=Prop::Acquire(Site,Box,Kind,0);
+        assert(A && !Box.bBare && Box.Stock.size()==1);
+        auto B=Prop::Acquire(Site,Box,Kind,1);
+        assert(B==A);
+        A.reset();
+        assert(!Box.bBare);
+        Site.Cycle.Locks[Index].Open=Opened;
+        B.reset();
+        assert(Box.Stock.empty() && Box.bBare==!Opened);
+    }
+}
+
 int main()
 {
+    for (int I=0;I<3;++I) BareAgain(I,1,Jobs::FirstPainting+I);
+    BareAgain(33,3,Jobs::Cargo);
     for (int I=0;I<3;++I) Reservations(I,1,Jobs::FirstPainting+I);
     Reservations(33,3,Jobs::Cargo);
     FirstNight();
