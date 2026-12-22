@@ -56,7 +56,7 @@ void AShadyportGallery::BeginPlay()
     auto* Link=GetGameInstance()->GetSubsystem<UShadyportConnection>();
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
-    if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap();
+    if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap(true);
     else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) { MenuRow=ShadyportMenu::Map; Link->bAlpha=false; }
     else if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
     {
@@ -76,7 +76,9 @@ void AShadyportGallery::BeginPlay()
             Action(EKeys::Enter);
             if (bMap)
             {
-                Action(EKeys::One);
+                Action(EKeys::Two);
+                // The first one skips the camera move.
+                Action(EKeys::Enter);
                 Action(EKeys::Enter);
             }
         }),4.f,false);
@@ -152,14 +154,14 @@ void AShadyportGallery::BeginPlay()
                 MenuRow=0;
                 Action(EKeys::Enter);
                 Action(EKeys::Four);
-                // The map opens through the barrel first.
+                // The camera goes to the bench first.
                 FTimerHandle Picture,EnterBlock;
                 GetWorldTimerManager().SetTimer(Picture,FTimerDelegate::CreateWeakLambda(this,[BayProbe](){
                     FScreenshotRequest::RequestScreenshot(BayProbe+TEXT(".menu.png"),true,false);
-                }),1.5f,false);
+                }),2.6f,false);
                 GetWorldTimerManager().SetTimer(EnterBlock,FTimerDelegate::CreateWeakLambda(this,[this](){
                     Action(EKeys::Enter);
-                }),1.8f,false);
+                }),3.f,false);
             }),1.2f,false);
         }
         else UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BLOCK menu_return=1"));
@@ -287,6 +289,7 @@ void AShadyportGallery::SwitchView(EGalleryView Next)
         {
             // Another scene on every entry, with the look the player has now.
             if (!Basement) Basement=GetWorld()->SpawnActor<AShadyportMenuScene>();
+            if (!bMap) WorldMap=ShadyportWorldMap::FMap();
             Basement->Enter();
         }
     }
@@ -299,12 +302,13 @@ void AShadyportGallery::SwitchView(EGalleryView Next)
     SetCursorMode(View==EGalleryView::Menu || bFitting);
 }
 
-// On screen behind the menu, Settings and Guild. The map covers it and the other places have their own light.
+// On screen behind the menu, Settings, Guild and the map, which lies on its bench. The other places have their own light.
 void AShadyportGallery::UpdateBasement()
 {
     if (!Basement) return;
     const bool bOpened=!IsMenuLoading() || (Intro && Intro->Reveal()>=ShadyportMenu::SceneAt);
-    Basement->Show(View==EGalleryView::Menu && !bBase && !bMap && !Booking && bOpened);
+    Basement->Map=WorldMap;
+    Basement->Show(View==EGalleryView::Menu && !bBase && !Booking && bOpened);
 }
 
 void AShadyportGallery::StartOpening()
@@ -344,13 +348,7 @@ bool AShadyportGallery::InputKey(const FInputKeyEventArgs& Args)
     return Handled;
 }
 
-void AShadyportGallery::FireRow()
-{
-    // The map opens from here.
-    Stage.Shot.Fire(ShadyportMenu::Edge,ShadyportMenu::RowMiddle(MenuRow)-24,150,48);
-}
-
-// The shot is seen before the level changes or the game closes.
+// The choice is heard before the level changes or the game closes.
 void AShadyportGallery::LeaveMenu(TFunction<void(AShadyportGallery&)> Go)
 {
     GetWorldTimerManager().SetTimer(Leaving,FTimerDelegate::CreateWeakLambda(this,[this,Go]{ Go(*this); }),.34f,false);
@@ -402,6 +400,12 @@ void AShadyportGallery::Action(FKey K)
             return;
         }
         if (bMap) { MapResult(ShadyportWorldMap::Key(WorldMap,K)); return; }
+        // The camera is still coming back from the map: only Enter counts, and turns it round.
+        if (WorldMap.Fly>=ShadyportWorldMap::NearMenu)
+        {
+            if (K==EKeys::Enter) OpenMap();
+            return;
+        }
         if (K==EKeys::Down || K==EKeys::Up)
         {
             MenuRow=(MenuRow+ShadyportMenu::Count+(K==EKeys::Down ? 1 : -1))%ShadyportMenu::Count;
@@ -409,7 +413,6 @@ void AShadyportGallery::Action(FKey K)
         }
         if (K==EKeys::Enter)
         {
-            FireRow();
             ShadyportSfx::Menu(this,MenuRow==ShadyportMenu::Map ? ShadyportSfx::EMenu::Fire : ShadyportSfx::EMenu::Latch,true);
             if (MenuRow==ShadyportMenu::Outfit) OpenWardrobe();
             else if (MenuRow==ShadyportMenu::Premium) ShadyportPremiumStore::Open(*this);
@@ -561,9 +564,9 @@ void AShadyportGallery::PlayerTick(float Dt)
     if (bFitting && StreetRig && (StreetPieces&StreetFitting::Jacket))
         StreetFitting::Update(*StreetRig,Street[ShadyportStreet::Sex]);
     UpdateCamera(Dt);
-    UpdateBasement();
     ShadyportSfx::Menu(this,WorldMap.TakeCue(),true);
-    if (bMap && !bBase && View==EGalleryView::Menu) MapResult(ShadyportWorldMap::Tick(WorldMap,Dt));
+    if (!bBase && View==EGalleryView::Menu && !IsMenuLoading()) MapResult(ShadyportWorldMap::Tick(WorldMap,bMap,Dt));
+    UpdateBasement();
     GuildTick(Dt);
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);

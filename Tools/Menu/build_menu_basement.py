@@ -2,6 +2,7 @@
 
 Approved on 2026-12-22. The menu streams this level and puts the player's own character in it (UI/ShadyportMenuScene.cpp).
 Pieces that belong to one scene carry the scene's name as an actor tag; the menu hides the others.
+Tags that start with Map belong to the world map on the wall bench: one round for each destination and its two lamps.
 
     python Tools/RunTest.py -n 1 -- UnrealEditor-Cmd.exe <Shadyport.uproject> /Engine/Maps/Entry "-ExecCmds=py <this file>" -RenderOffscreen -unattended -nosplash -NoSound
 """
@@ -14,10 +15,13 @@ import zlib
 import unreal as u
 
 GAME, MAP = '/Game/Shadyport/', '/Game/Shadyport/Maps/MenuBasement'
+ART = GAME + 'Art/Menu/Basement'
+SOURCE = os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()), 'Assets/Interface/Menu/Basement')
 STEEL = GAME + 'Environments/Farm/Farm_Iron'
 V = u.Vector
 actors = u.get_editor_subsystem(u.EditorActorSubsystem)
 tag = ''
+sharp = False  # the camera comes close: full textures from the first picture
 
 
 def spawn(cls, at, turn, _transient=False):
@@ -57,6 +61,8 @@ def prop(path, x, y, z, yaw=0, pitch=0, roll=0, size=None, material=None, scale=
             m and c.set_material(i, m)
     centre, half = a.get_actor_bounds(False)
     a.add_actor_world_offset(V(x - centre.x, y - centre.y, z - (centre.z - half.z)), False, True)
+    if sharp:
+        c.set_editor_property('force_mip_streaming', True)
     return z + half.z * 2
 
 
@@ -102,7 +108,6 @@ def room():
 
     tx, ty = 135, 168
     top = prop(GAME + 'Equipment/Cash/SM_CashTable', tx, ty, 0, yaw=90)
-    prop(GAME + 'Equipment/Cash/SM_CashTable', 345, -170, 0, yaw=90)
     prop(GAME + 'Equipment/Cash/SM_CashTable', 345, -14, 0, yaw=90)
     prop(GAME + 'Environments/Farm/SM_ShelfPlus', 365, 230, 0, yaw=-90, material=iron)
     bricks = [(-10, -22, 3), (-9, -5, 2), (8, -26, 5), (9, -8, 4), (10, 10, 2)]
@@ -116,11 +121,8 @@ def room():
     prop(GAME + 'Equipment/Weapons/R880/SM_R880', 404, -125, 128, yaw=90)
     prop(GAME + 'Equipment/Weapons/GR12/SM_GR12', 404, -20, 150, yaw=90)
     bench = 78
-    prop(GAME + 'Equipment/ArmorPlate/SM_ArmorPlate', 345, -130, bench, yaw=80, roll=-14)
     prop(GAME + 'Equipment/MedicKit/SM_MedicKit_Closed', 362, 262, 137, yaw=100)
     prop(GAME + 'Equipment/Duffel/SM_Duffel_Drop', 300, 62, 0, yaw=64)
-    prop(GAME + 'Equipment/Duffel/SM_Duffel_Drop', 330, -175, bench, yaw=100)
-    prop(GAME + 'Equipment/Weapons/PX9S/SM_PX9S', 310, -95, bench, yaw=70, roll=90)
     for i, y in enumerate((-60, -42, -20, 2)):
         for k in range((3, 5, 2, 1)[i]):
             prop(GAME + 'Equipment/Cash/SM_CashBrick', 338, y, bench + k * 8.6, yaw=84 + (i * 5 + k * 7) % 13)
@@ -129,6 +131,70 @@ def room():
             prop(GAME + 'Equipment/Cash/SM_CashBrick', 360, y, 95 + k * 8.6, yaw=86 + i * 3)
     prop(GAME + 'Equipment/Duffel/SM_Duffel_Drop', 362, 180, 137, yaw=95)
     prop(GAME + 'Equipment/Duffel/SM_Duffel_Drop', 362, 245, 53, yaw=82)
+
+
+def bring(file, name):
+    task = u.AssetImportTask()
+    for k, v in dict(filename=os.path.join(SOURCE, file), destination_path=ART, destination_name=name, automated=True, replace_existing=True, save=False).items():
+        task.set_editor_property(k, v)
+    u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    return load(f'{ART}/{name}')
+
+
+def paper():
+    """Chart and sheet of the world map. The chart is lit by the lamps, so its colour is lower than the picture."""
+    chart, sheet = bring('T_MapPaper.png', 'T_MapPaper'), bring('SM_MapSheet.fbx', 'SM_MapSheet')
+    lib, path = u.MaterialEditingLibrary, ART + '/M_MapPaper'
+    m = u.load_asset(path) if u.EditorAssetLibrary.does_asset_exist(path) else \
+        u.AssetToolsHelpers.get_asset_tools().create_asset('M_MapPaper', ART, u.Material, u.MaterialFactoryNew())
+    lib.delete_all_material_expressions(m)
+    ink, tone, mul, rough = (lib.create_material_expression(m, c) for c in (
+        u.MaterialExpressionTextureSample, u.MaterialExpressionConstant3Vector, u.MaterialExpressionMultiply, u.MaterialExpressionConstant))
+    ink.set_editor_property('texture', chart)
+    tone.set_editor_property('constant', u.LinearColor(.50, .47, .40, 1))
+    rough.set_editor_property('r', .84)
+    lib.connect_material_expressions(ink, 'RGB', mul, 'A')
+    lib.connect_material_expressions(tone, '', mul, 'B')
+    lib.connect_material_property(mul, '', u.MaterialProperty.MP_BASE_COLOR)
+    lib.connect_material_property(rough, '', u.MaterialProperty.MP_ROUGHNESS)
+    lib.recompile_material(m)
+    sheet.set_material(0, m)
+    for asset in (chart, m, sheet):
+        assert u.EditorAssetLibrary.save_loaded_asset(asset, False)
+
+
+def world_map():
+    """The map of PLAY, on the wall bench under the rifles. Approved on 2026-12-22."""
+    global tag, sharp
+    bx, by, width, turn = 345, -170, .82, math.radians(2.2)
+    at = lambda x, y, z=78: (bx + y * 100, by + x * 100, z)  # x to the right of the picture, y away from the camera, in metres
+    middle = .215, -.005
+    paper()
+    sharp = True
+    prop(GAME + 'Equipment/Cash/SM_CashTable', bx, by, 0, yaw=90)
+    prop(ART + '/SM_MapSheet', *at(*middle, 78.1), yaw=90 + math.degrees(turn))
+    # Position of each destination on the chart (T_MapPaper shows .15 to .71 by .13 to .87 of the world).
+    for name, a, b in (('Twin', .545, .52), ('Marina', .585, .405), ('Home', .255, .33), ('TestZone', .40, .70)):
+        x, y = ((a - .15) / .56 - .5) * width, (.5 - (b - .13) / .74) * width * 2365 / 3580
+        tag = 'Map' + name
+        prop(GAME + 'Art/Menu/Drum/SM_Bullet', *at(middle[0] + x * math.cos(turn) + y * math.sin(turn),
+             middle[1] - x * math.sin(turn) + y * math.cos(turn), 78.2), pitch=90, size=3.3)
+    tag = ''
+    for x, y, n, yaw in ((-.29, .205, 2, 104), (-.385, .13, 1, 20)):
+        for i in range(n):
+            prop(GAME + 'Equipment/Cash/SM_CashBrick', *at(x, y, 78 + i * 8.6), yaw=yaw + i * 5)
+    prop(GAME + 'Equipment/Weapons/DesertHawk/SM_DesertHawk', *at(-.262, -.125), yaw=62, roll=90)
+    prop(GAME + 'Caldera/Tremor_HD', *at(-.285, .06), yaw=30, roll=90)
+    for x, y, yaw in ((-.42, -.02, 20), (-.395, -.055, 75), (-.45, -.075, -35)):
+        prop(GAME + 'Art/Menu/Drum/SM_Bullet', *at(x, y), yaw=yaw, size=3.3)
+    sharp = False
+    # Both stay off until the camera leaves for the bench. The menu moves the second one to the chosen destination.
+    shade = dict(attenuation_radius=420, source_radius=.5, shadow_bias=.3, shadow_slope_bias=.4, volumetric_scattering_intensity=1.5)
+    tag = 'MapKey'
+    light(u.SpotLight, *at(.98, .36, 205), at(.12, 0), (1, .80, .58), 520, outer_cone_angle=40, inner_cone_angle=22, **shade)
+    tag = 'MapSpot'
+    light(u.SpotLight, *at(.52, -.34, 146), at(0, 0), (1, .78, .52), 850, outer_cone_angle=8, inner_cone_angle=5.6, **shade)
+    tag = ''
 
 
 def tube(a, b, thick=2.4):
@@ -238,6 +304,7 @@ def main():
     world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
     assert '/Game/' not in world.get_path_name(), world.get_path_name()  # never build inside a game map
     room()
+    world_map()
     lights()
     camera()
     for tag, pieces in SCENES.items():

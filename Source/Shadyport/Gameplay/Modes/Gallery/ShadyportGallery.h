@@ -64,10 +64,9 @@ private:
     void ChooseStreet(int32 Field,int32 Choice);
     bool StreetKey(FKey Key);
     float MenuTime=0;
-    // Cylinder, rounds and shots of the menu. Only the painting advances it.
+    // Clock of the menu page. Only the painting advances it.
     mutable ShadyportDrumMenu::FMenu Stage;
     FTimerHandle Leaving;
-    void FireRow();
     void LeaveMenu(TFunction<void(AShadyportGallery&)> Go);
     bool bMenuBootDone=false;
     bool IsMenuLoading() const { return View==EGalleryView::Menu && !bBase && !bMenuBootDone; }
@@ -85,9 +84,7 @@ private:
     // World map: replaces "Play Bay" and "My base" in the menu.
     bool bMap=false;
     ShadyportWorldMap::FMap WorldMap;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> MapTerrain;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> MapFog;
-    void OpenMap();
+    void OpenMap(bool bAtOnce=false);
     void MapResult(ShadyportWorldMap::EResult Result);
     void EnterBase();
     // Settings of the main menu: general preferences and the key map.
@@ -168,7 +165,6 @@ public:
 private:
     FVector2D HoverPos=FVector2D(-1,-1);
     bool bSpinning=false;
-    mutable ShadyportDrumMenu::FClock ShotClock;
     int32 PaintStreet(const AShadyportGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const;
     bool StreetClick(AShadyportGallery& P,FVector2D V);
     int32 PaintMenu(const AShadyportGallery& Player, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer) const;

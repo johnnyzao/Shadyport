@@ -3,7 +3,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
-#include "Components/LightComponentBase.h"
+#include "Components/LightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -27,6 +27,26 @@ namespace MenuScene
     // Far from the studio, the wardrobe and the opening, which share the Menu map.
     const FVector Origin(0,60000,0);
     constexpr const TCHAR* Section=TEXT("MenuScene");
+    // The shot to the map: where it ends, over the wall bench, and what it looks at. Approved on 2026-12-22.
+    const FVector Over(261,-170,196),Chart(346.2,-180,78);
+    constexpr double OverAngle=55.8;
+    // World map tags of the level, in the order of ShadyportWorldMap::EPlace.
+    const TCHAR* const PlaceTags[]={TEXT("MapTwin"),TEXT("MapMarina"),TEXT("MapHome"),TEXT("MapTestZone")};
+    static_assert(UE_ARRAY_COUNT(PlaceTags)==ShadyportWorldMap::PlaceCount);
+
+    // Soft start and long arrival: cubic-bezier(.44, 0, .30, 1).
+    double Ease(double T)
+    {
+        if (T<=0 || T>=1) return FMath::Clamp(T,0.,1.);
+        double Low=0,High=1;
+        for (int32 I=0;I<24;++I)
+        {
+            const double Q=(Low+High)*.5;
+            const double X=3*.44*Q*FMath::Square(1-Q)+3*.30*Q*Q*(1-Q)+Q*Q*Q;
+            (X<T ? Low : High)=Q;
+        }
+        return 3*Low*Low*(1-Low)+Low*Low*Low;
+    }
 
     bool Read(FMemoryReader& R,FName& Name)
     {
@@ -235,7 +255,8 @@ void AShadyportMenuScene::Furnish()
     if (!bReady || !Level->GetLoadedLevel()) return;
     // The chair and the bags of the other scenes stay hidden.
     for (AActor* Item : Level->GetLoadedLevel()->Actors)
-        if (Item && !Item->Tags.IsEmpty()) Item->SetActorHiddenInGame(!Item->ActorHasTag(MenuScene::Names[Scene]));
+        if (Item && !Item->Tags.IsEmpty() && !Item->Tags[0].ToString().StartsWith(TEXT("Map")))
+            Item->SetActorHiddenInGame(!Item->ActorHasTag(MenuScene::Names[Scene]));
 }
 
 void AShadyportMenuScene::Show(bool bShow)
@@ -292,6 +313,40 @@ void AShadyportMenuScene::Show(bool bShow)
             {
                 if (Part->IsA<ULightComponentBase>() || Part->IsA<UExponentialHeightFogComponent>()) Part->SetVisibility(bShow);
             });
+    if (bShow) Lamps();
+}
+
+// The room goes down while the lamp over the bench strikes; the second lamp follows the chosen destination.
+void AShadyportMenuScene::Lamps()
+{
+    using namespace ShadyportWorldMap;
+    const float Fly=Map.Fly;
+    // Entering: only the destination stays lit.
+    const float Dark=Map.Entering==INDEX_NONE ? 1.f : 1.f-.92f*(1.f-FMath::Exp(-4.f*Map.Enter));
+    const float Down=(1.f-.85f*FMath::SmoothStep(.62f,1.1f,Fly))*Dark;
+    for (const FLamp& Lamp : Room) if (Lamp.Light.IsValid()) Lamp.Light->SetIntensity(Lamp.Power*Down);
+    const auto Set=[](const FLamp& Lamp,float Part)
+    {
+        if (!Lamp.Light.IsValid()) return;
+        Lamp.Light->SetIntensity(Lamp.Power*Part);
+        Lamp.Light->SetVisibility(Part>0);
+    };
+    Set(Key,Strike(Fly-LampAt)*Dark);
+    Set(Spot,Strike(FMath::Min(Fly-SpotAt,Map.Since)));
+    if (Spot.Light.IsValid() && Map.Focus>=0 && Map.Focus<PlaceCount)
+    {
+        const FVector At=Places[Map.Focus],Eye=At+FVector(-34,52,68);
+        Spot.Light->SetWorldLocationAndRotation(MenuScene::Origin+Eye,UKismetMathLibrary::FindLookAtRotation(Eye,At));
+    }
+}
+
+bool AShadyportMenuScene::Where(int32 Place,FVector2D& At) const
+{
+    if (!bShown || !Camera || Place<0 || Place>=ShadyportWorldMap::PlaceCount) return false;
+    const FVector Way=Camera->GetActorTransform().InverseTransformPositionNoScale(MenuScene::Origin+Places[Place]);
+    if (Way.X<1) return false;
+    At=FVector2D(640+640*Way.Y/Way.X/Slope,360-640*Way.Z/Way.X/Slope);
+    return true;
 }
 
 void AShadyportMenuScene::Tick(float Dt)
@@ -299,7 +354,19 @@ void AShadyportMenuScene::Tick(float Dt)
     Super::Tick(Dt);
     if (!bReady && IsValid(Level) && Level->IsLevelVisible() && Level->GetLoadedLevel())
     {
-        for (AActor* Item : Level->GetLoadedLevel()->Actors) if (auto* Lens=Cast<ACameraActor>(Item)) Camera=Lens;
+        for (AActor* Item : Level->GetLoadedLevel()->Actors)
+        {
+            if (auto* Lens=Cast<ACameraActor>(Item)) Camera=Lens;
+            if (!Item) continue;
+            for (int32 I=0;I<ShadyportWorldMap::PlaceCount;++I)
+                if (Item->ActorHasTag(MenuScene::PlaceTags[I])) Places[I]=Item->GetActorLocation()-MenuScene::Origin;
+            auto* Light=Item->FindComponentByClass<ULightComponent>();
+            if (!Light) continue;
+            if (Item->ActorHasTag(TEXT("MapKey"))) Key={Light,Light->Intensity};
+            else if (Item->ActorHasTag(TEXT("MapSpot"))) Spot={Light,Light->Intensity};
+            // The point lights are only the faint fill of the room and stay.
+            else if (Light->GetLightType()==LightType_Spot || Light->GetLightType()==LightType_Rect) Room.Add({Light,Light->Intensity});
+        }
         bReady=Camera!=nullptr;
         // Not on screen yet: the set must not light the opening.
         bShown=true;
@@ -307,23 +374,45 @@ void AShadyportMenuScene::Tick(float Dt)
         Furnish();
     }
     if (!Camera || !bShown) return;
+    // Over the bench the character is behind the camera: it rests and costs nothing.
+    const bool bThere=Map.There();
+    if (bDressed && Rig->IsVisible()==bThere)
+    {
+        Rig->SetVisibility(!bThere,true);
+        for (UStaticMeshComponent* Item : Held) if (Item) Item->SetVisibility(!bThere);
+    }
     // Without the characters installed the room is empty and only the camera moves.
     const double Length=bDressed ? Body.Clips[Scene].Frames/Body.Clips[Scene].Hz : 12.;
-    Clock=FMath::Fmod(Clock+FMath::Min(Dt,.1f),Length);
-    if (bDressed) Seat();
+    if (!bThere) Clock=FMath::Fmod(Clock+FMath::Min(Dt,.1f),Length);
+    if (bDressed && !bThere) Seat();
+    Lamps();
     const double X=UE_DOUBLE_TWO_PI*Clock/Length;
     const FVector Rest(Scene==Cash ? -440 : -480,20,116), Aim(110,38,Scene==Cash ? 90 : 82);
-    const FVector Eye=Rest+FVector(5*FMath::Sin(X),4*FMath::Sin(X+1.2),1.5*FMath::Sin(2*X));
-    Camera->SetActorLocationAndRotation(MenuScene::Origin+Eye,UKismetMathLibrary::FindLookAtRotation(Eye,Aim));
+    const FVector Start=Rest+FVector(5*FMath::Sin(X),4*FMath::Sin(X+1.2),1.5*FMath::Sin(2*X));
+    // From the character to the chart in one curve through the room. At zero it is the picture of the menu.
+    const double Way=MenuScene::Ease(Map.Fly/ShadyportWorldMap::Length),Left=1-Way;
+    FVector Eye=Start*(Left*Left*Left)+FVector(-250,6,118)*(3*Left*Left*Way)+FVector(20,-205,205)*(3*Left*Way*Way)+MenuScene::Over*(Way*Way*Way);
+    const FRotator Turn=UKismetMathLibrary::FindLookAtRotation(Eye,FMath::Lerp(Aim,MenuScene::Chart,FMath::SmoothStep(0.,1.,Way*1.12)));
+    // Over the chart the camera leans to the destination, and falls towards it on entering.
+    const bool bEntering=Map.Entering!=INDEX_NONE;
+    const FVector Lean=bThere ? (Places[Map.Focus]-MenuScene::Over)*(1-1/(bEntering ? 1.75 : 1.035)) : FVector::ZeroVector;
+    Push=FMath::Lerp(Push,Lean,1-FMath::Exp(-(bEntering ? 1.9 : bThere ? 1.3 : 16.)*FMath::Min(Dt,.1f)));
+    Eye+=Push;
+    Camera->SetActorLocationAndRotation(MenuScene::Origin+Eye,Turn);
     auto* Lens=Camera->GetCameraComponent();
     // The layout keeps 16:9. A wider window shows more of the room instead of cropping the character.
     int32 W=0,H=0;
     if (const auto* Player=GetWorld()->GetFirstPlayerController()) Player->GetViewportSize(W,H);
     const double Wide=W>0 && H>0 ? FMath::Max(1.,double(W)/H/(16./9.)) : 1.;
+    Slope=FMath::Tan(FMath::DegreesToRadians(FMath::Lerp(36.,MenuScene::OverAngle,Way)*.5));
     Lens->bOverrideAspectRatioAxisConstraint=true;
     Lens->SetAspectRatioAxisConstraint(EAspectRatioAxisConstraint::AspectRatio_MaintainXFOV);
-    Lens->SetFieldOfView(FMath::RadiansToDegrees(2*FMath::Atan(FMath::Tan(FMath::DegreesToRadians(18.))*Wide)));
-    if (bDressed) Lens->PostProcessSettings.DepthOfFieldFocalDistance=FVector::Dist(Rest+MenuScene::Origin,Rig->GetSocketLocation(TEXT("head")));
+    Lens->SetFieldOfView(FMath::RadiansToDegrees(2*FMath::Atan(Slope*Wide)));
+    // The focus passes from the head to the paper and the lens closes until the whole chart is sharp.
+    const FVector Head=bDressed ? Rig->GetSocketLocation(TEXT("head"))-MenuScene::Origin : FVector(55,20,116);
+    const double Near=FVector::Dist(Rest,Head)+FVector::Dist(Eye,Head)-FVector::Dist(Start,Head);
+    Lens->PostProcessSettings.DepthOfFieldFocalDistance=FMath::Lerp(Near,FVector::Dist(Eye,MenuScene::Chart),FMath::Min(1.,Way*1.5));
+    Lens->PostProcessSettings.DepthOfFieldFstop=1.6*FMath::Pow(7.,Way);
 }
 
 void AShadyportMenuScene::Seat()

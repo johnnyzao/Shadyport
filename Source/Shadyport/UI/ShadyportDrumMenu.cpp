@@ -247,41 +247,6 @@ namespace ShadyportDrumMenu
         Mesh(Points,Colors,Order,&Brush,&UV);
     }
 
-    void FPen::Barrel(FVector2f C,float R) const
-    {
-        constexpr int32 N=72;
-        const float Far=3200;
-        if (R>=Far) return;
-        const auto Band=[&](float A,float B,FLinearColor Inner,FLinearColor Outer)
-        {
-            TArray<FVector2f> Points;
-            TArray<FLinearColor> Colors;
-            TArray<uint32> Order;
-            for (int32 I=0;I<N;++I)
-            {
-                const float Angle=UE_TWO_PI*I/N;
-                const FVector2f Way(FMath::Cos(Angle),FMath::Sin(Angle));
-                Points.Append({C+Way*A,C+Way*B});
-                Colors.Append({Inner,Outer});
-                const uint32 P=2*I,Q=2*((I+1)%N);
-                Order.Append({P,P+1,Q+1,P,Q+1,Q});
-            }
-            Mesh(Points,Colors,Order);
-        };
-        R=FMath::Max(1.f,R);
-        const float Wall=R*1.16f;
-        Band(R-1,R,Deep.CopyWithNewOpacity(0),Deep);
-        Band(R,Far,Deep,Deep);
-        // Lit lip and rifling.
-        Band(R,Wall,ShadyportHaze::RGB(0x4A5E76),ShadyportHaze::RGB(0x0E1826));
-        for (int32 I=0;I<6;++I)
-        {
-            const float A=UE_TWO_PI*I/6+R*.004f;
-            const auto On=[&](float Q,float Turn) { return C+FVector2f(FMath::Cos(A+Turn),FMath::Sin(A+Turn))*Q; };
-            Shape({On(R,0),On(R,.2f),On(Wall,.32f),On(Wall,.12f)},Deep.CopyWithNewOpacity(.6f),Deep.CopyWithNewOpacity(.6f));
-        }
-    }
-
     void FPen::Heading(const TCHAR* Name,float Spin,float Alpha,float Mid) const
     {
         Wheel({118,Mid},40,Spin,255,Alpha);

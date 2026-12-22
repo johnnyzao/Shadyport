@@ -57,11 +57,13 @@ void AShadyportGallery::Test()
     case 1:
         MenuRow=ShadyportMenu::Map;
         Key(EKeys::Enter);
-        if (!bMap || !MapTerrain || !MapFog) return Finish(false);
+        if (!bMap || WorldMap.There()) return Finish(false);
+        Key(EKeys::Enter); // Skips the camera move.
+        if (!WorldMap.There()) return Finish(false);
         break;
     case 2:
         Capture(TEXT("map.png"));
-        Key(EKeys::Two);
+        Key(EKeys::Three);
         break;
     case 3:
         if (WorldMap.Focus!=ShadyportWorldMap::Home) return Finish(false);
@@ -74,11 +76,11 @@ void AShadyportGallery::Test()
     case 5:
         if (bBase || !bMap) return Finish(false);
         Capture(TEXT("regresso.png"));
-        Key(EKeys::Zero);
         Key(EKeys::Escape);
         if (bMap) return Finish(false);
         break;
     case 6:
+        if (WorldMap.Fly>0) return; // The camera goes back to the character first.
         // The desktop cursor may already be hovering another item.
         MenuRow=ShadyportMenu::Map;
         for (int32 I=0;I<ShadyportMenu::Outfit;++I) Key(EKeys::Down);

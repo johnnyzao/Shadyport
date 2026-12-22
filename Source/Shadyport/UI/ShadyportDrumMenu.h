@@ -4,7 +4,7 @@
 #include "ShadyportHaze.h"
 
 // Drum menu: the menu language of the opening. The cylinder turns one chamber for each choice, the choice is a
-// round and confirming fires it. Shared by the main menu, Settings and the world map. Units are 1280 by 720.
+// round and confirming fires it. Shared by the main menu, Settings and the shops. Units are 1280 by 720.
 namespace ShadyportDrumMenu
 {
     inline const FLinearColor Gold=ShadyportHaze::RGB(0xFFC01A), Copper=ShadyportHaze::RGB(0xD9733A), Ink=ShadyportHaze::RGB(0x0A1019),
@@ -52,8 +52,6 @@ namespace ShadyportDrumMenu
         void Brass(FVector2f Centre,float R,float Alpha=1) const;
         void Flash(FVector2f Centre,float R,float Alpha=1) const;
         void Bills(FVector2f From,float T,int32 Count,int32 Seed) const;
-        // Covers everything outside a circle: the view through the barrel.
-        void Barrel(FVector2f Centre,float R) const;
         // Page heading with the small cylinder.
         void Heading(const TCHAR* Title,float Spin,float Alpha=1,float Mid=58) const;
         // Keycaps and what they do, from X to the right or ending at X.
@@ -76,7 +74,6 @@ namespace ShadyportDrumMenu
     struct FMenu
     {
         FClock Clock;
-        FShot Shot;
         float Entered=10;   // seconds since the menu page came into view
         int32 Page=INDEX_NONE;
     };

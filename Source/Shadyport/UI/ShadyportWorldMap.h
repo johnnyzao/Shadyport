@@ -4,51 +4,50 @@
 #include "InputCoreTypes.h"
 #include "ShadyportSfx.h"
 
-class UTexture2D;
 class FSlateWindowElementList;
 struct FGeometry;
 
-// World map, proposal 03 · Tactical (output/mapa-mundo-1214/#tatico).
-// Procedural relief matching the preview, with a hexagonal grid and fog of war
-// outside the known places: the Marina, Porto/Gaia, my base (empty plot) and, temporarily, TestZone.
+// World map of PLAY: a paper chart on the wall bench of the basement, approved on 2026-12-22.
+// The bench, the chart and the lamps are the level MenuBasement; AShadyportMenuScene moves the camera and the light.
+// Here: the state of the shot, the list of destinations and their names over the chart. Units are 1280 by 720.
 namespace ShadyportWorldMap
 {
-    enum EPlace : int32 { Marina, Home, Twin, TestZone, PlaceCount };
+    // In the order of the list and of the keys 1 to 4. TestZone is temporary.
+    enum EPlace : int32 { Twin, Marina, Home, TestZone, PlaceCount };
     enum class EResult { None, Close, EnterMarina, EnterHome, EnterTwin, EnterTestZone };
 
-    constexpr int32 Width = 1280, Height = 640;
+    // Seconds of the shot: its length, when each lamp strikes and until when the menu rows are in view.
+    constexpr float Length = 1.8f, LampAt = .88f, SpotAt = 1.22f, NearMenu = .75f;
 
     struct FMap
     {
-        int32 Focus = INDEX_NONE, Hover = INDEX_NONE, Entering = INDEX_NONE;
-        double Zoom = 1, CX = Width * .5, CY = Height * .46;
-        double Time = 0;
-        // Focus and entry animation
-        double TweenT = 1, TweenLength = .7;
-        double FromZoom = 1, FromX = 0, FromY = 0, ToZoom = 1, ToX = 0, ToY = 0;
-        // Mouse drag, in widget pixels
-        bool bDrag = false, bMoved = false;
-        FVector2D DragFrom = FVector2D::ZeroVector;
-        double DragX = 0, DragY = 0;
-        mutable FVector2D View = FVector2D(1280, 720);
+        int32 Focus = Twin, Entering = INDEX_NONE;
+        float Fly = 0;          // place in the shot: 0 in the menu, Length over the bench
+        float Since = 10;       // seconds since the destination changed
+        float Enter = 0;        // seconds since the destination was confirmed
+        float Rows = 1;         // menu rows and wallet: 1 in place, 0 gone
+        float List = 0;         // title, destinations and Esc: 1 in place
+        float Names = 0;        // names over the chart
+        bool bSent = false;
+        // Where the scene shows each destination. The panel fills it before painting.
+        mutable FVector2D Spot[PlaceCount];
+        mutable bool bSpots = false;
         // Sound requested by this frame. Whoever owns the map plays it.
         ShadyportSfx::EMenu Cue = ShadyportSfx::EMenu::None;
         ShadyportSfx::EMenu TakeCue() { const auto Result = Cue; Cue = ShadyportSfx::EMenu::None; return Result; }
+        bool There() const { return Fly >= Length; }
     };
 
-    // Creates the relief and fog textures. The owner keeps them in a UPROPERTY.
-    void Build(UTexture2D*& Terrain, UTexture2D*& Fog);
-    void Open(FMap& Map);
-    EResult Tick(FMap& Map, float Dt);
-    int32 Paint(const FMap& Map, UTexture2D* Terrain, UTexture2D* Mist,
-        const FGeometry& G, FSlateWindowElementList& Out, int32 Layer);
+    // At once: the camera is already over the bench (coming back from a destination).
+    void Open(FMap& Map, bool bAtOnce);
+    // Runs with the menu too, to finish the way back. bOpen = the map is the page in use.
+    EResult Tick(FMap& Map, bool bOpen, float Dt);
+    int32 Paint(const FMap& Map, const FGeometry& G, FSlateWindowElementList& Out, int32 Layer);
 
-    // Positions in local widget pixels.
     EResult Key(FMap& Map, const FKey& Key);
-    void MouseMove(FMap& Map, FVector2D Local);
-    EResult MouseDown(FMap& Map, FVector2D Local);
-    EResult MouseUp(FMap& Map, FVector2D Local);
-    void Wheel(FMap& Map, float Delta);
+    void MouseMove(FMap& Map, FVector2D At);
+    EResult MouseDown(FMap& Map, FVector2D At);
 
-    const TCHAR* Name(int32 Place);
+    // A lamp that strikes, catches and settles. T = seconds since the switch.
+    float Strike(float T);
 }

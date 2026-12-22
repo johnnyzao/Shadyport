@@ -62,7 +62,7 @@ void AShadyportGallery::SettingsRelease() { ShadyportSettingsPanel::Sound(this,S
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
 
-// -ShadyportMenuProbe=<folder>: walks the menu, Settings and the map and saves a frame every 50 ms, then quits.
+// -ShadyportMenuProbe=<folder>: walks the menu, Settings and the map, with its way back and a turn half way, and saves a frame every 50 ms, then quits.
 // Use it with -UseFixedTimeStep -FPS=60 to review the movement.
 void AShadyportGallery::MenuProbe(const FString& Folder)
 {
@@ -81,14 +81,15 @@ void AShadyportGallery::MenuProbe(const FString& Folder)
         {2.7f,Press(EKeys::Enter)},{3.8f,Press(EKeys::Down)},{4.2f,Tab(EPage::Graphics)},{4.8f,Tab(EPage::Controls)},
         {5.4f,Tab(EPage::Audio)},{6.f,Tab(EPage::Keys)},{6.6f,Tab(EPage::Crosshair)},{7.2f,Tab(EPage::General)},
         {7.6f,Press(EKeys::Escape)},{8.9f,[](AShadyportGallery& G){ G.MenuRow=ShadyportMenu::Map; }},
-        {9.6f,Press(EKeys::Enter)},{11.f,Press(EKeys::One)},{12.f,Press(EKeys::Two)},{13.f,Press(EKeys::Zero)},
-        {13.8f,Press(EKeys::One)},{14.6f,[](AShadyportGallery& G)
+        {9.6f,Press(EKeys::Enter)},{12.2f,Press(EKeys::Down)},{12.9f,Press(EKeys::Down)},{13.6f,Press(EKeys::Four)},
+        {14.4f,Press(EKeys::Escape)},{16.6f,Press(EKeys::Enter)},{17.6f,Press(EKeys::Escape)},{17.8f,Press(EKeys::Enter)},
+        {19.4f,[](AShadyportGallery& G)
         {
             // With -ShadyportAudioProbe the recording goes on here, so the level cannot change.
             FString Audio;
             G.Action(FParse::Value(FCommandLine::Get(),TEXT("ShadyportAudioProbe="),Audio) ? EKeys::Escape : EKeys::Enter);
         }},
-        {15.42f,[](AShadyportGallery&)
+        {20.5f,[](AShadyportGallery&)
         {
             FString Audio;
             if (!FParse::Value(FCommandLine::Get(),TEXT("ShadyportAudioProbe="),Audio)) FPlatformMisc::RequestExit(false);
@@ -148,7 +149,22 @@ void AShadyportGallery::BasementProbe(const FString& Folder)
     };
     Page(TEXT("settings"),ShadyportMenu::Settings);
     Page(TEXT("guild"),ShadyportMenu::Guild);
-    Page(TEXT("map"),ShadyportMenu::Map);
+    const auto MapClock=MakeShared<TPair<double,uint64>>();
+    At(Time+2.8f,[MapClock](AShadyportGallery&) { *MapClock={FPlatformTime::Seconds(),GFrameCounter}; });
+    At(Time+5.2f,[MapClock](AShadyportGallery&)
+    {
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BASEMENT map ms=%.2f gpu=%.2f"),(FPlatformTime::Seconds()-MapClock->Key)*1000./
+            FMath::Max<uint64>(1,GFrameCounter-MapClock->Value),FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+    });
+    At(Time,[](AShadyportGallery& G) { G.MenuRow=ShadyportMenu::Map; G.Action(EKeys::Enter); });
+    At(Time+2.6f,Shot(TEXT("map")));
+    for (int32 I=1;I<ShadyportWorldMap::PlaceCount;++I)
+    {
+        At(Time+5.4f+(I-1)*.8f,[](AShadyportGallery& G) { G.Action(EKeys::Down); });
+        At(Time+6.f+(I-1)*.8f,Shot(FString::Printf(TEXT("map-%d"),I)));
+    }
+    At(Time+8.f,[](AShadyportGallery& G) { G.Action(EKeys::Escape); });
+    Time+=10.4f;
     Page(TEXT("wardrobe"),ShadyportMenu::Outfit);
     At(Time+1.f,Shot(TEXT("back")));
     At(Time+2.f,[](AShadyportGallery&) { FPlatformMisc::RequestExit(false); });

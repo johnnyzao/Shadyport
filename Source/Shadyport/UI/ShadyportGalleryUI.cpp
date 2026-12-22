@@ -560,17 +560,20 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
     Stage.Entered=bShowBoot ? FMath::Max(0.f,(RevealT-.8f)*.8f) : Stage.Entered+Dt;
     const float Enter=Stage.Entered;
     const int32 Row=FMath::Clamp(Player.MenuRow,0,ShadyportMenu::Count-1);
+    // PLAY: the rows go back to the edge from the bottom up while the camera leaves for the map.
+    const float Leaving=(1.f-Player.WorldMap.Rows)*.31f,Stay=1.f-ShadyportDrumMenu::Part(Leaving,0,.2f);
     for (int32 I=0;I<ShadyportMenu::Count;++I)
     {
-        const float A=ShadyportDrumMenu::Out(Enter,I*.04f,.32f+I*.04f);
+        const float Gone=ShadyportDrumMenu::Part(Leaving,(ShadyportMenu::Count-1-I)*.022f,(ShadyportMenu::Count-1-I)*.022f+.2f);
+        const float A=ShadyportDrumMenu::Out(Enter,I*.04f,.32f+I*.04f)*(1.f-Gone);
         if (A<=.005f) continue;
-        const float Start=ShadyportMenu::Edge-16.f*(1.f-A),Middle=ShadyportMenu::RowMiddle(I);
+        const float Start=ShadyportMenu::Edge-16.f*(1.f-A)-46.f*Gone*Gone,Middle=ShadyportMenu::RowMiddle(I);
         const auto Ink=(I==Row ? Gold : White).CopyWithNewOpacity((I==Row || I==0 ? 1.f : .72f)*A);
         // Nominal sizes. The condensed face is drawn 12 % larger, which gives the approved height.
         if (I==0) Pen.Title(Start,Middle,74.7f,ShadyportMenu::Names[I],Ink);
         else Pen.Label(Start,Middle,27.4f,ShadyportMenu::Names[I],Ink);
     }
-    const float Late=ShadyportDrumMenu::Out(Enter,.3f,.7f);
+    const float Late=ShadyportDrumMenu::Out(Enter,.3f,.7f)*Stay;
     Pen.Note(ShadyportMenu::Edge,667,15.2f,ShadyportMenu::Hints[Row],White.CopyWithNewOpacity(.82f*Late));
 
     const auto RightLabel=[&](float Middle,float Px,const FString& Value,FLinearColor Tint)
@@ -593,7 +596,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         const float W=FMath::Lerp(AShadyportIntro::NameWidth,330.f,Glide), H=W*AShadyportIntro::NameHeight/AShadyportIntro::NameWidth;
         const float NameX=FMath::Lerp(640.f-AShadyportIntro::NameWidth*.5f,ShadyportMenu::Edge,Glide);
         const float NameY=FMath::Lerp(360.f,66.f,Glide)-H*.5f;
-        const float NameA=bShowBoot ? Smooth(0.f,.14f,RevealT) : 1.f;
+        const float NameA=bShowBoot ? Smooth(0.f,.14f,RevealT) : Stay;
         FSlateBrush NameBrush;
         NameBrush.SetResourceObject(Player.NameArt);
         if (NameA>.005f)
@@ -619,20 +622,14 @@ int32 UShadyportGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G
     if (P->Booking) return P->Booking->Paint(G,Out,Layer);
     if (P->View==EGalleryView::Menu)
     {
-        auto& Shot=P->Stage.Shot;
-        Shot.T+=ShotClock.Tick();
-        const bool bMap=P->bMap && !P->bBase && !P->bSettings;
-        if (bMap)
+        Layer=PaintMenu(*P,G,Out,Layer);
+        if (!P->bBase && !P->bSettings && !P->GuildPage.bOpen && P->WorldMap.Fly>0)
         {
-            P->Stage.Page=2;
-            Layer=ShadyportWorldMap::Paint(P->WorldMap,P->MapTerrain,P->MapFog,G,Out,Layer);
+            const auto& Map=P->WorldMap;
+            Map.bSpots=P->Basement!=nullptr;
+            for (int32 I=0;I<ShadyportWorldMap::PlaceCount && Map.bSpots;++I) Map.bSpots=P->Basement->Where(I,Map.Spot[I]);
+            Layer=ShadyportWorldMap::Paint(Map,G,Out,Layer);
         }
-        else Layer=PaintMenu(*P,G,Out,Layer);
-        const ShadyportDrumMenu::FPen Pen(G,Out,Layer,Scale(G),nullptr);
-        // The map opens through the barrel of the shot.
-        if (bMap && Shot.T<.75f)
-            Pen.Barrel({FMath::Lerp(Shot.X+90,640.f,ShadyportDrumMenu::Smooth(Shot.T,0,.4f)),FMath::Lerp(Shot.Y+24,360.f,ShadyportDrumMenu::Smooth(Shot.T,0,.4f))},
-                30+3300*FMath::Pow(Shot.T/.75f,2.6f));
         return Layer;
     }
     return Layer;
@@ -703,8 +700,8 @@ FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerE
         P->SettingsPoint(HoverPos,false);
     }
     else if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu)
-        ShadyportWorldMap::MouseMove(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition()));
-    else if (P && !P->bBase && !P->GuildPage.bOpen && P->View==EGalleryView::Menu)
+        ShadyportWorldMap::MouseMove(P->WorldMap,HoverPos);
+    else if (P && !P->bBase && !P->GuildPage.bOpen && P->View==EGalleryView::Menu && P->WorldMap.Fly<ShadyportWorldMap::NearMenu)
     {
         const int32 I=GalleryUI::Hit(G,E,P->View);
         if (I>=0 && I!=P->MenuRow)
@@ -799,14 +796,15 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
     }
     if (P->bMap && P->View==EGalleryView::Menu)
     {
-        P->MapResult(ShadyportWorldMap::MouseDown(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition())));
-        return FReply::Handled().CaptureMouse(TakeWidget());
+        P->MapResult(ShadyportWorldMap::MouseDown(P->WorldMap,V));
+        return FReply::Handled();
     }
     if (P->bFitting)
     {
         bSpinning=!StreetClick(*P,V);
         return FReply::Handled();
     }
+    if (P->View==EGalleryView::Menu && P->WorldMap.Fly>=ShadyportWorldMap::NearMenu) return FReply::Handled();
     if (P->View==EGalleryView::Menu && ShadyportHaze::In(V,ShadyportMenu::WalletX,ShadyportMenu::WalletY,ShadyportMenu::WalletW,ShadyportMenu::WalletH))
     {
         ShadyportPremiumStore::Open(*P,6);
@@ -823,8 +821,6 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPoin
 {
     auto* P=GetOwningPlayer<AShadyportGallery>();
     if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) P->SettingsRelease();
-    if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu && E.GetEffectingButton()==EKeys::LeftMouseButton)
-        P->MapResult(ShadyportWorldMap::MouseUp(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition())));
     return FReply::Handled().ReleaseMouseCapture();
 }
 

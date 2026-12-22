@@ -303,17 +303,9 @@ void AShadyportGallery::EnterGarage()
     ChooseGarageCar(GarageCarIndex);
 }
 
-void AShadyportGallery::OpenMap()
+void AShadyportGallery::OpenMap(bool bAtOnce)
 {
-    if (!MapTerrain || !MapFog)
-    {
-        UTexture2D* Terrain=nullptr;
-        UTexture2D* Fog=nullptr;
-        ShadyportWorldMap::Build(Terrain,Fog);
-        MapTerrain=Terrain;
-        MapFog=Fog;
-    }
-    ShadyportWorldMap::Open(WorldMap);
+    ShadyportWorldMap::Open(WorldMap,bAtOnce);
     bMap=true;
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MAP open"));
 }
@@ -352,7 +344,7 @@ void AShadyportGallery::EnterBase()
 {
     // The base has no place in the world yet: the map shows an empty plot, and inside it keeps profiles, garage and vault.
     // Leaving the base returns to the map.
-    if (!bMap) OpenMap();
+    if (!bMap) OpenMap(true);
     bBase=true;
     BaseRow=BaseProfile;
     Status=Home.Load() ? TEXT("") : TEXT("Could not read the local vault.");

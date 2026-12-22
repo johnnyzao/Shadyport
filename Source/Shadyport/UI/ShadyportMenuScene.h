@@ -5,6 +5,7 @@
 #include "Animation/AnimInstanceProxy.h"
 #include "GameFramework/Actor.h"
 #include "ShadyportStreet.h"
+#include "ShadyportWorldMap.h"
 #include "ShadyportMenuScene.generated.h"
 
 class ACameraActor;
@@ -54,6 +55,10 @@ public:
     // Takes over the view and the light of the level, or gives them back.
     void Show(bool bShow);
     bool Shown() const { return bShown; }
+    // World map on the wall bench: the menu copies its state here and the camera and the lamps follow it.
+    ShadyportWorldMap::FMap Map;
+    // Where a destination is on screen, in the 1280 by 720 units of the menu.
+    bool Where(int32 Place,FVector2D& At) const;
 
 private:
     struct FClip
@@ -80,6 +85,7 @@ private:
     void Dress();
     void Seat();
     void Follow();
+    void Lamps();
     int32 NextScene() const;
     UStaticMeshComponent* Thing(const FString& Path,bool bShadow);
     FTransform ThingAt(const FClip& Clip,int32 Index) const;
@@ -90,6 +96,13 @@ private:
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Held;
     TArray<TWeakObjectPtr<USceneComponent>> Dimmed;
     TWeakObjectPtr<AActor> Before;
+    // Lights of the room that go down for the map, with their approved power, and the two lamps over the bench.
+    struct FLamp { TWeakObjectPtr<class ULightComponent> Light; float Power=0; };
+    TArray<FLamp> Room;
+    FLamp Key,Spot;
+    FVector Places[ShadyportWorldMap::PlaceCount];
+    FVector Push=FVector::ZeroVector;
+    double Slope=1;     // tangent of half the angle of the lens, for a 16:9 window
     FBody Body;
     TArray<int32> MeshBones;
     ShadyportStreet::FLook Look;
