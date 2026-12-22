@@ -4,7 +4,10 @@
 // Local listener only. The range and the character use the same cadence.
 struct FShadyportFootAudio
 {
-    enum ECue : uint8 { Walk, Run, Crouch, Jump, Land, Equip, Pack, Stop, Count };
+    enum ECue : uint8 { Run, Sprint, Crouch, Jump, Land, Stop, Equip, Pack, Count };
+    // Equip and Pack stay on the Movement 12 bank, with four takes.
+    static constexpr int32 MaxTakes=10;
+    static constexpr int32 Takes(ECue Cue) { return Cue<=Stop ? MaxTakes : 4; }
     void Play(const UObject* Owner,ECue Cue,float GainScale=1.f);
     void Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,
         bool Sand,const class USkeletalMeshComponent* Legs);

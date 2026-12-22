@@ -1,5 +1,7 @@
 # Movement 12
 
+Only Equip and Pack still play from this bank: on 22 December 2026 the footsteps moved to [Movement 13](../Movement13/README.md), which also has the mixer test.
+
 Selection approved on 14 December 2026. The folder contains 64 local mono 16-bit PCM signals at 24 kHz. Each gesture has four variants per floor. Hard means hard floor and Sand means sand.
 
 | Gesture | Take | Duration | Route gain |
@@ -36,4 +38,4 @@ The 583 680 samples of the sum of the gallery bank matched the production WAVs. 
 
 The local player hears the footfalls by the contact of the feet or by the fallback cadence. Crouching takes priority over speed. Running starts at 510 cm/s. Braking requires a recent footfall and a speed below 45 cm/s, without a jump. The backpack plays when the visible equipment changes to a backpack after the simulated walk has started. The swap keeps the equipment channel. The remaining gestures use Effects. The old banks stay available for the historical tests.
 
-To record the eight gestures per floor, open the Menu map in UnrealEditor in game mode with rendering enabled and the arguments `-FugaWardrobe -FugaAudioProbeMovement -FugaAudioProbeVolume=60 -FugaAudioProbe=<pasta> -abslog=<pasta>/render.log`. Use an isolated folder inside output. Run `python -B Tests/test_movement12_audio.py <pasta>/render.log <pasta>/FugaAudioProbe.wav`. To observe the contacts in a match, use `-FugaFootProbe -FugaAudioProbeMovement` without giving the recording folder.
+To record the eight gestures per floor, open the Menu map in UnrealEditor in game mode with rendering enabled and the arguments `-FugaWardrobe -FugaAudioProbeMovement -FugaAudioProbeVolume=60 -FugaAudioProbe=<pasta> -abslog=<pasta>/render.log`. Use an isolated folder inside output. Run `python -B Tests/test_movement13_audio.py <pasta>/render.log <pasta>/FugaAudioProbe.wav`. To observe the contacts in a match, use `-FugaFootProbe -FugaAudioProbeMovement` without giving the recording folder.

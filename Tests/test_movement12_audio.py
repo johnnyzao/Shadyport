@@ -1,10 +1,8 @@
-"""Movimento 12. Optionally pass the native -ShadyportAudioProbeMovement log and WAV."""
+"""Movimento 12: Equip and Pack are still in use, the footsteps moved to Movement 13."""
 from pathlib import Path
 import csv
 import hashlib
 import itertools
-import re
-import sys
 import unittest
 import wave
 from array import array
@@ -12,7 +10,6 @@ from array import array
 ROOT = Path(__file__).resolve().parents[1]
 CUES = 'Walk Run Crouch Jump Land Equip Pack Stop'.split()
 FLOORS = ('Hard', 'Sand')
-PROBE = sys.argv[1:] if __name__ == '__main__' else []
 
 
 class MovementAudio(unittest.TestCase):
@@ -34,21 +31,5 @@ class MovementAudio(unittest.TestCase):
                 self.assertTrue(any(pcm))
                 self.assertEqual((pcm[0], pcm[-1]), (0, 0))
 
-    @unittest.skipUnless(PROBE, 'Requires native mixer capture')
-    def test_mixer(self):
-        log, capture = map(Path, PROBE)
-        lines = log.read_text(encoding='utf-8-sig', errors='replace')
-        events = re.findall(r'SHADYPORT_MOVE M12_(\w+)_(Hard|Sand)_[1-4] gain=', lines)
-        self.assertEqual(events, [(cue, floor) for floor in FLOORS for cue in CUES])
-        self.assertIn('SHADYPORT_AUDIO_PROBE done', lines)
-        with wave.open(str(capture)) as clip:
-            hz, channels = clip.getframerate(), clip.getnchannels()
-            frames = array('h', clip.readframes(clip.getnframes()))
-            self.assertLess(max(map(abs, frames)), 32767)
-            for i, event in enumerate(events):
-                start = int((1 + i*.72)*hz)*channels
-                self.assertGreater(max(map(abs, frames[start:start+int(.7*hz)*channels])), 100, event)
-
-
 if __name__ == '__main__':
-    unittest.main(argv=sys.argv[:1])
+    unittest.main()

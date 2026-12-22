@@ -5,18 +5,19 @@
 
 struct FShadyportFootSamples
 {
-    TStrongObjectPtr<USoundWave> Waves[FShadyportFootAudio::Count][2][4];
+    TStrongObjectPtr<USoundWave> Waves[FShadyportFootAudio::Count][2][FShadyportFootAudio::MaxTakes];
     FShadyportFootSamples()
     {
-        static constexpr const TCHAR* Names[]={TEXT("Walk"),TEXT("Run"),TEXT("Crouch"),TEXT("Jump"),
-            TEXT("Land"),TEXT("Equip"),TEXT("Pack"),TEXT("Stop")};
+        static constexpr const TCHAR* Names[]={TEXT("Run"),TEXT("Sprint"),TEXT("Crouch"),TEXT("Jump"),
+            TEXT("Land"),TEXT("Stop"),TEXT("Equip"),TEXT("Pack")};
         static_assert(UE_ARRAY_COUNT(Names)==FShadyportFootAudio::Count);
         for (int32 I=0;I<FShadyportFootAudio::Count;++I)
             for (int32 Floor=0;Floor<2;++Floor)
-                for (int32 Take=0;Take<4;++Take)
+                for (int32 Take=0;Take<FShadyportFootAudio::Takes(FShadyportFootAudio::ECue(I));++Take)
                 {
-                    const FString Name=FString::Printf(TEXT("M12_%s_%s_%d"),Names[I],Floor ? TEXT("Sand") : TEXT("Hard"),Take+1);
-                    const FString Path=FString::Printf(TEXT("/Game/Shadyport/Audio/Movement12/%s.%s"),*Name,*Name);
+                    const int32 Version=I<=FShadyportFootAudio::Stop ? 13 : 12;
+                    const FString Name=FString::Printf(TEXT("M%d_%s_%s_%d"),Version,Names[I],Floor ? TEXT("Sand") : TEXT("Hard"),Take+1);
+                    const FString Path=FString::Printf(TEXT("/Game/Shadyport/Audio/Movement%d/%s.%s"),Version,*Name,*Name);
                     auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
                     ShadyportSfx::Route(Wave);
                     Waves[I][Floor][Take].Reset(Wave);
@@ -31,14 +32,17 @@ void FShadyportFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
         if (!ShadyportSfx::CanPlay(Owner->GetWorld())) return;
         Bank=MakeShared<FShadyportFootSamples>();
     }
-    static constexpr float Gains[]={.18f,.24f,.09f,.44f,.72f,.68f,.27f,.18f};
+    static constexpr float Gains[]={.040f,.053f,.022f,.035f,.079f,.040f,.68f,.27f};
     static_assert(UE_ARRAY_COUNT(Gains)==Count);
     // Keep the same variation history across changes of pace and terrain.
-    uint8& Last=LastTake[Cue<=Crouch ? Walk : Cue];
-    Last=Last ? 1+(Last-1+Variation.RandRange(1,3))%4 : Variation.RandRange(1,4);
+    uint8& Last=LastTake[Cue<=Crouch ? Run : Cue];
+    const int32 Total=Takes(Cue);
+    Last=Last ? 1+(Last-1+Variation.RandRange(1,Total-1))%Total : Variation.RandRange(1,Total);
     if (auto* Wave=Bank->Waves[Cue][OnSand][Last-1].Get())
     {
-        UGameplayStatics::PlaySound2D(Owner,Wave,Gains[Cue]*GainScale);
+        // From a semitone down to half a semitone up, so no two footfalls match.
+        const float Pitch=Cue<=Stop ? FMath::Pow(2.f,Variation.FRandRange(-100.f,50.f)/1200.f) : 1.f;
+        UGameplayStatics::PlaySound2D(Owner,Wave,Gains[Cue]*GainScale,Pitch);
 #if !UE_BUILD_SHIPPING
         static const bool Trace=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAudioProbeMovement"));
         if (Trace) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MOVE %s gain=%.3f"),*Wave->GetName(),Gains[Cue]*GainScale);
@@ -123,12 +127,11 @@ void FShadyportFootAudio::Update(const UObject* Owner,float Dt,float Speed,float
     if (SinceStep<.145f) return;
     SinceStep=0;
     CanStop=true;
-    const ECue Cue=Quiet ? Crouch : Pace>=.5f ? Run : Walk;
-    const float Gain=FMath::Lerp(.18f,.24f,Pace);
-    Play(Owner,Cue,Quiet ? 1.f : Gain/(Cue==Run ? .24f : .18f));
+    // Halfway between the run (440) and the sprint (640).
+    Play(Owner,Quiet ? Crouch : Speed>=540.f ? Sprint : Run);
 #if !UE_BUILD_SHIPPING
     static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("ShadyportFootProbe"));
     if (Probe) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FOOT t=%.3f foot=%d ankle=%.1f/%.1f sand=%d take=%d speed=%.1f"),
-        Owner->GetWorld()->GetTimeSeconds(),Contact,LastHeight[0],LastHeight[1],int(Sand),LastTake[Walk]-1,Speed);
+        Owner->GetWorld()->GetTimeSeconds(),Contact,LastHeight[0],LastHeight[1],int(Sand),LastTake[Run]-1,Speed);
 #endif
 }
