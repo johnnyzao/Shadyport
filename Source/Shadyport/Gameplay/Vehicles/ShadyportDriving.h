@@ -175,8 +175,7 @@ namespace ShadyportDriving
         return y<0 ? -full : full;
     }
 
-    // Arcade tyre model. The fields and their values follow the stock GTA V handling data
-    // of the closest model, so grip is well above a real road car and slides are wide.
+    // Arcade tyre model and class defaults.
     struct Tune
     {
         float ForwardSpeed=5500.f, ReverseSpeed=1520.f;  // cm/s
@@ -262,12 +261,12 @@ namespace ShadyportDriving
     {
         // Forward and reverse limits, wheelbase, mass | drive, front share, drag | brake | lock | grip, slide, peak | inertia.
         constexpr Tune profiles[]={
-            {},                                                                          // Comet
-            {4700.f,1350.f,238.5f,.73f, .29f,.50f,11.6f, .60f,35.f, 2.30f,2.05f,22.f,1.1f},   // Brioso
-            {4800.f,1300.f,286.8f,1.48f,.18f,0.f,6.f,    .60f,35.f, 1.80f,1.55f,22.f,1.5f,13.5f,.72f,true},   // Speedo
-            {4350.f,1370.f,493.5f,2.95f,.28f,.35f,13.f,  .60f,35.f, 2.00f,1.70f,19.f,1.3f,13.f,.715f,true},   // Dubsta 6x6
-            {5600.f,1550.f,305.8f,1.40f,.32f,.40f,9.f,   .80f,37.5f,2.30f,2.00f,14.f,1.6f,14.8f,.725f,true},   // Toros
-            {5550.f,1500.f,316.4f,1.40f,.30f,0.f,7.25f,  .95f,40.f, 2.55f,2.25f,20.5f,1.8f,15.3f,.745f,true},  // Schafter V12
+            {},                                                                          // Supercar
+            {4700.f,1350.f,238.5f,.73f, .29f,.50f,11.6f, .60f,35.f, 2.30f,2.05f,22.f,1.1f},   // Compact
+            {4800.f,1300.f,286.8f,1.48f,.18f,0.f,6.f,    .60f,35.f, 1.80f,1.55f,22.f,1.5f,13.5f,.72f,true},   // Van
+            {4350.f,1370.f,493.5f,2.95f,.28f,.35f,13.f,  .60f,35.f, 2.00f,1.70f,19.f,1.3f,13.f,.715f,true},   // Off-road
+            {5600.f,1550.f,305.8f,1.40f,.32f,.40f,9.f,   .80f,37.5f,2.30f,2.00f,14.f,1.6f,14.8f,.725f,true},   // Sport SUV
+            {5550.f,1500.f,316.4f,1.40f,.30f,0.f,7.25f,  .95f,40.f, 2.55f,2.25f,20.5f,1.8f,15.3f,.745f,true},  // Sport sedan
             {6000.f,240.f,174.455f,.34f,.38f,0.f,7.f, .95f,29.f,2.4f,2.1f,18.f,1.35f},
             {5300.f,240.f,165.6f,.29f,.33f,0.f,8.f, .85f,32.f,2.3f,2.f,18.f,1.25f}
         };
@@ -336,12 +335,12 @@ namespace ShadyportDriving
         const Tune trial=PreviewProfile(type);
         if (trial.SingleTrack) return balanceTrial ? trial : Profile(type);
         Tune car=balanceTrial || variant==7 ? trial : Profile(type);
-        // Garage order from the Lambo. Preserve the existing reverse gearing and damage curves.
+        // Garage order from the Sturm. Preserve the existing reverse gearing and damage curves.
         // Net m/s² after mass and traction. Keep brake sizing independent of engine tuning.
         // Breakaway is the extra rear grip loss under power at full lock.
         struct Performance { float Kmh, Launch, Falloff, BrakeSizing, Breakaway; };
         constexpr Performance road[]={
-            {150,11.8f,.254f,9.65f,.14f}, // Lambo
+            {150,11.8f,.254f,9.65f,.14f}, // Sturm
             {}, {}, // Motorcycles keep their class.
             {110,8.8f,.245f,7.5f,.12f}, // Auroch: AWD launch, steeper SUV falloff.
             {105,7.6f,.215f,6.9f,.05f}, // Tartan: hot hatch, the slowest of the small cars.
@@ -349,7 +348,7 @@ namespace ShadyportDriving
             {125,9.15f,.2185f,7.8f,.03f}, // Nightline: all-wheel drive, a harder launch than the Sopra.
             {115,8.2f,.21f,7.2f,.08f}, // Kouki: rear drive, between the Tartan and the Stern.
             {125,8.9f,.212f,7.8f,.10f}, // Sopra: rear drive, the pace of the Nightline with a softer launch.
-            {140,10.7f,.24f,8.9f,.04f}, // Rennard: all-wheel drive with the engine behind, just under the Lambo.
+            {140,10.7f,.24f,8.9f,.04f}, // Rennard: all-wheel drive with the engine behind, just under the Sturm.
             {75,4.45f,.129f,4.45f,.14f}, // Proxity
             {90,5.95f,.188f,5.95f,.235f} // Ironhorn
         };
@@ -361,16 +360,25 @@ namespace ShadyportDriving
             car.YawInertia=1.25f;
         }
         if (variant==12) car.Wheelbase=310.6f;
-        if (variant==13) car.Wheelbase=266.5f;
+        if (variant==13)
+        {
+            car.Wheelbase=266.5f;
+            car.Mass=1560.f/1500.f;
+        }
         if (variant==14)
         {
             car.Wheelbase=252.5f;
             car.Mass=.86f;
         }
-        if (variant==15) car.Wheelbase=255.f;
+        if (variant==15)
+        {
+            car.Wheelbase=255.f;
+            car.Mass=1585.f/1500.f;
+        }
         if (variant==16)
         {
             car.Wheelbase=245.f;
+            car.Mass=1640.f/1500.f;
             car.FrontDrive=.3f; // The class only drives the rear.
         }
         if (variant==17)

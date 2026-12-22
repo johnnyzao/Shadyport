@@ -60,7 +60,8 @@ void AShadyportCar::AdvanceSuspension(float Step,const FRotator& Pose,double Piv
     const double Bump=Bike ? 13. : 10.;
     // Scale spring stiffness sublinearly with sprung load per wheel.
     // The reference car carries 375 kg per corner. A fork has its own rate.
-    const double Front=Count==6 ? .36 : Tune.FrontShare;
+    const auto Chassis=ShadyportRoad::Chassis(FleetVariant);
+    const double Front=Count==6 ? .36 : (Bike ? Tune.FrontShare : Chassis.Front);
     const double Reference=Bike ? 230. : 375.;
     FVector Mean=FVector::ZeroVector;
     // Convert the front wheel drop into one damped impulse. Ramp landings
@@ -74,7 +75,6 @@ void AShadyportCar::AdvanceSuspension(float Step,const FRotator& Pose,double Piv
     }
     bSpringsMoving=false;
     bFullSupport=true;
-    const auto Chassis=ShadyportRoad::Chassis(FleetVariant);
     int RearCount[2]={};
     for (int32 I=0;I<Count;++I)
     {

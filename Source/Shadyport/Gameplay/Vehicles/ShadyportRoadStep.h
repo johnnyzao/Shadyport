@@ -11,6 +11,7 @@ namespace ShadyportRoad
         const float base=tune.Wheelbase*.01f, track=car.Track;
         const float power=id==7 ? 1.f : tune.Launch/11.8f;
         const float gripScale=car.Grip;
+        const float yawInertia=bike ? base*base*.23f*car.Inertia : car.Inertia;
         const float top=tune.ForwardSpeed*.01f*(1.f+.04f*lift);
         const float damage[]={flats.FrontLeft,flats.FrontRight,flats.RearLeft,flats.RearRight};
         float u=speed*.01f*Cos(slip*Degree), v=speed*.01f*Sin(slip*Degree);
@@ -57,9 +58,11 @@ namespace ShadyportRoad
             const float gears[]={12.4f,9.3f,6.1f};
             const float drive=braking || q.Shift>0 ? 0 : pedal*(pedal<0 ? (bike ? 1.6f : 8.f) : gears[q.Gear]*power*(1.f+.08f*lift))*
                 Cap(((pedal<0 ? tune.ReverseSpeed*.01f : top)*Abs(pedal)-Abs(u))*1.6f,0.f,1.f);
-            const float front=Cap(car.Front-car.Height*q.Ax/(base*Gravity),.24f,.72f)*(1.f-lift);
-            const float left=bike ? 1.f : Cap(.5f+car.Height*q.Ay/(track*Gravity),.14f,.86f);
-            const float normal=Gravity+.0025f*u*u;
+            // Transfer is a share of the total normal load, including aerodynamic load.
+            const float normal=bike ? Gravity+.0025f*u*u : 10.f+car.Downforce*Abs(u);
+            const float support=bike ? Gravity : normal;
+            const float front=Cap(car.Front-car.Height*q.Ax/(base*support),.24f,.72f)*(1.f-lift);
+            const float left=bike ? 1.f : Cap(.5f+car.Height*q.Ay/(track*support),.14f,.86f);
             float ax=-.0021f*u*Abs(u), ay=0, torque=0;
             for (int i=0;i<(tandem ? 6 : 4);i+=bike ? 2 : 1)
             {
@@ -79,8 +82,9 @@ namespace ShadyportRoad
                 const float share=(bike ? 1.f : .5f)*pair;
                 const float brake=share*(braking ? (nose ? 13.4f : 8.2f)*gripScale : pedal==0 ? .86f : 0.f);
                 const float request=share*(q.Burnout ? (nose ? 0.f : 16.f) : drive*(nose ? car.Drive : 1.f-car.Drive));
-                const float grip=load*gripScale*(1-.64f*damage[i>=4 ? i-2 : i]);
-                const float mx=grip*1.86f, my=grip*(nose ? 1.73f : 1.84f);
+                const float grip=load*(bike ? gripScale : (nose ? car.FrontGrip : car.RearGrip))*(1-.64f*damage[i>=4 ? i-2 : i]);
+                const float mx=bike ? grip*1.86f : grip;
+                const float my=bike ? grip*(nose ? 1.73f : 1.84f) : grip;
                 float& w=q.WheelSpeed[i];
                 const float ref=Abs(along)+2.f;
                 const float target=along+ref*.12f*Cap(request/mx,-1.6f,1.6f);
@@ -109,7 +113,7 @@ namespace ShadyportRoad
             }
             q.Ax+=h*16.f*(ax-q.Ax);
             q.Ay+=h*16.f*(ay-q.Ay);
-            spin=Cap(spin+h*(torque/(base*base*.23f*car.Inertia)-spin*(.78f+.018f*Abs(u))),-3.8f,3.8f);
+            spin=Cap(spin+h*(torque/yawInertia-spin*(.78f+.018f*Abs(u))),-3.8f,3.8f);
             // A rider balances around the contact line. Limit yaw to attainable
             // curvature and close the slip angle when the rear tyre hooks up.
             if (bike)
