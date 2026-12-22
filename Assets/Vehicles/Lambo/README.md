@@ -1,4 +1,4 @@
-# Lambo · driving test
+# Lambo · driving test · Auroch Sturm
 
 The file supplied by the player, "white sports car 3d model.glb", was exported by Tripo. The local original has SHA-256 1DC4D2F74CF81A4B76C5061D81EA1009588A830322B73AFC67A5035D997F9056. The licence for external distribution remains to be confirmed.
 

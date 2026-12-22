@@ -6,7 +6,7 @@ import unreal as ue
 source = Path(__file__).resolve().parents[2] / "Assets/Vehicles/Audio/Engines"
 destination = "/Game/Shadyport/Audio/Engines"
 MODELS = """Tartan_Mulligan Stern_Kanzler Nightline_Kaiju Kouki_Touge Sopra_Kaido
-Rennard_Blitz Proxity_Hauler Ironhorn_Goliath Auroch_Matador""".split()
+Rennard_Blitz Proxity_Hauler Ironhorn_Goliath Auroch_Koloss""".split()
 LAYERS = "Idle KeyStart Torque Bass Exhaust Intake Shift".split()
 
 done = 0

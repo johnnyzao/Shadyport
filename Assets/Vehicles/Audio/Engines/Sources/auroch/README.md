@@ -1,4 +1,4 @@
-> Final name: **Auroch Matador**. Layers imported as `Auroch_Matador_<Layer>` on 22 December 2026. Text below was written before the import, so its paths and earlier name are historical.
+> Final name: **Auroch Koloss**. Layers imported as `Auroch_Koloss_<Layer>` on 22 December 2026. Text below was written before the import, so its paths and earlier name are historical.
 
 # Urus engine · 22 December 2026
 

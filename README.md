@@ -38,7 +38,7 @@ A road circuit links **Porto**, **Gaia**, the **Marina** and **Middle Island**. 
 
 ![The garage: ten cars and two motorcycles](Docs/images/fleet.jpg)
 
-*Lambo, Wind RS, Spark 600, Auroch Matador, Tartan Mulligan, Stern Kanzler, Nightline Kaiju, Kouki Touge, Sopra Kaido, Rennard Blitz, Proxity Hauler and Ironhorn Goliath.*
+*Auroch Sturm, Wind RS, Spark 600, Auroch Koloss, Tartan Mulligan, Stern Kanzler, Nightline Kaiju, Kouki Touge, Sopra Kaido, Rennard Blitz, Proxity Hauler and Ironhorn Goliath.*
 
 - **Arcade handling and drifting.** Tuned for responsive cornering, handbrake drifts (**Space**), body roll, dents and progressive damage. You start with the **Tartan Mulligan** and can switch vehicles in your base garage.
 - **Tires and glass.** Tires burst after 4 shots (12 when armored), dropping the wheel onto sparking rims that pull the steering while still letting you drive. Windows shatter on impact and let bullets pass through.

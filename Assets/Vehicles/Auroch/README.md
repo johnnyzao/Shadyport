@@ -1,4 +1,4 @@
-# Urus · pilot SUV · Auroch Matador
+# Urus · pilot SUV · Auroch Koloss
 
 Approved concept in [Concept/Urus.png](Concept/Urus.png). [Real dimensions](Measurements.md).
 

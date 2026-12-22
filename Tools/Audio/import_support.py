@@ -47,7 +47,7 @@ elif COCAINE:
     NAMES = ["Cocaine_32_A", "Cocaine_32_B"]
 elif MOTORS:
     BANK = ROOT / "Assets/Vehicles/Audio" / ("Motorbikes" if BIKES else "Engines")
-    models = ("Wind_RS", "Spark_600") if BIKES else ("Lambo",)
+    models = ("Wind_RS", "Spark_600") if BIKES else ("Auroch_Sturm",)
     NAMES = [f"{model}_{cue}" for model in models for cue in ("Start", "Idle", "Torque", "Bass", "Exhaust", "Intake", "Shift")]
     LOOPS = {name for name in NAMES if not name.endswith("_Start")}
 elif RIVET:

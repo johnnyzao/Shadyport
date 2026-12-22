@@ -6,7 +6,7 @@ def read(p):
     return a, (w.getnchannels(), w.getsampwidth() * 8, w.getframerate())
 db = lambda v: 20 * np.log10(max(v, 1e-9))
 for k in "Idle KeyStart Torque Bass Exhaust Intake Shift demo".split():
-    for who, p in (("nightline", f"output/nightline-engine/nightline_{k}.wav"), ("Lambo", f"Assets/Vehicles/Audio/Engines/Lambo_{k}.wav")):
+    for who, p in (("nightline", f"output/nightline-engine/nightline_{k}.wav"), ("Lambo", f"Assets/Vehicles/Audio/Engines/Auroch_Sturm_{k}.wav")):
         if k == "demo" and who == "Lambo": continue
         a, fmt = read(p); s = abs(np.fft.rfft(a)) ** 2; q = np.fft.rfftfreq(len(a), 1 / 48000)
         line = f"{k:9}{who:6}{fmt} {len(a):7} {len(a)/48000:6.3f}s rms {db(a.std()):6.1f} peak {db(abs(a).max()):6.1f} centroid {(s*q).sum()/s.sum():5.0f}"

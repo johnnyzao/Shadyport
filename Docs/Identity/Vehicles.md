@@ -1,6 +1,6 @@
 # Vehicle identity
 
-On 22 December 2026 the Bica, Wharf, Thunder, Apex, Regent and Tidal GT left the game, with their meshes, sounds and exporters. The garage has the Lambo, two motorcycles and nine modelled cars. IDs 0 to 6 are retired and never reused. Dated entries below that name the old cars are the record of what was tested then.
+On 22 December 2026 the Bica, Wharf, Thunder, Apex, Regent and Tidal GT left the game, with their meshes, sounds and exporters. The garage has the Auroch Sturm (called Lambo in the files and in the notes below), two motorcycles and nine modelled cars. The file name `auroch` belongs to the Auroch Koloss, the SUV. IDs 0 to 6 are retired and never reused. Dated entries below that name the old cars are the record of what was tested then.
 
 ## Fleet driving · 21 December 2026
 
@@ -10,10 +10,10 @@ The geometry and response coefficients in `ShadyportRoadDynamics.h` are gameplay
 
 | Vehicle | Nominal km/h | Handling |
 | --- | ---: | --- |
-| Lambo | 150 | Approved B calibration |
+| Auroch Sturm (Lambo) | 150 | Approved B calibration |
 | Wind RS | 135 | Longer wheelbase and steadier steering |
 | Spark 600 | 105 | Shorter wheelbase and faster steering |
-| Auroch Matador (Urus) | 110 | Sports SUV with its own load and torque distribution |
+| Auroch Koloss (Urus) | 110 | Sports SUV with its own load and torque distribution |
 | Tartan Mulligan (Golf) | 105 | Hot hatch: the compact class on a 2.625 m wheelbase, front-led drive |
 | Stern Kanzler (S-Class) | 120 | The sedan drivetrain on a 3.106 m wheelbase, lower centre of mass |
 | Nightline Kaiju (R34) | 125 | Two doors and two seats, between the Stern Kanzler and the Rennard Blitz, 2.665 m wheelbase |
@@ -85,7 +85,7 @@ In `FleetProfile`, the curve per variant already includes the intended effect of
 
 | Variant | 0–50 km/h | 0–100 km/h | Top speed |
 |---|---:|---:|---:|
-| Lambo (7) | 1.40 s | 3.59 s | 150 km/h |
+| Auroch Sturm (7) | 1.40 s | 3.59 s | 150 km/h |
 
 Measurements of `Advance` at 120 Hz in a straight line, undamaged, flat out. For the garage, these values prevail over the class references below.
 
@@ -122,8 +122,8 @@ In the TestZone solo, `Shadyport.TestWheelTravel` measures both sides of each ra
 | Class | Model | GTA V reference | Relative mass | 0–100 km/h | Top speed | Reverse | 60–0 km/h | 100–0 km/h |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Entry-level compact | Tartan Mulligan | Brioso | 0.73 | 4.2 s | 165 km/h | 48 km/h | 10.5 m | 28.7 m |
-| Supercar | Lambo | Comet | 1.00 | 3.1 s | 194 km/h | 55 km/h | 7.9 m | 21.8 m |
-| Sports SUV | Auroch Matador | Toros | 1.40 | 3.3 s | 197 km/h | 56 km/h | 7.9 m | 21.8 m |
+| Supercar | Auroch Sturm | Comet | 1.00 | 3.1 s | 194 km/h | 55 km/h | 7.9 m | 21.8 m |
+| Sports SUV | Auroch Koloss | Toros | 1.40 | 3.3 s | 197 km/h | 56 km/h | 7.9 m | 21.8 m |
 | Sports sedan | Stern Kanzler | Schafter V12 | 1.40 | 3.5 s | 196 km/h | 54 km/h | 6.7 m | 18.4 m |
 | Van | Proxity Hauler | Speedo | 1.48 | 6.6 s | 169 km/h | 47 km/h | 10.6 m | 29.2 m |
 | Pickup | Ironhorn Goliath | Dubsta 6x6 | 2.95 | 4.7 s | 152 km/h | 49 km/h | 10.5 m | 28.6 m |

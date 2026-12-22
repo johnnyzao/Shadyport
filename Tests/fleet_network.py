@@ -28,7 +28,7 @@ out = Path(tempfile.mkdtemp(prefix="frota-rede-", dir=output_root))
 processes = {}
 # Garage ID: slug and shown name. The seats, doors and sizes come from the game.
 models = {
-    7: ("lambo", "Lambo"), 11: ("tartan", "Tartan Mulligan"), 12: ("stern", "Stern Kanzler"),
+    7: ("lambo", "Auroch Sturm"), 11: ("tartan", "Tartan Mulligan"), 12: ("stern", "Stern Kanzler"),
     16: ("rennard", "Rennard Blitz"), 17: ("proxity", "Proxity Hauler"), 18: ("ironhorn", "Ironhorn Goliath"),
 }
 speeds = {}
