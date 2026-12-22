@@ -1,0 +1,40 @@
+{
+ "finish": {
+  "paint": "paint",
+  "ruby": "gloss",
+  "amber": "gloss",
+  "onyx": "rubber",
+  "rubber": "rubber",
+  "aluminium": "metal",
+  "rim": "metal",
+  "Bay292D35": "metal",
+  "Bay7C828A": "metal",
+  "Bay9EAAB6": "metal",
+  "Bay8B98A6": "gloss",
+  "Bay27384C": "gloss",
+  "BayECF6FF": "gloss",
+  "BayD8DFE4": "gloss",
+  "Bay95E6F5": "gloss",
+  "Bay121820": "gloss",
+  "Bay131920": "rubber",
+  "Bay2A2E35": "plastic",
+  "Bay1A1D22": "plastic",
+  "Bay242932": "plastic",
+  "Bay15181C": "rubber",
+  "Bay1C2026": "carpet",
+  "Bay414D59": "suede",
+  "Bay252D38": "leather",
+  "Bay272A30": "leather",
+  "BayB7252C": "leather"
+ },
+ "places": {
+  "bay": {
+   "Bay252D38": "plastic",
+   "BayB7252C": "gloss",
+   "Bay414D59": "metal"
+  },
+  "strut": {
+   "Bay414D59": "metal"
+  }
+ }
+}
