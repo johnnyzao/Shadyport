@@ -97,8 +97,6 @@ public:
     void StepScopeZoom(int32 Direction);
     float LookScale() const;
     double ShotAge() const { return Clock()-LastShotAt; }
-    UPROPERTY(Replicated) bool bTucked = false;
-    float TuckBlend = 0;
     // Length of the raised weapon that does not fit before the obstacle ahead, in cm.
     float DrawIn = 0;
     FShadyportCarLook CarLook;
@@ -411,7 +409,6 @@ private:
     void Duck();
     void Stand();
     void StartFire();
-    void UpdateClearance(FRotator Look);
     void ReleaseUtility(uint8 Slot);
     void StopPreparingThrow();
     UPROPERTY(Replicated) uint8 HeldUtility=0;

@@ -758,35 +758,9 @@ struct FShadyportPoseMotionTest
         else if (R.DesignIndex()!=Design) R.SelectDesign(Design);
         // Uneven presses catch every phase of the stride. The first second settles the gait.
         const bool Second=Flip && Age>1. && FMath::Frac((Age-1.)/.46)<.5;
-        static const bool TurnAtWall=FParse::Param(FCommandLine::Get(),TEXT("PoseTuckTurn")) &&
-            FParse::Param(FCommandLine::Get(),TEXT("PoseTuck")) && FParse::Param(FCommandLine::Get(),TEXT("PoseSway"));
-        if (TurnAtWall)
-        {
-            // Fixed view, short sideways steps and reversals beside the counter.
-            const double T=FMath::Fmod(FMath::Max(0.,Age-1.6),1.2);
-            const int32 Side=T<.16 ? A : T>=.60 && T<.76 ? D : 0;
-            Drive(R,Side | ((Index==8 || (Age>2.5 && Age<3.6)) ? Low : 0));
-        }
         // Beside a wall the crouched cases aim too: that is where the weapon has the least room.
-        else Drive(R,(Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input) |
+        Drive(R,(Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input) |
             (FCString::Stristr(FCommandLine::Get(),TEXT("-PoseWall=")) && (Case.Input&Low) ? Aim : 0));
-        // Feed the obstruction state into UpdateRig, keeping the TestZone clear for a full stride.
-        static const bool TuckTest=FParse::Param(FCommandLine::Get(),TEXT("PoseTuck"));
-        if (TuckTest)
-        {
-            static const bool LongHold=FParse::Param(FCommandLine::Get(),TEXT("PoseSway"));
-            R.bTucked=Age>=1.05 && Age<(LongHold ? 5.65 : 1.85);
-            // Aiming keeps the weapon up beside the obstacle; every other case folds it.
-            const bool bFolded=R.TuckBlend>=.95f && R.OuterProp && R.OuterProp->IsVisible() &&
-                R.OuterProp->GetForwardVector().Z<=-.45;
-            const bool bRaised=R.TuckBlend<=.05f && R.OuterProp && R.OuterProp->IsVisible() &&
-                R.OuterProp->GetForwardVector().Z>-.45;
-            if (Age>1.3 && Age<1.75 && !(R.bAiming ? bRaised : bFolded))
-            {
-                UE_LOG(LogTemp,Error,TEXT("POSE_TUCK FAIL %s left=%d t=%.3f blend=%.3f"),Case.Name,Left,Age,R.TuckBlend);
-                Passed=false;
-            }
-        }
 
         if (Lens.IsValid())
         {
@@ -846,11 +820,23 @@ struct FShadyportPoseMotionTest
                 {
                     Told=Step*2+int32(Tip>WallAt+1.);
                     const FVector Hand=Body->GetSocketLocation(TEXT("hand_r"))-R.GetActorLocation();
-                    UE_LOG(LogTemp,Display,TEXT("POSE_WALL %s %s d%d left=%d at=%.0f tip=%.1f drawn=%.1f hand=%.1f,%.1f,%.1f rise=%.0f tuck=%.2f"),
+                    UE_LOG(LogTemp,Display,TEXT("POSE_WALL %s %s d%d left=%d at=%.0f tip=%.1f drawn=%.1f hand=%.1f,%.1f,%.1f rise=%.0f"),
                         Tip>WallAt+1. ? TEXT("FAIL") : TEXT("OK"),Case.Name,Design,Left,WallAt,Tip,R.DrawIn,Hand.X,Hand.Y,Hand.Z,
-                        R.OuterProp->GetForwardVector().Rotation().Pitch,R.TuckBlend);
+                        R.OuterProp->GetForwardVector().Rotation().Pitch);
                 }
                 if (Tip>WallAt+1.) Passed=false;
+            }
+            // At rest the wall changes nothing: the weapon keeps the up carry. The R-880 may still be loading from the last case.
+            if (FCString::Strcmp(Case.Name,TEXT("idle"))==0 && Age>1.2 && R.OuterProp && R.ReloadUntil<=R.Clock()-.6)
+            {
+                const double Up=R.OuterProp->GetForwardVector().Z;
+                static int32 Rested=-1;
+                if (Rested!=Step)
+                {
+                    Rested=Step;
+                    UE_LOG(LogTemp,Display,TEXT("POSE_WALL_REST %s d%d left=%d at=%.0f up=%.2f"),Up<.45 ? TEXT("FAIL") : TEXT("OK"),Design,Left,WallAt,Up);
+                }
+                if (Up<.45) Passed=false;
             }
         }
         const double Dt=R.GetWorld()->GetDeltaSeconds();
@@ -992,13 +978,6 @@ struct FShadyportPoseMotionTest
             if (Trial!=0) { Begin(); return; }
         }
         ++Step;
-        if (TurnAtWall) Step=Step==1 ? 8 : Total;
-        else if (TuckTest)
-        {
-            if (Step%UE_ARRAY_COUNT(Cases)==4) Step+=4;
-            if (Step%UE_ARRAY_COUNT(Cases)==10) ++Step;
-            if (Step==Poses) Step=Total;
-        }
         if (Transitions && Step%UE_ARRAY_COUNT(Cases)==6)
             Step+=UE_ARRAY_COUNT(Cases)-(Profile<Shipyard::Count ? 7 : 6);
         if (Transitions && Step==Poses) Step=Total;

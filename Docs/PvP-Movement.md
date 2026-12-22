@@ -1,6 +1,6 @@
 # Shadyport · PvP movement and combat
 
-Study of 14/12/2026 on base 8ca247f. The damage and the proximity retraction are implemented. The exit, the changes of direction and the rhythm remain under study. The movement parameters are proposals for Shadyport, without measurements on FiveM servers.
+Study of 14/12/2026 on base 8ca247f. The damage is implemented. The proximity retraction was implemented and then removed on 22 December 2026. The exit, the changes of direction and the rhythm remain under study. The movement parameters are proposals for Shadyport, without measurements on FiveM servers.
 
 ## What can be verified in FiveM
 
@@ -34,11 +34,9 @@ PC, 60 and 120 fps, solo and two clients with 0 and 50 ms of configured delay. R
 2. Wall, corner, ally and opponent approaching and moving away, standing and crouched. Intersperse camera switch, reload and car exit. Zero consumption during a block, zero late actions from a released click and a single state change per complete crossing. Check both clients.
 3. Alternate A/D every 250 ms for 10 s with and without running and aiming. Compare the distance with a continuous run of equal duration and stance. No gain above 1%. Measure inversion of the acceleration within one step and remote corrections above 20 cm, target zero without packet loss. Correctly identify at least 18 of 20 random silhouettes at 15 m.
 
-## Proximity retraction implemented
+## Proximity retraction removed
 
-In [ShadyportCharacter.cpp](../Source/Shadyport/Gameplay/ShadyportCharacter.cpp), the character on foot tests a spherical volume of radius 8 cm from 24 cm below eye height, in the direction of the view. It travels 45 cm to retract and 55 cm to release. Against a flat front wall, the total reach is therefore 53 and 63 cm from the axis of the character. It counts the visibility collision of scenery and characters, including allies. The shoulder camera does not move the origin. Utilities and carrying loads are left out.
-
-The block is immediate and ends at the first free assessment beyond the margin, dispensing with the two steps proposed above. The animation takes about 83 ms per direction. The 10 cm margin avoids oscillations without adding waiting to the command. A released click or an interrupted series are not queued. The continuous mode responds again if the button stays pressed. The server repeats the proof with the orientation of the request before spending ammunition, removing protection or changing the fire rate. The owner predicts the retraction and the observers receive the state from the server.
+Removed on 22 December 2026 by decision of the player. A weapon that rested folded beside a wall but could still fire caused odd transitions. The character no longer tests the space ahead at rest and no fold state is replicated: the weapon keeps the normal up carry. When firing or aiming, a weapon that does not fit is still drawn in to the chest (`DrawIn`), as described in [Game](Rules/Game.md). The proposals above that mention retraction are kept only as history of the study.
 
 ## Origin of the shot in third person
 
@@ -66,7 +64,7 @@ DamageEvent adds the contacts per target after adjusting each distance and round
 
 - In a new folder in output, in the MSVC x64 development terminal, run `cl /std:c++20 /EHsc ../../Tests/DamageBalance.cpp` and `DamageBalance.exe`. Repeat with `../../Tests/rules.cpp` and `rules.exe`. Keep the assertions active.
 - Unreal 5.9 Development Editor, TestZone at `/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1 -game`, run `Shadyport.TestDamageZones`. Expect SHADYPORT_DAMAGE PASS checks=163/163 and SHADYPORT_VEST_ZONES PASS. The count 155 of the old document is out of date.
-- In the root, `./Tests/DamageNet.ps1` and `./Tests/DamageNet.ps1 -LagMs 50` with the Unreal queue free. Expect 66 equal events between server, attacker and victim per run. The last four alternate nearby player, free space, wall and free space. Since 21 December 2026 the trigger never locks: beside the nearby player and the wall the round is spent, the wall protects whoever is behind it and the weapon folds again after the shot. In solo also check SHADYPORT_CLEARANCE PASS. The vest matrix is local.
+- In the root, `./Tests/DamageNet.ps1` and `./Tests/DamageNet.ps1 -LagMs 50` with the Unreal queue free. Expect 66 equal events between server, attacker and victim per run. The last four alternate nearby player, free space, wall and free space. Since 21 December 2026 the trigger never locks: beside the nearby player and the wall the round is spent, the wall protects whoever is behind it and the weapon returns to the up carry after the shot. In solo also check SHADYPORT_CLEARANCE PASS. The vest matrix is local.
 
 ### Results of 14/12/2026
 

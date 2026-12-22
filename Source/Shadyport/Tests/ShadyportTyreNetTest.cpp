@@ -225,9 +225,9 @@ void FShadyportDamageNet::TickTyres(AShadyportCharacter& Runner)
                         uint8 Kind=0;
                         uint64 Address=0;
                         ShadyportShot::Resolve(World,Hub+Offset,Hub-Offset,FCollisionQueryParams::DefaultQueryParam,Hit,Kind,Address);
-                        UE_LOG(LogTemp,Error,TEXT("TYRE_SERVER missed actor=%s tyre=%d kind=%d at=%s hub=%s ammo=%d foot=%d tucked=%d eye=%s"),
+                        UE_LOG(LogTemp,Error,TEXT("TYRE_SERVER missed actor=%s tyre=%d kind=%d at=%s hub=%s ammo=%d foot=%d eye=%s"),
                             *GetNameSafe(Hit.GetActor()),Car->TyreIndex(Hit.GetComponent()),int(Kind),*Hit.ImpactPoint.ToString(),
-                            *Hub.ToString(),Runner.Ammo(),int(Runner.OnFootNow()),int(Runner.bTucked),*Runner.GetPawnViewLocation().ToString());
+                            *Hub.ToString(),Runner.Ammo(),int(Runner.OnFootNow()),*Runner.GetPawnViewLocation().ToString());
                         return Fail(TEXT("shot"));
                     }
                 }

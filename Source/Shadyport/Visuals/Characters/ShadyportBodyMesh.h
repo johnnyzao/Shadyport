@@ -99,7 +99,7 @@ public:
     FTransform HeldGrip=FTransform::Identity;
     TWeakObjectPtr<AActor> RiderTickSource;
     float RiderSupport=0.f, RiderLiftLag=0.f, RiderCompression=0.f;
-    bool bWasTuckedProxy=false;
+    bool bWasRefreshed=false;
     // Knockdown, crawl, revive and syringe (ShadyportDownPose.inl). Integrated on the game thread.
     // Velocity is in the body frame: +Y front, +X the runner's left.
     void UpdateDown(const class AShadyportCharacter& Runner,const FVector& Velocity,float Dt);
@@ -203,8 +203,6 @@ private:
     // The carrying elbow turns at most 260 cm/s around the arm, so fading the carry in or out (crouching,
     // aiming) no longer swings it out 25 cm and back in two frames.
     FBendMemory CarryElbow;
-    int32 RestGripDesign=INDEX_NONE;
-    FQuat RestGripRotation[3];
     float PoseDelta=0;
     float BlendAge=0;
     float CrouchWeight=0;

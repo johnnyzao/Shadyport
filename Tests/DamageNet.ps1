@@ -106,18 +106,18 @@ try {
     }
     if ($Vest) { Write-Output 'PASS 5/5 vest damage, HUD digits and head markers'; return }
     foreach ($peer in 'first','second') {
-        $frames=@(Select-String -LiteralPath (Join-Path $dir "$peer.log") -Pattern 'SHADYPORT_FOLD role=(attacker|victim) down=(-?\d+\.\d+) blend=(\d+\.\d+)')
+        $frames=@(Select-String -LiteralPath (Join-Path $dir "$peer.log") -Pattern 'SHADYPORT_REST role=(attacker|victim) up=(-?\d+\.\d+)')
         if ($frames.Count -ne 6) { throw "Expected three pose frames per obstruction on $peer, got $($frames.Count)" }
         Write-Output $frames[0].Line
         $side=$frames[0].Matches[0].Groups[1].Value
         $samples=foreach ($frame in $frames) {
             $fields=$frame.Matches[0].Groups
-            if ($fields[1].Value -ne $side -or [double]$fields[2].Value -ge -0.45 -or [double]$fields[3].Value -lt 0.95) {
-                throw "Invalid folded pose on $peer at $($frame.Line)"
+            if ($fields[1].Value -ne $side -or [double]$fields[2].Value -le -0.45) {
+                throw "Folded weapon at rest on $peer at $($frame.Line)"
             }
             $fields[2].Value
         }
-        Write-Output "FOLD $side $($samples -join ',')"
+        Write-Output "REST $side $($samples -join ',')"
     }
     Write-Output "PASS $expectedCount/$expectedCount server = HUD = victim, requested lag $LagMs ms"
     Write-Output (($From..68 | ForEach-Object { $matrix["server-$_"] }) -join ',')

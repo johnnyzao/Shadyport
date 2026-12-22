@@ -552,15 +552,9 @@ struct FShadyportDamageTest
         const int Initial=Source->Ammo();
         Target->HP=100;
         Target->Armor=0;
-        Source->UpdateClearance(Facing);
-        // Beside someone the weapon folds at rest, but the trigger still fires and hits them.
+        // Beside someone the trigger still fires and hits them.
         Source->ServerAttempt_Implementation();
-        const bool Close=Source->bTucked && Source->Ammo()==Initial-1 && Target->HP<100 && !Source->ShieldUntil;
-        Source->SetActorLocation(Centre-Facing.Vector()*98);
-        Source->UpdateClearance(Facing);
-        const bool Held=Source->bTucked;
-        Source->UpdateClearance(FRotator::ZeroRotator);
-        const bool Turned=!Source->bTucked;
+        const bool Close=Source->Ammo()==Initial-1 && Target->HP<100 && !Source->ShieldUntil;
         Source->SetActorLocation(Centre-Facing.Vector()*300);
         // Its own actor: a wall owned by the target would count as hitting the target.
         auto* Screen=World->SpawnActor<AActor>();
@@ -573,15 +567,13 @@ struct FShadyportDamageTest
         Wall->RegisterComponent();
         Target->HP=100;
         Source->ServerReady=0;
-        Source->UpdateClearance(Facing);
         Source->ServerAttempt_Implementation();
         // The round is spent on the wall and never reaches whoever is behind it.
-        const bool AtWall=Source->bTucked && Source->Ammo()==Initial-2 && Target->HP==100;
+        const bool AtWall=Source->Ammo()==Initial-2 && Target->HP==100;
         Screen->Destroy();
-        Source->UpdateClearance(Facing);
-        const bool Clearance=Close && Held && Turned && AtWall && !Source->bTucked;
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CLEARANCE %s player=%d held=%d turn=%d wall=%d clear=%d ammo=%d/%d behind=%d"),
-            Clearance ? TEXT("PASS") : TEXT("FAIL"),Close,Held,Turned,AtWall,!Source->bTucked,Source->Ammo(),Initial,int(Target->HP));
+        const bool Clearance=Close && AtWall;
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CLEARANCE %s player=%d wall=%d ammo=%d/%d behind=%d"),
+            Clearance ? TEXT("PASS") : TEXT("FAIL"),Close,AtWall,Source->Ammo(),Initial,int(Target->HP));
         // Clear of the proximity threshold while retaining all seven torso contacts.
         Source->SetActorLocationAndRotation(Centre-Facing.Vector()*100-FVector(0,0,68),Facing);
         for (const int Profile : {2,6})

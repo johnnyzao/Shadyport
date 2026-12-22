@@ -142,7 +142,7 @@ struct FShadyportLowShotTest
             for (int32 Model:AShadyportCar::GarageCars)
             {
                 if (!Car->SelectFleetCar(Model)) { bPassed=false; continue; }
-                int32 Clear=0,Beside=0,Mismatch=0,On=0,Lost=0,Tucked=0;
+                int32 Clear=0,Beside=0,Mismatch=0,On=0,Lost=0,Unfired=0;
                 Raised=0;
                 for (const double Gap:{170.,220.,300.})
                 for (const float Aim:{0.f,1.f})
@@ -152,14 +152,14 @@ struct FShadyportLowShotTest
                     Runner->SetActorLocation(FVector(Garage.X,Garage.Y-Gap,Ground+Half));
                     bool bSeen=false,bSide=false,bFired=false;
                     const bool bHit=Shoot(FRotator(Pitch,Yaw,0),Aim,bSeen,bSide,bFired,Side);
-                    if (!bFired) { ++Tucked; continue; }
+                    if (!bFired) { ++Unfired; continue; }
                     if (bSeen) { ++On; Lost+=!bHit; }
                     else { ++Clear; Beside+=bSide; Mismatch+=(bHit!=bSide); }
                 }
                 const bool bOk=Clear>Beside && (Beside>0 || (bLow && Raised>0)) && On>0 && !Mismatch && !Lost;
                 bPassed&=bOk;
-                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LOWSHOT_MODEL %s low=%d side=%.0f model=%d clear=%d beside=%d mismatch=%d on=%d lost=%d tucked=%d raised=%d"),
-                    bOk ? TEXT("PASS") : TEXT("FAIL"),int(bLow),Side,Model,Clear,Beside,Mismatch,On,Lost,Tucked,Raised);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LOWSHOT_MODEL %s low=%d side=%.0f model=%d clear=%d beside=%d mismatch=%d on=%d lost=%d unfired=%d raised=%d"),
+                    bOk ? TEXT("PASS") : TEXT("FAIL"),int(bLow),Side,Model,Clear,Beside,Mismatch,On,Lost,Unfired,Raised);
             }
 
             bPassed&=CheckedBlocked && CheckedOpen;

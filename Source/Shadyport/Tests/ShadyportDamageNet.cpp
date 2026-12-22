@@ -77,7 +77,7 @@ namespace
             Out.Add(FDamageCase{0,0,33,100,false,false,4600,0,Pitch});
         for (int Side : {-32,32})
             Out.Add(FDamageCase{0,0,0,100,false,false,4600,Side});
-        // Beside someone the weapon folds at rest, but the shot leaves and hits the torso.
+        // Beside someone the shot still leaves and hits the torso.
         Out.Add(FDamageCase{0,1,30,100,false,false,82,0,-20});
         Out.Add(FDamageCase{0,0,35,100,false,false,115});
         Out.Add(FDamageCase{0,1,0,100,false,false,0,0,0,true});
@@ -499,8 +499,8 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
     const auto* Role=Server ? TEXT("server") : Victim ? TEXT("victim") : TEXT("attacker");
     if (Phase && Now-Since>12.)
     {
-        if (Server) UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET timeout ammo=%d tucked=%d ready=%.3f shield=%.3f"),
-            Runner.Ammo(),Runner.bTucked,Runner.ServerReady,Runner.ShieldUntil);
+        if (Server) UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET timeout ammo=%d ready=%.3f shield=%.3f"),
+            Runner.Ammo(),Runner.ServerReady,Runner.ShieldUntil);
         UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET FAIL role=%s case=%d phase=%d hp=%d model=%d display=%d pos=%s"),
             Role,Index,Phase,Runner.HP,Runner.DesignIndex(),Displayed,*Runner.GetActorLocation().ToString());
         Index=-1;
@@ -575,7 +575,7 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         }
         if (!Has(TEXT("seen")) || !Has(TEXT("drawn"))) return;
         const int Loss=Before-Target->HP-Target->Armor;
-        if (Blocked && (!Runner.bTucked || Runner.Ammo()!=Runner.Capacity()-1))
+        if (Blocked && Runner.Ammo()!=Runner.Capacity()-1)
             UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET FAIL server clearance case=%d"),Index);
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_NET %s role=server case=%d value=%d model=%d zone=%d"),
             Loss==C.Loss ? TEXT("OK") : TEXT("FAIL"),Index,Loss,C.Model,C.Zone);
@@ -616,30 +616,30 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         if (Phase==2)
         {
             if (!Has(TEXT("sent"))) { Since=Now; return; }
-            // Beside an obstacle, wait for the weapon to fold again after the shot.
+            // Beside an obstacle, wait for the shot hold to end: the weapon must rest up, never folded down.
             if ((!C.Loss || Blocked) && Now-Since<1.3) return;
             if (C.Loss && (Victim ? Runner.HP+Runner.Armor==Before : Runner.Feedback.HitAt==PreviousHit || DigitFrame<=StartFrame || DrawnHit!=Runner.Feedback.HitAt)) return;
             const int Value=Victim ? Before-Runner.HP-Runner.Armor : Runner.Feedback.HitAt==PreviousHit ? 0 : Displayed;
             if (Blocked)
             {
                 static int StableFrames=0;
-                bool Folded=false;
+                bool Upright=false;
                 for (TActorIterator<AShadyportCharacter> It(World);It;++It)
                 {
-                    if (It->East() || It->IsBot() || !It->bTucked || It->TuckBlend<.95f) continue;
-                    const double Down=It->OuterProp->GetForwardVector().Z;
-                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FOLD role=%s down=%.2f blend=%.3f mesh=%s socket=%s grip=%s local=%s world=%s sim=%d foot=%d"),
-                        Role,Down,It->TuckBlend,*It->GetMesh()->GetComponentRotation().ToString(),
+                    if (It->East() || It->IsBot()) continue;
+                    const double Up=It->OuterProp->GetForwardVector().Z;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REST role=%s up=%.2f mesh=%s socket=%s grip=%s local=%s world=%s sim=%d foot=%d"),
+                        Role,Up,*It->GetMesh()->GetComponentRotation().ToString(),
                         *It->OuterProp->GetAttachSocketName().ToString(),
                         *It->GetMesh()->GetSocketRotation(TEXT("HandGrip_R")).ToString(),
                         *It->OuterProp->GetRelativeRotation().ToString(),*It->OuterProp->GetComponentRotation().ToString(),
                         int(It->GetMesh()->IsSimulatingPhysics()),int(It->OnFootNow()));
-                    Folded=Down<-.45;
+                    Upright=Up>-.45;
                 }
                 // Keep the original deadline and require the next two frames to agree.
-                if (Folded && (Victim || Runner.Ammo()==Runner.Capacity()-1) && ++StableFrames<3) return;
+                if (Upright && (Victim || Runner.Ammo()==Runner.Capacity()-1) && ++StableFrames<3) return;
                 StableFrames=0;
-                if (!Folded || (!Victim && Runner.Ammo()!=Runner.Capacity()-1))
+                if (!Upright || (!Victim && Runner.Ammo()!=Runner.Capacity()-1))
                     UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET FAIL client clearance case=%d role=%s"),Index,Role);
             }
             const int Absorbed=FMath::Min(Vest,C.Loss);
