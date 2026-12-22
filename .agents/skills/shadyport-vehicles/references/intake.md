@@ -4,7 +4,11 @@
 
 Keep the untouched file as `Assets/Vehicles/<Car>/Original.glb`. Record who supplied it, how it was made, its SHA-256 and the licence, or that the licence is still to be confirmed. Every paid or uncertain Tripo operation needs its own authorisation from the player.
 
-When generating, ask for shape and not finish: several views of the approved concept, highest density, no parts and no low-poly option. Texture is useful only to see where the colours change. Doors closed, wheels straight, plain background.
+Before generating, look up length, width, height, wheelbase, tracks and tyre size on several pages. Check that they belong to the exact version, and whether the width includes mirrors. Tyre diameter is rim inches x 25.4 + 2 x width x aspect ratio. Look for a real photo of the rear: four cars were built without one, and their likeness there was never checked.
+
+**New cars are white, from the picture to the game**, whatever the colour of the photo. No logos and blank plates.
+
+Measure the approved picture in pixels before spending. The first Golf came 4.5% too narrow, although the prompt had the exact ratios. When generating, ask for shape and not finish: several views of the approved concept, highest density, no parts and no low-poly option. Texture is useful only to see where the colours change. Doors closed, wheels straight, plain background.
 
 A game mesh from someone else's game is never a source.
 
@@ -14,7 +18,7 @@ A game mesh from someone else's game is never a source.
 python -B Tools/Atelier/CarBody/intake.py Assets/Vehicles/<Car>/Original.glb output/<car>-body --length <cm>
 ```
 
-Use the real length. Add `--width` and `--height` if the generator distorted the proportions, `--forward` if the nose points elsewhere and `--flip-side` if left and right are swapped. A source of five million triangles takes about a minute.
+Use the real length. Generated cars usually come distorted: the Golf was 5.3% narrow and 3.5% tall, the Supra had its axles 4 cm short. Measure the body without mirrors, handles and aerial, then add `--width` and `--height`. Scaling the axes apart makes the wheels oval, so model them as true circles with the real tyre. Add `--forward` if the nose points elsewhere and `--flip-side` if left and right are swapped. A source of five million triangles takes about a minute.
 
 Read `report.json` before drawing:
 
@@ -40,18 +44,10 @@ Put the final command in `cars/<car>/measure.py`, so that the whole car can be r
 
 Write `car.py` following [drawing](drawing.md), then `extras.py` for the solids and `fit.py` for what the game needs: parts with pivots, wheel wells, linings, cabin, wheels and bays. Copy the structure of the nearest existing car and replace the numbers.
 
+Read the notes of the nearest car in [game](game.md) before the first line: number of doors, end of the engine and kind of lid decide the parts.
+
 A generated car has no usable cabin or wheels. Take the cabin of a similar car of ours and fit it. Model or adapt the wheels, with a separate tyre slot, and never use wheels fused to the body.
 
-## 5. Register a new car
+## 5. Put it in the game
 
-A rebuilt car needs no code. A new one does, and the arrays must grow together:
-
-- `ShadyportCar.h`: garage range and special variants. IDs 0 to 6 are retired: never reuse them, and add the new car after the last one.
-- `ShadyportPlayableFleet.cpp`: name, slug, default paint, class, boot distance and collision shapes.
-- `ShadyportFleetMeshes.cpp`: part count, levels of detail and pane tags. The drawn cars load LOD1, LOD2 and the far LOD3 (`Tools/Atelier/CarBody/far.py`), whose small colours are merged into `M_FleetTint`. `-FleetClassic` turns the far level off for comparison.
-- Ride height, driving pose, seats, side doors, shop, admin list and the translation table. Search for `IronhornVariant` and `LastGarageCar`.
-- Name: a maker and a nickname, no real model names. The user chooses it. The engine sounds are found by it: `Content/Shadyport/Audio/Engines/<Name_With_Underscores>_<Layer>`, imported with `Tools/Audio/import_car_motors.py`, so renaming a car renames them.
-- Garage picture: `Content/Shadyport/Fleet/Studio/car<ID+1>.bgra`, made by `Tests/GarageStudio.ps1`.
-- `Tests/<car>_uv.py`, copied from the nearest car.
-
-A longer table cannot go through Live Coding. It needs a normal build and a new game session. Read `shadyport-driving-tests` before touching the driving profile.
+Follow [game](game.md): tables, parts, glass, seats, tests, engine sound and name.

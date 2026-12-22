@@ -24,6 +24,7 @@
 - Where the scan has little data, draw the profile: splitter, sill, arch leg. Do not let the solver extrapolate.
 
 **Creases**
+- A crease that is itself a line of the mesh leaves teeth in the highlight. Draw a pair of guide lines 1.3 to 1.9 cm to each side, as `GUIDES` in `cars/tartan/car.py`.
 - A crease ends on a border or fades out inside another region. Ending it in the middle of a smooth panel leaves a glint.
 - Keep it away from the seams and do not let it cross a gap at a shallow angle. Both make ripples.
 - A crease that the real car does not have is noise. Leave it out.
@@ -43,7 +44,27 @@
 - Gap of about 0.24 cm, folded edge, first 0.9 cm of the fold in body colour.
 - Line every opening: jambs, bays and wheel wells. In the bays go inwards first and down after, because the wheel well is right beside them.
 - Cut the end of every added solid straight and continue it into the body. See [closing](closing.md).
-- Keep arch lips outside the tyre radius plus steering clearance. Join lip and well with a dark collar.
+- Set `FOLD_FOLLOWS` and `FOLD_BACK` to `True` in the `fit.py` of every new car. Without the second, the street shows through the door gap as a thin pale line beside the windscreen pillar. It costs about 800 triangles.
+- Paint the door jamb dark (`JAMB = "onyx"`) and make the edge over the side windows flush with the glass, or a white strip shows.
+- Feet of mirrors and wings end about 1.2 cm under the skin. Deeper, they come through the lining of the open door or lid.
+- Keep arch lips outside the tyre radius plus steering clearance. Join lip and well with a dark collar. The liner goes out to a fixed 94 cm: where the sill is tucked in, limit it to the edge of the skin.
+- A joint that does not open, such as bumper to wing, is a line laid on the finished skin and 0.24 cm wide, like the shut lines. See `joint()` in `cars/tartan/extras.py`. A raised bar looks like a scar.
+- Set a badge at the lowest point of the slope under it, or half of it sinks.
+- Amber lamps use the slot `amber`. The `Bay` colours go dark in the shade.
+
+## Where to copy from
+
+| The new car has | Look in `Tools/Atelier/CarBody/cars/` |
+| --- | --- |
+| Four doors and a hatch, guide lines, joints | `tartan` |
+| A saloon boot, chrome trim outside | `stern` |
+| Two doors | `nightline`, `kouki` for a low roof |
+| A lid that carries the rear window | `sopra` |
+| The engine behind, two tyre sizes | `rennard` |
+| A tall body, over the 168 cm of the shared sheet | `proxity` (`tall.py`, `fair.py`), `ironhorn` |
+| Sliding doors or a tailgate | `proxity` (`motion.py`), `ironhorn` |
+
+Build LOD2 early: a line thinned by a fixed step can end with a single point.
 
 ## Reading the output
 

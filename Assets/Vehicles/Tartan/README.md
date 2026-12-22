@@ -19,7 +19,7 @@ The first command draws the body from the lines in `Tools/Atelier/CarBody/cars/t
 | --- | ---: | ---: | ---: |
 | Triangles | 54 552 | 36 336 | 23 716 |
 
-Retouched on 22 December 2026 and not installed yet: the game still has 54 138, 36 054 and 23 716. Install with the first command above.
+Retouched and installed on 22 December 2026.
 
 4.27 m long, 2.03 m wide with mirrors, 1.45 m high, 2.625 m between axles. Eleven moving parts in the order of the Urus: body, four wheels, bonnet, four doors and hatch. Five more in the engine bay. Three seats are used, as in the other cars. Paint follows the colour of the garage.
 
@@ -27,7 +27,7 @@ Retouched on 22 December 2026 and not installed yet: the game still has 54 138, 
 
 - Plain discs replace the badges and the plates are blank.
 - There are no brake calipers. The discs turn with the wheels.
-- Own engine recordings, gearbox of the compact class (`AShadyportCar::GearVoice`).
+- Own engine recordings, gearbox of the compact class (`ShadyportMotorGears.h`).
 - 105 km/h and a drive that favours the front wheels. The real car drives only the front ones.
 
 ## Validation

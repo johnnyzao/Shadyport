@@ -21,7 +21,7 @@ blender -b --factory-startup -P Tools/Atelier/CarBody/export.py -- nightline out
 | --- | ---: | ---: | ---: |
 | Triangles | 54 572 | 36 356 | 24 424 |
 
-The door gap was closed on 22 December 2026 (`FOLD_BACK`) and is not installed yet: the game still has 53 748, 35 540 and 23 668. Install with the first command above, then run the second.
+The door gap was closed on 22 December 2026 (`FOLD_BACK`). It is installed.
 
 4.61 m long, 1.91 m wide with mirrors, 1.36 m high, 2.665 m between axles. Nine moving parts: body, four wheels, bonnet, two doors and boot. Five more in the engine bay.
 

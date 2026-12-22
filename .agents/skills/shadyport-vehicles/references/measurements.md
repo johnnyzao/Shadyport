@@ -2,6 +2,14 @@
 
 Measurements of our own cars, from 21 December 2026.
 
+## Our drawn cars, 22 December 2026
+
+| | LOD0 | LOD1 | LOD2 |
+| --- | ---: | ---: | ---: |
+| Eight new cars and the Urus | 53 000 to 66 000 | 35 000 to 46 000 | 23 000 to 29 000 |
+
+What made the cars lighter to draw was not fewer triangles: small colours were merged into one material (`M_FleetTint`), which cuts draw calls, and `far.py` adds LOD3. In editor samples with the same number of draw calls, the new cars were level with the old ones. A packaged game was not measured.
+
 ## Checker comparison
 
 Same welding tolerance for all. The rows are the whole car.

@@ -20,7 +20,7 @@ The first command runs `Tests/stern_uv.py`, looks for holes and copies the six F
 ## Choices to review
 
 - Name Stern Kanzler. No badges.
-- Own engine sound. Drivetrain, gearbox and 120 km/h of the sedan class (`AShadyportCar::GearVoice`, `FleetProfile`), on the real wheelbase.
+- Own engine sound. Drivetrain, gearbox and 120 km/h of the sedan class (`ShadyportMotorGears.h`, `FleetProfile`), on the real wheelbase.
 - The cabin is the one of the Urus, 13 cm lower, with its red accents.
 - Three seats are used, as in the other cars.
 

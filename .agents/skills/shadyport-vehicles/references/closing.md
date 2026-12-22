@@ -22,9 +22,11 @@ A finding is a defect until you have seen it enlarged. If it belongs to the desi
 
 **When Unreal shows something the detector does not, repair the detector first.** That is how the turned faces were found: the file was right, the game turned some thirty faces, and the detector drew the file and not the game.
 
-The detector ignores lines one pixel wide (0.3 cm), because panel gaps look the same. It also counts dark trims as one colour, so a dark fleck on a dark roof needs your eyes. And it only draws the closed car: open everything in Unreal. Zoom on every corner where three sheets meet: lamp corners, tail corners and pillar feet.
+The detector ignores lines one pixel wide (0.3 cm), because panel gaps look the same. It also counts dark trims as one colour, so a dark fleck on a dark roof needs your eyes. And it only draws the closed car, from outside: open everything in Unreal and look from inside too. Zoom on every corner where three sheets meet: lamp corners, tail corners and pillar feet.
 
 If it stops for lack of memory, that is not a finding and not a pass. Free the memory and run it again. The build refuses the installation in both cases.
+
+LOD1 and LOD2 may keep marks under about 4 cm2 that show lining and not background, after they were seen in `-Mode Far`. Write them in the README of the car.
 
 The Urus was accepted before this gate existed and has no `known.txt`. The detector lists its exhausts, arches and lamps, and a few small real holes. Before installing a new Urus, go through that list once: fix the real ones and write the reasons for the others.
 
@@ -39,7 +41,7 @@ python Tools/RunTest.py -n 1 -- Tests/Lambo.ps1 -Panels
 python Tools/RunTest.py -n 1 -- Tests/Lambo.ps1
 ```
 
-The pictures go to a new `output/lambo-<date>` folder. View them together first, then enlarge at full size: both ends of the bonnet edge, lamp corners, bumper corners, the top of the side intakes, window corners, the handle, and the underside of every open lid. The last three defects of the Lambo passed all four earlier gates and were found this way: a crumpled bumper edge, a dark fleck at a window corner and a pale bar under the engine cover. A new car needs the same four captures in its own test.
+The pictures go to a new `output/lambo-<date>` folder. View them together first, then enlarge at full size: both ends of the bonnet edge, lamp corners, bumper corners, the top of the side intakes, window corners, the handle, and the underside of every open lid. The last three defects of the Lambo passed all four earlier gates and were found this way: a crumpled bumper edge, a dark fleck at a window corner and a pale bar under the engine cover. A drawn car uses `Tests/<Car>.ps1` with `-Mode`, see [game](game.md).
 
 ## What is seen, why, and what fixes it
 
@@ -61,6 +63,13 @@ The pictures go to a new `output/lambo-<date>` folder. View them together first,
 | Crumpled facets along a bumper edge | The surface jumps across a crease because the part above it is hidden from its sheet | `fair.py` prints `CREASE JUMP` with the place. Draw the hidden shelf as a ramp in `settle`. Under the Lambo's shoulder 2.5 cm were enough, and 4 cm swallowed the door handle |
 | A dark fleck beside a window corner | The strip under the seam followed a lid that is not flat there | It follows the lid only where both are nearly horizontal |
 | A pale bar under an open lid | The foot of a solid goes through the lining | Foot one centimetre under the skin, measured with `above` at each point, never a fixed height |
+| A thin pale line beside the windscreen pillar, seen through the glass | The street, through the door gap: the fold has no back | `FOLD_BACK = True` in `fit.py` |
+| The foot of a wing or mirror inside an open lid or door | It goes deeper than the lining | End it about 1.2 cm under the skin |
+| Lamps, trim or panels that look wrong from afar and right from near | A lower level of detail, not the light. Seen by the player in the Supra and the Porsche | Look at LOD1, LOD2 and LOD3 at their real distance with `-Mode Far`, and fix the level. `-FleetClassic` turns LOD3 off to compare |
+| An amber lamp that goes dark in the shade | A `Bay` colour | Slot `amber` |
+| A dark tooth under the sill, at the arch | The arch liner goes out beyond a tucked sill | Limit it to the edge of the skin |
+| The car does not appear, `FLEET_MESH FAIL load` | Empty part, wrong count of parts, or a wheel slot that is not `rubber` or `gasket` on the tread | See the parts in [game](game.md) |
+| A pale patch under the console with a door open | The opening of the far door | Not a defect. Close the doors and look again |
 | A black rectangle beside a window, or a strip under the sill | Bay, well or old cabin comes out through the new skin | Clamp the old cabin under the roof (`under_roof`), keep wells above the sill, skip upright edges when building tubs |
 
 ## Rules for separate solids

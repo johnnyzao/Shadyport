@@ -11,7 +11,7 @@ Apply the [root rules](../../../AGENTS.md), [shadyport-graphics](../shadyport-gr
 
 **The source mesh is a ruler, never the game mesh.** Material borders and panel gaps are drawn as lines first and become edges of a new mesh. Do not decimate the source and cut it afterwards: decimation moves the edges away from the real borders, and every cut then leaves slivers, teeth and paint on the wrong side. That is what broke the first Urus and Lambo.
 
-The shared builder is `Tools/Atelier/CarBody/`. The Urus and the Lambo were made with it, were accepted by the player in the game, and are the two worked examples, in `cars/auroch/` and `cars/lambo/`. Start a new car from the Lambo: it uses every option learned since the Urus.
+The shared builder is `Tools/Atelier/CarBody/`. Ten cars were made with it, each with its lines in `cars/<car>/`. Copy the one whose doors, lids and engine are nearest: the table is in [Drawing the body](references/drawing.md).
 
 ## Choose the path
 
@@ -21,7 +21,7 @@ The shared builder is `Tools/Atelier/CarBody/`. The Urus and the Lambo were made
 | A GLB arrives, from Tripo or elsewhere | [Intake](references/intake.md): measure it, split it into solids and skin, then build |
 | There is only an idea or a picture | Concept and authorisation first, then the intake path |
 
-Both paths meet in [Drawing the body](references/drawing.md), which holds the lines, the regions and the lessons behind each rule. Read it before writing or changing a `car.py`. Then both go through the five gates of [Closing the body](references/closing.md), which also lists every defect seen so far with its cause and fix. Read it before adding a solid, when the player circles a hole, shard or line, and before installing. Budgets and measurements are in [measurements](references/measurements.md).
+Both paths meet in [Drawing the body](references/drawing.md), which holds the lines, the regions and the lessons behind each rule. Read it before writing or changing a `car.py`. Then both go through the five gates of [Closing the body](references/closing.md), which also lists every defect seen so far with its cause and fix. Read it before adding a solid, when the player circles a hole, shard or line, and before installing. A new car then goes through [Putting a car in the game](references/game.md): tables, parts, glass, seats, tests, engine sound and name. It also says how to take a car out. Budgets and measurements are in [measurements](references/measurements.md).
 
 ## The build
 
@@ -37,7 +37,7 @@ Both paths meet in [Drawing the body](references/drawing.md), which holds the li
 python -B Tools/Atelier/CarBody/build.py <car>
 ```
 
-`--measure` makes new sheets, `--lod 0` builds one level, `--install` copies to `Content/Shadyport/Fleet`. It works in `output/<car>-body`, runs `Tests/<car>_uv.py`, and before installing runs `look_for_holes.py`. Lower levels are installed only for cars whose loader reads them.
+`--measure` makes new sheets, `--lod 0` builds one level, `--install` copies to `Content/Shadyport/Fleet`. It works in `output/<car>-body`, runs `Tests/<car>_uv.py`, and before installing runs `look_for_holes.py`. It also makes the far level (LOD3) with `far.py`. The first time a car is installed, create its empty LOD files in `Content/Shadyport/Fleet`: the installer skips names that are not there. **A retouch that was built and not installed is not in the game**: say so in the README, and install or drop it before closing.
 
 ```powershell
 blender -b --factory-startup -P Tools/Atelier/CarBody/view.py -- output/<car>-body/carfleet <car> output/<car>-body/r 0
@@ -60,9 +60,18 @@ Check which end holds the engine before modelling the bays. A mid-engined car ca
 - Doors, bonnet and boot open on closed, lined spaces, with no daylight and no slits from any angle, including from inside.
 - Unreal Development captures cover near and game distance, both sides, everything open, steering at both ends, glass, and at least three contrasting paints. White hides dents and black hides seams.
 - Rebuilding any other modelled car still gives byte-identical files. A change to the shared builder that a car does not need must be an option of the new car.
+- A new car also passes the tests of [game](references/game.md), and the rows of the older cars are identical.
 - The player has seen it in the game. Until then it is installed, not finished.
 - The car README records source, hash, licence, parts, triangles, tests and what was not tested.
 
+## Several cars at once
+
+- One session per car up to the finished mesh. Lines, builds and renders do not collide.
+- Registration goes one car at a time, in the order of the IDs, because all of them write the same tables. The next session adds only what differs.
+- Unreal tests share one queue. A job that asks for two or more places holds back the later ones: send the jobs of one place first.
+- A pause agreed with the player, such as "stop at the GLB", goes to every session in the same words.
+- One session gathers names, sounds and the commit. Commit each car apart when the player wants to follow them, and before the shared changes pile up.
+
 ## Keep the skill current
 
-Every defect a player finds teaches three places, in the same task: the builder or the car's files, the check that should have seen it, and the table in [closing](references/closing.md). A lesson that lives only in a conversation will be paid for again with the next car.
+Every defect a player finds teaches three places, in the same task: the builder or the car's files, the check that should have seen it, and the table in [closing](references/closing.md). Notes and tools in `output/` are local and get lost: what the next car needs comes here before the car is closed. A lesson that lives only in a conversation will be paid for again with the next car.
