@@ -1,4 +1,5 @@
 #include "ShadyportContact.h"
+#include "ShadyportBulletMarks.h"
 #include "ShadyportPitting.h"
 #include "Algo/Count.h"
 #include "ShadyportCar.h"
@@ -138,9 +139,13 @@ namespace ShadyportContact
     {
         if (auto* Fx=Pool(World)) Fx->PlayDrag(Ground,Side,Velocity);
     }
-    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Fixed)
+    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind)
     {
-        if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,Fixed);
+        if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,false);
+    }
+    bool Keeps(const AActor* Actor)
+    {
+        return Actor && (Actor->ActorHasTag("ShadyportGenerated") || Actor->ActorHasTag("ShadyportBlockScene"));
     }
     void ShatterGlass(UWorld* World,const FVector& Point,const FVector& Normal,float Strength,const FVector& Carry)
     {
@@ -352,6 +357,7 @@ void AShadyportContactFX::ResetPool()
     for (auto& Mesh:Chips) Mesh->SetVisibility(false);
     for (auto& Mesh:Marks) Mesh->SetVisibility(false);
     NextChip=NextPrint=0;
+    ShadyportBulletMarks::Clear(GetWorld());
     SetActorTickEnabled(false);
 }
 
@@ -366,7 +372,7 @@ void AShadyportContactFX::PlayContact(FVector Point,FVector Normal,uint8 Kind,bo
     LastPoint=Point;
     LastKind=Kind;
 #endif
-    // A small irregular two-tone impression on immobile faces only.
+    // The star a car leaves on glass. Shots leave their own marks in ShadyportBulletMarks.
     if (Fixed)
     {
         const int32 Slot=NextPrint;
@@ -474,6 +480,9 @@ void AShadyportContactFX::Tick(float Dt)
 }
 
 #if !UE_BUILD_SHIPPING
-int32 AShadyportContactFX::MarkCount() const { return Algo::CountIf(Prints,[](const FMark& M){return M.Left>0;}); }
+int32 AShadyportContactFX::MarkCount() const
+{
+    return Algo::CountIf(Prints,[](const FMark& M){return M.Left>0;})+ShadyportBulletMarks::Count(GetWorld());
+}
 int32 AShadyportContactFX::ChipCount() const { return Algo::CountIf(Flight,[](const FChip& C){return C.Life>0;}); }
 #endif

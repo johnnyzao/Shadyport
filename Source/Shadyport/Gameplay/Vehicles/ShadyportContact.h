@@ -23,7 +23,12 @@ namespace ShadyportContact
 
     // Refine only the cosmetic endpoint of an existing solid hit. No change to game rules.
     void Dress(UWorld* World,FHitResult& Hit,uint8& Kind,bool AudioDetail=false);
-    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Fixed);
+    // Chips of a shot. Marks are drawn by ShadyportBulletMarks.
+    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind);
+    // The four visual finishes only: brick and unknown surfaces look like stone.
+    inline uint8 Look(uint8 Kind) { return Kind==Brick || Kind==Unmapped ? uint8(Stone) : Kind; }
+    // Scenery that never moves and can keep a mark.
+    bool Keeps(const AActor* Actor);
     // Splinters of glass that fly, fall and glint on the ground. Strength 0..1.
     void ShatterGlass(UWorld* World,const FVector& Point,const FVector& Normal,float Strength,const FVector& Carry=FVector::ZeroVector);
 }

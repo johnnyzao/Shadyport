@@ -56,6 +56,8 @@ The bullets of each weapon stay in it when you stow, swap or drop it. A swap hal
 
 Each shot drops the empty casing of the weapon's calibre, with the colours of the ammunition icons. They are simple cylinders, drawn on each screen from `RemotePulse`, with no new data on the network. There are at most 48 at the same time, less than 30 m from the camera, and they disappear after 3.5 seconds. The look is in `ShadyportCasings.cpp` and the exit point in `ShadyportAccessories::Port`, which uses the `Layout` of each model. The test is `Tests/field_inventory.py --casings`.
 
+Each shot on fixed scenery leaves a hole with the round of that calibre stuck in it (22/12/2026). Every shotgun pellet leaves its own. There are at most 96, for 25 seconds, drawn on each screen from `Impact` and `RemotePulse` with no new data on the network. The code is `ShadyportBulletMarks.cpp` and the sources are in [Bullet marks](../Assets/Effects/BulletMarks/README.md).
+
 The Bay keeps the two replicated slots, the one for the main weapon and the one for the pistol. The server validates the pace, the contacts and the reload. The trajectories of one action arrive together at the observer, with one sound event. The same actor counts once per action. The Dock starts the spread pattern on each press. In the Bay the index comes from the charge used in the shared slot. The reload times and reserves above are those of the Dock.
 
 ### Handling and attachments · revision B

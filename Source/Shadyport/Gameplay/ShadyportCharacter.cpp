@@ -1058,7 +1058,7 @@ uint16 AShadyportCharacter::TraceAttempt(FRotator View,float Third,float Shoulde
         }
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
-        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("ShadyportGenerated") || Surface->ActorHasTag("ShadyportBlockScene")),
+        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,ShadyportContact::Keeps(Surface),
             Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Rubber,
             Vehicle && Vehicle->IsAudioLamp(Address));
     }

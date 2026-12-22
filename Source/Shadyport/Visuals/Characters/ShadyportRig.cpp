@@ -10,6 +10,8 @@
 #include "ShadyportTradeRules.h"
 #include "ShadyportAccessories.h"
 #include "ShadyportCasings.h"
+#include "ShadyportBulletMarks.h"
+#include "ShadyportFieldGrid.h"
 #include "ShadyportCaldera.h"
 #include "ShadyportCity.h"
 #include "ShadyportShipyard.h"
@@ -828,6 +830,23 @@ void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQua
             else if (ShadyportRewind::Testing())
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TRAIL_TEST event=echo frame=%llu"),GFrameCounter);
             ShadyportCasings::Eject(*this,ShadyportAccessories::Port(*OuterProp,DesignIndex()),OuterProp->GetRightVector(),DesignIndex());
+            const uint8 Ammo=ShadyportFieldGrid::AmmoOf(DesignIndex());
+            if (Ammo==ShadyportFieldGrid::AmmoBase+ShadyportFieldGrid::ShotgunShells)
+            {
+                // Impact reports one contact per object. Every pellet leaves its own hole, found again at its endpoint.
+                const FCollisionQueryParams Query(SCENE_QUERY_STAT(ShadyportPelletMark),false,this);
+                for (const FVector EndPoint:EndPoints)
+                {
+                    if (FVector::DistSquared(Viewer->GetActorLocation(),EndPoint)>FMath::Square(5400.)) continue;
+                    const FVector Travel=(EndPoint-ShotOrigin()).GetSafeNormal();
+                    FHitResult Hit;
+                    uint8 Kind=ShadyportContact::Stone;
+                    uint64 Address=0;
+                    ShadyportContact::Resolve(GetWorld(),EndPoint-Travel*30.,EndPoint+Travel*6.,Query,Hit,Kind,Address);
+                    if (Hit.bBlockingHit && ShadyportContact::Keeps(Hit.GetActor()))
+                        ShadyportBulletMarks::Add(GetWorld(),Hit.ImpactPoint,Hit.ImpactNormal,Travel,ShadyportContact::Look(Kind),Ammo);
+                }
+            }
         }
     }
     if (Local) return;
@@ -848,12 +867,16 @@ void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQua
 void AShadyportCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_NetQuantizeNormal Normal,uint8 Surface,bool bFixed,bool bCarPanel,bool bTyre,bool bLamp)
 {
     if (GetNetMode()==NM_DedicatedServer) return;
-    const uint8 Visual=(Surface==ShadyportContact::Brick || Surface==ShadyportContact::Unmapped) ? uint8(ShadyportContact::Stone) : Surface;
+    const uint8 Visual=ShadyportContact::Look(Surface);
     if (Visual>=ShadyportContact::Count) return;
     auto* PC=GetWorld()->GetFirstPlayerController();
     const auto* Viewer=PC ? Cast<AShadyportCharacter>(PC->GetPawn()) : nullptr;
     if (!Viewer || FVector::DistSquared(Viewer->GetActorLocation(),Point)>FMath::Square(5400.)) return;
-    ShadyportContact::Show(GetWorld(),Point,Normal,Visual,bFixed);
+    ShadyportContact::Show(GetWorld(),Point,Normal,Visual);
+    // The pellets of a shotgun are marked one by one in RemotePulse.
+    const uint8 Ammo=ShadyportFieldGrid::AmmoOf(DesignIndex());
+    if (bFixed && Ammo!=ShadyportFieldGrid::AmmoBase+ShadyportFieldGrid::ShotgunShells)
+        ShadyportBulletMarks::Add(GetWorld(),Point,Normal,Point-ShotOrigin(),Visual,Ammo);
     if (!IsLocallyControlled()) return;
     UShadyportPanelAudio::Play(this,Surface,bTyre,bLamp,bCarPanel);
 }

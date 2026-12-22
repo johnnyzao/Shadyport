@@ -1,0 +1,19 @@
+{
+ "SM_Mark_Stone0": 2,
+ "SM_Mark_Stone1": 2,
+ "SM_Mark_Stone2": 2,
+ "SM_Mark_Metal0": 2,
+ "SM_Mark_Metal1": 2,
+ "SM_Mark_Metal2": 2,
+ "SM_Mark_Glass0": 2,
+ "SM_Mark_Glass1": 2,
+ "SM_Mark_Glass2": 2,
+ "SM_Mark_Wood0": 2,
+ "SM_Mark_Wood1": 2,
+ "SM_Mark_Wood2": 2,
+ "SM_Round_Pistol": 84,
+ "SM_Round_SMG": 108,
+ "SM_Round_Rifle": 132,
+ "SM_Round_Sniper": 132,
+ "SM_Round_Shotgun": 108
+}
