@@ -177,11 +177,13 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
     {
         const float GA=bPage ? 1.f : MenuMaster;
         const auto Shade=[&](float Alpha) { return Color(6,10,18,Alpha*GA); };
+        // The map has no text on the left: the bench stays in view.
+        const float Side=bPage ? 1.f : Player.WorldMap.Rows;
         if (bPage && bScene) FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
             ESlateDrawEffect::None,Shade(.5f));
         FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
-            {FVector2f::ZeroVector,Shade(.88f)},
-            {FVector2f(Origin.X+307*S,0),Shade(.6f)},
+            {FVector2f::ZeroVector,Shade(.88f*Side)},
+            {FVector2f(Origin.X+307*S,0),Shade(.6f*Side)},
             {FVector2f(Origin.X+(bPage ? 900 : 614)*S,0),Shade(0)},
             {FVector2f(ViewSize.X,0),Shade(0)}
         },Orient_Vertical);

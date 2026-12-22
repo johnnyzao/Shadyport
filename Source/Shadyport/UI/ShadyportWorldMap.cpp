@@ -10,26 +10,16 @@ namespace
     using ShadyportDrumMenu::Smooth;
     using ESound = ShadyportSfx::EMenu;
 
-    struct FPlace { const TCHAR* Name; const TCHAR* Line1; const TCHAR* Line2; const TCHAR* Cta; const TCHAR* Going; EResult Result; };
+    struct FPlace { const TCHAR* Name; const TCHAR* Going; EResult Result; };
     const FPlace Places[PlaceCount] = {
-        {TEXT("Porto/Gaia"), TEXT("Two riverbanks, three bridges and narrow streets."), TEXT("Sell your loot at either dock."),
-            TEXT("Enter Porto/Gaia"), TEXT("Entering Porto/Gaia"), EResult::EnterTwin},
-        {TEXT("Marina"), TEXT("A yacht basin, a hillside and a fishing peninsula."), TEXT("Sell your loot at the marina dock."),
-            TEXT("Enter the Marina"), TEXT("Entering the Marina"), EResult::EnterMarina},
-        {TEXT("My Base"), TEXT("Private base, off the servers."), TEXT("Location still to be chosen."),
-            TEXT("Enter base"), TEXT("Entering base"), EResult::EnterHome},
-        {TEXT("TestZone"), TEXT("Try weapons and vehicles."), TEXT("The equipment is free."),
-            TEXT("Enter TestZone"), TEXT("Entering TestZone"), EResult::EnterTestZone},
+        {TEXT("Porto/Gaia"), TEXT("Entering Porto/Gaia"), EResult::EnterTwin},
+        {TEXT("Marina"), TEXT("Entering the Marina"), EResult::EnterMarina},
+        {TEXT("My Base"), TEXT("Entering base"), EResult::EnterHome},
+        {TEXT("TestZone"), TEXT("Entering TestZone"), EResult::EnterTestZone},
     };
 
-    // The list stands on the same line as the menu rows. The chosen destination opens downwards.
-    constexpr float Edge = ShadyportMenu::Edge, Bottom = 623.5f, RowStep = 38, OpenHeight = 160, ListWidth = 400;
-    constexpr float EscMid = 676, NameDrop = 31, NamePx = 14.6f;
+    constexpr float Edge = ShadyportMenu::Edge, EscMid = 676, NameDrop = 31, NamePx = 14.6f;
     constexpr float Confirm = 1.25f;    // seconds from the choice to the travel
-    float RowTop(const FMap& M, int32 Row)
-    {
-        return Bottom - RowStep * (PlaceCount - 1) - OpenHeight + RowStep * Row + (Row > M.Focus ? OpenHeight - RowStep : 0);
-    }
 
     FString Capitals(const TCHAR* Source) { return ShadyportType::Upper(ShadyportText::Show(Source)); }
 
@@ -54,17 +44,29 @@ namespace
         M.Cue = ESound::Back;
         return EResult::Close;
     }
-    // Destination under the pointer, in the list or on the chart.
+    // Destination under the pointer: the nearest round, with its name.
     int32 PlaceAt(const FMap& M, FVector2D At)
     {
+        int32 Best = INDEX_NONE;
+        double Near = 50;
+        for (int32 I = 0; I < PlaceCount && M.bSpots; ++I)
+            if (const double D = FVector2D::Distance(M.Spot[I] + FVector2D(0, 12), At); D < Near) { Near = D; Best = I; }
+        return Best;
+    }
+    // Destination that lies that way on the map. Without a picture the order of the keys decides.
+    int32 Towards(const FMap& M, FVector2D Way)
+    {
+        if (!M.bSpots) return (M.Focus + (Way.X + Way.Y > 0 ? 1 : PlaceCount - 1)) % PlaceCount;
+        int32 Best = M.Focus;
+        double Least = MAX_dbl;
         for (int32 I = 0; I < PlaceCount; ++I)
         {
-            if (ShadyportHaze::In(At, Edge - 12, RowTop(M, I), ListWidth, I == M.Focus ? OpenHeight : RowStep)) return I;
-            if (!M.bSpots) continue;
-            const float W = ShadyportDrumMenu::FPen::Width(Capitals(Places[I].Name), NamePx) + 16;
-            if (ShadyportHaze::In(At, M.Spot[I].X - W * .5f, M.Spot[I].Y - 14, W, NameDrop + 26)) return I;
+            const FVector2D To = M.Spot[I] - M.Spot[M.Focus];
+            const double Along = FVector2D::DotProduct(To, Way), Aside = FMath::Abs(FVector2D::CrossProduct(To, Way));
+            if (I == M.Focus || Along <= 4) continue;
+            if (const double Cost = Along + 2 * Aside; Cost < Least) { Least = Cost; Best = I; }
         }
-        return INDEX_NONE;
+        return Best;
     }
 }
 
@@ -76,7 +78,7 @@ void Open(FMap& M, bool bAtOnce)
     if (M.Fly <= 0 || bAtOnce) M = FMap();
     M.Entering = INDEX_NONE;
     M.Enter = 0;
-    if (bAtOnce) { M.Fly = Length; M.Rows = 0; M.List = M.Names = 1; }
+    if (bAtOnce) { M.Fly = Length; M.Rows = 0; M.Back = M.Names = 1; }
 }
 
 EResult Tick(FMap& M, bool bOpen, float Dt)
@@ -91,7 +93,7 @@ EResult Tick(FMap& M, bool bOpen, float Dt)
 
     const auto Ease = [Dt](float& Value, bool bIn, float In, float Out) { Value = FMath::Clamp(Value + (bIn ? Dt / In : -Dt / Out), 0.f, 1.f); };
     Ease(M.Rows, !bOpen && M.Fly < NearMenu, .42f, .31f);
-    Ease(M.List, bOpen && M.Fly >= LampAt, .64f, .14f);
+    Ease(M.Back, bOpen && M.Fly >= LampAt, .3f, .14f);
     Ease(M.Names, bOpen && M.There(), .25f, .14f);
     if (M.Entering == INDEX_NONE) return EResult::None;
     M.Enter += Dt;
@@ -108,42 +110,13 @@ int32 Paint(const FMap& M, const FGeometry& G, FSlateWindowElementList& Out, int
     const FVector2f View(G.GetLocalSize());
     const float S = FMath::Max(.01f, FMath::Min(View.X / 1280.f, View.Y / 720.f));
     const ShadyportDrumMenu::FPen P(G, Out, Layer, S, nullptr);
-    const auto Chosen = ShadyportDrumMenu::Gold;
     const float Stay = M.Entering == INDEX_NONE ? 1 : 1 - Part(M.Enter, 0, .3f);
     const auto Tint = [](FLinearColor C, float A) { return C.CopyWithNewOpacity(C.A * A); };
 
-    // The rows come in from the edge, one after the other.
-    const auto In = [&](int32 I, float& Slide)
+    if (const float A = M.Back * Stay; A > .005f)
     {
-        const float T = M.List * .64f, From = I * .045f;
-        Slide = -34 * (1 - ShadyportDrumMenu::Out(T, From, From + .5f));
-        return Part(T, From, From + .3f) * Stay;
-    };
-    float Slide = 0;
-    const float Head = In(0, Slide);
-    if (Head > .005f)
-    {
-        P.Title(Edge, 70, 31.1f, Capitals(TEXT("Map")), Tint(Ivory, Head), 0, false, true);
-        P.Label(Edge, EscMid, 12.8f, TEXT("Esc"), Tint(Ivory, Head), 0, false, true);
-        P.Note(Edge + ShadyportDrumMenu::FPen::Width(TEXT("Esc"), 12.8f) + 7, EscMid, 14.25f, TEXT("Back"), Tint(RGB(0xC6CFD9), Head), 0, false, true);
-    }
-    for (int32 I = 0; I < PlaceCount; ++I)
-    {
-        const float A = In(I, Slide), X = Edge + Slide, Top = RowTop(M, I);
-        if (A <= .005f) continue;
-        if (I != M.Focus)
-        {
-            P.Label(X, Top + RowStep * .5f, 29.1f, Capitals(Places[I].Name), Tint(RGB(0xC3C6CA), A), 0, false, true);
-            continue;
-        }
-        P.Title(X, Top + 30, 51.9f, Capitals(Places[I].Name), Tint(Chosen, A), 0, false, true);
-        P.Note(X, Top + 76, 15.2f, Places[I].Line1, Tint(RGB(0xE3E8EE), A), 0, false, true);
-        P.Note(X, Top + 98.4f, 15.2f, Places[I].Line2, Tint(RGB(0xE3E8EE), A), 0, false, true);
-        const float Mid = Top + 132, W = ShadyportDrumMenu::FPen::Width(TEXT("Enter"), 12) + 13;
-        const FSlateRoundedBoxBrush Key(FLinearColor::White, 3.f, FLinearColor(1, 1, 1, .55f * A), 1.f);
-        FSlateDrawElement::MakeBox(Out, ++Layer, P.At(X, Mid - 9.5f, W, 19), &Key, ESlateDrawEffect::None, FLinearColor::Transparent);
-        P.Label(X + W * .5f, Mid, 12, TEXT("Enter"), Tint(Ivory, A), 0, true);
-        P.Label(X + W + 9, Mid, 14.6f, Capitals(Places[I].Cta), Tint(Ivory, A), 0, false, true);
+        P.Label(Edge, EscMid, 12.8f, TEXT("Esc"), Tint(Ivory, A), 0, false, true);
+        P.Note(Edge + ShadyportDrumMenu::FPen::Width(TEXT("Esc"), 12.8f) + 7, EscMid, 14.25f, TEXT("Back"), Tint(RGB(0xC6CFD9), A), 0, false, true);
     }
 
     // The chosen name lies on lit paper: dark ink.
@@ -171,8 +144,11 @@ EResult Key(FMap& M, const FKey& K)
     else if (K == EKeys::Three || K == EKeys::NumPadThree) Choose(M, 2);
     else if (K == EKeys::Four || K == EKeys::NumPadFour) Choose(M, 3);
     else if (!M.There()) return EResult::None;
-    else if (K == EKeys::Right || K == EKeys::Down || K == EKeys::Tab || K == EKeys::MouseScrollDown) Choose(M, (M.Focus + 1) % PlaceCount);
-    else if (K == EKeys::Left || K == EKeys::Up || K == EKeys::MouseScrollUp) Choose(M, (M.Focus + PlaceCount - 1) % PlaceCount);
+    else if (K == EKeys::Tab) Choose(M, (M.Focus + 1) % PlaceCount);
+    else if (K == EKeys::Right) Choose(M, Towards(M, {1, 0}));
+    else if (K == EKeys::Left) Choose(M, Towards(M, {-1, 0}));
+    else if (K == EKeys::Down) Choose(M, Towards(M, {0, 1}));
+    else if (K == EKeys::Up) Choose(M, Towards(M, {0, -1}));
     return EResult::None;
 }
 

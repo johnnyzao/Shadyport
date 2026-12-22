@@ -28,13 +28,13 @@ Review with `-ShadyportBasementProbe=<folder>` on `/Game/Shadyport/Maps/Menu -ga
 
 Approved by the player on 22 December 2026, chosen from five proposals. It replaces the map that opened through the barrel.
 
-- **Move.** One shot of 1.8 seconds, from the character to the bench under the rifles. The menu rows leave to the left. The lamp over the bench strikes on the way and brings the title and the list. The second lamp lights the destination. **Esc** goes back the same way, a little faster, also half way. **Enter** during the shot skips it.
+- **Move.** One shot of 1.8 seconds, from the character to the bench under the rifles. The menu rows leave to the left. The lamp over the bench strikes on the way. The second lamp lights the destination. **Esc** goes back the same way, a little faster, also half way. **Enter** during the shot skips it.
 - **Bench.** A paper map with a standing round on each destination. The lamp follows the choice.
-- **List.** Porto/Gaia, Marina, My Base and TestZone, on the edge of the menu rows and with the keys `1` to `4`. The chosen one is gold and opens its description. The names also sit on the map, in dark ink where the paper is lit.
+- **Choosing.** Only on the map, at the player's request on 22 December 2026: no title, list or description. The mouse lights the nearest destination and a click enters. The arrows go to the destination that lies that way, the keys `1` to `4` are Porto/Gaia, Marina, My Base and TestZone, and **Enter** confirms. Each name sits under its round, in dark ink where the paper is lit. Only **Esc · Back** stays in the corner.
 - **Entering.** The other lights go out, the camera falls towards the destination and the picture goes black.
 - **Weight.** The character rests while the map is on screen. The two lamps are off in the menu.
 
-The bench, the paper, the rounds and the lamps come from `world_map()` in `Tools/Menu/build_menu_basement.py`, with the originals in `Assets/Interface/Menu/Basement`. The camera and the light are in `ShadyportMenuScene.cpp` and the list is in `ShadyportWorldMap.h/.cpp`. The position of each destination is only written in the Python file: the game reads it from the actors tagged `Map…`.
+The bench, the paper, the rounds and the lamps come from `world_map()` in `Tools/Menu/build_menu_basement.py`, with the originals in `Assets/Interface/Menu/Basement`. The camera and the light are in `ShadyportMenuScene.cpp` and the choice is in `ShadyportWorldMap.h/.cpp`. The position of each destination is only written in the Python file: the game reads it from the actors tagged `Map…`.
 
 # Settings · Drum
 

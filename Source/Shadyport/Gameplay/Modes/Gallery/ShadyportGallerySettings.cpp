@@ -81,7 +81,7 @@ void AShadyportGallery::MenuProbe(const FString& Folder)
         {2.7f,Press(EKeys::Enter)},{3.8f,Press(EKeys::Down)},{4.2f,Tab(EPage::Graphics)},{4.8f,Tab(EPage::Controls)},
         {5.4f,Tab(EPage::Audio)},{6.f,Tab(EPage::Keys)},{6.6f,Tab(EPage::Crosshair)},{7.2f,Tab(EPage::General)},
         {7.6f,Press(EKeys::Escape)},{8.9f,[](AShadyportGallery& G){ G.MenuRow=ShadyportMenu::Map; }},
-        {9.6f,Press(EKeys::Enter)},{12.2f,Press(EKeys::Down)},{12.9f,Press(EKeys::Down)},{13.6f,Press(EKeys::Four)},
+        {9.6f,Press(EKeys::Enter)},{12.2f,Press(EKeys::Tab)},{12.9f,Press(EKeys::Left)},{13.6f,Press(EKeys::Four)},
         {14.4f,Press(EKeys::Escape)},{16.6f,Press(EKeys::Enter)},{17.6f,Press(EKeys::Escape)},{17.8f,Press(EKeys::Enter)},
         {19.4f,[](AShadyportGallery& G)
         {
@@ -160,7 +160,7 @@ void AShadyportGallery::BasementProbe(const FString& Folder)
     At(Time+2.6f,Shot(TEXT("map")));
     for (int32 I=1;I<ShadyportWorldMap::PlaceCount;++I)
     {
-        At(Time+5.4f+(I-1)*.8f,[](AShadyportGallery& G) { G.Action(EKeys::Down); });
+        At(Time+5.4f+(I-1)*.8f,[](AShadyportGallery& G) { G.Action(EKeys::Tab); });
         At(Time+6.f+(I-1)*.8f,Shot(FString::Printf(TEXT("map-%d"),I)));
     }
     At(Time+8.f,[](AShadyportGallery& G) { G.Action(EKeys::Escape); });

@@ -9,10 +9,11 @@ struct FGeometry;
 
 // World map of PLAY: a paper chart on the wall bench of the basement, approved on 2026-12-22.
 // The bench, the chart and the lamps are the level MenuBasement; AShadyportMenuScene moves the camera and the light.
-// Here: the state of the shot, the list of destinations and their names over the chart. Units are 1280 by 720.
+// The player chooses on the chart itself, with no list. Here: the state of the shot and the names over the chart.
+// Units are 1280 by 720.
 namespace ShadyportWorldMap
 {
-    // In the order of the list and of the keys 1 to 4. TestZone is temporary.
+    // In the order of the keys 1 to 4. TestZone is temporary.
     enum EPlace : int32 { Twin, Marina, Home, TestZone, PlaceCount };
     enum class EResult { None, Close, EnterMarina, EnterHome, EnterTwin, EnterTestZone };
 
@@ -26,7 +27,7 @@ namespace ShadyportWorldMap
         float Since = 10;       // seconds since the destination changed
         float Enter = 0;        // seconds since the destination was confirmed
         float Rows = 1;         // menu rows and wallet: 1 in place, 0 gone
-        float List = 0;         // title, destinations and Esc: 1 in place
+        float Back = 0;         // Esc hint: 1 in place
         float Names = 0;        // names over the chart
         bool bSent = false;
         // Where the scene shows each destination. The panel fills it before painting.
