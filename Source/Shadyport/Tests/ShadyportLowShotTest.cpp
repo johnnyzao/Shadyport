@@ -41,6 +41,21 @@ struct FShadyportLowShotTest
             Runner->bCompact=false;
             // Without a controller the runner has no movement mode, and cannot crouch.
             Runner->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+            Runner->Charge=Runner->Capacity();
+            Runner->SelectDesign(Runner->DesignIndex(),true);
+            const bool Stowed=Runner->bHolstered;
+            Runner->SelectDesign(Runner->DesignIndex(),true);
+            const double Delay=Runner->EquipUntil-Runner->Clock();
+            const int32 Loaded=Runner->Ammo();
+            Runner->ResolveAttempt(FRotator::ZeroRotator,1,0,1);
+            const bool Blocked=Runner->Ammo()==Loaded;
+            Runner->EquipUntil=Runner->Clock();
+            Runner->ResolveAttempt(FRotator::ZeroRotator,1,0,1);
+            const bool Ready=Runner->Ammo()==Loaded-1;
+            const bool Redraw=Stowed && !Runner->bHolstered && FMath::IsNearlyEqual(Delay,.15,.0001) && Blocked && Ready;
+            bPassed&=Redraw;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REDRAW %s delay=%.3f blocked=%d ready=%d"),
+                Redraw ? TEXT("PASS") : TEXT("FAIL"),Delay,int(Blocked),int(Ready));
             if (bLow && (!Runner->SetLowHeight(ShadyportLocomotion::CrouchHalfHeight) || Runner->LowEyeHeight()>30.f))
             {
                 bPassed=false;

@@ -14,6 +14,64 @@
 // Runs solo in TestZone?Admin?Parque?Profile=1?Kit, whose kit holds the KA-47 (4) and the PX9-S (1).
 struct FShadyportAimPoseTest
 {
+    // Exercise the real input callbacks and the local firing tick in TestZone.
+    static void CheckRedraw(AShadyportCharacter& R,AShadyportPlayerController& PC,double Now)
+    {
+        static int32 Index=0,Phase=0;
+        static double At=0,First=-1;
+        static bool Ok=true;
+        if (Index>=6 || Now<At) return;
+        const int32 Model=Index<3 ? 1 : 4;
+        const bool Cancel=Index%3==0;
+        if (Phase==0)
+        {
+            if (!PC.FieldReady() && Now<5.) return;
+            Ok&=PC.EquipTestZoneItem(R,Model);
+            (R.bCompact ? R.SpareCharge : R.Charge)=R.Capacity();
+            At=Now+.6;
+            Phase=1;
+            return;
+        }
+        if (Phase==1)
+        {
+            R.SelectDesign(Model,true);
+            Ok&=R.bHolstered;
+            if (Index%3==1) R.StartFire();
+            Phase=2;
+            return;
+        }
+        if (Phase==2)
+        {
+            R.SelectDesign(Model,true);
+            Ok&=!R.bHolstered && FMath::IsNearlyEqual(R.EquipUntil-Now,.15,.001);
+            if (Index%3!=1) R.StartFire();
+            First=-1;
+            At=Now;
+            Phase=3;
+            return;
+        }
+        const double Age=Now-At;
+        const int32 Shots=R.Capacity()-R.Ammo();
+        if (Shots && First<0) First=Age;
+        if (Cancel && Phase==3 && Age>=.06)
+        {
+            Ok&=Age<.15;
+            R.ReleaseFire();
+            Phase=4;
+        }
+        if (Age<.5) return;
+        R.ReleaseFire();
+        const bool Pass=Cancel ? Shots==0 : First>=.149 && First<.20 && (Model==1 ? Shots==1 : Shots>1);
+        Ok&=Pass;
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REDRAW_INPUT case=%d shots=%d first=%.3f ok=%d"),Index,Shots,First,int(Pass));
+        Phase=0;
+        if (++Index==6)
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s redraw"),Ok ? TEXT("PASS") : TEXT("FAIL"));
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
     // -ShadyportAimPoseTest -RecoilTest in the standalone TestZone. Measure actual
     // control rotation and ammo after the normal input and shot paths have run.
     static void CheckRecoil(AShadyportCharacter& Runner,APlayerController& PC,double Now)
@@ -146,6 +204,7 @@ struct FShadyportAimPoseTest
         auto* PC=Cast<APlayerController>(Runner.GetController());
         const double Now=Runner.GetWorld()->GetTimeSeconds();
         if (!PC || Step>Count) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("RedrawTest"))) return CheckRedraw(Runner,*CastChecked<AShadyportPlayerController>(PC),Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("RecoilTest"))) return CheckRecoil(Runner,*PC,Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("ShellTest"))) return CheckShells(Runner,*PC,Now);
         // -AimLeft repeats every check over the left shoulder, with the mirrored left-handed hold.

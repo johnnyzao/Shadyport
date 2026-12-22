@@ -163,6 +163,7 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             if (!bToggle && !bHolstered) return;
             bHolstered=!bHolstered;
             if (bHolstered) { bAimPose=false; EndAim(); }
+            else EquipUntil=Clock()+.15;
             ForceNetUpdate();
             return;
         }

@@ -360,6 +360,13 @@ void AShadyportCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_
 void AShadyportCharacter::StartFire()
 {
     if (const auto* PC=Cast<AShadyportPlayerController>(Controller); PC && PC->FieldOpen()) return;
+    if (!Utility && OnFootNow() && !HasCase() &&
+        (bHolstered || (HolsteredModel==DesignIndex() && Clock()<EquipUntil)))
+    {
+        HolsteredModel=DesignIndex();
+        bHeldForRedraw=true;
+        return;
+    }
     // A shot always goes first.
     ShadyportLootGesture::Cancel(*this);
     if (auto* Taker=Cast<AShadyportPlayerController>(Controller))
@@ -393,6 +400,7 @@ void AShadyportCharacter::StartFire()
 }
 void AShadyportCharacter::ReleaseFire()
 {
+    bHeldForRedraw=false;
     if (Utility)
     {
         bFiring=false;
@@ -429,6 +437,7 @@ void AShadyportCharacter::PrepareThrow()
 }
 void AShadyportCharacter::StopFire()
 {
+    bHeldForRedraw=false;
     if (!WindingUp()) LocalCastDeadline=-1.;
     if (HeldUtility && IsLocallyControlled() && !HasAuthority()) ServerHoldUtility(0);
     HeldUtility=0;
@@ -624,6 +633,8 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     TumbleTick();
     if (!OnFootNow())
     {
+        HolsteredModel=INDEX_NONE;
+        bHeldForRedraw=false;
         VerticalRecoil={};
         DrawIn=0;
         FootAudio={};
@@ -725,6 +736,26 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
             PC->GetControlRotation().Yaw + X*Turn,0));
     }
     const auto* Identity=GetPlayerState<AShadyportPlayerState>();
+    // Keep a held trigger only across a redraw of the same weapon. A release
+    // cancels it without queuing a tap or starting a burst.
+    if (!bCanLook || Utility || HasCase() || PC->HasHeistGold() || ReloadUntil ||
+        (Identity && Identity->Profile==ShadyportCity::Civil))
+    {
+        HolsteredModel=INDEX_NONE;
+        bHeldForRedraw=false;
+    }
+    else if (bHolstered)
+    {
+        HolsteredModel=DesignIndex();
+        bHeldForRedraw|=bFiring && PressModel==HolsteredModel;
+    }
+    else if (HolsteredModel!=INDEX_NONE && (HolsteredModel!=DesignIndex() || Now>=EquipUntil))
+    {
+        const bool Resume=bHeldForRedraw && HolsteredModel==DesignIndex() && !bFiring;
+        HolsteredModel=INDEX_NONE;
+        bHeldForRedraw=false;
+        if (Resume) StartFire();
+    }
     if (Utility || HasCase() || (Identity && Identity->Profile==ShadyportCity::Civil))
     {
         if (Utility) bFiring=false;

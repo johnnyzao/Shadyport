@@ -334,6 +334,8 @@ private:
     bool bFiring = false;
     bool bPressPending = false;
     int32 PressModel = INDEX_NONE;
+    int32 HolsteredModel = INDEX_NONE;
+    bool bHeldForRedraw = false;
     int32 BurstLeft = 0, ServerBurstLeft = 0;
     double ServerBurstUntil = 0;
     bool bAiming = false;
