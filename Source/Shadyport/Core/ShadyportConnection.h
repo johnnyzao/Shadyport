@@ -325,7 +325,13 @@ private:
     bool FieldMouse(FVector2D& Position,float& Width,float& Height) const;
     void FieldButton(int32 Action);
     void FieldDefaultWeapon(AShadyportCharacter& Runner);
-    void MoveToFieldPouch(AShadyportCharacter& Runner,TArray<FShadyportFieldItem>& Source,FShadyportFieldItem Item,int32 Cell);
+    // A move returns the receiving stack id, or zero when refused.
+    int32 MoveFieldItem(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell);
+    UFUNCTION(Client,Reliable) void ClientFieldResult(int32 Request,int32 ItemId,bool bAccepted);
+    void PulseFieldItem(int32 ItemId,bool bAccepted);
+    struct FFieldPulse { double Started; bool bAccepted; };
+    TMap<int32,FFieldPulse> FieldPulses;
+    int32 MoveToFieldPouch(AShadyportCharacter& Runner,TArray<FShadyportFieldItem>& Source,FShadyportFieldItem Item,int32 Cell);
     bool bAdminMode=false;
     float FlightWalkAcceleration=0.f;
     void ApplyAdminFlight(AShadyportCharacter& Runner,bool bFly);

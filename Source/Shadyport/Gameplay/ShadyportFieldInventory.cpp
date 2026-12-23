@@ -826,20 +826,20 @@ int32 AShadyportPlayerController::FieldPouchSpaces() const
 }
 
 // The pouch is a row of spaces, limited by the pouch worn. What is inside belongs to the pouch, not to the wallet.
-void AShadyportPlayerController::MoveToFieldPouch(AShadyportCharacter& Runner,TArray<FShadyportFieldItem>& Source,
+int32 AShadyportPlayerController::MoveToFieldPouch(AShadyportCharacter& Runner,TArray<FShadyportFieldItem>& Source,
     FShadyportFieldItem Item,int32 Cell)
 {
     const int32 Spaces=FieldPouchSpaces();
     const bool bInside=&Source==&FieldPouch;
-    if (!Spaces) { CityNotice(TEXT("Equip a pouch first"),true); return; }
-    if (!FitsPouch(Item.Kind)) { CityNotice(TEXT("The pouch only takes consumables"),true); return; }
-    if (Cell<INDEX_NONE || Cell>=Spaces || (bInside && Cell==INDEX_NONE)) return;
+    if (!Spaces) return 0;
+    if (!FitsPouch(Item.Kind)) return 0;
+    if (Cell<INDEX_NONE || Cell>=Spaces || (bInside && Cell==INDEX_NONE)) return 0;
     const auto* Current=Find(Source,Item.Id);
     if (!Current || !(*Current==Item) || Item.Count<1 || Item.Count>StackLimit(Item.Kind) ||
-        !FitsPouchLimits(FieldPouch,Spaces) || (!bInside && Find(FieldPouch,Item.Id))) return;
+        !FitsPouchLimits(FieldPouch,Spaces) || (!bInside && Find(FieldPouch,Item.Id))) return 0;
     const bool bOwned=Item.bPersonal;
     const int32 Whole=Item.Count;
-    if (bOwned && ShadyportTrade::Amount(Wallet.Carry,Item.Kind)<Whole) return;
+    if (bOwned && ShadyportTrade::Amount(Wallet.Carry,Item.Kind)<Whole) return 0;
     Item.bPersonal=false;
     int32 Into=0;
     for (int32 Stack=FindPouchStack(FieldPouch,Item,Cell);Stack!=INDEX_NONE && Item.Count;
@@ -871,10 +871,7 @@ void AShadyportPlayerController::MoveToFieldPouch(AShadyportCharacter& Runner,TA
             Left=0;
         }
         else if (!bJoined)
-        {
-            CityNotice(Cell==INDEX_NONE ? TEXT("Not enough space in the pouch") : TEXT("The item does not fit there"),true);
-            return;
-        }
+            return 0;
     }
     if (bOwned && Whole>Left)
     {
@@ -882,8 +879,8 @@ void AShadyportPlayerController::MoveToFieldPouch(AShadyportCharacter& Runner,TA
         ClientStatement(Wallet.Encode(),-2,0);
     }
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(Runner);
-    if (!bInside) CityNotice(FString::Printf(TEXT("%s · %s"),*Describe(Item.Kind).Name,TEXT("Pouch")));
     ForceNetUpdate();
+    return Left || !Find(FieldPouch,Item.Id) ? Into : Item.Id;
 }
 
 void AShadyportPlayerController::ClearFieldLoot(AShadyportCharacter* Runner,bool bDrop,bool bDeath)
@@ -1133,24 +1130,31 @@ void AShadyportPlayerController::AdvanceShelf()
 
 void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell)
 {
+    const int32 Received=MoveFieldItem(Request,ItemId,RawZone,Cell);
+    if (Request!=QuietRequest && Request==FieldAuthorityRequest && FieldAuthorityMode)
+        ClientFieldResult(Request,Received ? Received : ItemId,Received!=0);
+}
+
+int32 AShadyportPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell)
+{
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || Runner->Out() ||
-        bVaultRejected || !bFieldReady || !Bay(GetWorld())) return;
+        bVaultRejected || !bFieldReady || !Bay(GetWorld())) return 0;
     if (FieldAuthorityMode>Mode(EMode::Player) && !CanAccessFieldTarget(*Runner))
     {
         SyncFieldTarget(*Runner);
-        return;
+        return 0;
     }
-    if (Applying && FieldApplying==ItemId) { CityNotice(TEXT("Item in use"),true); return; }
+    if (Applying && FieldApplying==ItemId) return 0;
     SyncFieldPack(*Runner);
     SyncMagazines(*Runner);
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
     auto* External=Stock(FieldTarget.Get());
     auto* Source=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
         Find(FieldPouch,ItemId) ? &FieldPouch : External && Find(*External,ItemId) ? External : nullptr;
-    if (!Source) return;
+    if (!Source) return 0;
     auto* Searched=Cast<AShadyportFieldCache>(FieldTarget.Get());
-    if (Source==External && Searched && Searched->IsHidden(ItemId)) return;
+    if (Source==External && Searched && Searched->IsHidden(ItemId)) return 0;
     FShadyportFieldItem Item=*Find(*Source,ItemId);
     const uint8 LootKind=Item.Kind;
     const int32 LootCount=Item.Count;
@@ -1170,10 +1174,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     {
         const auto* Identity=Runner->GetPlayerState<AShadyportPlayerState>();
         if (!Identity || !ShadyportRoles::CanRob(*Runner))
-        {
-            CityNotice(TEXT("Only the thief can collect valuables to extract"),true);
-            return;
-        }
+            return 0;
     }
 
     bool Reported=false;
@@ -1207,33 +1208,33 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     if (Zone==EZone::Pouch)
     {
         auto* Box=Source==External ? Cast<AShadyportFieldCache>(FieldTarget.Get()) : nullptr;
-        if (Box && Box->HeistSite==37) return;
+        if (Box && Box->HeistSite==37) return 0;
         const auto Before=FieldPouch;
-        MoveToFieldPouch(*Runner,*Source,Item,Cell);
+        const int32 Received=MoveToFieldPouch(*Runner,*Source,Item,Cell);
         for (const auto& Entry:FieldPouch)
         {
             if (Entry.Kind!=Item.Kind) continue;
             const auto* Previous=Before.FindByPredicate([&](const auto& Old){return Old.Id==Entry.Id;});
             Transferred(Entry.Count-(Previous ? Previous->Count : 0),Entry.Id,Box && Box->FurnitureIndex!=INDEX_NONE);
         }
-        return;
+        return Received;
     }
 
     if (Zone==EZone::Hotbar)
     {
-        if (Item.Kind==Case) return;
+        if (Item.Kind==Case) return 0;
         if (Source==External)
         {
-            if (!CanTakeToShortcut(FieldShortcuts,FieldPack,Item,Cell)) return;
-            ServerFieldMove_Implementation(Request,ItemId,uint8(EZone::Pack),INDEX_NONE);
+            if (!CanTakeToShortcut(FieldShortcuts,FieldPack,Item,Cell)) return 0;
+            MoveFieldItem(Request,ItemId,uint8(EZone::Pack),INDEX_NONE);
             const auto* Taken=Find(FieldPack,ItemId);
             if (!Taken)
             {
                 // The units joined a stack already in the backpack, which takes the key. Nothing moved: no key.
                 const auto* Left=Find(*External,ItemId);
-                if (Left && Left->Count==Item.Count) return;
+                if (Left && Left->Count==Item.Count) return 0;
                 Taken=FieldPack.FindByPredicate([&](const FShadyportFieldItem& Entry){return Entry.Cell!=HotbarCell && Entry.Kind==Item.Kind && !Entry.bPersonal;});
-                if (!Taken) return;
+                if (!Taken) return 0;
             }
             Item=*Taken;
             ItemId=Item.Id;
@@ -1241,26 +1242,26 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         const int32 Previous=FieldShortcuts.IndexOfByKey(ItemId);
         if (Cell==INDEX_NONE)
         {
-            if (Previous==INDEX_NONE) return;
+            if (Previous==INDEX_NONE) return 0;
             if (auto* Held=Find(FieldPack,ItemId))
             {
                 const int32 Free=FirstFit(FieldPack,*Held,ItemId);
-                if (Free==INDEX_NONE) { CityNotice(TEXT("The item does not fit there"),true); return; }
+                if (Free==INDEX_NONE) return 0;
                 Held->Cell=uint8(Free);
             }
             FieldShortcuts[Previous]=0;
         }
         else
         {
-            if (!CanBindShortcut(FieldShortcuts,FieldCarried(),FieldEquipment,Item,Cell)) return;
+            if (!CanBindShortcut(FieldShortcuts,FieldCarried(),FieldEquipment,Item,Cell)) return 0;
             if (Previous!=INDEX_NONE) Swap(FieldShortcuts[Previous],FieldShortcuts[Cell]);
             else
             {
                 if (auto* Old=Find(FieldPack,FieldShortcuts[Cell]))
                 {
-                    if (Applying && FieldApplying==Old->Id) return;
+                    if (Applying && FieldApplying==Old->Id) return 0;
                     const int32 Free=FirstFit(FieldPack,*Old,ItemId);
-                    if (Free==INDEX_NONE) { CityNotice(TEXT("No space for the item being replaced"),true); return; }
+                    if (Free==INDEX_NONE) return 0;
                     Old->Cell=uint8(Free);
                 }
                 FieldShortcuts[Cell]=ItemId;
@@ -1268,23 +1269,20 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             if (auto* Held=Find(FieldPack,ItemId)) Held->Cell=HotbarCell;
         }
         ForceNetUpdate();
-        return;
+        return ItemId;
     }
 
     auto* Destination=Zone==EZone::Pack ? &FieldPack :
         Zone==EZone::Equipment && FieldAuthorityMode==Mode(EMode::Player) ? &FieldEquipment :
         Zone==EZone::External ? External : nullptr;
-    if (!Destination || Cell<INDEX_NONE || Cell>=Capacity) return;
+    if (!Destination || Cell<INDEX_NONE || Cell>=Capacity) return 0;
     if (Destination==External && Item.bPersonal && !Supplies(Item.Kind) && Item.Kind!=Silk && Item.Kind!=Watch)
-    {
-        CityNotice(TEXT("Service equipment stays with you"),true);
-        return;
-    }
+        return 0;
 
     if (IsVest(Item.Kind) && Source!=Destination &&
         (Source==&FieldEquipment || Destination==&FieldEquipment))
     {
-        if (Applying) { CityNotice(TEXT("Finish applying before changing vests"),true); return; }
+        if (Applying) return 0;
     }
 
     if (Zone==EZone::Equipment)
@@ -1297,35 +1295,26 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         }
         // Primary mount: any weapon but a pistol. Secondary mount: pistols only.
         if ((Cell!=2 || !IsVest(Item.Kind)) && (Cell!=PouchMount || !IsPouch(Item.Kind)) && (!IsWeapon(Item.Kind) || Cell!=(IsPistol(Item.Kind) ? 1 : 0)))
-        {
-            CityNotice(TEXT("Incompatible equipment slot"),true);
-            return;
-        }
-        if (Item.Cell==Cell && Source==Destination) return;
+            return 0;
+        if (Item.Cell==Cell && Source==Destination) return ItemId;
         const auto* Identity=Runner->GetPlayerState<AShadyportPlayerState>();
-        if (!Identity || (Identity->Profile==ShadyportCity::Civil && IsWeapon(Item.Kind))) return;
+        if (!Identity || (Identity->Profile==ShadyportCity::Civil && IsWeapon(Item.Kind))) return 0;
         if (IsPouch(Item.Kind) && !FitsPouchLimits(FieldPouch,PouchSpaces(Item.Kind)))
-        {
-            CityNotice(TEXT("Your items do not fit in that pouch"),true);
-            return;
-        }
+            return 0;
         auto* Occupied=FieldEquipment.FindByPredicate([Cell](const FShadyportFieldItem& P){return P.Cell==Cell;});
         int32 ReplacedWeapon=0;
         if (Occupied)
         {
             if (Source==Destination)
             {
-                if (IsVest(Item.Kind)!=IsVest(Occupied->Kind)) return;
+                if (IsVest(Item.Kind)!=IsVest(Occupied->Kind)) return 0;
                 Occupied->Cell=Item.Cell;
                 Find(FieldEquipment,Item.Id)->Cell=uint8(Cell);
             }
             else
             {
                 if (!CanPlace(*Source,*Occupied,Item.Cell,Item.Id))
-                {
-                    CityNotice(TEXT("No space for the item being replaced"),true);
-                    return;
-                }
+                    return 0;
                 FShadyportFieldItem Replaced=*Occupied;
                 if (IsWeapon(Replaced.Kind)) ReplacedWeapon=Replaced.Id;
                 if (IsVest(Replaced.Kind)) Replaced.StoredArmor=Runner->Armor;
@@ -1382,39 +1371,33 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             SyncMagazines(*Runner);
         }
         ForceNetUpdate();
-        return;
+        return ItemId;
     }
 
     const auto* Vehicle=Destination==External ? Cast<AShadyportCar>(FieldTarget.Get()) : nullptr;
     const bool bUnderSeat=Vehicle && Vehicle->IsMotorcycle();
-    if (bUnderSeat && !FitsUnderSeat(Item.Kind,Cell==INDEX_NONE ? 0 : Cell)) return;
+    if (bUnderSeat && !FitsUnderSeat(Item.Kind,Cell==INDEX_NONE ? 0 : Cell)) return 0;
     if (Source==&FieldEquipment && IsPouch(Item.Kind) && FieldPouch.Num())
-    {
-        CityNotice(TEXT("Empty the pouch before taking it off"),true);
-        return;
-    }
+        return 0;
     const auto* FurnitureBox=Cast<AShadyportFieldCache>(FieldTarget.Get());
     const bool FromHouse=FurnitureBox && FurnitureBox->FurnitureIndex!=INDEX_NONE && Source==External;
     int32 FurnitureCell=INDEX_NONE;
     if (Destination==External && FurnitureBox && FurnitureBox->FurnitureIndex!=INDEX_NONE)
     {
-        if (FurnitureBox->HeistSite==37 && Source!=Destination) return;
+        if (FurnitureBox->HeistSite==37 && Source!=Destination) return 0;
         const int32 Cells=BayHeists::ContainerAt(FurnitureBox->HeistSite,FurnitureBox->FurnitureIndex).Cells;
         const auto Plan=BayHeists::PlanDeposit(Cells,*Destination,Item,Cell,Source==Destination,
             Describe,StackLimit,FindStack);
         if (!Plan.Allowed)
-        {
-            CityNotice(TEXT("The item does not fit there"),true);
-            return;
-        }
+            return 0;
         if (Source==Destination && Plan.Cell==INDEX_NONE)
             if (const auto* Home=Cast<AShadyportHouse>(FurnitureBox->GetOwner());
-                Home && Home->OriginalUnits.FindRef(ItemId)>0) return;
+                Home && Home->OriginalUnits.FindRef(ItemId)>0) return 0;
         FurnitureCell=Plan.Cell;
     }
     // Equal supplies join: a quick transfer fills the open stacks first, a drop fills the stack under the pointer.
     const bool bGivesUp=Destination==External && Item.bPersonal && Supplies(Item.Kind);
-    if (bGivesUp && ShadyportTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return;
+    if (bGivesUp && ShadyportTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return 0;
     const int32 Ignored=Source==Destination ? ItemId : 0;
     if (Cell==INDEX_NONE ? Source!=Destination : !CanPlace(*Destination,Item,Cell,Ignored))
     {
@@ -1429,10 +1412,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
                 if (Entry.Cell!=HotbarCell && Entry.Kind==Arriving.Kind && Entry.bPersonal==Arriving.bPersonal && Entry.Id!=Arriving.Id)
                     Room+=FMath::Max(0,StackLimit(Entry.Kind)-Entry.Count);
             if (Room<Arriving.Count)
-            {
-                CityNotice(TEXT("The item does not fit there"),true);
-                return;
-            }
+                return 0;
         }
         int32 Joined=0,Into=0;
         for (int32 Stack=FindStack(*Destination,Arriving,Cell);Stack!=INDEX_NONE && Arriving.Count;
@@ -1468,19 +1448,14 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             if (!Item.Count || Cell!=INDEX_NONE || FirstFit(*Destination,Item)==INDEX_NONE)
             {
                 if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
-                if (Source!=Destination) CityNotice(FString::Printf(TEXT("%s · %s"),*Describe(Item.Kind).Name,
-                    Destination==&FieldPack ? TEXT("Backpack") : *FieldTitle));
                 ForceNetUpdate();
-                return;
+                return Into;
             }
         }
     }
     if (Cell==INDEX_NONE) Cell=FurnitureCell!=INDEX_NONE ? FurnitureCell : FirstFit(*Destination,Item,Ignored);
     if ((bUnderSeat && !FitsUnderSeat(Item.Kind,Cell)) || !CanPlace(*Destination,Item,Cell,Ignored))
-    {
-        CityNotice(TEXT("The item does not fit there"),true);
-        return;
-    }
+        return 0;
     if (Source==Destination)
     {
         if (Item.Cell==HotbarCell)
@@ -1488,21 +1463,18 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
         Find(*Source,ItemId)->Cell=uint8(Cell);
         if (Source==External) SyncFieldTarget(*Runner);
         ForceNetUpdate();
-        return;
+        return ItemId;
     }
     if (Source==&FieldEquipment && IsWeapon(Item.Kind) &&
         !FieldEquipment.ContainsByPredicate([ItemId](const FShadyportFieldItem& P){return P.Id!=ItemId && IsWeapon(P.Kind);}))
-    {
-        CityNotice(TEXT("Equip another weapon before storing this one"),true);
-        return;
-    }
+        return 0;
 
     if (Item.Kind==Case)
     {
         auto* Car=Cast<AShadyportCar>(FieldTarget.Get());
         auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
         const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
-        if (!Car || !Game || !State) return;
+        if (!Car || !Game || !State) return 0;
         if (Source==&FieldPack && Runner->HasCase()) Game->Store(Car);
         else if (Source==External && State->Cargo==Car)
         {
@@ -1510,7 +1482,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
             Game->AssignCargo(Runner);
         }
         const bool bMoved=Destination==&FieldPack ? Runner->HasCase() : State->Cargo==Car;
-        if (!bMoved) { CityNotice(TEXT("The bag stays in place"),true); return; }
+        if (!bMoved) return 0;
         Remove(*Source,Item.Id);
         Item.Cell=uint8(Cell);
         Destination->Add(Item);
@@ -1519,11 +1491,11 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     {
         if (Destination==External && Item.bPersonal)
         {
-            if (Item.Kind==Silk) { if (!Cloth) return; --Cloth; }
-            else if (Item.Kind==Watch) { if (!Watches) return; --Watches; }
+            if (Item.Kind==Silk) { if (!Cloth) return 0; --Cloth; }
+            else if (Item.Kind==Watch) { if (!Watches) return 0; --Watches; }
             else
             {
-                if (ShadyportTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return;
+                if (ShadyportTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return 0;
                 Wallet.Carry-=ShadyportTrade::Unit(Item.Kind)*Item.Count;
                 ClientStatement(Wallet.Encode(),-2,0);
             }
@@ -1549,9 +1521,8 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     }
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
     FieldDefaultWeapon(*Runner);
-    CityNotice(FString::Printf(TEXT("%s · %s"),*Describe(Item.Kind).Name,
-        Destination==&FieldPack ? TEXT("Backpack") : *FieldTitle));
     ForceNetUpdate();
+    return ItemId;
 }
 
 void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
@@ -1575,6 +1546,7 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     if (IsWeapon(Item->Kind))
     {
         if (FieldOwnsDesign(Item->Kind-WeaponBase)) Runner->SelectDesign(Item->Kind-WeaponBase,true);
+        else if (FieldAuthorityMode) ClientFieldResult(FieldAuthorityRequest,ItemId,false);
         else CityNotice(TEXT("Equip the weapon before using it"),true);
         return;
     }

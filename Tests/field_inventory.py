@@ -375,6 +375,30 @@ def interrupt_dose(probe, start, capture, name):
     probe.until(lambda s: not s["gesture"] and not s["meshes"], "item removed from hand")
 
 
+def exercise_slot_feedback(probe, capture):
+    """Reject an incompatible mount, accept a shortcut and clear feedback on close."""
+    probe.run("state", timeout=180)
+    probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
+    probe.run(f"supply {PILLS}")
+    opened = probe.tap("B")
+    item, cell = opened["supply"], opened["cell"]
+    assert item and cell >= 0 and opened["view"] == 1, opened
+    hover, refused = probe.drag("pack", cell, "equipment", 0)
+    assert not hover["can_drop"] and refused["refused"] == item, refused
+    assert refused["supply"] == item and refused["cell"] == cell, refused
+    probe.screenshot(capture, "Refused")
+    probe.point("pack", cell)
+    accepted = probe.key("Three", True)
+    assert accepted["accepted"] == accepted["hot3"] == item and not accepted["refused"], accepted
+    probe.screenshot(capture, "Accepted")
+    probe.key("Three", False)
+    assert not probe.tap("Escape")["view"]
+    reopened = probe.tap("B")
+    assert not reopened["accepted"] and not reopened["refused"] and reopened["hot3"] == item, reopened
+    probe.screenshot(capture, "Reopened")
+    print("PASS / slot feedback: refused drag, accepted key and clean reopen", flush=True)
+
+
 def exercise_dose_bar(probe, capture):
     probe.run("state", timeout=180)
     probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
@@ -853,6 +877,7 @@ def exercise_sweep(probe):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--journey", action="store_true", help="Use the separate saved profile and mask flow")
+    parser.add_argument("--slot-feedback", action="store_true", help="Check inventory move feedback")
     parser.add_argument("--dose-bar", action="store_true", help="Check silent refusals and shortcut recovery")
     parser.add_argument("--consumables", action="store_true", help="Exercise inventory use and cleanup after zoom")
     parser.add_argument("--capture", type=capture_directory)
@@ -994,6 +1019,8 @@ def main():
                 exercise_fast_move(probe)
             elif args.sweep:
                 exercise_sweep(probe)
+            elif args.slot_feedback:
+                exercise_slot_feedback(probe, args.capture)
             elif args.dose_bar:
                 exercise_dose_bar(probe, args.capture)
             elif args.consumables:

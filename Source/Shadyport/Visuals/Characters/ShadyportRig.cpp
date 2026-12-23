@@ -231,11 +231,7 @@ void AShadyportCharacter::ServerReload_Implementation()
 {
     if (Utility || FShadyportBlockShop::EmptyHands(*this)) return;
     if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
-    if (!Reserve())
-    {
-        if (auto* PC=Cast<AShadyportPlayerController>(GetController())) PC->CityNotice(TEXT("No ammo for this weapon"),true);
-        return;
-    }
+    if (!Reserve()) return;
     bReloadChain=ShadyportFps::LoadsByShell(DesignIndex()) && Ammo()==0 && ShellFollows();
     ReloadUntil=Clock()+ShadyportFps::ReloadSeconds(DesignIndex());
     ForceNetUpdate();

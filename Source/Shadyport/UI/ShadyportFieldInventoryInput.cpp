@@ -112,6 +112,22 @@ bool AShadyportPlayerController::FieldMouse(FVector2D& Position,float& Width,flo
     return true;
 }
 
+static constexpr double FieldPulseSeconds=.55;
+
+void AShadyportPlayerController::ClientFieldResult_Implementation(int32 Request,int32 ItemId,bool bAccepted)
+{
+    if (Request==FieldRequest && FieldOpen()) PulseFieldItem(ItemId,bAccepted);
+}
+
+void AShadyportPlayerController::PulseFieldItem(int32 ItemId,bool bAccepted)
+{
+    if (!ItemId) return;
+    const double Now=GetWorld()->GetRealTimeSeconds();
+    for (auto It=FieldPulses.CreateIterator();It;++It)
+        if (Now-It.Value().Started>=FieldPulseSeconds) It.RemoveCurrent();
+    FieldPulses.Add(ItemId,FFieldPulse{Now,bAccepted});
+}
+
 ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
 {
     FView V;
@@ -119,7 +135,6 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     V.Queued=FieldQueue;
     V.Mode=static_cast<EMode>(FieldLocalMode);
     if (!bFieldReady) return V;
-    if (GetWorld()->GetTimeSeconds()<MessageUntil && FieldOpen()) V.Notice=CityMessage;
     const auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     const double Age=GetWorld()->GetTimeSeconds()-InterruptedAt;
     if (InterruptedKind && Age>=0. && Age<.55)
@@ -175,6 +190,12 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         return V;
     }
 
+    const double PulseNow=GetWorld()->GetRealTimeSeconds();
+    for (const auto& Entry : FieldPulses)
+    {
+        const float Left=1.f-float((PulseNow-Entry.Value.Started)/FieldPulseSeconds);
+        if (Left>0) V.Pulses.Add(Entry.Key,Entry.Value.bAccepted ? Left : -Left);
+    }
     for (const auto& Item : FieldPack) V.Pack.Add(Card(Item));
     for (const auto& Item : FieldEquipment) V.Equipment.Add(Card(Item));
     for (const auto& Item : FieldPouch) V.Pouch.Add(Card(Item));
@@ -315,6 +336,7 @@ void AShadyportPlayerController::SetFieldMode(uint8 ModeValue)
     EndFieldSweep();
     FieldQueue.Reset();
     FieldArrivals.Reset();
+    FieldPulses.Reset();
     FieldKnown.Reset();
     EndFieldCues();
     bFieldTakeAll=false;
@@ -359,7 +381,7 @@ void AShadyportPlayerController::FieldButton(int32 Action)
         const bool Bound=FieldShortcuts.Contains(FieldSelected);
         const int32 Slot=Bound ? INDEX_NONE : FreeShortcut(FieldShortcuts,Item->Kind);
         if (Bound || Slot!=INDEX_NONE) ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),Slot);
-        else CityNotice(TEXT("Hotbar full. Drag onto the number you want to replace."),true);
+        else PulseFieldItem(FieldSelected,false);
         return;
     }
     if (FieldLocalMode!=Mode(EMode::Player))
@@ -768,6 +790,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
             if (From!=Target.Zone && (Target.Zone!=EZone::Hotbar || From==EZone::External)) TransferCue(this);
             ServerFieldMove(FieldRequest,Pressed,Zone(Target.Zone),Cell);
         }
+        else PulseFieldItem(Pressed,false);
         return true;
     }
     if (FieldLocalMode==Mode(EMode::Loot) && Target.Zone==EZone::External && (Pressed || Target.Id))
@@ -781,7 +804,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         auto Pack=FieldPack;
         if (!AddUnits(Pack,Loot->Kind,Loot->Count,Loot->bPersonal,[Pressed](){ return Pressed; }))
         {
-            CityNotice(TEXT("The item does not fit there"),true);
+            PulseFieldItem(Pressed,false);
             return true;
         }
         TransferCue(this);

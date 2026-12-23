@@ -636,6 +636,24 @@ namespace
             B.Panel(Badge.X,Badge.Y,Badge.W,Badge.H,Paint(0x060d18,.69f),3*S);
             B.Label(Key,Badge.CX(),Badge.CY(),13*S,Pale,Badge.W,true);
         }
+        if (const float* Pulse=V.Pulses.Find(I.Id))
+        {
+            const bool Accepted=*Pulse>0;
+            const float Left=FMath::Abs(*Pulse);
+            const float Wave=FMath::Sin((1-Left)*PI);
+            const auto Signal=Accepted ? Lime : Alert;
+            const float Offset=Accepted ? 0.f : 3*S*Left*FMath::Sin((1-Left)*6*PI);
+            const float Inset=Accepted ? 3*S*Wave : 0.f;
+            const FArea Edge{A.X+Inset+Offset,A.Y+Inset,A.W-2*Inset,A.H-2*Inset};
+            B.Panel(A.X,A.Y,A.W,A.H,Signal.CopyWithNewOpacity(.22f*Left),3*S);
+            Outline(B,Edge,Signal.CopyWithNewOpacity(FMath::Min(1.f,2*Left)),2*S,3*S);
+            if (!Accepted)
+            {
+                const float X=A.X+A.W-10*S+Offset,Y=A.Y+(11-4*Wave)*S;
+                B.Panel(X-9*S,Y-9*S,18*S,18*S,Deep.CopyWithNewOpacity(.9f*Left),4*S);
+                B.Label(TEXT("\u00d7"),X,Y,20*S,Alert.CopyWithNewOpacity(FMath::Min(1.f,2*Left)),18*S,true);
+            }
+        }
         if (V.Dragged==I.Id) B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.62f),3*S);
         else if (V.Queued.Contains(I.Id))
         {
@@ -862,6 +880,14 @@ namespace
         static double Changed=0;
         static bool bOn=false;
         const double Now=FPlatformTime::Seconds();
+        // The hovered destination can cover the source that just refused a move.
+        if (!V.Pulses.IsEmpty())
+        {
+            Shown=0;
+            bOn=false;
+            Changed=Now-Ease;
+            return;
+        }
         const int32 Want=!V.Dragged && Over.Id && Visible(V,Over.Id) ? Over.Id : 0;
         if ((Want!=0)!=bOn)
         {
@@ -1009,14 +1035,6 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
         }
         DrawTip(Board,View,Layout,Over,Width,Height);
         if (View.Dragged) DrawDrag(Board,View,Layout,Over);
-    }
-    if (!View.Notice.IsEmpty())
-    {
-        const bool Closed=View.Mode==EMode::Closed;
-        const float X=Closed ? Layout.Keys[View.SlotCount/2].CX() : Layout.Pack.CX();
-        const float Y=Closed ? Layout.Keys[0].Y-41-62*ClosedUnit(Width,Height) : Layout.Pack.Y-41;
-        Frame(Board,{X-182,Y,364,34},Paint(0xffc01a,.75f),Deep,1,6);
-        Board.Note(View.Notice,X,Y+17,16,White,344,true);
     }
 }
 

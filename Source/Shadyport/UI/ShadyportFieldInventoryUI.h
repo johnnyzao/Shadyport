@@ -74,7 +74,9 @@ namespace ShadyportFieldInventoryUI
         TArray<FItem> Pack, External, Equipment, Hotbar, Pouch;
         // Spaces of the pouch worn, 0 without one.
         int32 PouchSpaces=0;
-        FString SourceName, SourceDetail, Notice;
+        FString SourceName, SourceDetail;
+        // Signed remaining strength: positive for arrivals, negative for refusals.
+        TMap<int32,float> Pulses;
         uint32 ExternalMask=0x3fffffffU;
         // Owner of the open container (a garage car): guild tag and player name.
         FString SourceOwnerTag, SourceOwner;

@@ -206,13 +206,19 @@ namespace
                 Part->GetStaticMesh()) ++Props;
         if (Runner.GetVelocity().Size2D()>0)
             UE_LOG(LogTemp,Display,TEXT("FIELD_POSITION %s yaw=%.1f"),*Runner.GetActorLocation().ToString(),PC.GetControlRotation().Yaw);
+        int32 Accepted=0,Refused=0;
+        for (const auto& Pulse : View.Pulses)
+        {
+            if (Pulse.Value>0) Accepted=Pulse.Key;
+            else Refused=Pulse.Key;
+        }
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_FIELD_PROBE seq=%d ok=%d ready=%d view=%d cursor=%d ")
             TEXT("w=%d shift=%d pawn_speed=%d crouched=%d vz=%d ride=%d car_speed=%d driver=%d boot_open=%d ammo=%d design=%d ")
             TEXT("pending=%d confirm_delete=%d pack=%d external=%d weapon=%d weapon_cell=%d primary=%d hot3=%d selected=%d dragged=%d can_drop=%d ")
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d pills=%d pills_cell=%d ")
             TEXT("hp=%d bonus=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
-            TEXT("cocaine=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d cursor_x=%d cursor_y=%d"),
+            TEXT("cocaine=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d cursor_x=%d cursor_y=%d accepted=%d refused=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
             FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.bIsCrouched),
@@ -229,7 +235,8 @@ namespace
             int32(PC.CocaineUntil>Runner.Clock()),TestCar.IsValid() ? int32(TestCar->Integrity) : -1,
             Id(Grenade),At(Grenade),Id(GrenadeOut),At(GrenadeOut),Id(Hot5),
             Runner.Reserve(),Runner.Capacity(),int32(Runner.ReloadUntil>Runner.Clock()),
-            FMath::RoundToInt32(View.Cursor.X),FMath::RoundToInt32(View.Cursor.Y));
+            FMath::RoundToInt32(View.Cursor.X),FMath::RoundToInt32(View.Cursor.Y),
+            Accepted,Refused);
     }
 }
 
@@ -1437,11 +1444,11 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
     if (Controller.FieldPouchSpaces() && Controller.FieldOpen())
     {
         const auto Contents=Controller.FieldView();
-        UE_LOG(LogTemp,Display,TEXT("FIELD_POUCH seq=%s rejected=%d ctrl=%d bag=%s pack=%s note=%s"),
+        UE_LOG(LogTemp,Display,TEXT("FIELD_POUCH seq=%s rejected=%d ctrl=%d bag=%s pack=%s pulses=%d"),
             *Parts[0],int32(Controller.bVaultRejected),int32(Controller.IsInputKeyDown(EKeys::LeftControl)),
             *FString::JoinBy(Contents.Pouch,TEXT(","),[](const FItem& Entry){return FString::Printf(TEXT("%d@%d"),Entry.Id,Entry.Cell);}),
             *FString::JoinBy(Contents.Pack,TEXT(","),[](const FItem& Entry){return FString::Printf(TEXT("%d@%d"),Entry.Id,Entry.Cell);}),
-            *Contents.Notice);
+            Contents.Pulses.Num());
     }
     State(Controller,*Runner,FCString::Atoi(*Parts[0]),bOk);
 }
