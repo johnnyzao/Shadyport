@@ -58,5 +58,9 @@ void AShadyportCharacter::UpdateStreet(bool bLocal)
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_STREET local=%d bot=%d look=%s"),bLocal,IsBot(),*Codes);
 #endif
     ShadyportStreet::Wear(*GetMesh(),Look);
-    if (auto* Body=Cast<UShadyportBodyMesh>(GetMesh())) Body->Throw.bHush=ShadyportStreet::IsHush(Look);
+    if (auto* Body=Cast<UShadyportBodyMesh>(GetMesh()))
+    {
+        Body->Throw.bHush=ShadyportStreet::IsHush(Look);
+        Body->bRavenHands=Look[ShadyportStreet::Sex]==1;
+    }
 }

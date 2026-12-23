@@ -636,6 +636,20 @@ struct FShadyportPoseMotionTest
             R.GetCharacterMovement()->StopMovementImmediately();
             PC->SetControlRotation(FRotator::ZeroRotator);
         };
+        // Focused grip regression. Keep the catalogue's original profile and
+        // shoulder indices, with the same warm-up and equipment for each pose.
+        static const bool LongGrips=Catalog && !bOnly && FParse::Param(FCommandLine::Get(),TEXT("PoseLongGrips"));
+        if (LongGrips && Step>0 && Step<Total)
+        {
+            while (Step<Poses)
+            {
+                const int32 Item=(Step/UE_ARRAY_COUNT(Cases))%Profiles;
+                const int32 Action=Step%UE_ARRAY_COUNT(Cases);
+                if (Item<Shipyard::Count && !Shipyard::IsPistol(Item) && (Action==3 || Action==4)) break;
+                ++Step;
+            }
+            if (Step>=Poses) Step=Total;
+        }
         if (At<0) Begin();
         if (Step==Total)
         {

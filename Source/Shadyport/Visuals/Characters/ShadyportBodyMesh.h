@@ -97,6 +97,7 @@ public:
     TWeakObjectPtr<USceneComponent> HeldModel;
     // The model's own transform relative to the HandGrip_R socket.
     FTransform HeldGrip=FTransform::Identity;
+    bool bRavenHands=false;
     // The grenade in the hand: taken from the belt, held, wound up and thrown (ShadyportThrowPose.inl).
     struct FThrowPose
     {

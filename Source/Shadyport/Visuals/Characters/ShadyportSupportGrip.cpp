@@ -22,10 +22,10 @@ namespace
         // R-880 (fore-end X 32.4..50.4, Y +-3.53, Z -3.4..3)
         // and MX7 (handguard X 12..21, Y +-3.14, Z 3.75..10) hold the handguard;
         // an empty entry (A=0) leaves the support hand free.
-        static const FSupportGrip Grips[]={{33.3,20.,10.,.09,13.52,3.7,3.76,30.},{},{35.5,20.,10.,0.,-.2,3.53,3.2,30.},
-            {33.,20.,10.,0.,6.6,3.1,3.3,30.},
-            {31.,20.,10.,0.,5.52,3.01,3.1,30.},{17.,20.,10.,0.,6.85,3.14,3.1,30.},{36.,20.,60.,0.,11.45,3.4,5.,0.},
-            {35.,20.,10.,0.,11.65,2.97,2.87,30.},
+        static const FSupportGrip Grips[]={{33.3,2.,10.,.09,13.52,3.7,3.76,30.},{},{35.5,20.,10.,0.,-.2,3.53,3.2,30.},
+            {33.,6.,10.,0.,6.6,3.1,3.3,30.},
+            {31.,3.,10.,0.,5.52,3.01,3.1,30.},{17.,-10.,10.,0.,6.85,3.14,3.1,30.},{36.,20.,60.,0.,11.45,3.4,5.,0.},
+            {35.,3.,10.,0.,11.65,2.97,2.87,30.},
             // Not weapons: the GR-12's drum (a cylinder, hence Power 2) and its charging handle, for the reload.
             {19.,0.,80.,0.,-2.75,10.1,9.9,20.,2.},{32.,0.,90.,-4.,14.,2.2,1.2,40.},
             // The R-880's shell lies along the fingers with the thumb behind the brass, ready to push.
@@ -266,10 +266,158 @@ namespace
     }
 }
 
-bool ShadyportSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight,double Back,double Away,double Lift,double* Miss)
+void ShadyportSupportGrip::LongGun(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+    int32 Design,double Weight,bool bRight,bool bRaven)
+{
+    // Degrees in the model frame, measured against the visible fingers after
+    // the stock and drum poses. Mirror the turn, never the weapon mesh.
+    const double Side=bRight ? -1. : 1.;
+    const FVector Up=Weapon.TransformVectorNoScale(FVector(0,0,Side));
+    const FVector Across=Weapon.TransformVectorNoScale(FVector(0,1,0));
+    const auto Fit=[&](const TCHAR* Name,double Yaw,double Pitch=0.,bool bSupport=false)
+    {
+        if (Yaw==0. && Pitch==0.) return;
+        const int32 Bone=Ref.FindBoneIndex(*(FString(Name)+(bRight!=bSupport ? TEXT("_l") : TEXT("_r"))));
+        if (!Pose.IsValidIndex(Bone)) return;
+        const FQuat Delta=FQuat(Up,FMath::DegreesToRadians(Yaw*Weight))*FQuat(Across,FMath::DegreesToRadians(Pitch*Weight));
+        TurnBranch(Pose,Ref,Bone,Delta);
+    };
+    switch (Design)
+    {
+    case 0: // MK4-A
+        if (!bRaven) Fit(TEXT("index_01"),0.,6.);
+        Fit(TEXT("thumb_01"),-8.);
+        Fit(TEXT("middle_01"),bRaven ? 16. : 28.);
+        Fit(TEXT("ring_01"),bRaven ? 12. : 20.);
+        break;
+    case 2: // R-880
+        Fit(TEXT("middle_01"),bRaven ? 0. : 12.);
+        break;
+    case 3: // AWX
+        // The stock flares behind the grip and the bipod projects below the
+        // fore-end. Keep both wrists clear without displacing the barrel.
+        for (const bool Support:{false,true})
+        {
+            const auto Find=[&](const TCHAR* Name)
+            {
+                return Ref.FindBoneIndex(*(FString(Name)+(bRight!=Support ? TEXT("_l") : TEXT("_r"))));
+            };
+            const int32 Top=Find(TEXT("upperarm")), Mid=Find(TEXT("lowerarm")), Hand=Find(TEXT("hand"));
+            if (!Pose.IsValidIndex(Top) || !Pose.IsValidIndex(Mid) || !Pose.IsValidIndex(Hand)) continue;
+            const FVector Offset=Support ? FVector(0.,-.5*Side,bRaven ? -.5 : -1.1) : FVector(0.,Side*(bRaven ? 1. : 1.6),0.);
+            const FQuat Rotation=Pose[Hand].GetRotation();
+            Reach(Pose,Ref,Top,Mid,Hand,Pose[Hand].GetLocation()+Weapon.TransformVectorNoScale(Offset)*Weight,0.);
+            TurnBranch(Pose,Ref,Hand,(Rotation*Pose[Hand].GetRotation().Inverse()).GetNormalized());
+            ShareTwist(Pose,Ref,Mid,Hand);
+        }
+        Fit(TEXT("thumb_01"),28.,bRaven ? 0. : -8.);
+        Fit(TEXT("middle_01"),bRaven ? 16. : 28.);
+        Fit(TEXT("ring_metacarpal"),bRaven ? 0. : 6.);
+        Fit(TEXT("ring_01"),16.,bRaven ? 0. : 8.);
+        if (!bRaven)
+        {
+            Fit(TEXT("pinky_metacarpal"),12.);
+            Fit(TEXT("pinky_01"),-4.,8.);
+            Fit(TEXT("thumb_01"),-24.,8.,true);
+        }
+        break;
+    case 4: // KA-47
+        Fit(TEXT("thumb_01"),-8.);
+        Fit(TEXT("middle_01"),bRaven ? 8. : 20.);
+        Fit(TEXT("ring_01"),bRaven ? 0. : 12.);
+        break;
+    case 5: // MX7
+        if (bRaven) Fit(TEXT("middle_01"),20.);
+        if (!bRaven)
+        {
+            Fit(TEXT("thumb_01"),-4.);
+            Fit(TEXT("middle_metacarpal"),12.);
+            Fit(TEXT("middle_01"),28.);
+            Fit(TEXT("ring_metacarpal"),6.);
+            Fit(TEXT("pinky_metacarpal"),6.);
+        }
+        Fit(TEXT("ring_01"),28.);
+        Fit(TEXT("pinky_01"),28.);
+        break;
+    case 6: // GR-12
+        Fit(TEXT("thumb_01"),bRaven ? 0. : -8.);
+        Fit(TEXT("index_01"),bRaven ? 8. : 16.);
+        break;
+    case 7: // VX-9
+        if (!bRaven) Fit(TEXT("index_01"),0.,6.);
+        Fit(TEXT("thumb_01"),-8.);
+        if (!bRaven)
+        {
+            Fit(TEXT("middle_01"),20.);
+            Fit(TEXT("ring_01"),8.);
+        }
+        break;
+    }
+}
+
+void ShadyportSupportGrip::Pistol(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+    int32 Design,double Weight,bool bRight,bool bRaven)
+{
+    const int32 Top=Ref.FindBoneIndex(bRight ? TEXT("upperarm_r") : TEXT("upperarm_l"));
+    const int32 Mid=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l"));
+    const int32 Hand=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
+    if (!Pose.IsValidIndex(Top) || !Pose.IsValidIndex(Mid) || !Pose.IsValidIndex(Hand)) return;
+
+    // Fitted on the drawn skin in weapon space, in cm and axis-angle degrees.
+    // Roll the thumb in while leaving room for the little finger below the grip.
+    const double Side=bRight ? -1. : 1.;
+    struct FFit { FVector Wrist, Twist; };
+    const FFit Compact=bRaven ? FFit{{-.92,4.76,.73},{-5.,-.17,-6.63}} : FFit{{-1.04,3.63,1.14},{-12.,-.7,-3.2}};
+    const FFit Heavy=bRaven ? FFit{{-.01,5.7,.47},{-6.84,-1.13,-5.49}} : FFit{{-2.19,5.62,1.66},{-10.37,7.06,-14.}};
+    const FFit& Fit=Design==1 ? Compact : Heavy;
+    const FVector Offset=Fit.Wrist*FVector(1.,Side,1.);
+    const FVector Turn=Fit.Twist*FVector(Side,1.,Side);
+    const FVector Wrist=Pose[Hand].GetLocation();
+    const FQuat Rotation=FQuat(Weapon.TransformVectorNoScale(Turn.GetSafeNormal()),FMath::DegreesToRadians(Turn.Size()*Weight))
+        *Pose[Hand].GetRotation();
+    Reach(Pose,Ref,Top,Mid,Hand,Wrist+Weapon.TransformVectorNoScale(Offset)*Weight,0.);
+    TurnBranch(Pose,Ref,Hand,(Rotation*Pose[Hand].GetRotation().Inverse()).GetNormalized());
+    ShareTwist(Pose,Ref,Mid,Hand);
+
+    // Additional MCP, PIP and DIP flexion over the raised clip. The support
+    // index wraps below the guard, leaving the firing index independent.
+    static constexpr double Curl[2][2][4][3]={
+        {{{14,34,12},{19,16,9},{12,14,8},{12,19,10}},
+         {{26,34,13},{28,15,7},{21,24,6},{18,22,12}}},
+        {{{19,46,18},{22,17,8},{15,17,8},{12,19,11}},
+         {{28,52,21},{31,25,15},{22,26,13},{27,25,16}}}
+    };
+    static const TCHAR* Digits[]={TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky")};
+    const FVector Axis=Weapon.TransformVectorNoScale(FVector(0,0,Side));
+    // Clear the wider base of the magazine on the firing side. Keep the
+    // trigger finger and wrist fixed so neither the socket nor aim moves.
+    const auto Open=[&](const TCHAR* Name,double Degrees)
+    {
+        const int32 Bone=Ref.FindBoneIndex(*(FString(Name)+(bRight ? TEXT("_l") : TEXT("_r"))));
+        if (Pose.IsValidIndex(Bone)) TurnBranch(Pose,Ref,Bone,FQuat(Axis,FMath::DegreesToRadians(Degrees*Weight)));
+    };
+    if (Design==1)
+    {
+        Open(TEXT("pinky_metacarpal"),22.);
+        Open(TEXT("pinky_01"),9.);
+        Open(TEXT("thumb_01"),-5.);
+    }
+    if (!bRaven) Open(TEXT("ring_metacarpal"),Design==1 ? 6. : 9.);
+    for (int32 Digit=0;Digit<4;++Digit)
+        for (int32 Joint=0;Joint<3;++Joint)
+        {
+            const int32 Bone=Ref.FindBoneIndex(*FString::Printf(TEXT("%s_0%d_%s"),Digits[Digit],Joint+1,bRight ? TEXT("r") : TEXT("l")));
+            const double Degrees=Curl[Design==1 ? 0 : 1][bRaven ? 1 : 0][Digit][Joint];
+            if (Pose.IsValidIndex(Bone)) TurnBranch(Pose,Ref,Bone,FQuat(Axis,FMath::DegreesToRadians(Degrees*Weight)));
+        }
+}
+
+bool ShadyportSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight,double Back,double Away,double Lift,double* Miss,bool bRaven)
 {
     FSupportGrip G;
     if (Weight<=0. || !Grip(Design,G)) return false;
+    // Raven's thinner palm needs less clearance below the KA-47 handguard.
+    if (Design==4 && bRaven) G.B=2.25;
     G.X-=Back;
     const auto Find=[&](const TCHAR* Name){ return Ref.FindBoneIndex(*(FString(Name)+(bRight ? TEXT("_r") : TEXT("_l")))); };
     const int32 Top=Find(TEXT("upperarm")), Mid=Find(TEXT("lowerarm")), Hand=Find(TEXT("hand"));
