@@ -1,0 +1,19 @@
+# Places the look for holes may skip, each one seen and accepted. kind x y z radius reason
+speck 149 -79 32 26 round holes of the steel wheel
+speck -149 -79 32 26 round holes of the steel wheel
+speck 52 -62 177 6 front end of the black roof channel
+speck -228 -11 90 8 gap between the two rear leaves
+speck 221 -51 95 5 end of the drawn joint beside the headlamp
+speck -221 -81 101 6 dark strip in the tail lamp
+hole -224 -11 50 5 lower end of the gap between the rear leaves
+hole -212 -76 147 16 hairline of the rear shut line, seen from three directions
+# Light van, each one seen enlarged on 23 December 2026
+through 207 -67 94 24 headlamp drawn again, with depth behind the glass
+through -219 -78 99 26 tail lamp drawn again, blocks in a pocket
+through 134 -40 126 22 thin edge of the lining over the windscreen, .6 cm lower than on the full car
+through 127 -73 127 6 the same edge at the front corner of the door
+speck -216 -79 99 26 dark floor and rim of the tail pocket between the lamp blocks
+hole -218 -77 119 8 hairline at the top corners of the tail pocket, 1 cm2 in one direction
+hole -224 -70 94 4 hairline between the tail pocket and the shut line, seen only from straight above
+hole -204 -66 175 5 inner panel through the shut line of the rear leaf, wider on the full car
+speck 114 -91 81 5 side indicator

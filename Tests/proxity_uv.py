@@ -102,8 +102,8 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__)
     a.add_argument("--fleet", type=Path, default=plain("proxity"), help="undressed files; the game files are checked against the installed ones")
     fleet = str(a.parse_args().fleet)
-    # The installed game files are the undressed ones with shared surfaces.
-    dressed = subprocess.Popen([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "proxity", "--check"]) if Path(fleet).resolve() == plain("proxity") else None
+    # The installed game files are a light version of these with their own texture.
+    light = subprocess.Popen([sys.executable, "-B", str(ROOT / "Tests/car_light.py"), "proxity"]) if Path(fleet).resolve() == plain("proxity") else None
     rest = ["Body", *shared.WHEELS, "Hood"]
     jobs = [(fleet, "Rear-1", rest + ["Front-1", "Porta_TE"], .12), (fleet, "Rear1", rest + ["Front1", "Porta_TD"], .12), (fleet, "Porta_TE", rest, .1),
             (fleet, "Porta_TD", rest, .1), (fleet, "Front-1", rest + ["Rear-1"], .28)]
@@ -130,7 +130,7 @@ if __name__ == "__main__":
                 print("   travel, crossings, middle, from, to", *w)
             if worst:
                 failed.append(name)
-    if dressed and dressed.wait():
-        failed.append("dress.py proxity --check")
+    if light and light.wait():
+        failed.append("car_light.py proxity")
     print("\n".join(["FAILED", *failed]) if failed else "all passed")
     sys.exit(bool(failed))
