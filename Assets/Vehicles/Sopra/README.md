@@ -26,7 +26,7 @@ powershell -File Tools/Atelier/CarBody/import_atlas.ps1 sopra
 
 - The headlamp keeps its outline and its three round units, now with depth behind the glass. The white half of the lamp over the duct is the running light. The tail keeps its four round lenses: the ring of the two red ones is the tail light and their middle the brake light, the white one is the reversing lamp.
 - **The amber lenses and the side markers do not light**: the game has no indicators.
-- **The third brake light on the tailgate does not light either.** The game drives the lamps of the body only, and a lamp on a moving part would need C++. It stays a red lens.
+- The third brake light on the tailgate lights with the other two and opens with it.
 - The game tells the glass beside the back seat from the rear window by where it lies. `Tests/sopra_uv.py` checks that in every level, on the undressed and the installed files.
 
 Checked without the game: `Tests/sopra_uv.py`, which also runs `Tests/car_light.py sopra` (parts, hinges, shape against the full car, lamps on both sides, tyres and budgets in every level), `see_through.py`, `look_for_holes.py` with the accepted places in `cars/sopra/known_light.txt`, `IMPORT PASS sopra`, and pictures in Blender of the four levels, lamps on, white and red. **Not seen in the game**: the lacquer and the lamps, the change of levels, black, grey and midnight blue, open doors and bays, bullet dents and frame time.

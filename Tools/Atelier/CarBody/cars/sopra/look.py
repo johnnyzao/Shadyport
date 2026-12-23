@@ -80,4 +80,7 @@ def steady(m, slots, parts):
     # the joint of the fuel flap has the colour of the cabin and is not a part of it
     slots.append(JOINT)
     m["slot"][(m["slot"] == slots.index("onyx")) & (x < -140) & (np.abs(y) > 74) & (z > 62)] = slots.index(JOINT)
+    # the third brake lamp opens with the lid and lights with the others
+    slots.append("LampBrake")
+    m["slot"][(m["slot"] == slots.index("ruby")) & (m["part"] == parts.index("Boot"))] = slots.index("LampBrake")
     return int(pick.sum())

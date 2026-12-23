@@ -68,7 +68,7 @@ def draw(s, slot, first, finish, part, pivot):
     colour[m] *= (.72 + .28 * np.cos(2 * np.pi * y / .75))[m][:, None]
     m = lamp & (np.isin(name, ["LampAmber", "LampRed"])) & (abs(y) > 80)  # the markers on the corners
     height[m] = rows(x, .7, .05)[m]
-    m = name == "ruby"
+    m = (name == "ruby") | (name == "LampBrake") & (part == "Boot")
     height[m] = rows(y, .9, .05)[m]
     # rings of the round lenses, about their own middles
     for px, py, r, lens, kind in lamps.FRONT:
