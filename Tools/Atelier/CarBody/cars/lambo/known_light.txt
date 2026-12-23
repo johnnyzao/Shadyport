@@ -1,0 +1,55 @@
+# Places the look for holes may skip on the light Lambo, each one seen and accepted on 23 December 2026. kind x y z radius reason
+hole 114 -80 36 36 open air and brake between the seven spokes, and the arch behind
+hole -137 -84 37 38 open air and brake between the seven spokes, and the arch behind
+speck 114 -80 36 36 caliper and disc between the spokes
+speck -137 -84 37 38 caliper and disc between the spokes
+hole -214 -50 78 32 dark housing behind the parts of the tail lamp
+speck -214 -50 78 32 parts of the tail lamp
+hole -228 -4 77 8 dark step above the tail panel, dark on dark
+hole -175 -20 62 40 engine seen past the tail lamp housing
+hole -90 -20 69 8 engine seen under the tail panel
+hole -192 -84 59 4 hairline between the bumper and the corner, one direction
+hole 208 -58 20 26 dark return of the splitter, dark on dark
+hole 184 -84 14 8 dark return of the splitter, dark on dark
+hole 215 -20 45 20 dark floor of the bonnet slots
+hole 229 -7 38 6 dark shut line above the plate
+hole 220 -41 39 5 dark shut line above the lamp
+hole 73 -82 83 9 dark step at the foot of the pillar, dark on dark
+hole 45 -73 91 11 dark step at the foot of the pillar, dark on dark
+hole 51 -97 90 10 slit of a few millimetres round the mirror glass
+hole 17 -88 16 4 slit of a few millimetres above the sill, only from below the far side
+hole 54 -90 17 4 dark return of the sill, dark on dark
+hole -76 -37 91 4 dark edge of the rear window
+hole 208 -40 51 4 edge of the bonnet slot
+speck 200 -60 55 25 parts of the headlamp
+# Accepted on the full car already
+hole -208 -35 102 42 open air between the wing and the deck
+hole 209 -24 31 12 edge of the number plate against the mouth
+hole 74 -69 44 6 dark arch lining over the tyre
+hole 172 -86 34 22 open air behind the corner fin
+hole -141 -83 15 6 open air between two spokes
+hole -62 -57 106 4 dark step beside the pillar, dark on dark
+hole 57 -89 86 7 open air under the mirror
+speck 225 -23 30 6 edge of the number plate
+speck 174 -65 68 5 dark return round the headlight
+speck 194 -56 58 5 dark return round the headlight
+speck 212 -18 49 8 dark floor of the bonnet slot
+speck 170 -86 34 8 mesh behind the corner fin
+hole 212 -42 24 6 open air between the number plate and the blade, in profile
+speck 98 -85 42 5 brake caliper between two spokes
+speck -121 -87 28 4 brake caliper between two spokes
+speck -125 -88 44 4 brake caliper behind a spoke
+hole 172 -84 32 17 open air behind the corner fin, seen from more sides than before
+speck 172 -85 35 6 mesh behind the corner fin
+speck 175 -63 68 5 dark return round the headlight
+speck 225 -23 30 7 edge of the number plate
+hole -210 -10 104 14 open air between the wing and the deck
+hole -118 -22 71 16 engine seen under the tail panel
+hole 73 -65 38 17 arch lining over the tyre, dark on dark
+hole 66 -77 74 4 arch lining, one direction
+hole 203 -29 24 6 dark return of the mouth
+hole 43 -65 101 4 open air over the pillar, one direction
+hole -151 -92 76 4 arch lining, one direction
+through 193 63 58 28 headlamp drawn again
+through -212 55 78 34 tail lamp drawn again
+hole 72 -81 69 5 dark arch lining over the tyre, dark on dark, one direction

@@ -232,7 +232,7 @@ assert engine[:,0].max()<-90, 'Engine parts in the luggage bay'
 assert all(bay[n][0][0]<-90 for n in bay_parts[1:5]), 'The struts hold the engine cover'
 print('PASS luggage bay in the nose, engine and struts at the back')
 
-# The installed game files are these with shared surfaces.
+# The installed game files are a light version of these with their own texture.
 if fleet==undressed('lambo'):
     import subprocess
-    subprocess.run([sys.executable,'-B',str(root/'Assets/Vehicles/Surface/dress.py'),'lambo','--check'],check=True)
+    subprocess.run([sys.executable,'-B',str(root/'Tests/car_light.py'),'lambo'],check=True)
