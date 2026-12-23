@@ -599,6 +599,101 @@ def police_file():
     tag = ''
 
 
+SHELF = V(-250, 448, 0)  # middle of the shelf on the right wall, at the floor
+
+
+def relief_surface(name, picture, relief):
+    """Colour with metal in its alpha, and a second picture with the normal in red and green and the roughness in blue."""
+    lib, path = u.MaterialEditingLibrary, f'{ART}/{name}'
+    m = u.load_asset(path) if u.EditorAssetLibrary.does_asset_exist(path) else \
+        u.AssetToolsHelpers.get_asset_tools().create_asset(name, ART, u.Material, u.MaterialFactoryNew())
+    lib.delete_all_material_expressions(m)
+    def node(cls, *inputs, **props):
+        e = lib.create_material_expression(m, cls)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        for (source, out), into in inputs:
+            assert lib.connect_material_expressions(source, out, e, into), (name, into)
+        return e
+    ink = node(u.MaterialExpressionTextureSample, texture=picture)
+    shape = node(u.MaterialExpressionTextureSample, texture=relief, sampler_type=u.MaterialSamplerType.SAMPLERTYPE_MASKS)
+    # Blender's green goes up and Unreal's goes down.
+    x = node(u.MaterialExpressionLinearInterpolate, ((shape, 'R'), 'Alpha'), const_a=-1, const_b=1)
+    y = node(u.MaterialExpressionLinearInterpolate, ((shape, 'G'), 'Alpha'), const_a=1, const_b=-1)
+    slope = node(u.MaterialExpressionAppendVector, ((x, ''), 'A'), ((y, ''), 'B'))
+    normal = node(u.MaterialExpressionDeriveNormalZ, ((slope, ''), ''))
+    for source, out, where in ((ink, 'RGB', 'BASE_COLOR'), (ink, 'A', 'METALLIC'), (shape, 'B', 'ROUGHNESS'), (normal, '', 'NORMAL')):
+        assert lib.connect_material_property(source, out, getattr(u.MaterialProperty, 'MP_' + where)), (name, where)
+    lib.recompile_material(m)
+    assert u.EditorAssetLibrary.save_loaded_asset(m, False)
+    return m
+
+
+def stain(name, picture):
+    """Dirt around the clean patch of the wall: the alpha of the picture says how much."""
+    lib, path = u.MaterialEditingLibrary, f'{ART}/{name}'
+    m = u.load_asset(path) if u.EditorAssetLibrary.does_asset_exist(path) else \
+        u.AssetToolsHelpers.get_asset_tools().create_asset(name, ART, u.Material, u.MaterialFactoryNew())
+    lib.delete_all_material_expressions(m)
+    m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    ink = lib.create_material_expression(m, u.MaterialExpressionTextureSample)
+    ink.set_editor_property('texture', picture)
+    rough = lib.create_material_expression(m, u.MaterialExpressionConstant)
+    rough.set_editor_property('r', .95)
+    for source, out, where in ((ink, 'RGB', 'BASE_COLOR'), (ink, 'A', 'OPACITY'), (rough, '', 'ROUGHNESS')):
+        assert lib.connect_material_property(source, out, getattr(u.MaterialProperty, 'MP_' + where)), (name, where)
+    lib.recompile_material(m)
+    assert u.EditorAssetLibrary.save_loaded_asset(m, False)
+    return m
+
+
+def shelf():
+    """The SHELF page, light version of the picture approved on 2026-12-22. Assets/Interface/Menu/Basement/Shelf."""
+    global tag
+    pose = json.load(open(os.path.join(SOURCE, 'Shelf/pose.json')))
+    # The slabs of the other walls: this one is a single stretched cube.
+    tag = 'ShelfWall'
+    concrete = GAME + 'Environments/Studies/KnollPolyHaven/M_Knoll_Concrete_PH'
+    for i in range(3):
+        for k in range(3):
+            slab(SHELF.x + 120 * (i - 1), SHELF.y + 1.5, k * 120, 119, 3, 119, concrete, (i + k) % 2 * 180)
+    skins = {}
+    for name in ('T_ShelfThings', 'T_ShelfBoards'):
+        colour, relief = bring(f'Shelf/{name}.png', name), bring(f'Shelf/{name}Relief.png', name + 'Relief')
+        relief.set_editor_property('srgb', False)
+        relief.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_MASKS)
+        for picture in (colour, relief):
+            assert u.EditorAssetLibrary.save_loaded_asset(picture, False)
+        skins[name] = relief_surface(name.replace('T_', 'M_'), colour, relief)
+    dirt = bring('Shelf/source/wall-mark.png', 'T_ShelfMark')
+    assert u.EditorAssetLibrary.save_loaded_asset(dirt, False)
+    dress = dict(Boards=skins['T_ShelfBoards'], Labels=ink_surface('M_ShelfLabels', None, load(f'{ART}/T_GuildGrain'), False), Mark=stain('M_ShelfMark', dirt))
+    tool = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+    for full in pose['triangles']:
+        short = full[len('SM_Shelf'):]
+        mesh = bring(f'Shelf/fbx/{full}.fbx', full)
+        build = tool.get_lod_build_settings(mesh, 0)
+        for k, v in dict(generate_lightmap_u_vs=False, recompute_normals=False).items():
+            build.set_editor_property(k, v)
+        tool.set_lod_build_settings(mesh, 0, build)
+        mesh.set_material(0, dress.get(short, skins['T_ShelfThings']))
+        assert u.EditorAssetLibrary.save_loaded_asset(mesh, False)
+        tag = 'Shelf' + short
+        x, y, z = pose['at'][full]
+        a = spawn(u.StaticMeshActor, V(SHELF.x - x, SHELF.y - y, z), rot(0, 180, 0))
+        c = a.static_mesh_component
+        c.set_mobility(u.ComponentMobility.STATIC if short in dress else u.ComponentMobility.MOVABLE)
+        c.set_static_mesh(mesh)
+        c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        c.set_editor_property('force_mip_streaming', True)
+        if short in ('Labels', 'Mark'):
+            c.set_cast_shadow(False)
+        size = mesh.get_bounding_box()
+        u.log(f'MENU_SHELF {short} uv={tool.get_num_uv_channels(mesh, 0)} low={size.min} high={size.max}')
+    tag = ''
+
+
 def tube(a, b, thick=2.4):
     a, b = V(*a), V(*b)
     t = spawn(u.StaticMeshActor, (a + b) * .5, u.MathLibrary.make_rot_from_z(b - a), True)
@@ -700,20 +795,23 @@ SCENES = {
 }
 
 
-def one_page():
+PAGES = {'police_file': ('File', police_file), 'shelf': ('Shelf', shelf)}
+
+
+def one_page(first, build):
     assert u.EditorLoadingAndSavingUtils.load_map(MAP)
     for a in actors.get_all_level_actors():
-        if a.tags and str(a.tags[0]).startswith('File'):
+        if a.tags and str(a.tags[0]).startswith(first):
             actors.destroy_actor(a)
-    police_file()
+    build()
     assert u.EditorLoadingAndSavingUtils.save_map(u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world(), MAP)
     u.log(f'MENU_BASEMENT saved actors={len(actors.get_all_level_actors())}')
 
 
 def main():
     global tag
-    if os.environ.get('MENU_ONLY') == 'police_file':
-        return one_page()
+    if only := os.environ.get('MENU_ONLY'):
+        return one_page(*PAGES[only])
     u.EditorLoadingAndSavingUtils.new_blank_map(False)
     world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
     assert '/Game/' not in world.get_path_name(), world.get_path_name()  # never build inside a game map
@@ -724,6 +822,7 @@ def main():
     store()
     settings()
     police_file()
+    shelf()
     lights()
     camera()
     for tag, pieces in SCENES.items():

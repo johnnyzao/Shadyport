@@ -124,6 +124,47 @@ int main()
         FFile F;
         assert(!F.Car && F.Write(N.Notes.back(),1222) && F.Model()==11 && F.Coat()==4 && !F.Write(N.Notes.back(),1222));
     }
+    {   // Rare objects: the right place, far away and still standing.
+        FNight N;
+        const auto Far=[](int) { return true; };
+        N.Take(Loot(1,0,1,120)); N.Take(Loot(2,2,1,GoldBar)); N.Escape(Far);
+        assert(!Sum(N,Rare) && TrophyOf(120,1)<0);
+        N.Take(Loot(32,0,1,120)); N.Take(Loot(36,15,1,GoldBar));
+        N.Escape([](int) { return false; }); assert(!Sum(N,Rare));
+        N.Escape([](int Site) { return Site==32; }); assert(Sum(N,Rare)==Necklace);
+        N.Escape(Far); N.Escape(Far); assert(Sum(N,Rare)==Necklace+Ingot);
+        N.Take(Loot(34,3,1,131)); N.Arrest(); N.Escape(Far);
+        N.Take(Loot(34,3,1,131)); N.Fall(); N.Escape(Far); assert(Sum(N,Rare)==Necklace+Ingot);
+        const int Kinds[TrophyCount][2]={{136,3},{116,29},{135,0},{0,0},{120,32},{0,0},{112,34},{130,36},{122,30},{65,5},{131,34},{133,35}};
+        for (int I=0;I<TrophyCount;++I) assert(I==Crown || I==Statuette || TrophyOf(Kinds[I][0],Kinds[I][1])==I);
+        assert(TrophyOf(132,30)<0 && TrophyOf(127,33)<0);
+    }
+    {   // Burning: a full file, one object stays, and those that survived before.
+        FFile F;
+        assert(F.Write({Rare,Violin},1201) && !F.Write({Rare,Violin},1202) && F.Shelf[Violin].Day==1201);
+        assert(!F.Write({Rare,TrophyCount},1201) && !F.CanBurn() && !F.Burn(Violin));
+        F.Write({Rare,Bottle},1202); F.Write({Sold,999},1202); F.Write({Heist,1},1202); F.Write({Caught,1},1202); F.Write({Seen,5},1202);
+        const auto Fill=[](FFile& Into) { for (int I=0;I<ChargeCount;++I) Into.Write({Proven,I},1203); };
+        Fill(F);
+        assert(F.CanBurn() && !F.Burn(Crown) && !F.Burn(-1) && !F.Burn(TrophyCount) && F.Number==1);
+        const int Fame=F.Fame;
+        assert(F.Burn(Violin) && F.Number==2 && F.Fame==Fame && !F.ProvenCount() && !F.Heists && !F.CaughtTimes && !F.Stolen && !F.Car && !F.Houses);
+        assert(F.Shelf[Violin].File==1 && F.Shelf[Violin].Day==1201 && !F.Shelf[Bottle].Day && !F.CanKeep(Violin));
+        Fill(F); assert(!F.CanBurn());
+        F.Write({Rare,Bottle},1204); assert(!F.Burn(Violin) && F.Burn(Bottle) && F.Shelf[Violin].File==1 && F.Shelf[Bottle].File==2 && F.Number==3);
+        FFile Back; assert(Back.Decode(F.Encode()) && Back.Encode()==F.Encode());
+    }
+    {   // A file from before the shelf.
+        std::string Old="1,3,11,2,4,9,1,5000,77,20";
+        for (int I=0;I<ChargeCount;++I) Old+=I ? ",0" : ",1222";
+        FFile F;
+        assert(F.Decode(Old) && F.Number==3 && F.Houses==11 && F.Fame==77 && F.Day[0]==1222 && !F.Shelf[0].Day && F.Encode()[0]=='2');
+        assert(!F.Decode("2"+Old.substr(1)) && !F.Decode(Old+",0"));
+        std::string Full=F.Encode();
+        assert(!F.Decode("1"+Full.substr(1)));
+        for (const char* Bad : {",0,1",",1222,3",",1300,0"}) assert(!F.Decode(Full.substr(0,Full.size()-4)+Bad));
+        assert(F.Decode(Full.substr(0,Full.size()-4)+",1222,2"));
+    }
     {   // The file: dates stay, tens prove, fame only rises.
         FFile F;
         assert(F.Number==1 && !F.ProvenCount());
@@ -144,7 +185,7 @@ int main()
         assert(Back.Decode(F.Encode()) && Back.Encode()==F.Encode());
         const std::string Good=Back.Encode();
         for (const char* Bad : {"","1","2,1","1,,","x"}) assert(!Back.Decode(Bad) && Back.Encode()==Good);
-        assert(!Back.Decode(Good+",0") && !Back.Decode("2"+Good.substr(1)) && Back.Encode()==Good);
+        assert(!Back.Decode(Good+",0") && !Back.Decode("3"+Good.substr(1)) && Back.Encode()==Good);
     }
     // Random notes and broken lines.
     std::mt19937 Rng(24);

@@ -37,6 +37,7 @@ namespace ShadyportPoliceFile
         int32 Sheet=0;
         int32 To=INDEX_NONE;    // sheet that is coming, INDEX_NONE while none moves
         bool bLeave=false;      // Esc during a turn waits for the paper
+        bool bBurn=false;       // the player burns the file: the shelf opens to choose what stays
         float Rows=1;           // bar of the menu: 1 in place, 0 gone
         float Back=0;           // hints
         // What the file says now, and the charges proven since the player last read it.

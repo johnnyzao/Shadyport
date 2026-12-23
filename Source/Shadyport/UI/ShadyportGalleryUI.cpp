@@ -395,6 +395,7 @@ int32 UShadyportGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G
             Dossier.bSpot=P->Basement && P->Basement->FileEdge(Dossier.Spot);
             Layer=ShadyportPoliceFile::Paint(Dossier,G,Out,Layer);
         }
+        if (P->Shelf.View.Fly>0 && !P->bBase) Layer=ShadyportShelf::Paint(P->Shelf,G,Out,Layer);
         if (const auto& Cabinet=P->Cabinet;Cabinet.View.Fly>0 && !P->bBase)
         {
             using namespace ShadyportGuildCabinet;
@@ -477,6 +478,7 @@ FReply UShadyportGalleryUI::NativeOnPreviewKeyDown(const FGeometry&,const FKeyEv
 FReply UShadyportGalleryUI::NativeOnKeyUp(const FGeometry&,const FKeyEvent& E)
 {
     auto* P=GetOwningPlayer<AShadyportGallery>();
+    if (P && P->Shelf.bOpen) { ShadyportShelf::KeyUp(P->Shelf,E.GetKey()); return FReply::Handled(); }
     if (!P || !P->Store.bOpen) return FReply::Unhandled();
     ShadyportStoreCase::KeyUp(P->Store,E.GetKey());
     return FReply::Handled();
@@ -485,7 +487,7 @@ FReply UShadyportGalleryUI::NativeOnKeyUp(const FGeometry&,const FKeyEvent& E)
 void UShadyportGalleryUI::NativeOnFocusLost(const FFocusEvent& E)
 {
     Super::NativeOnFocusLost(E);
-    if (auto* P=GetOwningPlayer<AShadyportGallery>()) ShadyportStoreCase::Release(P->Store);
+    if (auto* P=GetOwningPlayer<AShadyportGallery>()) { ShadyportStoreCase::Release(P->Store); ShadyportShelf::Release(P->Shelf); }
 }
 
 FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent& E)
@@ -506,6 +508,11 @@ FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerE
     else if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu)
         ShadyportWorldMap::MouseMove(P->WorldMap,HoverPos);
     else if (P && P->Phone.bOpen) ShadyportPhone::MouseMove(P->Phone,HoverPos);
+    else if (P && P->Shelf.bOpen)
+    {
+        if (!E.IsMouseButtonDown(EKeys::LeftMouseButton) && P->Shelf.Drag>=0) ShadyportShelf::MouseUp(P->Shelf);
+        ShadyportShelf::MouseMove(P->Shelf,HoverPos);
+    }
     else if (P && P->GuildPage.bOpen) P->GuildPoint(HoverPos,FKey());
     else if (P && P->Store.bOpen)
     {
@@ -620,6 +627,12 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
         ShadyportPoliceFile::MouseDown(P->Dossier,V);
         return FReply::Handled();
     }
+    if (P->Shelf.bOpen && P->View==EGalleryView::Menu)
+    {
+        ShadyportShelf::MouseDown(P->Shelf,V);
+        // Turning the object continues outside the window.
+        return FReply::Handled().CaptureMouse(TakeWidget());
+    }
     if (P->Store.bOpen && P->View==EGalleryView::Menu)
     {
         ShadyportStoreCase::MouseDown(P->Store,V);
@@ -637,7 +650,7 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
 FReply UShadyportGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<AShadyportGallery>();
-    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) { P->SettingsRelease(); ShadyportStoreCase::MouseUp(P->Store); }
+    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) { P->SettingsRelease(); ShadyportStoreCase::MouseUp(P->Store); ShadyportShelf::MouseUp(P->Shelf); }
     return FReply::Handled().ReleaseMouseCapture();
 }
 
