@@ -356,7 +356,7 @@ void AShadyportCharacter::UpdateFacing()
         if (bLock)
         {
             const FVector Way=UnlockAt-GetActorLocation();
-            const double Left=Way.SizeSquared2D()>25. ? FRotator::NormalizeAxis(Way.Rotation().Yaw-GetActorRotation().Yaw) : 0.;
+            const double Left=Way.SizeSquared2D()>25. ? FRotator::NormalizeAxis(Way.Rotation().Yaw+(UnlockGlass ? ShadyportSmash::Lead(Way,LeftHold()) : 0.)-GetActorRotation().Yaw) : 0.;
             const double Step=FMath::Max(FMath::Abs(Left)*(1.-FMath::Exp(-12.*GetWorld()->GetDeltaSeconds())),60.*GetWorld()->GetDeltaSeconds());
             if (FMath::Abs(Left)>.05) SetActorRotation(FRotator(0.,GetActorRotation().Yaw+FMath::Clamp(Left,-Step,Step),0.));
         }

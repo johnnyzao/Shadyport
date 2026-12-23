@@ -133,6 +133,8 @@ Display cases, street crates, ATMs, deposit boxes, the shipping container, the g
 
 While the key is held, the character puts the weapon away and works the lock with a pick and a tension wrench. From 3 s up the pick breaks once and the spare comes from between the teeth. It is one gesture for every piece that holds loot, whatever opens it. Other players see it. Letting go returns the weapon at once, and a shot cancels the opening. There is no gesture for drills, panels, switches or waits under 0.95 s. See [ShadyportUnlock.h](../Source/Shadyport/Visuals/Characters/ShadyportUnlock.h).
 
+**Display glass.** The glass display, the jewelry counter and the pharmacy cabinet are not picked: the free elbow breaks the glass while the other hand keeps the weapon, and the robbery follows. The waits and the tools did not change. A wait of 1.45 s or more has two blows, one that cracks and one that breaks. Letting go after a blow leaves the glass cracked or broken, and a broken pane is not struck again. Every player sees the same break, and the teeth stay in the frame until the piece is restocked. Those nearby hear the glass crack and break, and nothing else ([sounds](../Assets/Shared/Audio/Glass/README.md)). See [ShadyportGlass.h](../Source/Shadyport/Gameplay/ShadyportGlass.h).
+
 **Where the value is.** The best items sit where people lock things up: safes, lockers, display cases and gun cabinets. Unlocked drawers and wardrobes give one about once in twenty. The average of each site did not change. The house wardrobe is the exception: silk one time in five.
 
 ## Which furniture holds loot

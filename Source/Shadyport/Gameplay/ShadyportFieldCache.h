@@ -61,6 +61,11 @@ public:
     double OpenSeconds() const;
     // False for panels and switches.
     bool HoldsLoot() const;
+    // A display with loot behind glass, which is broken instead of opened (ShadyportGlass.h).
+    bool HasGlass() const;
+    int32 GlassModel() const { return ModelId(); }
+    // Server, once the opening has begun: where the runner strikes, in the world. False when the glass is already gone.
+    bool AimBlow(const AShadyportCharacter& Runner,double Seconds,FVector& At);
     // Server: moves the reveal on. Called for every player looking inside; it stops when nobody is.
     void Search();
     bool IsHidden(int32 Item) const { return Hidden.Contains(Item); }
@@ -190,6 +195,33 @@ private:
     TWeakObjectPtr<UStaticMeshComponent> Trays[Groups];
     // The closed piece is in place, in one mesh, instead of its body.
     bool bWhole=true;
+
+    // Point of the blow, to the left and up in piece space, in whole centimetres. Zero before the first one.
+    UPROPERTY(ReplicatedUsing=OnRep_Furniture)
+    FIntPoint Struck=FIntPoint::ZeroValue;
+    // Blows of the opening in progress. The last one breaks the glass, the one before only cracks it.
+    UPROPERTY(ReplicatedUsing=OnRep_Furniture)
+    uint8 Blows=0;
+    // What an opening that was called off left behind: 1 cracked, 2 broken.
+    UPROPERTY(ReplicatedUsing=OnRep_Furniture)
+    uint8 Damage=0;
+    // From piece space, with the floor at zero, to actor space.
+    FTransform Stand;
+    // The intact panes. The struck one gives its place to Shards.
+    TWeakObjectPtr<UStaticMeshComponent> Panes[2];
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> Shards;
+    UPROPERTY()
+    TObjectPtr<UMaterialInstanceDynamic> ShardPaint;
+    FIntPoint ShardsOf=FIntPoint::ZeroValue;
+    uint8 GlassShown=0;
+    double BrokeAt=0;
+    // When the last blow was due here, to tell a break that is happening from one that is only news to this machine.
+    double BlowDue=-60;
+    uint8 GlassTake=0;
+    FTimerHandle GlassTimer;
+    void ShowGlass();
+    void SoundGlass(bool bBreaks);
 
     // Largest moving panel of each group, closed, in actor space.
     struct FFace { FVector Centre=FVector::ZeroVector, Size=FVector::ZeroVector, Slide=FVector::ZeroVector; bool bSwings=false; };

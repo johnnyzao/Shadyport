@@ -287,7 +287,7 @@ namespace ShadyportUnlock
         const double ShotAt=Runner.ShownShotAt();
         // The hands belong to something else.
         const bool bBusy=Runner.ReloadUntil>Now || Runner.Utility || Body->Throw.Active() || Runner.Consuming || Runner.Patient;
-        if (Runner.UnlockStart>0. && Runner.UnlockStart!=Unlock.Seen && Unlock.Weight<=0.f && !bBusy && Now-ShotAt>.3)
+        if (Runner.UnlockStart>0. && !Runner.UnlockGlass && Runner.UnlockStart!=Unlock.Seen && Unlock.Weight<=0.f && !bBusy && Now-ShotAt>.3)
         {
             // Joined late, or after a reload, it takes what is left of the wait.
             const double Start=Now-Runner.UnlockStart<.35 ? Runner.UnlockStart : Now;

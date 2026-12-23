@@ -127,6 +127,7 @@ void AShadyportCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME(AShadyportCharacter,UnlockStart);
     DOREPLIFETIME(AShadyportCharacter,UnlockEnd);
     DOREPLIFETIME(AShadyportCharacter,UnlockAt);
+    DOREPLIFETIME(AShadyportCharacter,UnlockGlass);
     DOREPLIFETIME(AShadyportCharacter,Ride);
     DOREPLIFETIME(AShadyportCharacter,RideSeat);
 }
@@ -137,10 +138,11 @@ double AShadyportCharacter::Clock() const
     return GS ? GS->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
 }
 
-void AShadyportCharacter::BeginUnlock(const FVector& Handle,double Seconds)
+void AShadyportCharacter::BeginUnlock(const FVector& Handle,double Seconds,uint8 Glass)
 {
-    if (!HasAuthority() || Seconds<ShadyportUnlock::Shortest) return;
+    if (!HasAuthority() || Seconds<(Glass ? ShadyportSmash::Shortest : ShadyportUnlock::Shortest)) return;
     UnlockAt=Handle;
+    UnlockGlass=Glass;
     UnlockStart=Clock();
     UnlockEnd=UnlockStart+Seconds;
     ForceNetUpdate();
@@ -347,13 +349,13 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const bool bStreet=ShadyportStreet::Available();
     if (bStreet) UpdateStreet(Local);
     // Also on the server: it judges head shots against the pose.
+    ShadyportDrink::Update(*this,Dt);
     ShadyportUnlock::Update(*this,Dt);
+    ShadyportSmash::Update(*this,Dt);
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
         ShadyportLootGesture::Update(*this,Dt);
         // Loot can be taken without an equipped backpack.
-    // Also on the server: it judges head shots against the pose.
-    ShadyportDrink::Update(*this,Dt);
         // Borrow the same visual only, without modifying inventory or player state.
         const bool bLooting=ShadyportLootGesture::Phase(*this)>=0.;
         const uint8 Equipped=Identity ? Identity->MarketPack : 0;
@@ -454,8 +456,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const auto& Style=Shipyard::Designs[Design];
     const bool bGun=!Utility && !Releasing && !Held && !Carry && !bConsuming;
     // The sights are up while firing or aiming, for the owner and for everyone watching.
-    // The free hand is busy with the vial: only a shot raises the weapon.
-    const bool bSightUp=!Sprinting() && !Drinking() && (Now-(Local ? LastShotAt : RemoteAt)<ShadyportFps::ShotHoldSeconds(Design,bIsCrouched) ||
+    // The free hand is busy with the vial or the glass: only a shot raises the weapon.
+    const bool bSightUp=!Sprinting() && !Drinking() && !Smashing() && (Now-(Local ? LastShotAt : RemoteAt)<ShadyportFps::ShotHoldSeconds(Design,bIsCrouched) ||
         (Local ? (bFiring || bAiming) : bAimPose));
     // A raised weapon that does not fit ahead is drawn in to the chest instead of going through the obstacle.
     float Barrel=bCompact ? 30.f : 62.f;
@@ -739,7 +741,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         ShadyportGestureTest::Tick(*this,Gesture,*OuterProp,Models[WorldDesign]);
 #endif
     // The third-person leg cycle remains active while walking with the sight raised.
-    const bool Zoom=(PreparingThrow() || (bAiming && (Action==0 || Action==1))) && !Carry && !bConsuming && !Drinking();
+    const bool Zoom=(PreparingThrow() || (bAiming && (Action==0 || Action==1))) && !Carry && !bConsuming && !Drinking() && !Smashing();
     Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
     if (Aim>.999f) Aim=1;
     if (Aim<.001f) Aim=0;
