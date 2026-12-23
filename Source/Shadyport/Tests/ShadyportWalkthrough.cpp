@@ -468,9 +468,18 @@ namespace ShadyportWalkthrough
             if (Step==306) return Finish(!Car->bOpen);
             return Next();
         case 8:
+        {
             if (Distance>ThirdNear || Distance<1) return;
+            // Entry now requires the car body under the reticle, even with a separate car key.
+            bool Boot=false;
+            if (AShadyportCar::UnderCrosshair(Runner,Boot)!=Car || Boot)
+            {
+                PC.SetControlRotation((Car->GetActorLocation()-View.Location).Rotation());
+                return;
+            }
             Key(EKeys::F,true);
             return Next();
+        }
         case 9:
             Key(EKeys::F,false);
             if (Runner.Ride!=Car || Car->Driver!=&Runner || Distance<400) return Finish(false);

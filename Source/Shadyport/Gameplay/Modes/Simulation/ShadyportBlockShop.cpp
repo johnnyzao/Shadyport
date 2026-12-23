@@ -543,21 +543,22 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
 {
     using namespace ShadyportDockStore;
     Out.Row=Row;
-    Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (!SellsAmmo() && View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
     if (View==EView::Cars)
     {
+        Out.Hints.Add({TEXT("Enter"),TEXT("Spawn")});
         if (Row>=0 && Row<AShadyportCar::GarageCount) ShadyportFleetMeshes::PrepareGarageCar(AShadyportCar::GarageCars[Row]);
-        Out.Title=TEXT("Buy car");
-        Out.Corner=TEXT("Unlimited balance");
+        Out.Title=TEXT("Choose a car");
+        Out.Corner=TEXT("TestZone");
         Out.Note=TEXT("Delivered to the first free spot.");
         static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Motorcycle"),TEXT("Motorcycle"),TEXT("SUV"),TEXT("Hot hatch"),TEXT("Sedan"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Van"),TEXT("Pickup")};
         static_assert(UE_ARRAY_COUNT(Models)==AShadyportCar::GarageCount);
         for (int32 I:AShadyportCar::GarageCars)
             Out.Cards.Add({ShadyportStudio::Car(I+1),AShadyportCar::FleetName(I),Models[I-AShadyportCar::FirstGarageCar]});
-        Out.Action=[](int32) { return FString(TEXT("Buy")); };
+        Out.Action=[](int32) { return FString(TEXT("Spawn")); };
         Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
         return;
     }
+    Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (!SellsAmmo() && View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
     const bool Buying=View==EView::Shop;
     Out.Title=Buying ? TEXT("Buy equipment") : TEXT("Inventory");
     Out.Corner=Buying ? FString(TEXT("Unlimited balance")) : FString::Printf(TEXT("%d of 10 shortcuts"),Slots.Num());

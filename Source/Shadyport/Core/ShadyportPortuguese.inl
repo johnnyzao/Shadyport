@@ -500,6 +500,7 @@
 {TEXT("Exit the car before clearing the TestZone"),TEXT("Sai do carro antes de limpar a TestZone")},
 {TEXT("Car draw"),TEXT("Sorteio do carro")},
 {TEXT("Your car"),TEXT("O teu carro")},
+{TEXT("Choose a car"),TEXT("Escolher um carro")},
 {TEXT("Car delivery unavailable"),TEXT("Entrega de carros indisponível")},
 {TEXT("Model unavailable"),TEXT("Modelo indisponível")},
 {TEXT("%s   /   Spot 0%d"),TEXT("%s   /   Lugar 0%d")},

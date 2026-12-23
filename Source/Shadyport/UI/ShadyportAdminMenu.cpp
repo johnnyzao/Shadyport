@@ -618,6 +618,20 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
 
     case DrivableCar:
     {
+        const auto* State=World->GetGameState<AShadyportGameState>();
+        if (State && State->Block && State->Block->Shop.bLab)
+        {
+            if (Entry.Index<=0 || !AShadyportCar::IsGarageCar(Entry.Index-1))
+                Status=TEXT("Model unavailable");
+            else if (!PC.AdminMode() || !FShadyportBlockShop::Available(Runner))
+                Status=TEXT("Car delivery unavailable");
+            else
+            {
+                Status.Reset();
+                State->Block->Shop.DeliverCar(PC,Entry.Index-1);
+            }
+            return;
+        }
         const FVector At = SpawnPointInFront(Runner, 460.f, AShadyportCar::IsFourWheeled(Entry.Index - 1) && !AShadyportCar::HasDoorParts(Entry.Index - 1) ? 65.f : 73.f);
         const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 90.f, 0.f);
         if (auto* Car = World->SpawnActor<AShadyportCar>(At, Facing))

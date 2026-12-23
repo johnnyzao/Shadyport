@@ -68,8 +68,6 @@ namespace
             switch (Step)
             {
             case 0:
-                // The TestZone cash desk appears in front of the player on arrival. Moving before
-                // that would leave it inside the car, where it blocks every way out.
                 if (Now<4) break;
                 Saved(TEXT("F"),TEXT("R"),0);
                 Check(ShadyportKeys::Get(A::Car)==EKeys::E && ShadyportKeys::Get(A::Use)==EKeys::E,TEXT("old_default_moves_to_e"));
