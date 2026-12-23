@@ -78,7 +78,11 @@ namespace
         for (const auto& Car:Cars) if (Car.Slug==Model) return &Car;
         return nullptr;
     }
-    bool HasDoorParts(FName Model) { return DrawnCar(Model)!=nullptr; }
+    // Cars with one drawn texture of their own, made by Tools/Atelier/CarBody/game_car.py: U and V from 0 to 1, lamps in their own slots.
+    // The material made with the texture tells them apart, so a new one needs no change here.
+    bool HasAtlas(FName Model) { return FPackageName::DoesPackageExist(TEXT("/Game/Shadyport/Art/Vehicles/MI_Car_")+Model.ToString()); }
+    // The steering wheel is one colour group, and lower levels stand beside the file.
+    bool HasLevels(FName Model) { return DrawnCar(Model) || Model=="lambo"; }
 
     // Midpoints of the seals between the glass islands in each FVC, in cm.
     // "window" is the cabin, "glass" the lenses, mirrors or roof trim.
@@ -128,44 +132,7 @@ namespace
         return true;
     }
 
-    // Tools/Atelier/LamboCabin.py batches the flat-bottom rim, hub,
-    // spokes, centre badge, switches and top marker by material.
-    bool LamboWheel(FName Slot,uint32 Face)
-    {
-        if (Slot=="onyx") return Face>=1851 && Face<2199;
-        if (Slot=="Bay252D38") return Face>=644 && Face<680;
-        if (Slot=="BayB7252C") return Face>=272 && Face<284;
-        if (Slot=="Bay9EAAB6") return Face>=12 && Face<48;
-        return Slot=="Bay95E6F5" && Face>=180 && Face<204;
-    }
-
-    void FitLamboBucket(FName Slot,uint32 Face,FVector3f& P)
-    {
-        // Keep the seat inserts and the underlying stitched shell together.
-        const bool Insert=(Slot=="Bay414D59" && Face<144) ||
-            (Slot=="Bay252D38" && Face<528) || (Slot=="BayB7252C" && Face<224) ||
-            (Slot=="onyx" && Face>=1683 && Face<1755);
-        float Weight=1.f;
-        if (!Insert)
-        {
-            if (Slot!="Bay242932" || FMath::Abs(P.Y)<=12.f || FMath::Abs(P.Y)>=59.f || P.X<=-60.f || P.X>=39.f) return;
-            Weight=FMath::SmoothStep(14.f,22.f,P.Z)*(1.f-FMath::SmoothStep(103.f,107.f,P.Z))*
-                FMath::SmoothStep(12.f,20.f,FMath::Abs(P.Y))*(1.f-FMath::SmoothStep(51.f,59.f,FMath::Abs(P.Y)))*
-                FMath::SmoothStep(-60.f,-41.f,P.X)*(1.f-FMath::SmoothStep(24.f,39.f,P.X));
-            if (P.X>12.f) Weight*=1.f-FMath::SmoothStep(38.f,50.f,P.Z);
-        }
-        const float Cushion=1.f-FMath::SmoothStep(31.f,82.f,P.Z);
-        const float Front=FMath::SmoothStep(2.f,31.f,P.X);
-        P.X-=Weight*(4.f+10.f*Cushion)*(1.f-.7f*Front);
-        P.Y-=FMath::Sign(P.Y)*3.f*Weight;
-        // The pad's low station in LamboCabin is at Z=28. Raise the centre
-        // to the measured trouser contact and keep the front thigh support.
-        constexpr float Drop=28.f-float(ShadyportDrivingPose::Fit(7).Z-ShadyportDrivingPose::Cushion(7));
-        P.Z-=Weight*Cushion*FMath::Lerp(Drop,8.f,Front);
-    }
-
-    bool ReadGeometry(FName Model,bool HasUV,FMemoryReader& Reader,ShadyportFleetMeshes::FGeometry& Geometry,
-                      ShadyportFleetMeshes::FGeometry& Mirrors)
+    bool ReadGeometry(FName Model,bool HasUV,FMemoryReader& Reader,ShadyportFleetMeshes::FGeometry& Geometry)
     {
         uint32 Sections=0;
         Reader << Sections;
@@ -193,20 +160,7 @@ namespace
                         if (UV[I].ContainsNaN()) return false;
                     }
                 }
-                bool Moving=HasDoorParts(Geometry.BodyModel) && Slot=="Bay272A30";
-                if (Geometry.BodyModel=="lambo")
-                {
-                    Moving=LamboWheel(Slot,Index/3);
-                    if (!Moving)
-                        for (auto& V:Position) FitLamboBucket(Slot,Index/3,V);
-                }
-                if (HasUV && Model=="Door-1")
-                {
-                    // The padded door insert originally meets the left sleeve.
-                    // Recess its inner surface without moving the hinge or glass.
-                    for (auto& V:Position)
-                        V.Y-=6.f*FMath::SmoothStep(19.f,34.f,V.Y)*(1.f-FMath::SmoothStep(5.f,12.f,V.Z));
-                }
+                const bool Moving=HasLevels(Geometry.BodyModel) && Slot=="Bay272A30";
                 const auto Face=FVector3f::CrossProduct(Position[2]-Position[0],Position[1]-Position[0]);
                 if (Face.SizeSquared()<0.000001f) continue;
                 if (FVector3f::DotProduct(Face,Normal[0]+Normal[1]+Normal[2])<0)
@@ -221,17 +175,10 @@ namespace
                     {
                         Geometry.Steering=MakeShared<ShadyportFleetMeshes::FGeometry>();
                         Geometry.Steering->Paint=Geometry.Paint;
+                        Geometry.Steering->Atlas=Geometry.Atlas;
                     }
                     if (!AppendFace(*Geometry.Steering,Position,Normal,false,0)) return false;
                     if (HasUV) Geometry.Steering->UVs.Append(UV,3);
-                    continue;
-                }
-                // FVC2 stores both mirror assemblies on the shell. Preserve
-                // their seams and normals until the door hinges are known.
-                if (HasUV && Geometry.BodyModel=="lambo" && Slot=="Bay192138")
-                {
-                    if (!AppendFace(Mirrors,Position,Normal,false,0)) return false;
-                    Mirrors.UVs.Append(UV,3);
                     continue;
                 }
                 if (HasUV) Geometry.UVs.Append(UV,3);
@@ -326,6 +273,16 @@ namespace
         return FLinearColor(.0065f,.0072f,.0085f); // rubber and onyx
     }
 
+    // Which switch of the car lights a lamp of a drawn atlas: front, tail, brake, reverse. See M_CarBody.
+    FVector4f LampGroup(FName Slot)
+    {
+        if (Slot==TEXT("LampRun") || Slot==TEXT("LampHead")) return FVector4f(1,0,0,0);
+        if (Slot==TEXT("LampTail")) return FVector4f(0,1,0,0);
+        if (Slot==TEXT("LampBrake")) return FVector4f(0,0,1,0);
+        if (Slot==TEXT("LampReverse")) return FVector4f(0,0,0,1);
+        return FVector4f(0,0,0,0);
+    }
+
     bool IsTint(FName Slot)
     {
         const FString Name=Slot.ToString();
@@ -367,8 +324,10 @@ namespace
                 const auto* UV=Geometry.UVs.IsValidIndex(Index+2) ? Geometry.UVs.GetData()+Index : nullptr;
                 // Written by Assets/Vehicles/Surface/dress.py: U = 100 * (finish + 1) + 50 + u. One surface for every finish, the paint apart so it can be recoloured.
                 const int32 Finished=UV && !Pane && UV[0].X>=100.f ? FMath::FloorToInt32(UV[0].X/100.f)-1 : INDEX_NONE;
-                const bool Skin=Finished>=0;
-                const FName SkinName=Slot==TEXT("paint") ? Slot : FName(TEXT("Skin"));
+                // A drawn atlas holds every finish of the car, so all of it goes in one draw.
+                const bool Drawn=!Geometry.Atlas.IsNone() && UV && !Pane && UV[0].X>=0.f;
+                const bool Skin=Finished>=0 || Drawn;
+                const FName SkinName=Drawn || Slot==TEXT("paint") ? FName(TEXT("paint")) : FName(TEXT("Skin"));
                 auto& Group=Pane ? Windows.FindOrAdd(Pane,FPolygonGroupID(INDEX_NONE)) : Skin ? Dressed.FindOrAdd(SkinName,FPolygonGroupID(INDEX_NONE)) : Solid;
                 if (Group==FPolygonGroupID(INDEX_NONE))
                 {
@@ -380,7 +339,8 @@ namespace
                 const auto* Position=Points.GetData()+Index;
                 const auto* Normal=Geometry.Normals.GetData()+Index;
                 FVector4f Shade=Colour;
-                if (Skin)
+                if (Drawn) Shade=LampGroup(Slot);
+                else if (Skin)
                 {
                     Shade=FVector4f(SkinColour(Slot));
                     Shade.W=Finished/16.f;
@@ -410,7 +370,7 @@ namespace
                     Fields.GetVertexInstanceTangents()[Corners[I]]=T;
                     Fields.GetVertexInstanceBinormalSigns()[Corners[I]]=FVector3f::CrossProduct(N,T).Dot(Bitangent)<0.f ? -1.f : 1.f;
                     Fields.GetVertexInstanceColors()[Corners[I]]=Shade;
-                    Fields.GetVertexInstanceUVs().Set(Corners[I],0,Skin ? UV[I]-FVector2f(100.f*(Finished+1)+50.f,0.f) : UV ? UV[I] : FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
+                    Fields.GetVertexInstanceUVs().Set(Corners[I],0,Skin && !Drawn ? UV[I]-FVector2f(100.f*(Finished+1)+50.f,0.f) : UV ? UV[I] : FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
                 }
                 Description.CreateTriangle(Group,Corners);
             }
@@ -442,14 +402,20 @@ namespace
             const TCHAR* Colour=Finish(Slot,*Paint);
             const FString Path=FString::Printf(TEXT("/Game/Shadyport/Art/Palette/M_%s.M_%s"),Colour,Colour);
             auto* Surface=Pane ? WindowMaterial() : LoadObject<UMaterialInterface>(nullptr,*Path);
-            if (Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=100.f)
+            if (!Geometry.Atlas.IsNone() && !Pane && Slot==TEXT("glass"))
+            {
+                Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Vehicles/M_CarLens.M_CarLens"));
+                if (!Surface) return nullptr;
+            }
+            else if (Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=100.f)
             {
                 Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Vehicles/M_CarSurface.M_CarSurface"));
                 if (!Surface) return nullptr;
             }
-            else if (Index!=INDEX_NONE && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f)
+            else if (!Geometry.Atlas.IsNone() && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f)
             {
-                Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Shadyport/Art/Lambo/Bodywork/QuarterGlass/M_Lambo.M_Lambo"));
+                const FString Atlas=Geometry.Atlas.ToString();
+                Surface=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Vehicles/MI_Car_%s.MI_Car_%s"),*Atlas,*Atlas));
                 if (!Surface) return nullptr;
             }
             else if (Slot==TEXT("Tint"))
@@ -467,7 +433,9 @@ namespace
                 }
             }
             if (!Surface && Pane) return nullptr;
-            Materials.Emplace_GetRef(Surface,Name).UVChannelData=FMeshUVChannelInfo(100.f);
+            // Centimetres one repeat covers, for texture streaming. A drawn atlas lies once over the whole car.
+            const bool Drawn=!Geometry.Atlas.IsNone() && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f;
+            Materials.Emplace_GetRef(Surface,Name).UVChannelData=FMeshUVChannelInfo(Drawn ? 1000.f : 100.f);
         }
         auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
         Mesh->GetStaticMaterials()=MoveTemp(Materials);
@@ -700,18 +668,17 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
     FString Base(Slug);
     const bool Reduced=Base.RemoveFromEnd(TEXT("LOD1")) || Base.RemoveFromEnd(TEXT("LOD2")) || Base.RemoveFromEnd(TEXT("LOD3"));
     const bool Bay=Base.EndsWith(TEXT("Bay"));
-    const auto* Drawn=DrawnCar(FName(*(Bay ? Base.LeftChop(3) : Base)));
-    if (Reduced && !Drawn) return false;
-    if (Drawn && !HasUV) return false;
-    if (HasUV && !Drawn && FName(Slug)!="lambo" && FName(Slug)!="lamboBay") return false;
+    const FName Car(*(Bay ? Base.LeftChop(3) : Base));
+    const auto* Drawn=DrawnCar(Car);
+    // Only these cars carry texture coordinates, and only they have lower levels.
+    if (HasUV!=HasLevels(Car) || (Reduced && !HasUV)) return false;
     FMemoryReader Reader(Bytes,true);
     Reader.Seek(4);
     uint32 Count=0;
     Reader << Count;
     const bool Bike=FName(Slug)=="wind" || FName(Slug)=="spark";
-    if (Drawn ? Count!=(Bay ? 5u : uint32((Drawn->Cargo ? 8 : 7)+Drawn->Doors)) : (Bike ? (Count<3 || Count>5) : Count<5) || Count>(FString(Slug).EndsWith(TEXT("Bay")) ? 6u : 8u)) return false;
+    if (Drawn ? Count!=(Bay ? 5u : uint32((Drawn->Cargo ? 8 : 7)+Drawn->Doors)) : (Bike ? (Count<3 || Count>5) : Count<5) || Count>(Bay ? 6u : 8u)) return false;
     TArray<FPart> Loaded;
-    FGeometry Mirrors;
     for (uint32 I=0;I<Count;++I)
     {
         FPart Part;
@@ -722,24 +689,12 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         Part.Offset=FVector(Offset);
         Part.Geometry=MakeShared<FGeometry>();
         Part.Geometry->Paint=FName(Paint);
+        if (HasAtlas(Car)) Part.Geometry->Atlas=Car;
         if (I==0) Part.Geometry->BodyModel=FName(*Base);
         // The scissor windows are stored relative to their own hinges.
         const bool SideDoor=Part.Name=="Door-1" || Part.Name=="Door1" || (Drawn && !Bay && I>=6 && I<uint32(6+Drawn->Doors));
         const FName Model=SideDoor ? Part.Name : Part.Name=="Boot" ? FName(TEXT("Hatch")) : FName(*Base);
-        if (!ReadGeometry(Model,HasUV,Reader,*Part.Geometry,Mirrors)) return false;
-        if (SideDoor && !Mirrors.Points.IsEmpty())
-        {
-            auto& Door=*Part.Geometry;
-            for (int32 J=0;J<Mirrors.Points.Num();J+=3)
-            {
-                if ((Mirrors.Points[J].Y>0)!=(Offset.Y>0)) continue;
-                FVector3f P[3];
-                for (int32 K=0;K<3;++K) P[K]=Mirrors.Points[J+K]-Offset;
-                if (!AppendFace(Door,P,Mirrors.Normals.GetData()+J,false,0)) return false;
-                Door.UVs.Append(Mirrors.UVs.GetData()+J,3);
-            }
-            Door.Sections.Add({FName(TEXT("Bay192138")),Door.Points.Num()});
-        }
+        if (!ReadGeometry(Model,HasUV,Reader,*Part.Geometry)) return false;
         Loaded.Add(Part);
     }
     if (Reader.Tell()!=Reader.TotalSize() || Loaded[0].Name!=TEXT("Body")) return false;
@@ -768,7 +723,7 @@ bool ShadyportFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPar
         Geometry.Tyre=ShadyportTyreMeshes::Shape(Geometry,Rubber,Trim);
         if (!Geometry.Tyre) return false;
     }
-    if (Drawn && !Reduced)
+    if (HasUV && !Reduced)
     {
         for (const TCHAR* Suffix:{TEXT("LOD1"),TEXT("LOD2"),TEXT("LOD3")})
         {

@@ -1363,6 +1363,7 @@ void AShadyportCar::Tick(float Dt)
         }
     }
     MoveFleetParts(Dt);
+    UpdateLamps();
     if (bSideDoorMoving) TickSideDoors(Dt);
     Handwheel=FMath::FInterpConstantTo(Handwheel,TargetSteer,Dt,4.5f);
     UpdateHood(Dt);

@@ -71,6 +71,9 @@ The pictures go to a new `output/lambo-<date>` folder. View them together first,
 | The car does not appear, `FLEET_MESH FAIL load` | Empty part, wrong count of parts, or a wheel slot that is not `rubber` or `gasket` on the tread | See the parts in [game](game.md) |
 | A pale patch under the console with a door open | The opening of the far door | Not a defect. Close the doors and look again |
 | A black rectangle beside a window, or a strip under the sill | Bay, well or old cabin comes out through the new skin | Clamp the old cabin under the roof (`under_roof`), keep wells above the sill, skip upright edges when building tubs |
+| Stairs of texels along the border of two colours, only on a light car | Both colours shared one piece of the atlas | Each finish its own piece (`welded` in `game_car.py`) |
+| Ground or sky through a window or between spokes, only on a light car | Hidden faces were searched too coarsely, or a long face was taken as shut in | `see_through.py`, then [the light car](light.md) |
+| A pale patch on a sill or ledge that moves with the eye | Twisted normals under the clear coat | One normal for the ledge (`steady` in `look.py`) |
 
 ## Rules for separate solids
 

@@ -9,6 +9,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/Material.h"
 
 namespace
 {
@@ -201,8 +202,17 @@ void AShadyportCar::PaintPiece(UStaticMeshComponent* Piece,int32 Index)
 {
     const UStaticMesh* Mesh=Piece ? Piece->GetStaticMesh() : nullptr;
     const int32 Slot=Mesh ? Mesh->GetMaterialIndex(TEXT("paint")) : INDEX_NONE;
-    // Only the shared car surface takes a coat. The motorcycles keep their own paint.
-    if (Slot==INDEX_NONE || !Coats().IsValidIndex(Index) || !Mesh->GetMaterial(Slot) || Mesh->GetMaterial(Slot)->GetFName()!=TEXT("M_CarSurface")) return;
+    // Only the car surfaces take a coat. The motorcycles keep their own paint.
+    if (Slot==INDEX_NONE || !Coats().IsValidIndex(Index) || !Mesh->GetMaterial(Slot)) return;
+    // A car with its own atlas is one material for every coat: the colour travels with the part. Zero alpha keeps the drawn white.
+    if (const auto* Drawn=Mesh->GetMaterial(Slot)->GetBaseMaterial(); Drawn && Drawn->GetFName()==TEXT("M_CarBody"))
+    {
+        FLinearColor Colour=FLinearColor::FromSRGBColor(Coats()[Index].Swatch);
+        Colour.A=Coats()[Index].Asset ? 1.f : 0.f;
+        Piece->SetCustomPrimitiveDataVector4(0,FVector4(Colour));
+        return;
+    }
+    if (Mesh->GetMaterial(Slot)->GetFName()!=TEXT("M_CarSurface")) return;
     const TCHAR* Asset=Coats()[Index].Asset;
     auto* Paint=Asset ? LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/Vehicles/%s.%s"),Asset,Asset)) : nullptr;
     Piece->SetMaterial(Slot,Paint ? Paint : Mesh->GetMaterial(Slot));
@@ -237,6 +247,25 @@ bool AShadyportCar::Display(int32 Variant,USceneComponent& Parent,TArray<TObject
         Add(ShadyportFleetMeshes::BuildSteering(Variant,Parts),FVector(Fit.RimX,Fit.Y,Fit.RimZ+73.),ShadyportDrivingPose::WheelRotation(Variant,0));
     }
     return true;
+}
+
+void AShadyportCar::UpdateLamps()
+{
+    // Only cars with their own atlas have lamps that light. They sit on the body, the boot and the rear doors.
+    if (FleetParts.IsEmpty() || GetNetMode()==NM_DedicatedServer) return;
+    FVector4f Now(0,0,0,0); // front, tail, brake, reverse, as in M_CarBody
+    if (Driver && Running())
+    {
+        const float Moving=DriverSpeed();
+        const bool Held=Predicting ? PendingRoad.Last().Brake : bRearLocked;
+        const bool Slowing=Held || (FMath::Abs(Moving)>15.f && Gas*Moving<0.f);
+        Now=FVector4f(1.f,Slowing ? 1.f : .35f,Slowing ? 1.f : 0.f,Moving<-5.f || (Gas<0.f && Moving<15.f) ? 1.f : 0.f);
+    }
+    if (LampBody==FleetParts[0] && Now==Lamps) return;
+    LampBody=FleetParts[0];
+    Lamps=Now;
+    for (const auto& Piece:FleetParts)
+        if (!FleetWheels.Contains(Piece)) Piece->SetCustomPrimitiveDataVector4(4,FVector4(Now));
 }
 
 void AShadyportCar::ApplyCoat()

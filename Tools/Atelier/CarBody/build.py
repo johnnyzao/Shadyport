@@ -74,6 +74,9 @@ def main():
                     shutil.copy2(file, own)
             if (own / f"{a.car}LOD3.fvc").exists():
                 print(run(sys.executable, "-B", str(HERE / "far.py"), a.car, "--fleet", str(own)))
+            if (own.parent / "Atlas").exists():
+                print("undressed copy in", own, "- now run game_car.py", a.car, "--install")
+                return
             print(run(sys.executable, "-B", str(DRESS), a.car))
             print("installed in", FLEET, "with textures, undressed copy in", own)
             return

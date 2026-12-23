@@ -16,6 +16,8 @@ Each slice holds the normal in RG (DirectX), roughness in B and shade in A, wher
 
 The loader knows a dressed face by its U, 100 or more. Undressed files still load as before, so each car can change on its own.
 
+All ten cars left these surfaces on 23 December 2026: each has a texture of its own, made by `Tools/Atelier/CarBody/game_car.py` and brought in by `atlas_material.py`. `dress.py <car> --out` is still used to know the finish of each face, so the files in `cars/` stay.
+
 ## Rebuild
 
 1. `python -B Assets/Vehicles/Surface/surface.py` makes the maps.

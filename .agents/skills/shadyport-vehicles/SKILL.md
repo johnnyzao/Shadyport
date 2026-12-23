@@ -47,6 +47,10 @@ The last number is the set of views: 0 three quarters and side, 1 front, rear an
 
 After installing, `export.py` refreshes the editable `.blend` and `.glb` of the car. The game reads only the FVC files.
 
+## Its own texture, levels, lacquer and lamps
+
+A finished body is then made light and gets one texture drawn for it, clear coat, lamps that switch on and three far levels: [The light car](references/light.md). The Lambo was the pilot and the player accepted it. Every other car follows the same path, one session per car, and each is closed only when the player has seen it in the game.
+
 ## Where things sit in the real car
 
 Check which end holds the engine before modelling the bays. A mid-engined car carries luggage in the nose and the engine behind the seats. In the game this is one sign: a negative `Boot` distance in the table of `ShadyportPlayableFleet.cpp`. It moves storage, the lid that opens with it, the bag, smoke, repair, the O key and the engine damage zone to the right end. Model the bays to match: a lined empty space where the luggage goes, a recognisable engine at the other end, and the struts under the engine cover.

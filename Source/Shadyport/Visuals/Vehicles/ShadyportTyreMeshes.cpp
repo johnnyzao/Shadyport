@@ -91,6 +91,7 @@ UStaticMesh* ShadyportTyreMeshes::Fleet(const ShadyportFleetMeshes::FGeometry& S
     const auto& Shape=*Source.Tyre;
     ShadyportFleetMeshes::FGeometry Bare;
     Bare.Paint=Source.Paint;
+    Bare.Atlas=Source.Atlas;
     int32 Index=0;
     for (const auto& Section:Source.Sections)
     {

@@ -335,6 +335,10 @@ private:
     float HoodPhase=0;
     bool HoodOpen=false;
     void MoveFleetParts(float Dt);
+    // Cosmetic, from motion every machine already has.
+    void UpdateLamps();
+    FVector4f Lamps{0,0,0,0};
+    TWeakObjectPtr<class UStaticMeshComponent> LampBody;
     // Resting hub in body space, before any flat.
     FVector WheelHub(int32 Wheel) const;
     void UpdateTyres(float Dt);

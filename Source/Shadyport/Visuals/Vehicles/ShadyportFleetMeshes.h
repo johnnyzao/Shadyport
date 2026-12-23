@@ -31,6 +31,7 @@ namespace ShadyportFleetMeshes
         TArray<TSharedPtr<FGeometry>> LowerLODs;
         FName Paint;
         FName BodyModel;
+        FName Atlas; // Car whose own drawn texture this wears, or none.
         TArray<FVector3f> Normals;
         TArray<FVector2f> UVs; // FVC2, one per corner including UV seams
     };

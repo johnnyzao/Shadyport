@@ -31,7 +31,9 @@ COLOUR = {"paint": (226, 222, 212), "window": (60, 110, 120), "ruby": (200, 30, 
 
 
 def colour(slot):
-    return COLOUR.get(slot) or tuple(int(slot[k:k + 2], 16) for k in (3, 5, 7))
+    if slot in COLOUR:
+        return COLOUR[slot]
+    return tuple(int(slot[k:k + 2], 16) for k in (3, 5, 7)) if slot.startswith("Bay") else (120, 130, 150)
 
 
 def load(car, fleet):

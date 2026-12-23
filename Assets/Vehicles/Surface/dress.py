@@ -130,8 +130,9 @@ if __name__ == "__main__":
     source, folder = plain(car), ROOT / "Content/Shadyport/Fleet"
     assert source != folder, f"keep the undressed files in Assets/Vehicles/{car.capitalize()}/Plain first"
     files = sorted(p.name for p in source.glob("*.fvc"))
+    assert "--out" in sys.argv or not (source.parent / "Atlas").exists(), f"{car} has its own texture: use Tools/Atelier/CarBody/game_car.py"
     missing = {p.name for p in folder.glob("*.fvc") if re.fullmatch(rf"{car}(Bay)?(LOD\d)?\.fvc", p.name)} - set(files)
-    assert not missing, f"every level must be dressed together, missing in Plain: {missing}"
+    assert "--out" in sys.argv or not missing, f"every level must be dressed together, missing in Plain: {missing}"
     if "--check" in sys.argv:
         print("DRESS CHECK PASS", car, sum(check(car, read(source / f), read(folder / f)) for f in files), "dressed triangles in", len(files), "files")
         raise SystemExit
