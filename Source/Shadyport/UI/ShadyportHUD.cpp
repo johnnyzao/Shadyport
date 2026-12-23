@@ -700,7 +700,8 @@ void AShadyportHUD::DrawHUD()
             DrawHaze(HazeBoard,nullptr,*P,*Menu,*GS,Target);
             if (Menu->FieldReady()) ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
             if (Menu->FieldOpen()) return;
-            if (Menu->FieldReady() && !GS->bAlpha) FurnitureCaption();
+            // Beside the cash table the key takes the money.
+            if (Menu->FieldReady() && !GS->bAlpha && !Menu->bCashNear) FurnitureCaption();
         }
         GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
         return;

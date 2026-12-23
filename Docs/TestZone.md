@@ -10,6 +10,7 @@ Coordinates are centimetres from `FShadyportBlock::Origin`; +X points at the tar
 |---|---|
 | Centre | City blocks around the village crossroads and the middle street: four houses, a flat with a roof terrace and outside stairs, the market, a drive-in warehouse and closed city buildings between them |
 | Shops | GUN SHOP, with the nine weapons and ammunition on a table, and CAR DEALER, with a car on a turntable |
+| Warehouse | Drive-in lane and, at the back wall facing the entrance, the loot test corner: the cash table and the chest of drawers |
 | Yard | Containers and crates behind the middle street, for close fights |
 | North avenue, west block | Closed buildings of both cities along a street with cover, behind the south ramps, with the tower near the village |
 | South row | Second street of closed buildings, from the west corner to the link road |
@@ -35,6 +36,7 @@ Walls, roofs, roads and pavements use the shared surfaces of [Town](../Assets/En
 - [ShadyportTestTownBuildings.inl](../Source/Shadyport/Visuals/ShadyportTestTownBuildings.inl) holds the building types. `python Tools/build_testzone_buildings.py` takes them out of the city plans. To add one, name it in `TYPES`, run the tool and place it with `TOWN_BUILDING`.
 - [ShadyportTestTown.cpp](../Source/Shadyport/Visuals/ShadyportTestTown.cpp) builds it, on the server and on every client.
 - `FShadyportBlock::TendTown` spawns the furniture, one piece per frame. Pieces that open ask for the key held down, without tools ([times](Heists.md#opening-times)). An opened piece closes and refills when the player is more than 6 m away, and all of them hold loot, the fridge included. Shelves show five or ten small things to take one at a time ([rules](Heists.md#shelves)). Alpha-Tester rooms get the buildings without this furniture.
+- `TOWN_CASH` places the cash table, which `AShadyportPlayerController::CashTick` builds for an administrator playing alone. **E** takes a stack and **T** fills it again. While the player can take money, the furniture beside it shows no caption, because the key belongs to the table.
 
 `TOWN_PROP` uses `/Game/Shadyport/Environments/Interiors/SM_<Asset>` when it has been imported and a plain block of the same size until then, so a finished prop appears without a code change. `TOWN_PIECE` draws a model of the furniture block kit; its final meshes take over once imported, through `ShadyportFurnitureMeshes.h`. The seven targets at the end of the range do the same with `SM_RangeTarget`.
 

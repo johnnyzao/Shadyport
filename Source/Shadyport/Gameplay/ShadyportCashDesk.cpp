@@ -4,8 +4,10 @@
 #include "ShadyportHomeMode.h"
 #include "ShadyportText.h"
 #include "ShadyportAdminMenu.h"
+#include "ShadyportBlock.h"
+#include "ShadyportGameState.h"
+#include "ShadyportTestTown.h"
 #include "Components/InstancedStaticMeshComponent.h"
-#include "Components/CapsuleComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/Engine.h"
@@ -111,17 +113,18 @@ void AShadyportPlayerController::CashTick(AShadyportCharacter& Runner)
             return;
         }
         if (!World->GetMapName().EndsWith(TEXT("TestZone"))) { CashStart=-1; return; }
-        if (!AdminMode() || !FieldReady()) return;
+        const auto* State=World->GetGameState<AShadyportGameState>();
+        if (!AdminMode() || !FieldReady() || !State || !State->Block || !State->Block->Shop.bLab) return;
         CashStart=-1;
         CashBalance=Cap;
         auto* Notes=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Cash/SM_CashStack.SM_CashStack"));
         auto* Brick=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Cash/SM_CashBrick.SM_CashBrick"));
         auto* Table=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Cash/SM_CashTable.SM_CashTable"));
         if (!Notes || !Brick || !Table) return;
-        const FRotator Rotation(0,Runner.GetActorRotation().Yaw+90,0);
-        const auto& Floor=Runner.GetCharacterMovement()->CurrentFloor;
-        const double Gap=Floor.bBlockingHit ? Floor.GetDistanceToFloor() : 0.;
-        const FVector Origin=Runner.GetActorLocation()+Rotation.Vector()*155.-FVector(0,0,Runner.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Gap-78.);
+        // The desk looks away from the player, and the table is 12 cm further along than its origin.
+        const FTransform Place=ShadyportTestTown::CashTable();
+        const FRotator Rotation(0,Place.Rotator().Yaw+180,0);
+        const FVector Origin=FShadyportBlock::Origin+Place.GetLocation()-Rotation.Vector()*12.+FVector(0,0,78);
         auto* Desk=World->SpawnActor<AActor>();
         if (!Desk) return;
         auto* Root=NewObject<USceneComponent>(Desk);

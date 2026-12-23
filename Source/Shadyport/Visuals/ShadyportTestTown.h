@@ -15,5 +15,7 @@ namespace ShadyportTestTown
         double Yaw;
     };
     TConstArrayView<FPiece> Pieces();
+    // Middle of the cash table on the floor, from FShadyportBlock::Origin. Its front is +X.
+    FTransform CashTable();
     void Build(AActor& Owner);
 }

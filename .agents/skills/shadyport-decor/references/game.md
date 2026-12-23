@@ -35,7 +35,7 @@ Pieces that only decorate do not belong there: place them with the map, repeated
 
 **Loot.** Taking things out uses the single approved gesture. `LootPoint` gives the place the object leaves from. Desk money, the chest of drawers and shelves have it. Other loot needs its own request.
 
-**TestZone.** Put one near the entrance, beside the chest of drawers and out of the way (`TendFurniture` in `ShadyportBlock.cpp`). It refills when the player walks away. Any visible name is in English with its pt-PT entry.
+**TestZone.** Put one in a room of the town with a `TOWN_PIECE` line in `ShadyportTestTownPlan.inl`, never on a street. The chest of drawers is in the warehouse, beside the cash table. `Tests/testzone_town.py` checks the place. It refills when the player walks away. Any visible name is in English with its pt-PT entry.
 
 ## Sound
 

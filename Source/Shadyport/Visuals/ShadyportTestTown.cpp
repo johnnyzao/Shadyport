@@ -303,6 +303,12 @@ TConstArrayView<ShadyportTestTown::FPiece> ShadyportTestTown::Pieces()
     return List;
 }
 
+FTransform ShadyportTestTown::CashTable()
+{
+#define TOWN_CASH(X,Y,Yaw) return FTransform(FRotator(0,Yaw,0),FVector(X,Y,0));
+#include "ShadyportTestTownPlan.inl"
+}
+
 void ShadyportTestTown::Build(AActor& Owner)
 {
     auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));

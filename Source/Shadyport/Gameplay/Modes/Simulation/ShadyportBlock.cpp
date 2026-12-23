@@ -255,32 +255,6 @@ void FShadyportBlock::Reward(AShadyportGameMode& GM,uint8 Profile)
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BLOCK arrests=%d deliveries=%d hauls=%d"),Arrests,Deliveries,Hauls);
 }
 
-void FShadyportBlock::TendFurniture(AShadyportGameMode& GM,const AShadyportCharacter& Runner)
-{
-    auto* Box=Furniture.Get();
-    if (Box && (Box->FurnitureState==0 ||
-        FVector::DistSquared2D(Box->GetActorLocation(),Runner.GetActorLocation())<FMath::Square(600.))) return;
-    TArray<FShadyportFieldItem> Stock;
-    BayHeists::RollHouse(0,[](int32 Low,int32 High) { return FMath::RandRange(Low,High); },[&](int32 Kind,int32 Count)
-    {
-        FShadyportFieldItem Item{GM.AllocateFieldItem(),uint8(Kind),uint8(Stock.Num()),false};
-        Item.Count=Count;
-        Stock.Add(Item);
-    });
-    if (Box) Box->Stock=MoveTemp(Stock);
-    else
-    {
-        Box=AShadyportFieldCache::Create(*GM.GetWorld(),AShadyportFieldCache::Crate,Origin+FurniturePost,
-            TEXT("Drawers"),MoveTemp(Stock),FRotator(0,180,0));
-        if (!Box) return;
-        // Model 0 of the block kit, as in the administrator menu.
-        Box->HeistSite=-2;
-        Furniture=Box;
-    }
-    Box->SetFurnitureState(0);
-    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE furniture=%s items=%d"),*Box->Title,Box->Stock.Num());
-}
-
 // The fridge is scenery in the heist sites.
 static bool OpensInTown(int32 Model) { return Model==4 || ShadyportHeistAdmin::StoresLoot(Model); }
 
@@ -309,7 +283,7 @@ void FShadyportBlock::TendTown(AShadyportGameMode& GM,const AShadyportCharacter&
         }
         if (!OpensInTown(Model)) return Stock;
         const auto Roll=[](int32 Low,int32 High) { return FMath::RandRange(Low,High); };
-        BayHeists::RollHouse(Model==7 || Model==8 ? 2 : 1,Roll,[&](int32 Kind,int32 Count)
+        BayHeists::RollHouse(!Model ? 0 : Model==7 || Model==8 ? 2 : 1,Roll,[&](int32 Kind,int32 Count)
         {
             FShadyportFieldItem Item{GM.AllocateFieldItem(),uint8(Kind),uint8(Stock.Num()),false};
             Item.Count=Count;
@@ -325,6 +299,7 @@ void FShadyportBlock::TendTown(AShadyportGameMode& GM,const AShadyportCharacter&
         else Box.Stock=Fill(Model);
         Box.SetBare(bBare);
         Box.SetFurnitureState(0);
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE furniture=%s items=%d"),*Box.Title,Box.Stock.Num());
     };
     if (TownFurniture.Num()<Pieces.Num())
     {
@@ -367,7 +342,6 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
         if (auto* P=Visitor(World))
         {
             if (P->GetActorLocation().Z < -500) GM.ResetRunner(P);
-            TendFurniture(GM,*P);
             TendTown(GM,*P);
             if (auto* PC=Cast<AShadyportPlayerController>(P->GetController()))
             {

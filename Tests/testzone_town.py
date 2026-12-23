@@ -22,12 +22,12 @@ draw = args.pop(args.index("--draw") + 1) if "--draw" in args else None
 args = [a for a in args if a != "--draw"]
 PLAN = Path(args[0]) if args else ROOT / "Source/Shadyport/Visuals/ShadyportTestTownPlan.inl"
 WALL, HEAD, PLAYER = 20, 240, 90
+TABLE = (154, 58, 78)   # SM_CashTable: width, depth, height
 
 # x0, y0, x1, y1 that solids must not enter.
 RESERVED = {
     "entrance": (-5760, -780, -4760, 780),
     "walk from the entrance to the bays": (-5120, -150, -1700, 150),
-    "tested chest": (-4770, 160, -4690, 260),
     "weapons table": (-4060, 420, -3580, 1230),
     "turntable": (-4230, -1130, -3580, -520),
     "in front of the kiosk": (-4480, -885, -4350, -765),
@@ -184,6 +184,10 @@ for kind, v in entries:
         name, (w, d, h) = sizes[model]
         solids.append((f"piece {name} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw), base, base + h))
         obstacles.append(solids[-1])
+    elif kind == "CASH":
+        x, y, yaw = map(float, v)
+        solids.append((f"cash table {x:.0f},{y:.0f}", rect(x, y, TABLE[1], TABLE[0], yaw), 0, TABLE[2]))
+        obstacles.append(solids[-1])
     elif kind == "BUILDING":
         x, y, yaw = map(float, v[1:])
         name = f"building {v[0]} {x:.0f},{y:.0f}"
@@ -263,6 +267,27 @@ for kind, v in entries:
         if base < 180 and hit(r, spot):
             fail("no room to open", name, v[1], v[2], "because of", other)
 
+# The loot test corner: one table and one chest of drawers, in the same room, with the whole front of the table free for the player.
+tables = [tuple(map(float, v)) for kind, v in entries if kind == "CASH"]
+chests = [(float(v[1]), float(v[2])) for kind, v in entries if kind == "PIECE" and v[0] == "0"]
+if len(tables) != 1 or len(chests) != 1:
+    fail("the loot corner needs one cash table and one chest of drawers")
+else:
+    x, y, yaw = tables[0]
+    turn = math.radians(yaw)
+    reach = TABLE[1] / 2 + 45
+    front = rect(x + math.cos(turn) * reach, y + math.sin(turn) * reach, 80, TABLE[0], yaw)
+    for other, r, base, top in solids:
+        if base < 180 and hit(r, front):
+            fail("no room before the cash table because of", other)
+    inside = lambda px, py: [i for i, (_, q) in enumerate(rooms) if abs(px - q[0]) < q[2] / 2 and abs(py - q[1]) < q[3] / 2]
+    if not inside(x, y) or inside(x, y) != inside(*chests[0]):
+        fail("the cash table and the chest of drawers are not in the same room")
+    # Before the chest the key must open it, not take money: the pickup reaches 87 cm to each side of the table
+    aside = abs((chests[0][1] - y) * math.cos(turn) - (chests[0][0] - x) * math.sin(turn))
+    if aside < 87 + 40:
+        fail("the cash table takes the key in front of the chest of drawers")
+
 # The dressing: every room has its own, and it leaves the furniture that opens, the doors and the kiosk free.
 if {name for name, _, _ in dressed} != set(interiors.TYPES):
     fail("rooms without dressing:", sorted(set(interiors.TYPES) ^ {name for name, _, _ in dressed}))
@@ -274,6 +299,11 @@ for name, X, Y in dressed:
     x, y, w, d, side, gaps = place[0]
     boxes = [(rect(X + (a + p) / 2, Y + (b + q) / 2, p - a, q - b), c, e) for a, b, c, p, q, e in interiors.solids(name)]
     for r, base, top in boxes:
+        for px, py, turn in tables:
+            reach = math.radians(turn)
+            front = rect(px + math.cos(reach) * 45, py + math.sin(reach) * 45, TABLE[1] + 90, TABLE[0], turn)
+            if base < 180 and hit(r, front):
+                fail(name, "dressing runs into the cash table", *[round(q) for q in r])
         for kind, v in entries:
             if kind != "PIECE":
                 continue
@@ -317,7 +347,7 @@ if draw:
         p.text((at(z)[0] + 3, at(z)[1] + 2), zone, fill="#a03030")
     for name, r, base, top in solids:
         if base < HEAD:
-            p.rectangle(at(r), fill={"room": "#22324f", "soli": "#7a5534", "piec": "#d9822b", "buil": "#8f6fa8", "prop": "#2f7d6b"}[name[:4]])
+            p.rectangle(at(r), fill={"room": "#22324f", "soli": "#7a5534", "piec": "#d9822b", "buil": "#8f6fa8", "prop": "#2f7d6b", "cash": "#4f9d45"}[name[:4]])
     im.save(draw)
 
 if failures:

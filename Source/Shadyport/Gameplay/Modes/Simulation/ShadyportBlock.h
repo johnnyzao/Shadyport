@@ -46,10 +46,6 @@ struct FShadyportBlock
     void ResetRig(AShadyportGameMode& GM);
     bool HoldRig(AShadyportCharacter& Bot);
     void TendRig(UWorld& World);
-    // Furniture under test, in front of the TestZone entrance and facing it. It closes and refills when you walk away.
-    inline static const FVector FurniturePost{-4720,210,0};
-    TWeakObjectPtr<class AShadyportFieldCache> Furniture;
-    void TendFurniture(AShadyportGameMode& GM,const AShadyportCharacter& Runner);
     // Furniture of the town, one piece spawned per frame. Each closes and refills when you walk away.
     TArray<TWeakObjectPtr<class AShadyportFieldCache>> TownFurniture;
     void TendTown(AShadyportGameMode& GM,const AShadyportCharacter& Runner);

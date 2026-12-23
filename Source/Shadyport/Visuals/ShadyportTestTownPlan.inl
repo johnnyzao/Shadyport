@@ -7,6 +7,7 @@
 //           Door: side of the entrance, 0 +X, 1 +Y, 2 -X, 3 -Y. BackWidth opens the opposite side, 0 keeps it shut.
 // TOWN_SOLID(X,Y,Base,SizeX,SizeY,Height,Finish)              wall, step or cover
 // TOWN_PIECE(Model,X,Y,Base,Yaw)                              furniture that opens, numbered as in the interior inventory less one
+// TOWN_CASH(X,Y,Yaw)                                          the one cash table, middle of its footprint. Front, where the player stands, is +X
 // TOWN_BUILDING(Type,X,Y,Yaw)                                 closed building of the cities, from ShadyportTestTownBuildings.inl. Yaw 0 has the door at -Y
 // TOWN_PROP(Asset,X,Y,Yaw,Width,Depth,Height,Finish)          decoration, a block until its mesh is imported. Front is +X
 
@@ -30,6 +31,9 @@
 #endif
 #ifndef TOWN_PIECE
 #define TOWN_PIECE(...)
+#endif
+#ifndef TOWN_CASH
+#define TOWN_CASH(...)
 #endif
 #ifndef TOWN_BUILDING
 #define TOWN_BUILDING(...)
@@ -163,6 +167,9 @@ TOWN_PIECE(14,-10953,2620,0,0)
 TOWN_PIECE(8,-10938,2760,0,0)
 TOWN_PIECE(21,-10100,2790,0,-90)
 TOWN_PIECE(19,-10300,2850,0,-90)
+// Loot test corner, at the back wall and facing the entrance: the cash table before the rack and the chest of drawers beside it
+TOWN_CASH(-10886,2340,0)
+TOWN_PIECE(0,-10955,2525,0,0)
 TOWN_BUILDING(OverWarehouse,-10300,2400,90)
 
 // Closed buildings that complete the blocks
@@ -458,5 +465,6 @@ TOWN_GUN(DesertHawk,-3910,1025,90.6,118,0)
 #undef TOWN_GUN
 #undef TOWN_SOLID
 #undef TOWN_PIECE
+#undef TOWN_CASH
 #undef TOWN_BUILDING
 #undef TOWN_PROP

@@ -1,4 +1,4 @@
-"""The furniture standing in the TestZone: seen from the entrance, opened with E, refilled after walking away.
+"""The chest of drawers in the TestZone warehouse: free entrance, opened with E, refilled after walking away.
 
 python Tools/RunTest.py -n 1 -- Tests/testzone_furniture.py --development
 """
@@ -33,52 +33,6 @@ def refills():
     return len(re.findall(r"SHADYPORT_TESTZONE furniture=Drawers items=2", text))
 
 
-def hold(key, seconds):
-    bay.send(who, f"{key} on")
-    time.sleep(seconds)
-    bay.send(who, f"{key} off")
-    time.sleep(.5)
-
-
-def along():
-    text = (bay.folder / f"{who}.log").read_text(encoding="utf-8", errors="replace")
-    return int(re.findall(r"startxy=(-?\d+),", text)[-1])
-
-
-def press(action):
-    """Like bay.send without its .6 s pause, so the runner stops where asked."""
-    cmd, pending = bay.folder / f"{who}.cmd", bay.folder / f"{who}.cmd.tmp"
-    pending.write_text(action)
-    until = time.monotonic() + 2
-    while True:
-        try:
-            pending.replace(cmd)
-            return
-        except PermissionError:
-            if time.monotonic() >= until:
-                raise
-            time.sleep(.02)
-
-
-def look(yaw):
-    h.publish(who, "look", yaw)
-    time.sleep(1)
-
-
-def approach():
-    """Stop level with the chest, which stands at -4720 and 210 to the side. Reach is 252 cm."""
-    press("run on")
-    until = time.monotonic() + 8
-    while along() < -4880:
-        if time.monotonic() > until:
-            press("run off")
-            raise AssertionError(("blocked before the chest", along()))
-        time.sleep(.02)
-    press("run off")
-    time.sleep(1)
-    h.check(-4840 < along() < -4600, "stopped out of reach", along())
-
-
 def run():
     h.start_checked(who, "/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=0", "-HeistTest", "-multiprocess",
                     "-NoSaveConfig", "-NoAssetRegistryCacheWrite", render=True)
@@ -86,11 +40,16 @@ def run():
     time.sleep(4)
     h.check(refills() == 1, "furniture missing", refills())
     shot("entrance")
-    approach()
-    look(90)
+    bay.send(who, "testzone cash")
+    time.sleep(1)
+    shot("cash-table")
+    bay.send(who, "testzone drawers")
+    time.sleep(1)
     shot("near")
-    # One press opens the window. The drawers open one by one from the bottom and the loot leaves them.
-    bay.send(who, "tap use")
+    # The key held for 1.5 s opens it. The drawers open one by one from the bottom and the loot leaves them.
+    bay.send(who, "use on")
+    time.sleep(1.5)
+    bay.send(who, "use off")
     shot("first-drawer")
     time.sleep(.6)
     shot("halfway")
@@ -99,8 +58,7 @@ def run():
     bay.send(who, "tap close")
     time.sleep(.5)
     shot("open-closed-panel")
-    look(0)
-    hold("run", 2.2)
+    bay.send(who, "testzone entrance")
     time.sleep(1)
     h.check(refills() == 2, "no refill after walking away", refills())
     shot("away")
