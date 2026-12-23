@@ -1,5 +1,6 @@
 #include "ShadyportGallery.h"
 #include "ShadyportMenu.h"
+#include "ShadyportRecord.h"
 #include "ShadyportSettingsPanel.h"
 #include "ShadyportDisplay.h"
 #include "ShadyportSfx.h"
@@ -259,6 +260,30 @@ void AShadyportGallery::BasementProbe(const FString& Folder)
     Press(8.6f,EKeys::Escape);
     At(Time+8.95f,Shot(TEXT("file-shut")));
     Time+=12.f;
+    // The shelf: as it is, with everything on it, one in the hand, and the choice before the fire.
+    At(Time,[](AShadyportGallery& G) { G.MenuRow=ShadyportMenu::Shelf; G.Action(EKeys::Enter); });
+    At(Time+3.f,Shot(TEXT("shelf-bare")));
+    At(Time+3.2f,[](AShadyportGallery& G)
+    {
+        ShadyportRecord::Change([](ShadyportRecord::FFile& File)
+        {
+            File.Number=3;
+            for (int32 I=0;I<ShadyportRecord::TrophyCount;++I) File.Shelf[I]={1201+I,I==ShadyportRecord::Lighthouse ? 1 : 0};
+            return true;
+        });
+        ShadyportShelf::Open(G.Shelf);
+        G.Shelf.Fresh=0;
+        G.Shelf.Pad.Reset();
+        ShadyportShelf::Open(G.Shelf,true);
+    });
+    At(Time+4.6f,Shot(TEXT("shelf-keep")));
+    Press(4.8f,EKeys::Escape);
+    Press(5.f,EKeys::E);
+    At(Time+6.4f,Shot(TEXT("shelf-hand")));
+    Press(6.6f,EKeys::E);
+    At(Time+7.8f,Shot(TEXT("shelf")));
+    Press(8.f,EKeys::Escape);
+    Time+=10.4f;
     Page(TEXT("wardrobe"),ShadyportMenu::Outfit);
     At(Time+1.f,Shot(TEXT("back")));
     At(Time+2.f,[](AShadyportGallery&) { FPlatformMisc::RequestExit(false); });

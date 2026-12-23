@@ -49,6 +49,7 @@ private:
         TWeakObjectPtr<AShadyportFieldCache> Box;
     };
     TArray<FTaken> Taken;
+    TMap<int32,TWeakObjectPtr<AShadyportHouse>> Places;     // where the rare objects of tonight came from
     TWeakObjectPtr<AShadyportHouse> Alarm;      // last place that rang because of this player
     TWeakObjectPtr<AShadyportCharacter> Body;
     int32 Bank=0;                               // bank of the river: 1 Porto, 2 Gaia, 0 not known

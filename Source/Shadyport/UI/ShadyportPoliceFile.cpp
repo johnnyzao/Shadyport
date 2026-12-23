@@ -400,11 +400,21 @@ namespace
 
     struct FWord { const TCHAR* Key; const TCHAR* Action; };
     constexpr FWord Turns[]={{TEXT("Q"),TEXT("Previous sheet")},{TEXT("E"),TEXT("Next sheet")}};
+    constexpr FWord CloseWord={TEXT("Esc"),TEXT("Close")},BurnWord={TEXT("F"),TEXT("Burn the file")};
     constexpr float KeyPx=14.4f, ActionPx=16, KeyGap=8, WordGap=26;
     float WordWide(const FWord& Word)
     {
         using ShadyportDrumMenu::FPen;
         return FPen::Width(Word.Key,KeyPx)+KeyGap+FPen::Width(Word.Action,ActionPx,EFace::Text);
+    }
+    // With the 24 charges proven and something on the shelf to keep.
+    bool CanBurn(const FDossier& Page) { return Page.bOpen && Page.View.Open>=1 && Page.To==INDEX_NONE && Page.File.CanBurn(); }
+    float BurnX() { return ShadyportMenu::Edge+WordWide(CloseWord)+WordGap; }
+    void Burn(FDossier& Page)
+    {
+        if (!CanBurn(Page)) return;
+        Page.bBurn=true;
+        Leave(Page);
     }
     bool CanTurn(const FDossier& Page,int32 Way) { return Way ? Page.Sheet<Sheets-1 : Page.Sheet>0; }
     // Under the right side of the folder, and never out of the picture.
@@ -502,7 +512,8 @@ int32 Paint(const FDossier& Page,const FGeometry& G,FSlateWindowElementList& Out
         Pen.Label(X,Mid,KeyPx,Word.Key,(bMain ? ShadyportDrumMenu::Gold : Ivory).CopyWithNewOpacity(A),0,false,true);
         Pen.Note(X+ShadyportDrumMenu::FPen::Width(Word.Key,KeyPx)+KeyGap,Mid,ActionPx,Word.Action,Ivory.CopyWithNewOpacity(A),0,false,true);
     };
-    if (Page.Back>.005f) Hint(ShadyportMenu::Edge,EscMid,{TEXT("Esc"),TEXT("Close")},Page.Back,false);
+    if (Page.Back>.005f) Hint(ShadyportMenu::Edge,EscMid,CloseWord,Page.Back,false);
+    if (CanBurn(Page)) Hint(BurnX(),EscMid,BurnWord,Page.Back,false);
     if (!Page.bOpen || Page.View.Open<1 || Page.To!=INDEX_NONE || !Page.bSpot) return Layer;
     for (int32 Way=0;Way<2;++Way)
         if (CanTurn(Page,Way))
@@ -518,6 +529,7 @@ void Key(FDossier& Page,const FKey& K)
     if (K==EKeys::Escape) Leave(Page);
     // A second press skips the shot.
     else if (!Page.View.There()) { if (K==EKeys::Enter || K==EKeys::SpaceBar) Page.View.Fly=ShadyportWorldMap::Length; }
+    else if (K==EKeys::F) Burn(Page);
     else if (K==EKeys::Q || K==EKeys::Left || K==EKeys::MouseScrollUp) Turn(Page,-1);
     else if (K==EKeys::E || K==EKeys::Right || K==EKeys::MouseScrollDown) Turn(Page,1);
 }
@@ -525,7 +537,8 @@ void Key(FDossier& Page,const FKey& K)
 void MouseDown(FDossier& Page,FVector2D At)
 {
     using ShadyportHaze::In;
-    if (In(At,ShadyportMenu::Edge-12,EscMid-16,140,32)) { Leave(Page); return; }
+    if (In(At,ShadyportMenu::Edge-12,EscMid-16,WordWide(CloseWord)+24,32)) { Leave(Page); return; }
+    if (CanBurn(Page) && In(At,BurnX()-12,EscMid-16,WordWide(BurnWord)+24,32)) { Burn(Page); return; }
     if (Page.View.Open<1 || !Page.bSpot) return;
     for (int32 Way=0;Way<2;++Way)
         if (const FVector2D Place=TurnPlace(Page,Way);CanTurn(Page,Way) && In(At,Place.X-10,Place.Y-16,WordWide(Turns[Way])+20,32))

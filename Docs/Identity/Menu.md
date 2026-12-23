@@ -64,8 +64,8 @@ Phone, Newspaper, Police File and Shelf were approved as playable previews on 22
 |---|---|
 | Phone | In the game, see [Phone](#phone--ksum). It still waits for the other contacts and for the first reward |
 | Newspaper | The week's results of the server, and its front page |
-| Police File | In the game, see [Police File](#police-file). Burning it waits for the Shelf |
-| Shelf | The rare items the player owns |
+| Police File | In the game, see [Police File](#police-file) |
+| Shelf | In the game, see [Shelf](#shelf). The crown and the statuette wait for their models |
 
 # Phone · Ksum
 
@@ -89,12 +89,26 @@ Written on 23 December 2026 from the preview approved on 22 December 2026. **Not
 - **Charges, never levels.** Part of each charge is blacked out until it is proven. The page opens on the sheet with something new, and there the bar goes away, the cross is typed and the date is written. That happens once for each charge.
 - **Photograph.** The one of the Wardrobe with the hair the character has now, twice, the second mirrored. Without its file the frame stays white.
 - **Changed from the preview.** Four charges depended on things the game does not have and were replaced: 12 deposit boxes in one night, ten jobs, the bank and the jewelry store in one night, and leaving with no armour. The two of the bridge can only be earned in Porto/Gaia.
-- **Left out.** Burning the file, and the scraps of the burned ones, wait for the Shelf. The lighter is only an object.
+- **Burning.** With the 24 charges proven and something on the shelf to keep, **F** opens the [Shelf](#shelf) to choose what stays. The scraps of the burned files were left out.
 - **Proof.** Only the server decides that something happened. It is saved on the player's computer, like trust: **nothing in the city may depend on it until the server checks it.**
 - **Weight.** 3 164 triangles in eight pieces and one texture. The papers are pictures written when the page opens or a sheet turns, and every frame only while a new charge is typed. They are released on leaving.
 - **Typewriter.** Courier Prime Bold, under the SIL Open Font License, with its licence beside it in `Content/Slate/Fonts`. Only this page uses it. The Courier of Windows must not go into the game.
 
 The rules are in `Core/ShadyportRecordRules.h` and `Core/ShadyportRecord.h/.cpp`, what the server watches in `Gameplay/Heists/ShadyportCaseWatch.h/.cpp`, the page in `UI/ShadyportPoliceFile.h/.cpp` and the camera and moving parts in `UI/ShadyportMenuSceneFile.cpp`. The objects are in [their folder](../../Assets/Interface/Menu/Basement/File/README.md). Tests without the game: `python Tests/record_rules.py` and `python Tests/file_page.py`.
+
+# Shelf
+
+Written on 23 December 2026 from the preview approved on 22 December 2026. **Not yet seen, heard or measured in the game.**
+
+- **Page.** Two boards on the right wall with room for 12 rare objects. The mouse, the arrows or WASD choose one. **E** or **Enter** picks it up: it comes to the hand, turns with **A** and **D** or the mouse, and shows its name, where and when it was taken and its story. **E** or **Esc** puts it back.
+- **What is missing** leaves a clean shape in the dust and a hint of where it is. There is no count and no progress bar.
+- **How one is won.** The server sees the player take the object and leave: 200 m away from the place without falling. Falling or being arrested first loses it. Only the first one of each kind stays, with its place and date. A new one is already in the hand when the page opens, and its label is written when it reaches the board.
+- **Two are missing.** The crown and the statuette have no model yet, so they cannot be won and only their shapes are on the board.
+- **Burning the police file.** Holding **F** for about a second on one object burns the file. The lamp goes out, and when it comes back only the kept objects are there. The player loses the money, trust, weapons and equipment of the vault and all the charges. Fame, the kept object and the ones that survived earlier files stay, with a scorched label. If the vault is busy nothing burns. **Changed from the preview:** there the objects left one by one, here they leave while it is dark.
+- **Proof.** Saved with the police file on the player's computer: **nothing in the city may depend on it until the server checks it.** Automatic runs never touch the vault.
+- **Weight.** 10 118 triangles in 13 pieces, two shared sets of textures and one 1024 x 768 picture with the labels, written when the page opens or an object arrives and released on leaving. Outside the page the objects are hidden.
+
+The rules are in `Core/ShadyportRecordRules.h`, what the server watches in `Gameplay/Heists/ShadyportCaseWatch.h/.cpp`, the page in `UI/ShadyportShelf.h/.cpp` and the camera, lamps and hand in `UI/ShadyportMenuSceneShelf.cpp`. The objects are in [their folder](../../Assets/Interface/Menu/Basement/Shelf/README.md). Tests without the game: `python Tests/record_rules.py` and `python Tests/shelf_page.py`.
 
 # Wardrobe · Photos
 

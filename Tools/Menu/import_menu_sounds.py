@@ -12,6 +12,7 @@ FOLDER = Path(__file__).resolve().parents[2] / "Assets/Interface/Menu/Basement/A
 TARGET = "/Game/Shadyport/Audio/Menu"
 NAMES = ("Cave_Room", "Cave_Steps", "Cave_Door", "Cave_Street",
          "Cave_Ring", "Cave_Key", "Cave_Lift", "Cave_Down", "Cave_Pencil", "Cave_Lamp", "Cave_Roll", "Cave_Coin", "Cave_FileOpen", "Cave_FileShut", "Cave_FilePage",
+         *(f"Cave_Shelf{name}" for name in ("Take", "Glass", "Metal", "Wood", "Lighter")),
          *(f"Cave_Guild{name}{take}" for name in ("Key", "Bunch", "Latch", "Door", "Brush", "Card") for take in (1, 2, 3)),
          *(f"Cave_Store{name}{take}" for name in ("Latch", "Open", "Shut", "Stamp", "Coin", "Pencil", "Weapon", "Tape", "Tag", "Return", "Page", "Pass")
            for take in (1, 2, 3)),

@@ -317,6 +317,7 @@ void AShadyportGallery::SwitchView(EGalleryView Next)
             if (!bMap) WorldMap=ShadyportWorldMap::FMap();
             Phone=ShadyportPhone::FPhone();
             Dossier=ShadyportPoliceFile::FDossier();
+            Shelf=ShadyportShelf::FShelf();
             Cabinet=ShadyportGuildCabinet::FCabinet();
             if (!Store.bOpen) Store=ShadyportStoreCase::FCase();
             SettingsWall=ShadyportSettingsWall::FWall();
@@ -347,6 +348,8 @@ void AShadyportGallery::UpdateBasement()
     Basement->SettingsPaper(SettingsWall.Paper());
     Basement->Dossier=Dossier.View;
     Basement->FilePapers(Dossier);
+    Basement->Shelf=Shelf.View;
+    Basement->ShelfPapers(Shelf.Paper(),Shelf.Fresh);
     Basement->Show(View==EGalleryView::Menu && !bBase && !Booking && bOpened);
     if (Intro && Basement->Shown()) Intro->Behind(Basement->View());
 }
@@ -371,7 +374,7 @@ void AShadyportGallery::MenuSound(float Dt)
 {
     if (!ShadyportSfx::CanPlay(GetWorld())) return;
     const EPlaceSound Place=Booking || (View!=EGalleryView::Menu && !bFitting) ? EPlaceSound::None : bBase ? EPlaceSound::Base : EPlaceSound::Basement;
-    const bool bNear=!bFitting && !bSettings && !bMap && !Phone.bOpen && !Dossier.bOpen && !GuildPage.bOpen && !Store.bOpen && !ShadyportPremiumStore::IsOpen();
+    const bool bNear=!bFitting && !bSettings && !bMap && !Phone.bOpen && !Dossier.bOpen && !Shelf.bOpen && !GuildPage.bOpen && !Store.bOpen && !ShadyportPremiumStore::IsOpen();
     ShadyportSfx::SetBasement(Place==EPlaceSound::Basement);
     if (!Music) Music=MakeShared<FShadyportMenuMusic>();
     if (Place!=EPlaceSound::Basement) Music->Stop();
@@ -429,6 +432,23 @@ void AShadyportGallery::FileTick(float Dt)
     ShadyportPoliceFile::Tick(Dossier,Dt);
     for (const auto& Cue : Dossier.Cues) ShadyportSfx::PlayMenu(this,Cue.Name,Cue.Gain);
     Dossier.Cues.Reset();
+    if (Dossier.bBurn) { Dossier.bBurn=false; OpenShelf(true); }
+}
+
+void AShadyportGallery::OpenShelf(bool bKeep)
+{
+    ShadyportShelf::Open(Shelf,bKeep);
+    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SHELF open has=%d new=%d burning=%d"),FMath::CountBits(Shelf.View.On),FMath::CountBits(Shelf.Fresh),int32(bKeep));
+}
+
+void AShadyportGallery::ShelfTick(float Dt)
+{
+    if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
+    ShadyportShelf::Tick(Shelf,Dt);
+    for (const auto& Cue : Shelf.Cues) ShadyportSfx::PlayMenu(this,Cue.Name,Cue.Gain);
+    Shelf.Cues.Reset();
+    if (Shelf.bMoved) ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Move);
+    Shelf.bMoved=false;
 }
 
 void AShadyportGallery::SetCursorMode(bool bEnable)
@@ -488,6 +508,7 @@ void AShadyportGallery::Action(FKey K)
         if (bMap) { MapResult(ShadyportWorldMap::Key(WorldMap,K)); return; }
         if (Phone.bOpen) { ShadyportPhone::Key(Phone,K); return; }
         if (Dossier.bOpen) { ShadyportPoliceFile::Key(Dossier,K); return; }
+        if (Shelf.bOpen) { ShadyportShelf::Key(Shelf,K); return; }
         // The camera is still coming back: only Enter counts, and turns it round.
         if (Away())
         {
@@ -496,6 +517,7 @@ void AShadyportGallery::Action(FKey K)
             else if (K==EKeys::Enter && Cabinet.View.Fly>0) OpenGuild();
             else if (K==EKeys::Enter && Phone.View.Fly>0) OpenPhone();
             else if (K==EKeys::Enter && Dossier.View.Fly>0) OpenFile();
+            else if (K==EKeys::Enter && Shelf.View.Fly>0) OpenShelf();
             else if (K==EKeys::Enter) OpenMap();
             return;
         }
@@ -516,6 +538,7 @@ void AShadyportGallery::Action(FKey K)
             else if (MenuRow==ShadyportMenu::Map) OpenMap();
             else if (MenuRow==ShadyportMenu::Phone) OpenPhone();
             else if (MenuRow==ShadyportMenu::File) OpenFile();
+            else if (MenuRow==ShadyportMenu::Shelf) OpenShelf();
             else LeaveMenu([](AShadyportGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }
     }
@@ -633,6 +656,7 @@ void AShadyportGallery::PlayerTick(float Dt)
     if (!bBase && View==EGalleryView::Menu && !IsMenuLoading()) MapResult(ShadyportWorldMap::Tick(WorldMap,bMap,Dt));
     PhoneTick(Dt);
     FileTick(Dt);
+    ShelfTick(Dt);
     GuildTick(Dt);
     StoreTick(Dt);
     SettingsTick(Dt);

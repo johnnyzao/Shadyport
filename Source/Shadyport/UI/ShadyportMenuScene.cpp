@@ -334,7 +334,7 @@ void AShadyportMenuScene::Furnish()
     for (AActor* Item : Level->GetLoadedLevel()->Actors)
         if (Item && !Item->Tags.IsEmpty() && !Item->Tags[0].ToString().StartsWith(TEXT("Map")) &&
             !Item->Tags[0].ToString().StartsWith(TEXT("Phone")) && !Item->Tags[0].ToString().StartsWith(TEXT("Guild")) && !Item->Tags[0].ToString().StartsWith(TEXT("Store")) &&
-            !Item->Tags[0].ToString().StartsWith(TEXT("Settings")) && !Item->Tags[0].ToString().StartsWith(TEXT("File")))
+            !Item->Tags[0].ToString().StartsWith(TEXT("Settings")) && !Item->Tags[0].ToString().StartsWith(TEXT("File")) && !Item->Tags[0].ToString().StartsWith(TEXT("Shelf")))
             Item->SetActorHiddenInGame(!Item->ActorHasTag(MenuScene::Names[Scene]));
 }
 
@@ -399,12 +399,12 @@ void AShadyportMenuScene::Show(bool bShow)
 void AShadyportMenuScene::Lamps()
 {
     using namespace ShadyportWorldMap;
-    // The same two lamps serve the map, the phone, the key cabinet, the store, the panel and the police file: only one of them can be open.
-    const bool bFile=Dossier.Fly>0;
+    // The same two lamps serve the map, the phone, the key cabinet, the store, the panel, the police file and the shelf: only one of them can be open.
+    const bool bShelf=Shelf.Fly>Dossier.Fly,bFile=!bShelf && Dossier.Fly>0;
     const bool bSettings=Settings.Fly>FMath::Max(FMath::Max3(Map.Fly,Phone.Fly,Guild.Fly),Store.Fly);
     const bool bStore=!bSettings && Store.Fly>FMath::Max3(Map.Fly,Phone.Fly,Guild.Fly);
     const bool bGuild=!bSettings && !bStore && Guild.Fly>FMath::Max(Map.Fly,Phone.Fly),bPhone=!bSettings && !bStore && !bGuild && Phone.Fly>Map.Fly;
-    const float Fly=bFile ? Dossier.Fly : bSettings ? Settings.Fly : bStore ? Store.Fly : bGuild ? Guild.Fly : bPhone ? Phone.Fly : Map.Fly;
+    const float Fly=bShelf ? Shelf.Fly : bFile ? Dossier.Fly : bSettings ? Settings.Fly : bStore ? Store.Fly : bGuild ? Guild.Fly : bPhone ? Phone.Fly : Map.Fly;
     // Entering: only the destination stays lit.
     const float Dark=Map.Entering==INDEX_NONE ? 1.f : 1.f-.92f*(1.f-FMath::Exp(-4.f*Map.Enter));
     const float Down=(1.f-.85f*FMath::SmoothStep(.62f,1.1f,Fly))*Dark;
@@ -427,6 +427,20 @@ void AShadyportMenuScene::Lamps()
         const float Cone=Light->IntensityUnits==ELightUnits::Lumens ? Spread(Outer)/Spread(Lamp.Outer) : 1.f;
         return Candela/FMath::Max(1.e-6f,Lamp.Candela)*Cone;
     };
+    if (bShelf)
+    {
+        // One hard lamp from the upper left and a small one on the chosen object, which goes to the hand with it.
+        FBeam Hard,Small;
+        LightShelf(Hard,Small);
+        const float Lit=Strike(Fly-LampAt)*Shelf.Lit;
+        const auto Far=[this,&Seat](const FLamp& Lamp,const FBeam& Beam)
+        {
+            return Seat(Lamp,Beam.Eye,Beam.At,Beam.Outer,Beam.Inner,Beam.Strength*FVector::DistSquared(Beam.Eye,Beam.At)*1.e-4*Key.Candela);
+        };
+        Set(Key,Lit*Far(Key,Hard));
+        Set(Spot,Lit*Far(Spot,Small));
+        return;
+    }
     if (bFile)
     {
         // One hard lamp from the right, over the far edge of the folder.
@@ -679,6 +693,7 @@ void AShadyportMenuScene::Tick(float Dt)
                 FindStore(*Item,*Part);
                 FindSettings(*Item,*Part);
                 FindFile(*Item,*Part);
+                FindShelf(*Item,*Part);
                 for (int32 I=0;I<GuildPart.Num();++I)
                 {
                     if (!Item->ActorHasTag(MenuScene::GuildParts[I].Tag)) continue;
@@ -716,7 +731,7 @@ void AShadyportMenuScene::Tick(float Dt)
     }
     if (!Camera || !bShown) return;
     // Over the bench the character is behind the camera: it rests and costs nothing.
-    const bool bThere=Map.There(),bAway=bThere || Phone.There() || Guild.There() || Store.There() || Settings.There() || Dossier.There();
+    const bool bThere=Map.There(),bAway=bThere || Phone.There() || Guild.There() || Store.There() || Settings.There() || Dossier.There() || Shelf.There();
     if (bDressed && Rig->IsVisible()==bAway)
     {
         Rig->SetVisibility(!bAway,true);
@@ -768,6 +783,8 @@ void AShadyportMenuScene::Tick(float Dt)
     // The police file lies on its own bench, nearer to the start than the store.
     const double Read=MenuScene::Ease(Dossier.Fly/ShadyportWorldMap::Length);
     FilmFile(Eye,Target,Angle,Read);
+    const double Reach=MenuScene::Ease(Shelf.Fly/ShadyportWorldMap::Length);
+    FilmShelf(Eye,Target,Angle,Reach);
     FilmSettings(Eye,Target,Roll,Angle);
     FRotator Turn=UKismetMathLibrary::FindLookAtRotation(Eye,Target);
     Turn.Roll+=Roll;
@@ -811,12 +828,14 @@ void AShadyportMenuScene::Tick(float Dt)
     }
     FocusSettings(Eye,Lens->PostProcessSettings);
     FocusFile(Eye,Lens->PostProcessSettings,Read);
+    FocusShelf(Eye,Lens->PostProcessSettings,Reach);
     Sharpness=FMath::FInterpConstantTo(Sharpness,bSharp ? 1.f : 0.f,Dt,2.5f);
     if (Sharpness>0) Lens->PostProcessSettings.DepthOfFieldFstop*=FMath::Pow(24.f,FMath::SmoothStep(0.f,1.f,Sharpness));
     MoveGuild();
     MoveStore();
     MoveSettings();
     MoveFile();
+    MoveShelf();
 }
 
 void AShadyportMenuScene::Seat()

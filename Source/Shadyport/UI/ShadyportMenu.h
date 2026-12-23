@@ -5,10 +5,10 @@
 namespace ShadyportMenu
 {
     // In the order of the bar. TestZone is temporarily a destination of the world map (22 December 2026) and is not here.
-    enum ERow : int32 { Map, Phone, File, Outfit, Guild, Premium, Settings, Quit, Count };
+    enum ERow : int32 { Map, Phone, File, Shelf, Outfit, Guild, Premium, Settings, Quit, Count };
 
     constexpr const TCHAR* Names[Count] = {
-        TEXT("PLAY"), TEXT("PHONE"), TEXT("POLICE FILE"), TEXT("WARDROBE"), TEXT("GUILD"), TEXT("STORE"), TEXT("SETTINGS"), TEXT("QUIT")
+        TEXT("PLAY"), TEXT("PHONE"), TEXT("POLICE FILE"), TEXT("SHELF"), TEXT("WARDROBE"), TEXT("GUILD"), TEXT("STORE"), TEXT("SETTINGS"), TEXT("QUIT")
     };
 
     // Left edge of the pages that open from the menu, and edges of what else lies on the picture.

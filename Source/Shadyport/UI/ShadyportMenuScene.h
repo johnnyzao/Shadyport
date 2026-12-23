@@ -8,6 +8,7 @@
 #include "ShadyportGuildCabinet.h"
 #include "ShadyportPhone.h"
 #include "ShadyportPoliceFile.h"
+#include "ShadyportShelf.h"
 #include "ShadyportSettingsWall.h"
 #include "ShadyportStoreCase.h"
 #include "ShadyportStreet.h"
@@ -100,6 +101,9 @@ public:
     ShadyportPoliceFile::FView Dossier;
     void FilePapers(const ShadyportPoliceFile::FDossier& Page);
     bool FileEdge(FVector2D& At) const;
+    // The boards of the SHELF page (ShadyportMenuSceneShelf.cpp), their labels and the objects that have not reached them yet.
+    ShadyportShelf::FView Shelf;
+    void ShelfPapers(UTexture* Labels,uint32 New) { ShelfPaper=Labels; ShelfNew=New; }
 
 private:
     struct FClip
@@ -146,6 +150,13 @@ private:
     void MoveFile();
     void FilmFile(FVector& Eye,FVector& Target,double& Angle,double Way) const;
     void FocusFile(const FVector& Eye,FPostProcessSettings& Picture,double Way) const;
+    void FindShelf(AActor& Item,UStaticMeshComponent& Part);
+    void MoveShelf();
+    bool ShelfHeld() const;
+    void FilmShelf(FVector& Eye,FVector& Target,double& Angle,double Way) const;
+    void FocusShelf(const FVector& Eye,FPostProcessSettings& Picture,double Way) const;
+    struct FBeam { FVector Eye,At; float Outer=0,Inner=0,Strength=0; };
+    void LightShelf(FBeam& Hard,FBeam& Small) const;
     bool Project(const FVector& Place,FVector2D& At) const;
     int32 NextScene() const;
     UStaticMeshComponent* Thing(const FString& Path,bool bShadow);
@@ -198,6 +209,14 @@ private:
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> FileInk;
     TWeakObjectPtr<UTexture> FilePaper[ShadyportPoliceFile::PictureCount],FileShown[ShadyportPoliceFile::PictureCount];
     bool bFileRests=false;
+    // Objects in the order of ShadyportRecord::ETrophy.
+    TArray<TWeakObjectPtr<UStaticMeshComponent>> ShelfPart;
+    TWeakObjectPtr<UStaticMeshComponent> ShelfLabels;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> ShelfInk;
+    TWeakObjectPtr<UTexture> ShelfPaper,ShelfShown;
+    FVector ShelfAt=FVector::ZeroVector;
+    uint32 ShelfNew=0;
+    bool bShelfRests=false;
     TWeakObjectPtr<UTexture> Written;
     float Lifted=-1;
     FVector Push=FVector::ZeroVector;

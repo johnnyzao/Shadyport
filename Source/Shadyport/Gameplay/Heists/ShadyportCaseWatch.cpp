@@ -16,7 +16,7 @@
 
 namespace
 {
-    // Centimetres. Far from an alarm, and the two quays of Porto/Gaia: the river lies between them.
+    // Centimetres. Far from an alarm or a robbed place, and the two quays of Porto/Gaia: the river lies between them.
     constexpr double Clear=20000,PortoQuay=41800,GaiaQuay=63200,Island=-45000;
 }
 
@@ -73,6 +73,7 @@ void UShadyportCaseWatch::Took(AShadyportHouse& Home,AShadyportFieldCache& Box,u
     Entry.What.Site=Home.SiteId;
     Entry.What.Box=Box.FurnitureIndex;
     Entry.What.Kind=Kind;
+    if (ShadyportRecord::TrophyOf(Kind,Home.SiteId)>=0) Places.Add(Home.SiteId,&Home);
     Entry.What.Cycle=Home.LootCycle;
     Entry.What.bAlarm=Home.SiteStatus==2;
     Entry.What.bCamerasOff=Home.CamerasOffUntil>GetWorld()->GetTimeSeconds();
@@ -114,10 +115,16 @@ void UShadyportCaseWatch::Follow(AShadyportCar& Car,const AShadyportCharacter& R
 
 void UShadyportCaseWatch::Look(AShadyportCharacter& Runner)
 {
-    if (Body!=&Runner) { Body=&Runner; Bank=0; bHadArmour=false; }
-    if (Runner.Out()) { Bank=0; return; }
+    if (Body!=&Runner) { Body=&Runner; Bank=0; bHadArmour=false; Night.Fall(); }
+    if (Runner.Out()) { Bank=0; Night.Fall(); return; }
     bHadArmour|=Runner.Armor>0;
     if (Runner.Ride) Follow(*Runner.Ride,Runner);
+    // Knocked down, the loot is not safe yet.
+    if (!Runner.Downed()) Night.Escape([this,&Runner](int Site)
+    {
+        const auto* Home=Places.FindRef(Site).Get();
+        return Home && FVector::DistSquared2D(Runner.GetActorLocation(),Home->SitePoint)>FMath::Square(Clear);
+    });
     if (!ShadyportMaps::IsTwin(GetWorld())) return;
     const FVector Here=Runner.GetActorLocation();
     const int32 Now=Here.X<Island ? 0 : Here.Y<PortoQuay ? 1 : Here.Y>GaiaQuay ? 2 : INDEX_NONE;

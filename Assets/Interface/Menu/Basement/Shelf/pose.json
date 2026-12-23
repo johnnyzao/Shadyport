@@ -1,0 +1,152 @@
+{
+ "triangles": {
+  "SM_ShelfLighthouse": 1486,
+  "SM_ShelfCamera": 1315,
+  "SM_ShelfSails": 1514,
+  "SM_ShelfNecklace": 950,
+  "SM_ShelfBottle": 575,
+  "SM_ShelfGold": 100,
+  "SM_ShelfCoins": 736,
+  "SM_ShelfWatch": 969,
+  "SM_ShelfViolin": 1880,
+  "SM_ShelfEvidence": 413,
+  "SM_ShelfBoards": 158,
+  "SM_ShelfLabels": 20,
+  "SM_ShelfMark": 2
+ },
+ "at": {
+  "SM_ShelfLighthouse": [
+   -60.0,
+   7.63,
+   154.37
+  ],
+  "SM_ShelfCamera": [
+   -17.65,
+   18.62,
+   141.0
+  ],
+  "SM_ShelfSails": [
+   12.96,
+   2.04,
+   174.11
+  ],
+  "SM_ShelfNecklace": [
+   42.0,
+   8.58,
+   148.16
+  ],
+  "SM_ShelfBottle": [
+   -77.0,
+   19.13,
+   103.94
+  ],
+  "SM_ShelfGold": [
+   -50.5,
+   22.5,
+   91.85
+  ],
+  "SM_ShelfCoins": [
+   -25.25,
+   23.82,
+   92.22
+  ],
+  "SM_ShelfWatch": [
+   -2.5,
+   21.53,
+   94.73
+  ],
+  "SM_ShelfViolin": [
+   39.39,
+   23.61,
+   94.03
+  ],
+  "SM_ShelfEvidence": [
+   79.83,
+   6.94,
+   102.09
+  ],
+  "SM_ShelfBoards": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "SM_ShelfLabels": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "SM_ShelfMark": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "size": {
+  "SM_ShelfLighthouse": [
+   46.87,
+   11.37,
+   38.24
+  ],
+  "SM_ShelfCamera": [
+   23.49,
+   14.6,
+   10.0
+  ],
+  "SM_ShelfSails": [
+   39.15,
+   5.73,
+   29.11
+  ],
+  "SM_ShelfNecklace": [
+   18.9,
+   7.61,
+   24.25
+  ],
+  "SM_ShelfBottle": [
+   11.74,
+   8.78,
+   27.89
+  ],
+  "SM_ShelfGold": [
+   25.5,
+   11.4,
+   3.67
+  ],
+  "SM_ShelfCoins": [
+   15.21,
+   14.91,
+   4.67
+  ],
+  "SM_ShelfWatch": [
+   13.01,
+   10.39,
+   10.36
+  ],
+  "SM_ShelfViolin": [
+   59.38,
+   21.22,
+   7.67
+  ],
+  "SM_ShelfEvidence": [
+   20.39,
+   8.65,
+   24.24
+  ],
+  "SM_ShelfBoards": [
+   186.0,
+   38.0,
+   120.35
+  ],
+  "SM_ShelfLabels": [
+   173.84,
+   37.83,
+   81.27
+  ],
+  "SM_ShelfMark": [
+   56.0,
+   0.0,
+   44.8
+  ]
+ },
+ "total": 10118
+}

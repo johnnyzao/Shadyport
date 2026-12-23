@@ -15,6 +15,7 @@
 #include "ShadyportWardrobeSet.h"
 #include "ShadyportPhone.h"
 #include "ShadyportPoliceFile.h"
+#include "ShadyportShelf.h"
 #include "ShadyportStoreCase.h"
 #include "ShadyportWorldMap.h"
 #include "ShadyportGallery.generated.h"
@@ -104,13 +105,17 @@ private:
     ShadyportPoliceFile::FDossier Dossier;
     void OpenFile();
     void FileTick(float Dt);
+    // SHELF: rare objects, and what stays when the police file burns. See UI/ShadyportShelf.h.
+    ShadyportShelf::FShelf Shelf;
+    void OpenShelf(bool bKeep=false);
+    void ShelfTick(float Dt);
     // STORE: a hard case on its bench. See UI/ShadyportStorePage.cpp.
     ShadyportStoreCase::FCase Store;
     void OpenStore(int32 Finish=INDEX_NONE,bool bAtOnce=false);
     void StoreTick(float Dt);
     // How much of the bar is in place, and whether the camera is far from the menu.
-    float BarRows() const { return FMath::Min(FMath::Min3(WorldMap.Rows,Phone.Rows,Cabinet.Rows),FMath::Min3(Store.Rows,SettingsWall.Rows,Dossier.Rows)); }
-    bool Away() const { return FMath::Max(FMath::Max3(WorldMap.Fly,Phone.View.Fly,Cabinet.View.Fly),FMath::Max3(Store.View.Fly,SettingsWall.View.Fly,Dossier.View.Fly))>=ShadyportWorldMap::NearMenu; }
+    float BarRows() const { return FMath::Min(FMath::Min3(WorldMap.Rows,Phone.Rows,Cabinet.Rows),FMath::Min3(Store.Rows,SettingsWall.Rows,FMath::Min(Dossier.Rows,Shelf.Rows))); }
+    bool Away() const { return FMath::Max(FMath::Max3(WorldMap.Fly,Phone.View.Fly,Cabinet.View.Fly),FMath::Max3(Store.View.Fly,SettingsWall.View.Fly,FMath::Max(Dossier.View.Fly,Shelf.View.Fly)))>=ShadyportWorldMap::NearMenu; }
     void EnterBase();
     // SETTINGS: an electrical panel on the wall. See UI/ShadyportSettingsWall.h. Without the basement it is drawn flat, as in the match.
     bool bSettings=false;
