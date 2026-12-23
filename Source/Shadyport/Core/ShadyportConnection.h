@@ -176,8 +176,8 @@ public:
     bool ConsumeFieldSupply(int32 Kind);
     UFUNCTION(Server,Reliable) void ServerFieldAccess(int32 Request,uint8 Mode,AActor* Target);
     UFUNCTION(Server,Reliable) void ServerFieldDelete(int32 Request,int32 Item);
-    // One item off a shelf, straight to the backpack.
-    UFUNCTION(Server,Reliable) void ServerTakeShown(class AShadyportFieldCache* Shelf,int32 Item);
+    // One press empties a shelf into the backpack, armful by armful.
+    UFUNCTION(Server,Reliable) void ServerEmptyShelf(class AShadyportFieldCache* Shelf);
     UFUNCTION(Server,Reliable) void ServerFieldMove(int32 Request,int32 Item,uint8 Zone,int32 Cell);
     UFUNCTION(Server,Reliable) void ServerFieldUse(int32 Item);
     UFUNCTION(Client,Reliable) void ClientFieldAccess(int32 Request,uint8 Mode);
@@ -268,6 +268,18 @@ private:
     int32 OpeningHealth=0;
     void AdvanceFurniture();
     void ReleaseFurniture();
+    // Shelf being emptied by this player. Server only.
+    FTimerHandle ShelfTimer;
+    TWeakObjectPtr<class AShadyportFieldCache> EmptyingShelf;
+    TWeakObjectPtr<AShadyportCharacter> ShelfRunner;
+    // What this player can take, in the order the hand passes. The rest stays on the boards.
+    TArray<int32> ShelfPlan;
+    int32 ShelfNext=0;
+    double ShelfSince=0;
+    // The sack is already drawn, so its items are not drawn one by one.
+    bool bShelfQuiet=false;
+    void AdvanceShelf();
+    void ReleaseShelf();
     uint8 FieldLocalMode=0,FieldAuthorityMode=0;
     TWeakObjectPtr<AActor> FieldTarget;
     int32 FieldPendingDelete=0;

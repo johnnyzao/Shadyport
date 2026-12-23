@@ -1,7 +1,7 @@
 """Makes the dressing of the TestZone rooms, Assets/Environments/TownInteriors/rooms.py, in Unreal.
 
 Run after Tools/import_town_surfaces.py and import_town_buildings.py, in a separate editor with -ExecutePythonScript. Safe to
-repeat. Each room ends with TOWN_BUILDING PASS and the run with TOWN_INTERIORS ready.
+repeat. Each room ends with TOWN_BUILDING PASS and the run with TOWN_INTERIORS ready. Names after the script path make only those rooms.
 """
 import sys
 from pathlib import Path
@@ -48,6 +48,9 @@ def glow():
 def main(names=(*rooms.TYPES, *rooms.PARTS)):
     painted = {"Paint": town.paint(), "Glow": glow()}
     for name in names:
+        if name in rooms.ROWS:
+            town.building(name, painted, rooms, "SM_Room_", [1., .12, .04], 5, .96)
+            continue
         # The rooms are seen from inside: the first level lasts across the whole room and the street in front.
         # The rings and watches of the jewelry have facets under a millimetre, which weld away.
         town.building(name, painted, rooms, "SM_Room_", [1., .5, .2], .5, .96)
@@ -55,4 +58,4 @@ def main(names=(*rooms.TYPES, *rooms.PARTS)):
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:] or (*rooms.TYPES, *rooms.PARTS))

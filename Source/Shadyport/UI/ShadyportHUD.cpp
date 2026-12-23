@@ -21,6 +21,7 @@
 #include "ShadyportTrade.h"
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportFieldCache.h"
+#include "ShadyportLootGesture.h"
 #include "Heists/HeistCatalog.h"
 #include "ShadyportRoles.h"
 #include "ShadyportBlock.h"
@@ -661,11 +662,13 @@ void AShadyportHUD::DrawHUD()
         {
             if (Cache->IsShelf())
             {
-                FVector Eye,Where;
-                FRotator Look;
-                PC->GetPlayerViewPoint(Eye,Look);
-                const auto* Item=Cache->FurnitureIndex==INDEX_NONE || ShadyportRoles::CanRob(*P) ? Cache->FindShown(Cache->Aimed(Eye,Look.Vector(),Where)) : nullptr;
-                if (Item) Offer(Where,FString::Printf(TEXT("Take %s"),*ShadyportText::Show(ShadyportFieldGrid::Describe(Item->Kind).Name)));
+                // One press takes everything, so the caption names the shelf and leaves while the hands are at it.
+                if ((Cache->FurnitureIndex==INDEX_NONE || ShadyportRoles::CanRob(*P)) && Cache->Shown().Num() && ShadyportLootGesture::Phase(*P)<0.)
+                {
+                    FString Name=ShadyportText::Show(Cache->Title);
+                    if (Name.Len()>1 && FChar::IsLower(Name[1])) Name[0]=FChar::ToLower(Name[0]);
+                    Offer(ShadyportPrompt::Middle(*Cache),FString::Printf(TEXT("Loot %s"),*Name));
+                }
                 return;
             }
             // Loot and furniture that is already open need no caption.

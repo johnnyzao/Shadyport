@@ -618,10 +618,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         {
             if (Box->IsShelf() && !FieldOpen())
             {
-                FVector Eye,Where;
-                FRotator Look;
-                GetPlayerViewPoint(Eye,Look);
-                if (const int32 Item=Box->Aimed(Eye,Look.Vector(),Where)) ServerTakeShown(Box,Item);
+                if (Box->Shown().Num()) ServerEmptyShelf(Box);
                 return true;
             }
             RequestField(Mode(EMode::Loot),Box);

@@ -759,7 +759,7 @@
 {TEXT("Explore Porto/Gaia"),TEXT("Explora Porto/Gaia")},
 {TEXT("Explore the Marina"),TEXT("Explora a Marina")},
 {TEXT("Open %s"),TEXT("Abrir %s")},
-{TEXT("Take %s"),TEXT("Levar %s")},
+{TEXT("Loot %s"),TEXT("Esvaziar %s")},
 {TEXT("Arrest"),TEXT("Deter")},
 {TEXT("Suspect"),TEXT("Suspeito")},
 {TEXT("Decode from right to left"),TEXT("Decifra da direita para a esquerda")},

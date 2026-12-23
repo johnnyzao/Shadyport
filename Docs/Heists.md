@@ -126,7 +126,8 @@ Every piece that opens asks for the key held down, with a lockpick, crowbar, key
 | Drawers, wardrobes, desks, cabinets, carts, lockers, evidence box | 1.5 s |
 | Register | 3 s |
 | Small safe, store safe, wall safe | 5 s |
-| Bookcase, shop shelf, gold cart | One press: their loot is in plain sight |
+| Bookcase, shop shelf | One press takes everything on the boards |
+| Gold cart | One press: its loot is in plain sight |
 
 Display cases, street crates, ATMs, deposit boxes, the shipping container, the gun cabinets and the large drilled safe keep their own times. In the TestZone town no piece asks for a tool and none takes more than 5 s.
 
@@ -166,8 +167,14 @@ The server runs the search and everybody looking shares it. It stops when nobody
 
 ### Shelves
 
-The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption over the item in the crosshair says what it is. One press takes that item, which goes to the hand and into the backpack with the same gesture as the desk money, and leaves the board for everyone. With no room in the backpack it stays. An empty shelf has no caption.
+The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption names the shelf. One press empties it in one gesture, never item by item: the free hand takes an open sack along the boards from the bottom up, the objects jump in one after the other, and the sack goes over the shoulder into the backpack. It lasts 1.1 s plus 0.17 s for each object after the first, and never more than 3.5 s. The hand that holds the weapon keeps it. On bare boards a single object goes in the hand, exactly like the desk money.
 
-The server keeps the contents and publishes only number, kind and place (`AShadyportFieldCache::Expose`). `ServerTakeShown` runs the same checks as the window: reach, permission, alarm and space. Each item is one component, without shadow or collision, hidden beyond 18 m. Bottles, tobacco, perfume and medicine boxes have [their own models](../Assets/Environments/Interiors/ShelfGoods/README.md). Kinds without a model show the tied sack.
+The start and the end are the clip of the desk money ([ShadyportLootGesture.cpp](../Source/Shadyport/Visuals/Characters/ShadyportLootGesture.cpp)), and only the middle is worked out by the game ([ShadyportShelfSweep.h](../Source/Shadyport/Visuals/Characters/ShadyportShelfSweep.h)). The server sends one message with the order of the places and takes the items at the same pace. Each player's game draws the rest, and moves the objects that already stand on the boards.
+
+Walking out of reach, firing or opening the inventory stops it, and what was taken stays taken. An item with no room in the backpack stays on the board, and smaller ones still go. An empty shelf has no caption.
+
+Books, tins and other decoration go into the sack too. The hand passes every board that holds something, from the bottom up, and the row of a board counts as one object, so a shelf with a single item is also emptied whole. At the end only loot that did not fit stays. They are separate rows, one for each board without loot (`AShadyportFieldCache::Dress` and `Undress`), and return with the refill. So far only the TestZone shelves are dressed.
+
+The server keeps the contents and publishes only number, kind and place (`AShadyportFieldCache::Expose`). `ServerEmptyShelf` runs the same checks as the window, for every item: reach, permission, alarm and space. Each item is one component, without shadow or collision, hidden beyond 18 m. Bottles, tobacco, perfume and medicine boxes have [their own models](../Assets/Environments/Interiors/ShelfGoods/README.md). Kinds without a model show the tied sack.
 
 [ShadyportLootReveal.h](../Source/Shadyport/Gameplay/ShadyportLootReveal.h) holds the times and shapes, and `python Tests/loot_reveal.py` checks them.

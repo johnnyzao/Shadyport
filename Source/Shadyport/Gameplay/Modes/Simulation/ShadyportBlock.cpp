@@ -299,6 +299,7 @@ void FShadyportBlock::TendTown(AShadyportGameMode& GM,const AShadyportCharacter&
         else Box.Stock=Fill(Model);
         Box.SetBare(bBare);
         Box.SetFurnitureState(0);
+        Box.Dress();
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE furniture=%s items=%d"),*Box.Title,Box.Stock.Num());
     };
     if (TownFurniture.Num()<Pieces.Num())

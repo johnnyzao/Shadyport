@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ShadyportShelfSweep.h"
 
 class AShadyportCharacter;
 class UStaticMesh;
@@ -15,6 +16,7 @@ struct FShadyportLootThrow
         TWeakObjectPtr<UStaticMesh> Mesh;
         FTransform Home;       // Where it lies in the world. The location is its centre.
         bool bInside=false;    // It comes out of a drawer, so it grows on the way to the hand.
+        TSharedPtr<FShadyportShelfSweep> Sweep; // A whole shelf: the object is the open sack.
     };
     FItem Item;
     TOptional<FItem> Next;
@@ -43,16 +45,20 @@ namespace ShadyportLootGesture
     constexpr bool IsGoods(uint8 Kind) { return Kind==112 || Kind==113 || Kind==114 || Kind==119; }
     // A second item waits for its turn. Further ones replace the one that waits.
     void Play(AShadyportCharacter& Runner,uint8 Kind,int32 Count,const FTransform& Home,bool bInside);
+    // A whole shelf in one gesture, with the places in the order they are emptied.
+    void PlayShelf(AShadyportCharacter& Runner,AShadyportFieldCache& Shelf,const TArray<uint8>& Places);
     void Cancel(AShadyportCharacter& Runner);
+    // Only a shelf: what is still on the boards stays there.
+    void StopShelf(AShadyportCharacter& Runner);
     void Update(AShadyportCharacter& Runner,float Dt);
-    // Negative outside a gesture.
+    // Of the clip, which waits while the hand empties a shelf. Negative outside a gesture.
     double Phase(const AShadyportCharacter& Runner);
     // Another item follows, so the bag stays open.
     bool Waiting(const AShadyportCharacter& Runner);
     // Turn that lays the long side of the object across the palm.
     FQuat Turn(const UStaticMesh& Mesh);
-    // The arm that holds the weapon keeps its own pose over the moving chest.
-    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const AShadyportCharacter& Runner,double Floor);
+    // The arm that holds the weapon keeps its own pose over the moving chest. Turned is the heading of the body in degrees.
+    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const AShadyportCharacter& Runner,double Floor,double Turned);
     // Places the object on the finished pose.
-    void Place(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref,const AShadyportCharacter& Runner,double Floor);
+    void Place(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref,const AShadyportCharacter& Runner,double Floor,double Turned);
 }

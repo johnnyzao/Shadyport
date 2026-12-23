@@ -48,8 +48,14 @@ public:
     FShadyportDrink Drink;
     bool Drinking() const { return Drink.Start>=0. && Drink.bOwns; }
     double ShownShotAt() const { return IsLocallyControlled() ? LastShotAt : RemoteAt; }
+    // The weapon is over the left shoulder, so the right arm is free.
+    bool LeftHold() const { return bLeftHold; }
     // An item left a container at this point. Full marks a complete stack of cash.
     UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind,bool bFull,FVector_NetQuantize10 From,bool bInside=true);
+    // A shelf goes into the sack, place by place in this order. One message for the whole gesture.
+    UFUNCTION(NetMulticast,Unreliable) void ShowSweep(class AShadyportFieldCache* Shelf,const TArray<uint8>& Places);
+    // It ended before the last object.
+    UFUNCTION(NetMulticast,Reliable) void StopSweep();
     int32 VisiblePack=0;
     virtual void Landed(const FHitResult& Hit) override;
     // Cars are floor like any other, never a base: a moving car drives out from under whoever stands on it.

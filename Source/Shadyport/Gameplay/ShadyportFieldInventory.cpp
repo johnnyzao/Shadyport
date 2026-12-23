@@ -1010,18 +1010,125 @@ void AShadyportPlayerController::ServerFieldDelete_Implementation(int32 Request,
     ForceNetUpdate();
 }
 
-void AShadyportPlayerController::ServerTakeShown_Implementation(AShadyportFieldCache* Shelf,int32 Item)
+// No client ever asks with this number, so its window stays closed.
+static constexpr int32 QuietRequest=-1;
+
+void AShadyportPlayerController::ServerEmptyShelf_Implementation(AShadyportFieldCache* Shelf)
 {
-    if (!Shelf || !Shelf->IsShelf() || !Shelf->FindShown(Item) || FieldAuthorityMode) return;
-    // The same steps as the window, in one go: reach, permission, alarm, space and records. No client ever asks with
-    // this number, so its window stays closed.
-    constexpr int32 Quiet=-1;
-    ServerFieldAccess_Implementation(Quiet,Mode(EMode::Loot),Shelf);
-    if (FieldAuthorityMode==Mode(EMode::Loot) && FieldTarget.Get()==Shelf)
-        ServerFieldMove_Implementation(Quiet,Item,uint8(EZone::Pack),INDEX_NONE);
-    if (FieldTarget.Get()==Shelf && Shelf->Stock.IsEmpty() && Shelf->FurnitureState!=2) Shelf->SetFurnitureState(2);
-    Shelf->Expose();
-    ServerFieldAccess_Implementation(Quiet,0,nullptr);
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    if (!Shelf || !Shelf->IsShelf() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
+        !Shelf->CanReach(*Runner)) return;
+    // What will really go, tried on a copy of the backpack in the same order. The gesture shows exactly these objects.
+    const bool bThief=ShadyportRoles::CanRob(*Runner);
+    bool bForbidden=false,bLoot=false;
+    auto Pack=FieldPack;
+    TArray<int32> Plan;
+    TArray<uint8> Places;
+    for (const int32 Id:Shelf->Sweep(Runner->LeftHold()))
+    {
+        // Decoration needs no room.
+        if (Id<0)
+        {
+            Plan.Add(Id);
+            Places.Add(uint8(Shelf->PlaceOf(Id)));
+            continue;
+        }
+        const auto* Lying=Find(Shelf->Stock,Id);
+        if (!Lying) continue;
+        auto Item=*Lying;
+        if (!bThief && IsValuable(Item.Kind)) { bForbidden=true; continue; }
+        // Something smaller may still fit.
+        if (FirstFit(Pack,Item)==INDEX_NONE)
+        {
+            int32 Room=0;
+            for (const auto& Entry:Pack)
+                if (Entry.Cell!=HotbarCell && Entry.Kind==Item.Kind && Entry.bPersonal==Item.bPersonal)
+                    Room+=FMath::Max(0,StackLimit(Entry.Kind)-Entry.Count);
+            if (Room<Item.Count) continue;
+        }
+        for (int32 Stack=FindStack(Pack,Item);Stack!=INDEX_NONE && Item.Count;Stack=FindStack(Pack,Item))
+        {
+            const int32 Added=FMath::Min<int32>(Item.Count,StackLimit(Item.Kind)-Pack[Stack].Count);
+            Pack[Stack].Count+=Added;
+            Item.Count-=Added;
+        }
+        if (Item.Count) Insert(Pack,Item);
+        bLoot=true;
+        Plan.Add(Id);
+        Places.Add(uint8(Shelf->PlaceOf(Id)));
+    }
+    if (!bLoot)
+    {
+        CityNotice(bForbidden ? TEXT("Only the thief can collect valuables to extract") : TEXT("The item does not fit there"),true);
+        return;
+    }
+    ServerFieldAccess_Implementation(QuietRequest,Mode(EMode::Loot),Shelf);
+    const bool bAllowed=FieldAuthorityMode==Mode(EMode::Loot) && FieldTarget.Get()==Shelf;
+    ServerFieldAccess_Implementation(QuietRequest,0,nullptr);
+    if (!bAllowed) return;
+    EmptyingShelf=Shelf;
+    ShelfRunner=Runner;
+    ShelfPlan=MoveTemp(Plan);
+    ShelfNext=0;
+    ShelfSince=Runner->Clock();
+    // A single object goes in the hand, like the money on a desk.
+    if (ShelfPlan.Num()==1) { AdvanceShelf(); return; }
+    Runner->ShowSweep(Shelf,Places);
+    GetWorldTimerManager().SetTimer(ShelfTimer,this,&AShadyportPlayerController::AdvanceShelf,
+        float(ShadyportLootReveal::SweepGap(ShelfPlan.Num())),true,float(ShadyportLootReveal::SweepFirst));
+}
+
+void AShadyportPlayerController::ReleaseShelf()
+{
+    GetWorldTimerManager().ClearTimer(ShelfTimer);
+    EmptyingShelf.Reset();
+    ShelfRunner.Reset();
+    ShelfPlan.Reset();
+}
+
+void AShadyportPlayerController::AdvanceShelf()
+{
+    auto* Shelf=EmptyingShelf.Get();
+    auto* Runner=ShelfRunner.Get();
+    const auto Interrupt=[&]()
+    {
+        if (Runner) Runner->StopSweep();
+        ReleaseShelf();
+    };
+    // Walking away, a shot, the inventory or another piece of furniture ends it. What was taken stays taken.
+    if (!Shelf || !Runner || GetPawn()!=Runner || Runner->Out() || Runner->Downed() || FieldAuthorityMode || !ShelfPlan.IsValidIndex(ShelfNext) ||
+        OpeningFurniture.IsValid() || Runner->ShotAge()<Runner->Clock()-ShelfSince || !Shelf->CanReach(*Runner))
+    {
+        Interrupt();
+        return;
+    }
+    const int32 Id=ShelfPlan[ShelfNext++];
+    if (Id<0) Shelf->Undress(AShadyportFieldCache::BoardOf(Id));
+    // Somebody else may have been quicker.
+    else if (Find(Shelf->Stock,Id))
+    {
+        // The same steps as the window, in one go: reach, permission, alarm, space and records.
+        const TGuardValue<bool> Hush(bShelfQuiet,ShelfPlan.Num()>1);
+        ServerFieldAccess_Implementation(QuietRequest,Mode(EMode::Loot),Shelf);
+        const bool bAllowed=FieldAuthorityMode==Mode(EMode::Loot) && FieldTarget.Get()==Shelf;
+        if (bAllowed)
+        {
+            ServerFieldMove_Implementation(QuietRequest,Id,uint8(EZone::Pack),INDEX_NONE);
+            if (Shelf->Stock.IsEmpty() && Shelf->FurnitureState!=2) Shelf->SetFurnitureState(2);
+        }
+        Shelf->Expose();
+        ServerFieldAccess_Implementation(QuietRequest,0,nullptr);
+        if (!bAllowed) { Interrupt(); return; }
+    }
+    if (ShelfPlan.IsValidIndex(ShelfNext)) return;
+    // The boards are bare now, except for the loot that did not fit.
+    if (Shelf->Stock.Num())
+    {
+        const bool bForbidden=!ShadyportRoles::CanRob(*Runner) &&
+            Shelf->Stock.ContainsByPredicate([](const FShadyportFieldItem& Item) { return IsValuable(Item.Kind); });
+        CityNotice(bForbidden ? TEXT("Only the thief can collect valuables to extract") : TEXT("The item does not fit there"),true);
+    }
+    ReleaseShelf();
 }
 
 void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell)
@@ -1055,7 +1162,7 @@ void AShadyportPlayerController::ServerFieldMove_Implementation(int32 Request,in
     const bool bFromDrawer=Drawer && Drawer->LootPoint(LootFrom,ItemId);
     ON_SCOPE_EXIT
     {
-        if (!bFromDrawer) return;
+        if (!bFromDrawer || bShelfQuiet) return;
         const auto* Left=Find(*External,ItemId);
         if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind,LootCount>=CashStack,LootFrom,!Drawer->IsShelf());
     };

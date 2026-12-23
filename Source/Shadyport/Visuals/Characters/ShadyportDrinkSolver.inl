@@ -223,7 +223,7 @@ namespace ShadyportDrinkMotion
             return Out;
         }
 
-    private:
+    protected:
         struct FAim
         {
             FVector G=FVector(0,0,0), E=FVector(0,0,1);

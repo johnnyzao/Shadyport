@@ -639,17 +639,26 @@ def rack(p, w=180, h=210, d=50, levels=4, frame=F + "azul", fill="box", seed=0):
     p.solid(0, -w / 2, 0, d, w / 2, h)
 
 
-def stocked(p, seed, kinds=("box", "tin", "bottle")):
-    """Goods on a shop shelf that opens. The fourth board stays free: the loot appears there."""
-    for i, z in enumerate((3, 38, 74.4, 147.2)):
-        goods(p.to(20, -50, z), 100, seed + i, kinds, 27, 30)
+def goods_row(m, i):
+    """One board of a shop shelf that opens, a mesh of its own: the game takes it away with the loot. Origin on the board."""
+    p = Put(m, 0, 0)
+    if m.level == 2:
+        p.box(F + ("mustard", "petrol", "salmon", "orange")[i], -10, -49, 0, 19, 49, 20)
+        return
+    goods(p.to(20, -50, 0), 100, 40 + i, ("box", "tin", "bottle") if i % 2 else ("box", "tin"), 27, 30)
 
 
-def library(p, seed):
-    """Books in a bookcase that opens, with the fourth board free for the loot."""
-    for i, (z, a, w) in enumerate(((3, -42, 84), (40.6, -42, 56), (79.6, -20, 62), (157.6, -42, 70))):
-        books(p.to(14, a, z), w, seed + i, 30, 20)
-    pile(p.to(2, 28, 40.6), 3, seed, 22); jar(p.to(6, -32, 79.6), F + "terracotta", 15)
+def books_row(m, i):
+    """The same for a bookcase."""
+    p, (a, w) = Put(m, 0, 0), ((-42, 84), (-42, 56), (-20, 62), (-42, 70))[i]
+    if m.level == 2:
+        p.box(F + ("wine", "navy", "moss", "petrol")[i], -6, a, 0, 13, a + w, 25)
+        return
+    books(p.to(14, a), w, 11 + i, 30, 20)
+    if i == 1:
+        pile(p.to(2, 28), 3, 11, 22)
+    if i == 2:
+        jar(p.to(6, -32), F + "terracotta", 15)
 
 
 def tyre(p, r=32, w=20):
@@ -981,7 +990,6 @@ def house_bc(m, wall, low, accent, cloth, art, seed):
     lamp(r.at(440, -310), 165, F + "linen", "Gloss:brass", 26)
     plant(r.at(438, 0), 110, F + "petrol", seed=seed)
     # Library
-    library(r.at(-462, 200), seed)
     p = r.at(-462, 200, 195); pile(p.to(0, -24), 3, seed + 1, 26); plant(p.to(0, 20), 36, F + "salmon", seed=2, n=9)
     q = ledge(mx, mx.U(40), 150, 150); books(q.to(0, -70), 60, seed + 5); jar(q.to(-10, 4), F + "terracotta", 15); books(q.to(0, 16), 34, seed + 6); cactus(q.to(-10, 62), 14)
     q = ledge(mx, mx.U(40), 196, 150); books(q.to(0, -68), 36, seed + 7); flowers(q.to(-10, -14), "Gloss:mustard", h=16); books(q.to(0, 8), 60, seed + 8)
@@ -1086,7 +1094,6 @@ def market(m):
     stool(r.at(495, 60), 62, F + "mint"); mat(r.at(330, 100, 0, 0), F + "petrol", 150, 46)
     # Back wall between and beside the shelves that open
     rack(front.put(60, 0), 200, 200, 42, 5, F + "mint", "shop", 3); rack(front.put(300, 0), 190, 200, 42, 5, F + "mint", "shop", 4)
-    stocked(r.at(-400, -405, 0, 90), 40); stocked(r.at(-200, -405, 0, 90), 50)
     chalk(front, front.U(-300), 212, 110, 70)
     # Island with fruit
     p = r.at(-90, 20)
@@ -1212,7 +1219,6 @@ def guns(m):
             long_gun(front, front.U(-190) + (j - .5) * 200, 232 + i * 42, 150 - i * 12, (WOOD, OAK, DARK)[(i + j) % 3], i == 1, (i + j) % 2)
     for x in (-350, -30):
         rack(front.put(x, 0), 100, 150, 40, 4, F + "walnut", "ammo", int(-x))
-    stocked(r.at(-190, -456, 0, 90), 60, ("box", "tin"))
     pegboard(back, back.U(-230), 232, 340, 112, F + "garage")
     for j in range(2):
         long_gun(back, back.U(-230) + (j - .5) * 164, 290, 146, WOOD if j else DARK, bool(j), 1 - j); long_gun(back, back.U(-230) + (j - .5) * 164, 250, 120, OAK if j else WOOD, False, j)
@@ -1417,7 +1423,8 @@ LIGHTS = {"HouseA": [(300, -100, 200), (-300, -60, 210)], "HouseD": [(300, -100,
           "Market": [(-90, 20, 210), (330, 100, 250)], "Warehouse": [(-240, 0, 360), (420, 0, 360)], "Pharmacy": [(0, 40, 225)], "Jewelry": [(0, 0, 230)]}
 
 
-PARTS = {"Disc": disc}
+ROWS = {f"{kind}{i}": (lambda m, make=make, i=i: make(m, i)) for kind, make in (("Books", books_row), ("Goods", goods_row)) for i in range(4)}
+PARTS = {"Disc": disc, **ROWS}
 
 
 def build(name):

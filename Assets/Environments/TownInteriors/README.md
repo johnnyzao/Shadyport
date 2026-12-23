@@ -1,6 +1,6 @@
 # Interiors of the TestZone town
 
-`rooms.py` makes the set dressing of the eleven rooms of the town: walls, floors, kitchens, rugs, pictures, stock and lamps, one mesh per room in three levels, with its collision boxes. The furniture that opens is not here: it comes from the plan of the town.
+`rooms.py` makes the set dressing of the eleven rooms of the town: walls, floors, kitchens, rugs, pictures, stock and lamps, one mesh per room in three levels, with its collision boxes. The furniture that opens is not here: it comes from the plan of the town. Books and goods of the shelves that open are separate rows (`ROWS`, `SM_Room_Books0` to `Goods3`), one for each board, because the game takes them away with the loot.
 
 Approved by the player on 22 December 2026 in a web preview. `Tools/import_town_interiors.py` made the rooms and the disc in Unreal the same day (`/Game/Shadyport/Art/Town/SM_Room_*`). Still captures in the editor show the approved look. Not seen in the game yet.
 

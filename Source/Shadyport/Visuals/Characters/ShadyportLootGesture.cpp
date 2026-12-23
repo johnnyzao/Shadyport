@@ -171,7 +171,16 @@ namespace ShadyportLootGesture
     {
         if (auto* Object=Loot.Object.Get()) Object->DestroyComponent();
         Loot.Object.Reset();
+        if (Loot.Item.Sweep) ShadyportShelfSweep::GiveBack(*Loot.Item.Sweep);
     }
+    void Forget(FShadyportLootThrow& Loot)
+    {
+        if (Loot.Next && Loot.Next->Sweep) ShadyportShelfSweep::GiveBack(*Loot.Next->Sweep);
+        Loot.Next.Reset();
+    }
+    double Length(const FShadyportLootThrow& Loot) { return Loot.Item.Sweep ? ShadyportShelfSweep::Seconds(*Loot.Item.Sweep) : Duration; }
+    // The upper body goes with the hips, and the clip turns those ahead as the legs join in.
+    double Heading(const FShadyportLootThrow& Loot,double Turned) { return Turned*(1.-Loot.Legs); }
     void Begin(AShadyportCharacter& Runner,const FShadyportLootThrow::FItem& Item)
     {
         auto& Loot=Runner.Loot;
@@ -183,6 +192,7 @@ namespace ShadyportLootGesture
         Loot.Cancelled=-1;
         // The free hand is chosen once and stays the same until the gesture ends.
         Loot.bMirror=Body->HandMirror()>.5f && !Body->bMotionFree;
+        if (Loot.Item.Sweep) ShadyportShelfSweep::Begin(*Loot.Item.Sweep,Runner,Loot.bMirror);
         auto* Object=NewObject<UStaticMeshComponent>(&Runner);
         Object->SetMobility(EComponentMobility::Movable);
         Object->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -190,7 +200,8 @@ namespace ShadyportLootGesture
         Object->SetCanEverAffectNavigation(false);
         Object->SetOwnerNoSee(Body->bOwnerNoSee);
         Object->SetVisibility(false);
-        Object->SetStaticMesh(Item.Mesh.Get());
+        if (Loot.Item.Sweep) Object->SetCastShadow(false);
+        Object->SetStaticMesh(Loot.Item.Mesh.Get());
         Object->SetupAttachment(Body);
         Object->RegisterComponent();
         Loot.Object=Object;
@@ -204,16 +215,42 @@ namespace ShadyportLootGesture
         Item.bInside=bInside;
         if (!Item.Mesh.IsValid()) return;
         const double T=Phase(Runner);
-        if (T>=0. && T<1. && Runner.Loot.Cancelled<0) Runner.Loot.Next=Item;
+        if (T>=0. && T<1. && Runner.Loot.Cancelled<0)
+        {
+            Forget(Runner.Loot);
+            Runner.Loot.Next=Item;
+        }
+        else Begin(Runner,Item);
+    }
+    void PlayShelf(AShadyportCharacter& Runner,AShadyportFieldCache& Shelf,const TArray<uint8>& Places)
+    {
+        if (Runner.GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !FClip::Get() || Busy(Runner)) return;
+        auto& Loot=Runner.Loot;
+        const bool bWaits=Loot.Start>=0 && Loot.Cancelled<0;
+        FShadyportLootThrow::FItem Item;
+        Item.Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/LootSack/SM_LootSack_Open"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+        if (!Item.Mesh.IsValid()) return;
+        Item.Sweep=ShadyportShelfSweep::Make(Runner,Shelf,Places,bWaits ? FMath::Max(0.,Length(Loot)-(Now(Runner)-Loot.Start)) : 0.);
+        if (!Item.Sweep) return;
+        if (bWaits)
+        {
+            Forget(Loot);
+            Loot.Next=Item;
+        }
         else Begin(Runner,Item);
     }
     void Cancel(AShadyportCharacter& Runner)
     {
         auto& Loot=Runner.Loot;
-        Loot.Next.Reset();
+        Forget(Loot);
         if (Loot.Start<0 || Loot.Cancelled>=0) return;
         Loot.Cancelled=Now(Runner);
         Clear(Loot);
+    }
+    void StopShelf(AShadyportCharacter& Runner)
+    {
+        if (Runner.Loot.Next && Runner.Loot.Next->Sweep) Forget(Runner.Loot);
+        if (Runner.Loot.Item.Sweep) Cancel(Runner);
     }
     void Update(AShadyportCharacter& Runner,float Dt)
     {
@@ -223,8 +260,10 @@ namespace ShadyportLootGesture
         // Legs and hips only join in while the runner stands. On the move the upper body does it alone.
         const bool bStands=!Runner.bIsCrouched && Runner.GetVelocity().Size()<25.;
         Loot.Legs=Loot.Start==Now(Runner) ? float(bStands) : FMath::FInterpConstantTo(Loot.Legs,float(bStands),Dt,7.f);
-        if (Loot.Cancelled>=0 ? Now(Runner)-Loot.Cancelled<Fade : Now(Runner)-Loot.Start<Duration) return;
+        if (Loot.Item.Sweep && Loot.Cancelled<0) ShadyportShelfSweep::Tend(*Loot.Item.Sweep,Runner,Now(Runner)-Loot.Start,Dt);
+        if (Loot.Cancelled>=0 ? Now(Runner)-Loot.Cancelled<Fade : Now(Runner)-Loot.Start<Length(Loot)) return;
         Clear(Loot);
+        Loot.Item.Sweep.Reset();
         Loot.Start=Loot.Cancelled=-1;
         if (Loot.Next)
         {
@@ -235,7 +274,10 @@ namespace ShadyportLootGesture
     }
     double Phase(const AShadyportCharacter& Runner)
     {
-        return Runner.Loot.Start<0 ? -1. : FMath::Clamp((Now(Runner)-Runner.Loot.Start)/Duration,0.,1.);
+        const auto& Loot=Runner.Loot;
+        if (Loot.Start<0) return -1.;
+        const double T=Now(Runner)-Loot.Start;
+        return FMath::Clamp((Loot.Item.Sweep ? ShadyportShelfSweep::ClipTime(*Loot.Item.Sweep,T) : T)/Duration,0.,1.);
     }
     bool Waiting(const AShadyportCharacter& Runner)
     {
@@ -248,7 +290,7 @@ namespace ShadyportLootGesture
         return Size.Y>Size.X ? FQuat(FVector::UpVector,UE_DOUBLE_HALF_PI) : FQuat::Identity;
     }
 
-    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const AShadyportCharacter& Runner,double Floor)
+    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const AShadyportCharacter& Runner,double Floor,double Turned)
     {
         const auto* Clip=FClip::Get();
         const double T=Phase(Runner);
@@ -279,6 +321,9 @@ namespace ShadyportLootGesture
             Pose[Bone].BlendWith(Target,bUpper ? Weight : Weight*Loot.Legs);
         }
         for (const auto& [Bone,Local]:Holding) Pose[Bone]=Local*Pose[Chest];
+        if (Loot.Item.Sweep)
+            ShadyportShelfSweep::Apply(Pose,*Loot.Item.Sweep,Runner,Now(Runner)-Loot.Start,Heading(Loot,Turned),
+                Loot.Cancelled<0 ? 1. : 1.-FMath::Clamp((Now(Runner)-Loot.Cancelled)/Fade,0.,1.));
     }
 
     // Moves a box out of the head, the neck, the torso and the free arm, whatever its size and the pose. Sizes in cm.
@@ -312,7 +357,7 @@ namespace ShadyportLootGesture
         return Centre;
     }
 
-    void Place(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref,const AShadyportCharacter& Runner,double Floor)
+    void Place(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref,const AShadyportCharacter& Runner,double Floor,double Turned)
     {
         const auto& Loot=Runner.Loot;
         const auto* Clip=FClip::Get();
@@ -321,7 +366,8 @@ namespace ShadyportLootGesture
         const UStaticMesh* Mesh=Object ? Object->GetStaticMesh().Get() : nullptr;
         const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05")),ChestKey=Clip ? Clip->Bones.IndexOfByKey(FName(TEXT("spine_05"))) : INDEX_NONE;
         if (!Mesh || !Pose.IsValidIndex(Chest) || ChestKey==INDEX_NONE) return;
-        const bool bShow=T>=Leave && T<Stowed;
+        const double Since=Now(Runner)-Loot.Start;
+        const bool bShow=(Loot.Item.Sweep ? Since>ShadyportShelfSweep::Appears : T>=Leave) && T<Stowed;
         if (Object->IsVisible()!=bShow) Object->SetVisibility(bShow);
         if (!bShow) return;
         // The recorded path goes with the chest, so it stays in the hand while the runner moves.
@@ -334,6 +380,19 @@ namespace ShadyportLootGesture
             Out.AddToTranslation(FVector(0,0,Floor));
             return Out.GetRelativeTransform(Sample.Bone(ChestKey,Ref,Chest,Floor))*Breast;
         };
+        const FTransform World=Object->GetAttachParent()->GetComponentTransform();
+        // The bag never hangs exactly where it did when the path was recorded.
+        const auto ToMouth=[&]()
+        {
+            FVector Mouth;
+            return ShadyportWearPack::Mouth(Runner,Mouth) ?
+                (World.InverseTransformPosition(Mouth)-Path(Stowed).GetLocation())*FMath::SmoothStep(Drop,Drop+.16,T) : FVector::ZeroVector;
+        };
+        if (Loot.Item.Sweep)
+        {
+            ShadyportShelfSweep::Place(Pose,*Loot.Item.Sweep,Runner,Since,Heading(Loot,Turned),Path(T).GetLocation()+ToMouth(),*Object);
+            return;
+        }
         const FBox Box=Mesh->GetBoundingBox();
         const FQuat Lay=Turn(*Mesh);
         FVector Size=Box.GetSize();
@@ -346,16 +405,13 @@ namespace ShadyportLootGesture
         };
         const double Fit=FMath::Lerp(Within(FVector(36,18,17)),Within(FVector(22,12,12)),FMath::SmoothStep(Take,Take+.18/Duration,T));
         const FTransform Hand=Path(T);
-        const FTransform World=Object->GetAttachParent()->GetComponentTransform();
         // It shrinks again on the way into the bag.
         const double Fall=FMath::SmoothStep(Drop+.10/Duration,Drop+.32/Duration,T);
         // Tall objects hang from the palm.
         FVector Centre=Hand.GetLocation()+Hand.GetRotation().RotateVector(FVector(0,0,FMath::Min(0.,4.5-Size.Z*Fit*.5)*(1.-Fall)));
         FQuat Facing=Hand.GetRotation()*Lay;
         double Scale=Fit*(1.-.55*Fall);
-        FVector Mouth;
-        if (ShadyportWearPack::Mouth(Runner,Mouth))
-            Centre+=(World.InverseTransformPosition(Mouth)-Path(Stowed).GetLocation())*FMath::SmoothStep(Drop,Drop+.16,T);
+        Centre+=ToMouth();
         const double Free=FMath::SmoothStep(Take,Take+.10/Duration,T)*(1.-FMath::SmoothStep(.88/Duration,.96/Duration,T));
         if (Free>0.) Centre=FMath::Lerp(Centre,KeepOut(Centre,Facing,Box.GetSize()*Scale*.5,Pose,Ref,Loot.bMirror),Free);
         const double Jump=FMath::SmoothStep(Leave,Take,T);

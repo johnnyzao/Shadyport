@@ -16,7 +16,9 @@
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
+#include "TimerManager.h"
 #include "Net/UnrealNetwork.h"
 
 namespace LootRules=ShadyportLootReveal;
@@ -83,7 +85,7 @@ void AShadyportFieldCache::BeginPlay()
     OnRep_Kind();
     OnRep_Furniture();
     if (HasAuthority()) Expose();
-    else OnRep_Shown();
+    else { OnRep_Shown(); OnRep_Dressed(); }
 }
 
 void AShadyportFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -101,6 +103,7 @@ void AShadyportFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
     DOREPLIFETIME(AShadyportFieldCache,Glow);
     DOREPLIFETIME(AShadyportFieldCache,bBare);
     DOREPLIFETIME(AShadyportFieldCache,OnBoards);
+    DOREPLIFETIME(AShadyportFieldCache,Dressed);
 }
 
 void AShadyportFieldCache::OnRep_Kind()
@@ -584,20 +587,89 @@ void AShadyportFieldCache::Expose()
     ForceNetUpdate();
 }
 
-FVector AShadyportFieldCache::ShelfPlace(int32 Place) const
+double AShadyportFieldCache::BoardTop(int32 Board) const
 {
     // Top of the boards of the final meshes, from chest height outwards.
-    const bool bShop=ModelId()==10;
     static constexpr double Books[]={113.5,79.,44.5,148.,8.}, Goods[]={110.7,74.3,38.,147.1,11.};
-    const int32 Row=bShop ? 5 : 4, Board=FMath::Min(Place/Row,4), Column=Place%Row;
-    // From the middle to the ends, so a shelf with little on it does not look lopsided.
-    const int32 Turn=(Column+1)/2*(Column%2 ? 1 : -1);
-    const double Step=bShop ? 19. : 20., Shift=bShop ? 0. : -.5;
-    const bool bBack=FurnitureIndex==1;
     // Same height as in LayOut, where the origin of a piece in a building is above its floor.
     const double Floor=FurnitureIndex==INDEX_NONE ? 0. : HeistSite>=15 && HeistSite<25 ? 22. : HeistSite>=6 ? 50. : FurnitureIndex==1 ? 54. : 22.;
-    const FVector Local(bShop ? 9. : 5.,(Turn+Shift)*Step,(bShop ? Goods : Books)[Board]-Floor);
+    return (ModelId()==10 ? Goods : Books)[Board]-Floor;
+}
+
+FVector AShadyportFieldCache::ShelfPlace(int32 Place) const
+{
+    const bool bShop=ModelId()==10;
+    const int32 Row=bShop ? 5 : 4, Board=FMath::Min(Place/Row,Boards-1), Column=Place%Row;
+    const bool bBack=FurnitureIndex==1;
+    const FVector Local(bShop ? 9. : 5.,ShelfSide(Place),BoardTop(Board));
     return bBack ? FVector(-Local.X,-Local.Y,Local.Z) : Local;
+}
+
+double AShadyportFieldCache::ShelfSide(int32 Place) const
+{
+    if (Place>=RowPlace) return 0.;
+    const bool bShop=ModelId()==10;
+    const int32 Column=Place%(bShop ? 5 : 4);
+    // From the middle to the ends, so a shelf with little on it does not look lopsided.
+    const int32 Turn=(Column+1)/2*(Column%2 ? 1 : -1);
+    return bShop ? Turn*19. : (Turn-.5)*20.;
+}
+
+FVector AShadyportFieldCache::ShelfFoot(int32 Place) const
+{
+    return GetActorTransform().TransformPositionNoScale(Place<RowPlace ? ShelfPlace(Place) : FVector(0,0,BoardTop(Place-RowPlace)));
+}
+
+int32 AShadyportFieldCache::PlaceOf(int32 Item) const
+{
+    if (Item<0) return RowPlace+BoardOf(Item);
+    return Item ? OnBoards.IndexOfByPredicate([Item](const FShadyportShownItem& Each) { return Each.Id==Item; }) : INDEX_NONE;
+}
+
+TArray<int32> AShadyportFieldCache::Sweep(bool bRightArm) const
+{
+    const int32 Places=ModelId()==10 ? 5 : 4;
+    TArray<int32> Held[Boards];
+    for (int32 I=0;I<OnBoards.Num();++I) if (OnBoards[I].Id) Held[FMath::Min(I/Places,Boards-1)].Add(I);
+    int32 Left=0;
+    for (int32 Board=0;Board<Boards;++Board) Left+=Held[Board].Num() || (Dressed&(1<<Board));
+    TArray<int32> Result;
+    for (const int32 Board:Upwards)
+    {
+        const bool bRow=(Dressed&(1<<Board))!=0;
+        if (!bRow && Held[Board].IsEmpty()) continue;
+        if (bRow) Result.Add(-1-Board);
+        // The last board ends on the side of the arm that throws.
+        const bool bToLeft=(--Left%2==0)!=bRightArm;
+        Held[Board].Sort([this,bToLeft](int32 A,int32 B) { return bToLeft ? ShelfSide(A)<ShelfSide(B) : ShelfSide(A)>ShelfSide(B); });
+        for (const int32 Place:Held[Board]) Result.Add(OnBoards[Place].Id);
+    }
+    return Result;
+}
+
+void AShadyportFieldCache::Lend(const TArray<uint8>& Places,double Seconds)
+{
+    for (const uint8 Place:Places) Lent.AddUnique(Place);
+    GetWorldTimerManager().SetTimer(LentTimer,this,&AShadyportFieldCache::Return,float(Seconds),false);
+}
+
+void AShadyportFieldCache::Return()
+{
+    GetWorldTimerManager().ClearTimer(LentTimer);
+    if (Lent.IsEmpty()) return;
+    // Rows already taken were on their way into the sack.
+    for (int32 Board=0;Board<Boards;++Board)
+        if (Rows[Board] && Lent.Contains(RowPlace+Board) && !(Dressed&(1<<Board))) Rows[Board]->SetVisibility(false);
+    Lent.Reset();
+    OnRep_Shown();
+    OnRep_Dressed();
+}
+
+UStaticMeshComponent* AShadyportFieldCache::ShownPart(int32 Place) const
+{
+    auto* Part=Place>=RowPlace ? (Place<RowPlace+Boards ? Rows[Place-RowPlace].Get() : nullptr) :
+        ShownParts.IsValidIndex(Place) ? ShownParts[Place].Get() : nullptr;
+    return Part && Part->GetVisibleFlag() ? Part : nullptr;
 }
 
 FVector AShadyportFieldCache::ShownCentre(int32 Place) const
@@ -611,6 +683,7 @@ void AShadyportFieldCache::OnRep_Shown()
     while (ShownParts.Num()<OnBoards.Num()) ShownParts.Add(nullptr);
     for (int32 I=0;I<ShownParts.Num();++I)
     {
+        if (Lent.Contains(I)) continue;
         auto& Part=ShownParts[I];
         const bool bThere=OnBoards.IsValidIndex(I) && OnBoards[I].Id;
         UStaticMesh* Object=bThere ? ShadyportLootGesture::Model(OnBoards[I].Kind,OnBoards[I].bFull ? ShadyportFieldGrid::CashStack : 1,ShownCentre(I)) : nullptr;
@@ -653,21 +726,75 @@ void AShadyportFieldCache::OnRep_Shown()
     }
 }
 
-int32 AShadyportFieldCache::Aimed(const FVector& Eye,const FVector& Look,FVector& Where) const
+void AShadyportFieldCache::Dress()
 {
-    int32 Result=0;
-    // About twenty degrees around the crosshair.
-    double Best=.94;
+    if (!HasAuthority() || !IsShelf()) return;
+    const int32 Places=ModelId()==10 ? 5 : 4;
+    uint8 Free=(1<<Boards)-1;
     for (int32 I=0;I<OnBoards.Num();++I)
+        if (OnBoards[I].Id) Free&=~(1<<FMath::Min(I/Places,Boards-1));
+    Dressed=Free;
+    OnRep_Dressed();
+    ForceNetUpdate();
+}
+
+void AShadyportFieldCache::Undress(int32 Board)
+{
+    if (!HasAuthority() || Board<0 || Board>=Boards || !(Dressed&(1<<Board))) return;
+    Dressed&=~(1<<Board);
+    OnRep_Dressed();
+    ForceNetUpdate();
+}
+
+void AShadyportFieldCache::OnRep_Dressed()
+{
+    if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !IsShelf()) return;
+    GetWorldTimerManager().ClearTimer(RowTimer);
+    // Rows that go together leave one after the other, like the loot.
+    bool bGone=false;
+    for (const int32 Board:Upwards)
     {
-        if (!OnBoards[I].Id) continue;
-        const FVector At=ShownCentre(I);
-        const double Straight=(At-Eye).GetSafeNormal()|Look;
-        if (Straight<=Best) continue;
-        Best=Straight;
-        Result=OnBoards[I].Id;
-        Where=At;
+        if (Lent.Contains(RowPlace+Board)) continue;
+        auto& Row=Rows[Board];
+        if (!(Dressed&(1<<Board)))
+        {
+            if (!Row || !Row->GetVisibleFlag()) continue;
+            if (bGone)
+            {
+                GetWorldTimerManager().SetTimer(RowTimer,this,&AShadyportFieldCache::OnRep_Dressed,float(LootRules::RowGap),false);
+                return;
+            }
+            Row->SetVisibility(false);
+            bGone=true;
+            continue;
+        }
+        if (!Row)
+        {
+            // Four rows of each kind, made by Tools/import_town_interiors.py. Each shelf starts at another one.
+            const int32 Start=FMath::Abs(FMath::RoundToInt32((GetActorLocation().X+GetActorLocation().Y)/100.));
+            const FString Name=FString::Printf(TEXT("SM_Room_%s%d"),ModelId()==10 ? TEXT("Goods") : TEXT("Books"),(Start+Board)%4);
+            const FString Package=TEXT("/Game/Shadyport/Art/Town/")+Name;
+            if (!FPackageName::DoesPackageExist(Package)) return;
+            Row=NewObject<UStaticMeshComponent>(this);
+            Row->SetupAttachment(Mesh);
+            Row->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*(Package+TEXT(".")+Name)));
+            Row->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Row->SetGenerateOverlapEvents(false);
+            Row->SetCanEverAffectNavigation(false);
+            Row->SetCastShadow(false);
+            Row->SetCullDistance(3000.f);
+            Row->RegisterComponent();
+        }
+        // A gesture called off may have left it in the air.
+        Row->SetRelativeTransform(FTransform(FRotator(0,FurnitureIndex==1 ? 180 : 0,0),FVector(0,0,BoardTop(Board))));
+        Row->SetVisibility(true);
     }
+}
+
+TArray<int32> AShadyportFieldCache::Shown() const
+{
+    TArray<int32> Result;
+    for (const auto& Each:OnBoards) if (Each.Id) Result.Add(Each.Id);
     return Result;
 }
 
@@ -777,7 +904,7 @@ bool AShadyportFieldCache::LootPoint(FVector& Point,int32 Item) const
 {
     if (LootRules::Shelf(ModelId()))
     {
-        const int32 Place=OnBoards.IndexOfByPredicate([Item](const FShadyportShownItem& Each) { return Each.Id==Item; });
+        const int32 Place=PlaceOf(Item);
         if (Place==INDEX_NONE) return false;
         Point=ShownCentre(Place);
         return true;

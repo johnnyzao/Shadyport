@@ -82,13 +82,29 @@ public:
     uint8 Kind=House;
     TArray<FShadyportFieldItem> Stock;
 
-    // Shelves never open: what they hold stands on the boards and is taken one by one, without the window.
+    // Shelves never open: what they hold stands on the boards and one press takes it all, without the window.
     bool IsShelf() const;
     // Server: puts on the boards what the stock holds now. Whatever stays keeps its place.
     void Expose();
-    // The item the player looks at, or 0. Where is its centre.
-    int32 Aimed(const FVector& Eye,const FVector& Look,FVector& Where) const;
     const FShadyportShownItem* FindShown(int32 Item) const;
+    // Items still on the boards, board by board.
+    TArray<int32> Shown() const;
+    // The same items in the order a hand empties the shelf: from the bottom board up, to and fro, ending beside the free arm.
+    // A row of decoration is one more object, with a number below zero.
+    TArray<int32> Sweep(bool bRightArm) const;
+    int32 PlaceOf(int32 Item) const;
+    static int32 BoardOf(int32 Row) { return -1-Row; }
+    // Places a loot gesture moves on this machine. They follow the boards again when it returns them, or after Seconds.
+    void Lend(const TArray<uint8>& Places,double Seconds);
+    void Return();
+    UStaticMeshComponent* ShownPart(int32 Place) const;
+    // Distance from the middle to the left of whoever faces the shelf, and the foot of the place in the world.
+    double ShelfSide(int32 Place) const;
+    FVector ShelfFoot(int32 Place) const;
+    // Server: rows of books or goods on the boards without loot. They are scenery, but they leave with the loot.
+    void Dress();
+    // Server: the sack has taken the row of this board.
+    void Undress(int32 Board);
 
     // What this machine already knows of the search, for the sound of each stage.
     uint8 StagesOpen() const { return Drawn; }
@@ -101,6 +117,22 @@ private:
     void OnRep_Shown();
     UPROPERTY()
     TArray<TObjectPtr<UStaticMeshComponent>> ShownParts;
+    TArray<uint8> Lent;
+    FTimerHandle LentTimer;
+    static constexpr int32 Boards=5;
+    // Boards from the floor up, and the place that stands for the row of the first one.
+    static constexpr int32 Upwards[Boards]={4,2,1,0,3};
+    static constexpr int32 RowPlace=100;
+    // One bit for each board that still has its row.
+    UPROPERTY(ReplicatedUsing=OnRep_Dressed)
+    uint8 Dressed=0;
+    UFUNCTION()
+    void OnRep_Dressed();
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> Rows[Boards];
+    FTimerHandle RowTimer;
+    // Top of a board, in actor space.
+    double BoardTop(int32 Board) const;
     // Foot of a place on the boards, in actor space.
     FVector ShelfPlace(int32 Place) const;
     FVector ShownCentre(int32 Place) const;

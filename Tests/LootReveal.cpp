@@ -102,6 +102,19 @@ int main(int Count,char** Args)
     CHECK(BayHeists::OneTouch(6,1) && !BayHeists::OneTouch(0,0) && !BayHeists::OneTouch(31,0));
     CHECK(BayHeists::LooseSeconds(0)==1.5 && BayHeists::LooseSeconds(4)==1.5 && BayHeists::LooseSeconds(10)==0 && BayHeists::LooseSeconds(-1)==0);
 
+    // More objects take longer, up to 3.5 s with the 1.1 s of the clip, and up to 16 objects never have more than two in the air.
+    CHECK(SweepGap(0)==0 && SweepGap(1)==0 && SweepGap(2)==SweepSlow);
+    double Before=0;
+    for (int Items=1;Items<=25;++Items)
+    {
+        const double Middle=SweepGap(Items)*(Items-1);
+        CHECK(Middle>=Before && Middle<=SweepSpan+1e-9);
+        // Shops hold five to a board on five boards: 25 at most.
+        if (Items>1) CHECK(SweepFly/SweepGap(Items)<=2.41);
+        if (Items>1 && Items<=16) CHECK(SweepFly/SweepGap(Items)<2.);
+        Before=Middle;
+    }
+    CHECK(std::abs(1.1+SweepGap(3)*2-1.44)<1e-9 && std::abs(1.1+SweepGap(8)*7-2.29)<1e-9 && std::abs(1.1+SweepGap(16)*15-3.5)<1e-9);
     // The scale climbs through the drawers and stays at the top.
     CHECK(Semitones(0,0)==0 && Semitones(0,1)==2 && Semitones(1,0)==4 && Semitones(2,9)==16 && Semitones(-1,-1)==0);
     for (int Step=0;Step<12;++Step) CHECK(Semitones(0,Step)<=Semitones(0,Step+1));

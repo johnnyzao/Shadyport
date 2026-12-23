@@ -11,4 +11,16 @@ blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/LootSack/b
 
 `import_sack.py` creates `/Game/Shadyport/Equipment/LootSack`. Imported on 2026-12-22, after the player asked for this sack in place of the small black duffel. The material needs a renderer, so run the script without `-NullRHI` and with `-AllowCommandletRendering -RenderOffscreen`.
 
+## Open sack
+
+`SM_LootSack_Open` is the sack that the hand carries while it empties a shelf (`ShadyportShelfSweep.cpp`). It has 384 triangles, no Nanite and the material of the tied sack. 22.4 × 22.4 × 29.9 cm, origin in the middle of the mouth, cloth below. The game fills it by scale.
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/LootSack/build_open.py
+```
+
+`import_open.py` imports it and needs no renderer. Imported on 2026-12-23.
+
+## Simplifications
+
 Simplified against the image: the knot has fewer turns, and the loose threads of the mouth are left out.

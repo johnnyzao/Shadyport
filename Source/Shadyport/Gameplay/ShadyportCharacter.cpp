@@ -382,6 +382,14 @@ void AShadyportCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_
 {
     ShadyportLootGesture::Play(*this,Kind,bFull ? ShadyportFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),bInside);
 }
+void AShadyportCharacter::ShowSweep_Implementation(AShadyportFieldCache* Shelf,const TArray<uint8>& Places)
+{
+    if (Shelf) ShadyportLootGesture::PlayShelf(*this,*Shelf,Places);
+}
+void AShadyportCharacter::StopSweep_Implementation()
+{
+    ShadyportLootGesture::StopShelf(*this);
+}
 void AShadyportCharacter::StartFire()
 {
     if (const auto* PC=Cast<AShadyportPlayerController>(Controller); PC && PC->FieldOpen()) return;

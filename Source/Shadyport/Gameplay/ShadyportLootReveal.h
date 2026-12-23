@@ -51,6 +51,14 @@ namespace ShadyportLootReveal
     // The bookcase and the shop shelf.
     constexpr bool Shelf(int Model) { return Model==5 || Model==10; }
 
+    // One press empties a shelf into a sack, in one gesture that lasts as long as the number of objects asks for.
+    // The first object leaves its board, the others follow at one pace, and a full shelf never takes more than 3.5 s.
+    // The arrival, the throw and the length of one object belong to the clip (ShadyportLootGesture.h).
+    inline constexpr double SweepFirst=.18, SweepFly=.24, SweepSlow=.17, SweepSpan=2.4;
+    constexpr double SweepGap(int Count) { return Count<2 ? 0. : SweepSpan/(Count-1)<SweepSlow ? SweepSpan/(Count-1) : SweepSlow; }
+    // Rows of decoration that go together without a gesture leave one after the other.
+    inline constexpr double RowGap=.12;
+
     // Only a set of drawers opens bit by bit. Everything else opens once and stays that way.
     constexpr int Stages(EShape Kind) { return Kind==EShape::Drawers ? 3 : 1; }
 

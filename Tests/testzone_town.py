@@ -61,6 +61,14 @@ order = re.findall(r"^\| (\d\d) \|.*?Interiors/(\w+)/", (ROOT / "Docs/Bay-Interi
 for number, name in order:
     sizes[int(number) - 1] = (name, json.loads((ROOT / f"Assets/Environments/Interiors/{name}/boxes.json").read_text(encoding="utf-8"))["size"])
 
+# Rows of the shelves that open: standing on the board, inside the case and under the next board.
+for name in interiors.ROWS:
+    half, high = (43.5, 31.7) if name.startswith("Books") else (52, 33.4)
+    for level, faces in enumerate(interiors.build(name)):
+        at = [[v for data in faces.values() for v in data[i::6]] for i in range(3)]
+        if not at[0] or max(map(abs, at[1])) > half or min(at[2]) < 0 or max(at[2]) > high or min(at[0]) < -14.5 or max(at[0]) > 23:
+            fail("shelf row", name, level, [(round(min(v), 1), round(max(v), 1)) for v in at if v])
+
 entries = []
 for line in PLAN.read_text(encoding="utf-8").splitlines():
     m = re.match(r"TOWN_(\w+)\((.*)\)\s*$", line)
