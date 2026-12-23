@@ -1,6 +1,8 @@
 #include "Misc/DelayedAutoRegister.h"
 #if !UE_BUILD_SHIPPING
 #include "ShadyportSeats.h"
+#include "ShadyportBlock.h"
+#include "ShadyportInteraction.h"
 #include "ShadyportCar.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
@@ -221,12 +223,141 @@ namespace
         }
     }
 
+    // Two Tartan Mulligans. The guest owns the closer one in both layouts.
+    void AimPair(UWorld& World,AShadyportPlayerController& PC,AShadyportCharacter& Me,double Now)
+    {
+        static TWeakObjectPtr<AShadyportCar> Closer;
+        const FVector Spot=FShadyportBlock::Origin+FVector(2094,8175,73);
+        const FVector Behind=Spot+FVector(-343,110,28),Beside=Spot+FVector(20,-195,28);
+        const FVector RearNeighbour=Spot+FVector(0,200,0),SideNeighbour=Spot+FVector(0,-375,0);
+        const auto Next=[&]{ ++Stage; Since=Now; };
+        if (Stage==99) return;
+        if (!Since) Since=Now;
+        const double Age=Now-Since;
+        if (World.GetNetMode()!=NM_Client)
+        {
+            AShadyportCharacter* Guest=nullptr;
+            for (TActorIterator<AShadyportCharacter> It(&World);It;++It)
+                if (*It!=&Me && !It->IsBot() && Cast<APlayerController>(It->GetController())) Guest=*It;
+            if (!Guest) { Since=Now; return; }
+            Guest->ShieldUntil=Guest->Clock()+60;
+            if (Stage==0)
+            {
+                if (Age<6) return;
+                const auto Spawn=[&](FVector Point)
+                {
+                    auto* Vehicle=World.SpawnActor<AShadyportCar>(Point,FRotator::ZeroRotator);
+                    if (Vehicle)
+                    {
+                        Vehicle->SetGarageHome(Point);
+                        Vehicle->Park();
+                        Vehicle->bEast=Guest->East();
+                        Vehicle->SelectFleetCar(AShadyportCar::DefaultCar);
+                    }
+                    return Vehicle;
+                };
+                // A network TestZone guest has no saved base. Give the fixture an empty
+                // in-memory profile so the normal inventory RPCs are available.
+                auto* GuestPC=CastChecked<AShadyportPlayerController>(Guest->GetController());
+                GuestPC->bHasBase=true;
+                GuestPC->FieldTick(*Guest);
+                Car=Spawn(Spot);
+                Closer=Spawn(RearNeighbour);
+                if (!Car.IsValid() || !Closer.IsValid()) { UE_LOG(LogTemp,Display,TEXT("SEAT_TEST FAIL spawn")); Stage=99; return; }
+                Closer->SetOwner(Guest->GetController());
+                Guest->TeleportTo(Behind,FRotator::ZeroRotator);
+                Next();
+            }
+            else if (Age>60 || Closer->Driver || Closer->bOpen)
+            {
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST FAIL stage=%d guest=%s wrong_boot=%d wrong_driver=%d"),Stage,
+                    *(Guest->GetActorLocation()-Spot).ToString(),int(Closer->bOpen),int(Closer->Driver!=nullptr));
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done"));
+                Stage=99;
+            }
+            else if (Stage==1 && Car->bOpen)
+            {
+                Verdict(!Guest->Ride && Guest->GetDistanceTo(Closer.Get())<Guest->GetDistanceTo(Car.Get()) &&
+                    FVector::Dist(Guest->GetActorLocation(),Closer->Boot())<FVector::Dist(Guest->GetActorLocation(),Car->Boot()),
+                    TEXT("far_boot"),*Guest);
+                Next();
+            }
+            else if (Stage==2 && !Car->bOpen)
+            {
+                Closer->SetGarageHome(SideNeighbour);
+                Closer->Park();
+                Guest->TeleportTo(Beside,FRotator(0,90,0));
+                Next();
+            }
+            else if (Stage==3 && Guest->Ride)
+            {
+                Verdict(Guest->Ride==Car.Get() && Car->Driver==Guest && !Car->bOpen,TEXT("far_driver"),*Guest);
+                Next();
+            }
+            else if (Stage==4 && Age>3) { UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done")); Stage=99; }
+            return;
+        }
+        static double LastReport=0;
+        if (Now-LastReport>3.)
+        {
+            LastReport=Now;
+            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT waiting stage=%d pos=%s ready=%d cars=%d,%d owner=%d inventory=%d"),Stage,
+                *(Me.GetActorLocation()-Spot).ToString(),int(PC.FieldReady()),int(Car.IsValid()),int(Closer.IsValid()),
+                int(Closer.IsValid() && Closer->GetOwner()==&PC),int(PC.FieldOpen()));
+        }
+        if (!World.GetGameViewport() || !PC.FieldReady()) return;
+        const auto Tap=[&](FKey Key)
+        {
+            for (const auto Event:{IE_Pressed,IE_Released})
+                PC.InputKey(FInputKeyEventArgs(World.GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                    Key,Event,Event==IE_Pressed ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        if (Stage==0 || Stage==3)
+        {
+            const bool Boot=Stage==0;
+            if (FVector::Dist2D(Me.GetActorLocation(),Boot ? Behind : Beside)>12.) return;
+            for (TActorIterator<AShadyportCar> It(&World);It;++It)
+            {
+                if (FVector::Dist2D(It->GetActorLocation(),Spot)<10.) Car=*It;
+                if (FVector::Dist2D(It->GetActorLocation(),Boot ? RearNeighbour : SideNeighbour)<10.) Closer=*It;
+            }
+            if (!Car.IsValid() || !Closer.IsValid() || Closer->GetOwner()!=&PC ||
+                FVector::Dist2D(Closer->GetActorLocation(),Boot ? RearNeighbour : SideNeighbour)>10.) return;
+            PC.SetControlRotation(Boot ? FRotator(-46,-56,0) : FRotator(-27,90,0));
+            Next();
+        }
+        else if ((Stage==1 || Stage==4) && Age>1.)
+        {
+            const FShadyportInteractionRay Ray(Me);
+            const bool Rear=Stage==1;
+            const bool Correct=Me.GetDistanceTo(Closer.Get())<Me.GetDistanceTo(Car.Get()) &&
+                (!Rear || Ray.Score(Car->Boot(),FVector(34,66,24),Car->GetActorQuat())==DBL_MAX);
+            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s %s near=%.1f target=%.1f ray=%s"),Correct ? TEXT("ok") : TEXT("FAIL"),
+                Rear ? TEXT("bumper_not_lid") : TEXT("nearer_owned_car"),Me.GetDistanceTo(Closer.Get()),Me.GetDistanceTo(Car.Get()),*Ray.Direction.ToString());
+            Tap(EKeys::E);
+            Next();
+        }
+        else if (Stage==2 && PC.FieldOpen() && Car->bOpen && Age>1.)
+        {
+            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s far_inventory"),!Closer->bOpen && !Me.Ride ? TEXT("ok") : TEXT("FAIL"));
+            Tap(EKeys::Escape);
+            Next();
+        }
+        else if (Stage==5 && Me.Ride)
+        {
+            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s far_ride"),Me.Ride==Car.Get() && !PC.FieldOpen() ? TEXT("ok") : TEXT("FAIL"));
+            Stage=99;
+        }
+    }
+
     void Tick(UWorld* World,ELevelTick,float)
     {
         if (!World || !World->IsGameWorld() || World->GetNetMode()==NM_Standalone || !World->GetGameState<AShadyportGameState>()) return;
         auto* PC=Cast<AShadyportPlayerController>(World->GetFirstPlayerController());
         auto* Me=PC ? Cast<AShadyportCharacter>(PC->GetPawn()) : nullptr;
         if (!Me || !PC->IsLocalController()) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("VehicleAimPair")))
+            return AimPair(*World,*PC,*Me,World->GetTimeSeconds());
         if (World->GetNetMode()==NM_Client) Guest(*World,*PC,*Me,World->GetTimeSeconds());
         else Host(*World,*Me,World->GetTimeSeconds());
     }

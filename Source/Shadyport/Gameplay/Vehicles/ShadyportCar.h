@@ -205,6 +205,8 @@ public:
         return IsGarageCar(Variant) ? Variant : DefaultCar;
     }
     ShadyportDriving::Tune DriveTune() const;
+    static AShadyportCar* UnderCrosshair(const AShadyportCharacter& Runner,bool& bBoot);
+    bool CanAccessBoot(const AShadyportCharacter& Runner) const;
     static AShadyportCar* Near(AActor* Player,bool Rear=false);
 private:
     friend struct FShadyportDoorTest;

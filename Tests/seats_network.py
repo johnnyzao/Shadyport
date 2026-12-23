@@ -22,6 +22,8 @@ parser.add_argument("--engine-root", default=os.environ.get("UE_ROOT"))
 parser.add_argument("--port", type=int, default=18533)
 parser.add_argument("--lag", type=int, default=0, help="Extra packet delay in ms on both machines.")
 parser.add_argument("--keep", help="Folder inside output/ for the captures.")
+parser.add_argument("--headless", action="store_true", help="Run the aim pair without rendering.")
+parser.add_argument("--aim-pair", action="store_true", help="Aim beyond a nearer owned car at a boot and a door.")
 args = parser.parse_args()
 if not args.engine_root:
     version = json.loads((ROOT / "Shadyport.uproject").read_text(encoding="utf-8-sig"))["EngineAssociation"]
@@ -39,11 +41,18 @@ HOST = ["wind_start", "wind_ready", "spark_start", "spark_ready",
 CLIENT = ["number_needs_picker", "picker_opens", "pointer_speed", "picker_closes", "taken_click_ignored"]
 
 
+if args.aim_pair:
+    HOST = ["far_boot", "far_driver"]
+    CLIENT = ["bumper_not_lid", "nearer_owned_car", "far_inventory", "far_ride"]
+
+
 def start(who, url, *extra):
     options = ["-game", "-ShadyportSeatTest", "-unattended", "-nosplash", "-nop4", "-NoSound", "-NoLiveCoding",
                "-NoAnalytics", "-NoSteam", "-NoSaveConfig", "-multiprocess", "-NoAssetRegistryCacheWrite",
                "-NoCrashDialog", "-forcelogflush", f"-ModelContextProtocolPort={args.port + 10 + len(peers)}",
                f"-UserDir={out / who}", f"-abslog={out / (who + '.log')}"]
+    if args.aim_pair:
+        options.append("-VehicleAimPair")
     if args.lag:
         options.append(f"-PktLag={args.lag}")
     peers[who] = launch_game([str(editor), str(ROOT / "Shadyport.uproject"), url, *options, *extra],
@@ -70,9 +79,9 @@ passed = False
 try:
     start("host", "/Game/Shadyport/Maps/TestZone?listen?Admin?Profile=1", "-NullRHI", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
     wait("host", rf"listening on port {args.port}", 300)
-    start("guest", f"127.0.0.1:{args.port}?Profile=1", "-RenderOffscreen", "-windowed", "-ResX=1600", "-ResY=900",
+    start("guest", f"127.0.0.1:{args.port}?Profile=1", "-NullRHI" if args.aim_pair and args.headless else "-RenderOffscreen", "-windowed", "-ResX=1600", "-ResY=900",
           "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384", "-ExecCmds=t.MaxFPS 45", f"-SeatShot={out / 'lugares.png'}")
-    wait("host", r"SEAT_TEST (done|FAIL spawn)", 400)
+    wait("host", r"SEAT_TEST (done|FAIL spawn)", 120 if args.aim_pair else 400)
     lines = re.findall(r"SEAT_(?:TEST|CLIENT) .*", log("host") + log("guest"))
     print("\n".join(lines))
     missing = [name for name in HOST + CLIENT if not any(f" ok {name}" in line for line in lines)]
@@ -95,9 +104,12 @@ finally:
         if process.poll() is None:
             process.kill()
             process.wait()
-    for _ in range(20):
-        shutil.rmtree(out, ignore_errors=True)
-        if not out.exists():
-            break
-        time.sleep(.5)
+    if args.aim_pair:
+        print(f"Network evidence: {out}")
+    else:
+        for _ in range(20):
+            shutil.rmtree(out, ignore_errors=True)
+            if not out.exists():
+                break
+            time.sleep(.5)
 sys.exit(0 if passed else 1)

@@ -575,7 +575,7 @@ void AShadyportCharacter::TryPickup()
         const auto* PC=Cast<AShadyportPlayerController>(Controller);
         if ((!PC || !PC->FieldReady()) && !HasCase())
             if (auto* Car=AShadyportPlayerController::FieldNearbyBoot(*this); Car && GS->Cargo!=Car)
-                return ServerHatch();
+                return ServerHatch(Car);
         ServerInteract(GS->Revision,false);
     }
 }

@@ -296,9 +296,10 @@ public:
     static constexpr double UseTapSeconds = .2;
     void Pass();
     void ReleaseUse();
-    UFUNCTION(Server,Reliable) void ServerUseCar(FRotator ExitView);
+    void ServerUseCar(FRotator ExitView);
+    UFUNCTION(Server,Reliable) void ServerUseVehicle(AShadyportCar* Target,FRotator ExitView);
     UFUNCTION(Server,Reliable) void ServerExitHold(bool Start);
-    UFUNCTION(Server,Reliable) void ServerHatch();
+    UFUNCTION(Server,Reliable) void ServerHatch(AShadyportCar* Target=nullptr);
     UFUNCTION(Server,Reliable) void ServerPass(int32 ExpectedRevision);
     UFUNCTION(Server,Reliable) void ServerRelease();
     UFUNCTION(Server,Unreliable) void ServerDrive(int8 Throttle,int8 Steer,bool bBrake,int8 PitchInput);

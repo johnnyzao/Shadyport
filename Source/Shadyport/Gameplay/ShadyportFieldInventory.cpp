@@ -384,19 +384,16 @@ void AShadyportPlayerController::SyncFieldPack(AShadyportCharacter& Runner)
     SyncCase(FieldPack,Runner.HasCase());
 }
 
+bool AShadyportCar::CanAccessBoot(const AShadyportCharacter& Runner) const
+{
+    return CanUseCar(Runner,*this);
+}
+
 AShadyportCar* AShadyportPlayerController::FieldNearbyBoot(AShadyportCharacter& Runner)
 {
-    if (!Runner.OnFootNow()) return nullptr;
-    AShadyportCar* Nearest=nullptr;
-    double Best=FMath::Square(225.);
-    for (TActorIterator<AShadyportCar> It(Runner.GetWorld());It;++It)
-    {
-        const double Distance=FVector::DistSquared(Runner.GetActorLocation(),It->Boot());
-        if (Distance>=Best || !CanUseCar(Runner,**It)) continue;
-        Nearest=*It;
-        Best=Distance;
-    }
-    return Nearest;
+    bool bBoot=false;
+    auto* Car=AShadyportCar::UnderCrosshair(Runner,bBoot);
+    return bBoot && Car && CanUseCar(Runner,*Car) ? Car : nullptr;
 }
 
 bool AShadyportPlayerController::CanAccessFieldTarget(const AShadyportCharacter& Runner) const
