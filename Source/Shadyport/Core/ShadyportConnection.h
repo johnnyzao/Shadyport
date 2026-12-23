@@ -210,7 +210,12 @@ public:
     UFUNCTION(Server,Reliable) void ServerTrade(int32 Id,bool Store,bool Use);
     UFUNCTION(Server,Reliable) void ServerCityAction(int32 Choice);
     bool bRoomOpen=false;
-    int32 RoomRow=0;
+    int32 RoomRow=0,RoomTeam=0,RoomKit=INDEX_NONE;
+    bool bAwaitingReturn=false;
+    bool bChoosingReturn=false;
+    UFUNCTION(Client,Reliable) void ClientChooseReturn(int32 Team,int32 Kit);
+    UFUNCTION(Server,Reliable) void ServerChooseReturn(int32 Team,int32 Kit);
+    UFUNCTION(Client,Reliable) void ClientReturnReady();
     FString RoomAddress,RoomStatus;
     void RoomInput(FKey Key);
     bool SettingsOpen() const { return bSettingsOpen; }
@@ -246,6 +251,7 @@ private:
     friend struct FShadyportFieldProbeAccess;
     friend struct FShadyportLootTest;
     void ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId);
+    bool ApplyCombatKit(AShadyportCharacter& Runner,int32 Choice);
     UPROPERTY(Replicated)
     bool bFieldReady=false;
     // Item whose rounds are in the primary pool and in the pistol pool of the character. Server only.

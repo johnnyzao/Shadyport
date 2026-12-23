@@ -182,7 +182,8 @@ bool AShadyportPlayerController::CanSelectUtility(uint8 Slot) const
 
 void AShadyportPlayerController::ResetTestZoneInventory(AShadyportCharacter& Runner)
 {
-    if (!AdminMode() || !GetWorld()->GetGameState<AShadyportGameState>()->Block) return;
+    if (!HasAuthority() || (!AdminMode() && !ShadyportAlpha::Active(GetWorld())) ||
+        !GetWorld()->GetGameState<AShadyportGameState>()->Block) return;
     CloseFieldInventory();
     FieldPack.Reset();
     FieldEquipment.Reset();
@@ -201,11 +202,18 @@ void AShadyportPlayerController::ResetTestZoneInventory(AShadyportCharacter& Run
 
 bool AShadyportPlayerController::ChooseCombatKit(AShadyportCharacter& Runner,int32 Choice)
 {
+    auto* Shop=FShadyportBlockShop::For(Runner);
+    if (!Shop || !Shop->bLab || Shop->View!=FShadyportBlockShop::EView::CombatKits ||
+        GetNetMode()!=NM_Standalone || !AdminMode() || !ApplyCombatKit(Runner,Choice)) return false;
+    RoomKit=Choice;
+    return true;
+}
+
+bool AShadyportPlayerController::ApplyCombatKit(AShadyportCharacter& Runner,int32 Choice)
+{
     namespace Kits=ShadyportCombatKits;
     auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
-    auto* Shop=FShadyportBlockShop::For(Runner);
-    if (!Game || !Shop || !Shop->bLab || Shop->View!=FShadyportBlockShop::EView::CombatKits ||
-        GetNetMode()!=NM_Standalone || !AdminMode() || GetPawn()!=&Runner || !bFieldReady ||
+    if (!Game || GetPawn()!=&Runner || !bFieldReady ||
         Choice<0 || Choice>=Kits::Count || FieldShortcuts.Num()<2) return false;
 
     // Stage against the actual entry pack. Keep grenade stacks, supplies, vest and shortcut IDs.

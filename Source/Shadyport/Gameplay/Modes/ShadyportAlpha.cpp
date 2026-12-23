@@ -1,4 +1,5 @@
 #include "ShadyportAlpha.h"
+#include "ShadyportCombatKits.h"
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
 #include "ShadyportFieldGrid.h"
@@ -38,28 +39,71 @@ bool ShadyportAlpha::Equips(const UWorld* World)
         World->URL.HasOption(TEXT("Kit"));
 }
 
-void ShadyportAlpha::AssignSide(const UWorld& World,AShadyportPlayerState& Player)
+void ShadyportAlpha::AssignSide(const UWorld& World,AShadyportPlayerState& Player,const FString& Side)
 {
     int32 Balance=0;
     if (const auto* State=World.GetGameState<AShadyportGameState>())
         for (const auto& Other : State->PlayerArray)
             if (const auto* Rival=Cast<AShadyportPlayerState>(Other.Get()); Rival && Rival!=&Player && !Rival->IsInactive() && !Rival->IsABot())
                 Balance+=Rival->bEast ? -1 : 1;
-    Player.bEast=Balance>0;
+    Player.bEast=Side==TEXT("East") || (Side!=TEXT("West") && Balance>0);
     Player.Profile=Player.bEast ? ShadyportCity::Police : ShadyportCity::Thief;
 }
 
-FVector ShadyportAlpha::EntryCentre()
+FVector ShadyportAlpha::EntryCentre(bool bEast)
 {
-    // Between the two shops, so each is equally close.
-    return FShadyportBlock::Origin+FVector(-4200,0,100);
+    // Mirror the two rings across the old shared entrance.
+    return FShadyportBlock::Origin+FVector(-4200+(bEast ? 650 : -650),0,100);
 }
 
-FTransform ShadyportAlpha::Entry(int32 Index)
+FTransform ShadyportAlpha::Entry(bool bEast,int32 Index)
 {
     // The ring leaves the capsule inside the circle and 250 cm between neighbours.
     const FVector Arm=FRotator(0,30+Index*360./EntryCount,0).Vector()*(EntryRadius-80);
-    return FTransform(FRotator::ZeroRotator,EntryCentre()+Arm);
+    return FTransform(FRotator::ZeroRotator,EntryCentre(bEast)+Arm);
+}
+
+void AShadyportPlayerController::ClientChooseReturn_Implementation(int32 Team,int32 Kit)
+{
+    auto* State=GetWorld()->GetGameState<AShadyportGameState>();
+    if (!State || !State->Block) return;
+    CloseFieldInventory();
+    RoomTeam=Team;
+    RoomKit=Kit;
+    bChoosingReturn=true;
+    State->Block->Shop.OpenTeams(*this);
+}
+
+void AShadyportPlayerController::ServerChooseReturn_Implementation(int32 Team,int32 Kit)
+{
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    auto* Identity=GetPlayerState<AShadyportPlayerState>();
+    auto* Mode=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
+    if (!bAwaitingReturn || !Runner || !Runner->Out() || !Mode || !Identity ||
+        !ShadyportAlpha::Equips(GetWorld()) || Team<0 || Team>=ShadyportCombatKits::TeamCount ||
+        Kit<0 || Kit>=ShadyportCombatKits::Count) return;
+    RoomTeam=Team;
+    RoomKit=Kit;
+    if (ShadyportAlpha::Active(GetWorld()))
+    {
+        ShadyportAlpha::AssignSide(*GetWorld(),*Identity,Team==1 ? TEXT("West") : Team==2 ? TEXT("East") : TEXT(""));
+        Identity->ForceNetUpdate();
+    }
+    Mode->ResetRunner(Runner,true);
+    if (Runner->Out()) return;
+    ResetTestZoneInventory(*Runner);
+    bAwaitingReturn=false;
+    ClientReturnReady();
+}
+
+void AShadyportPlayerController::ClientReturnReady_Implementation()
+{
+    bChoosingReturn=false;
+    auto* State=GetWorld()->GetGameState<AShadyportGameState>();
+    if (!State || !State->Block) return;
+    auto& Shop=State->Block->Shop;
+    if (GetNetMode()==NM_Standalone) Shop.BeginCarDraw(*this);
+    else Shop.SetView(*this,FShadyportBlockShop::EView::Closed);
 }
 
 void ShadyportAlpha::Step(AShadyportGameMode& Game)
@@ -110,6 +154,7 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
             Wallet.Carry+=Unit(Supply.Key)*FMath::Max(0,Supply.Value-ShadyportFieldGrid::Units(FieldPouch,uint8(Supply.Key)));
     }
     // Weapons and shortcuts chosen by the player survive a knockout.
+    const bool bFirstKit=!bFieldReady && (ShadyportAlpha::Active(GetWorld()) || bAwaitingReturn) && RoomKit!=INDEX_NONE;
     if (!bFieldReady) BeginField(Runner);
     UpdateMarketVest(Runner,Lookout,true);
     Runner.Armor=ShadyportRules::PlateCapacity(Runner.PlateVest);
@@ -128,6 +173,8 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
         }
     }
     FieldDefaultWeapon(Runner);
+    if (bFirstKit && !ApplyCombatKit(Runner,RoomKit))
+        UE_LOG(LogTemp,Warning,TEXT("SHADYPORT_ALPHA failed to apply entry kit %d"),RoomKit);
     Runner.ForceNetUpdate();
     ForceNetUpdate();
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ALPHA kit player=%d east=%d pack=%d equipment=%d armor=%d at=%s"),

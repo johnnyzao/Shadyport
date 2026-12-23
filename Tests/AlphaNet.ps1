@@ -4,7 +4,7 @@
 # Use -Executable with the packaged Shadyport/Binaries/Win64/Shadyport.exe to test the delivery itself.
 [CmdletBinding()]
 param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17994,[ValidateRange(0,200)][int]$LagMs=0,
-    [ValidateSet('Development','DebugGame')][string]$Configuration='Development',[switch]$KeepShots,[string]$Executable,[switch]$Mismatch,[string]$ExpectVersion)
+    [ValidateSet('Development','DebugGame')][string]$Configuration='Development',[switch]$KeepShots,[switch]$TeamsOnly,[string]$Executable,[switch]$Mismatch,[string]$ExpectVersion)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -30,7 +30,13 @@ function Start-AlphaPeer([string]$role) {
     if ($role -eq 'host') { $options+=" -port=$Port" }
     if ($Mismatch -and $role -eq 'guest') { $options+=' -ini:Game:[/Script/EngineSettings.GeneralProjectSettings]:ProjectVersion=9.9.9' }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
-    $jobs[$role]=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath $exe -ArgumentList ($prefix+'/Game/Shadyport/Maps/Menu '+$options)
+    $map='/Game/Shadyport/Maps/Menu'
+    if ($TeamsOnly) {
+        $map='/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit'
+        $options+=' -TestRoomTeams'
+        if ($role -eq 'guest') { $options=$options.Replace('-ResY=720','-ResY=800 -ForceRes') }
+    }
+    $jobs[$role]=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath $exe -ArgumentList ($prefix+$map+' '+$options)
 }
 function Wait-AlphaLine([string]$role,[string]$pattern,[int]$seconds) {
     $end=(Get-Date).AddSeconds($seconds)

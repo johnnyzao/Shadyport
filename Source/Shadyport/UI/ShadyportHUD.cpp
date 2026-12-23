@@ -334,13 +334,16 @@ void AShadyportHUD::DrawHUD()
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
         if (GS->Block->Shop.View==FShadyportBlockShop::EView::Showroom) ShadyportTurntable::Draw(Board,*Menu,GS->Block->Shop);
-        else if (GS->Block->Shop.View==FShadyportBlockShop::EView::CombatKits)
+        else if (GS->Block->Shop.View==FShadyportBlockShop::EView::CarDraw)
+            ShadyportFieldInventoryUI::DrawCarDraw(Board,Width,Height,GS->Block->Shop);
+        else if (GS->Block->Shop.View==FShadyportBlockShop::EView::CombatKits ||
+            GS->Block->Shop.View==FShadyportBlockShop::EView::Teams)
         {
             auto& Kits=GS->Block->Shop;
             const int32 Hover=Kits.HoverKit(*Menu);
             if (Hover!=INDEX_NONE && Hover!=Kits.LastKitHover) Kits.Row=Hover;
             Kits.LastKitHover=Hover;
-            ShadyportFieldInventoryUI::DrawCombatKits(Board,Width,Height,Kits.Row);
+            ShadyportFieldInventoryUI::DrawCombatKits(Board,Width,Height,Kits.Row,Kits.View==FShadyportBlockShop::EView::Teams);
         }
         else ShadyportStore::Show(*Menu);
         DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);

@@ -14,20 +14,20 @@ namespace ShadyportAlpha
     // One full stack of each supply on every life: five plates, three medkits, three repair kits,
     // ten cocaine bags and one syringe. The solo TestZone hands out the same kit.
     inline constexpr int32 Plates=5, Kits=3, Syringes=1, Cocaines=10, RepairKits=3;
-    // Everyone starts and returns inside one circle between the car and equipment counters, facing the delivery bays.
+    // Each team has its own ring facing the delivery bays.
     inline constexpr int32 EntryCount=6;
     inline constexpr double EntryRadius=330;
-    FVector EntryCentre();
-    // Opponents share the circle: every new life gets time to choose a weapon and a car. Attacking ends it.
+    FVector EntryCentre(bool bEast);
+    // Every new life gets time to choose a weapon and a car. Attacking ends it.
     inline constexpr double EntryProtection=10;
 
     bool Active(const UWorld* World);
     bool IsPracticeTarget(const AShadyportCharacter& Runner);
     // The room, or a solo TestZone opened with the Kit option. Both hand out free equipment.
     bool Equips(const UWorld* World);
-    // The smaller side takes the newcomer, so the first two players are always opponents.
-    void AssignSide(const UWorld& World,AShadyportPlayerState& Player);
-    FTransform Entry(int32 Index);
+    // Automatic selection balances the sides. Explicit sides allow cooperative tests.
+    void AssignSide(const UWorld& World,AShadyportPlayerState& Player,const FString& Side);
+    FTransform Entry(bool bEast,int32 Index);
     void Step(AShadyportGameMode& Game);
 
     // Private and local IPv4 addresses of this computer, with the private network first.

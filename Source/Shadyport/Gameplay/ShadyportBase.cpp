@@ -474,7 +474,7 @@ void AShadyportPlayerController::RoomInput(FKey Key)
         GetViewportSize(W,H);
         if (!GetMousePosition(X,Y) || W<=0 || H<=0) return;
         const float Scale=FMath::Min(W/1152.f,H/684.f);
-        const float RowY=(Y-H*.5f)/Scale+104;
+        const float RowY=(Y-H*.5f)/Scale+130;
         if (FMath::Abs(X-W*.5f)>Scale*224 || RowY<0 || RowY>=Count*52 || FMath::Fmod(RowY,52.f)>44) return;
         RoomRow=int32(RowY/52);
         if (RoomRow==Endpoint) return;
@@ -535,8 +535,11 @@ void AShadyportPlayerController::RoomInput(FKey Key)
     Link->bAlpha=true;
     Link->Notice.Reset();
     ShadyportSfx::MenuCue(this,true);
+    FString Loadout;
+    if (RoomTeam) Loadout=RoomTeam==1 ? TEXT("?TestSide=West") : TEXT("?TestSide=East");
+    if (RoomKit!=INDEX_NONE) Loadout+=FString::Printf(TEXT("?TestKit=%d"),RoomKit);
     if (RoomRow==Create)
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/TestZone"),true,ShadyportAlpha::Room);
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/TestZone"),true,FString(ShadyportAlpha::Room)+Loadout);
     else
-        ClientTravel(RoomAddress+TEXT("?Alpha?ShadyportName=")+GetGameInstance()->GetSubsystem<UShadyportGuild>()->TravelName(),TRAVEL_Absolute);
+        ClientTravel(RoomAddress+Loadout+TEXT("?Alpha?ShadyportName=")+GetGameInstance()->GetSubsystem<UShadyportGuild>()->TravelName(),TRAVEL_Absolute);
 }

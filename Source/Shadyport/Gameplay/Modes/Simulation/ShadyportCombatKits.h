@@ -27,11 +27,14 @@ namespace ShadyportCombatKits
     inline constexpr float Left=-345, Pitch=65, Width=690, Height=60;
     inline constexpr float ListHeight=Pitch*Count, PanelHeight=ListHeight+194;
     inline constexpr float Top=56-PanelHeight*.5f;
-    inline int32 Hit(FVector2D Point)
+    inline constexpr int32 TeamCount=3;
+    inline constexpr float TeamTop=(56-Pitch*TeamCount-12)*.5f;
+    inline int32 Hit(FVector2D Point,bool Teams=false)
     {
         if (Point.X<Left || Point.X>=Left+Width) return INDEX_NONE;
-        for (int32 I=0;I<Count;++I)
-            if (Point.Y>=Top+Pitch*I && Point.Y<Top+Pitch*I+Height) return I;
+        const float Start=Teams ? TeamTop : Top;
+        for (int32 I=0;I<(Teams ? TeamCount : Count);++I)
+            if (Point.Y>=Start+Pitch*I && Point.Y<Start+Pitch*I+Height) return I;
         return INDEX_NONE;
     }
 }

@@ -119,6 +119,49 @@ int32 FShadyportBlockShop::ClearDeliveredCars(AShadyportPlayerController& PC)
     return Cleared;
 }
 
+void FShadyportBlockShop::BeginCarDraw(AShadyportPlayerController& PC)
+{
+    DrawCars.Reset();
+    for (int32 Id:AShadyportCar::GarageCars)
+        if (AShadyportCar::IsFourWheeled(Id)) DrawCars.Add(Id);
+    if (DrawCars.IsEmpty())
+    {
+        SetView(PC,EView::Closed);
+        PC.CityNotice(TEXT("Model unavailable"),true);
+        return;
+    }
+    // A shuffled ring ends at index zero. The same ID drives the HUD and delivery.
+    for (int32 I=DrawCars.Num()-1;I>0;--I) DrawCars.Swap(I,FMath::RandRange(0,I));
+    DrawTime=0;
+    SetView(PC,EView::CarDraw);
+    PC.bShowMouseCursor=false;
+    PC.SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+    UE_LOG(LogTemp,Display,TEXT("TESTZONE_DRAW model=%d pool=%d"),DrawCars[0],DrawCars.Num());
+}
+
+float FShadyportBlockShop::ReelPosition() const
+{
+    const float Left=1.f-FMath::Clamp(DrawTime/SpinSeconds,0.f,1.f);
+    return DrawCars.Num()*(2.f-1.6f*Left*Left);
+}
+
+void FShadyportBlockShop::TickCarDraw(AShadyportPlayerController& PC,float Delta)
+{
+    if (View!=EView::CarDraw) return;
+    DrawTime+=FMath::Min(Delta,.1f);
+    const int32 Model=DrawCars[0];
+    const bool Ready=ShadyportFleetMeshes::PrepareGarageCar(Model);
+    if (DrawTime<SpinSeconds+RevealSeconds || (!Ready && DrawTime<15.f)) return;
+    SetView(PC,EView::Closed);
+    const auto* Runner=Cast<AShadyportCharacter>(PC.GetPawn());
+    if (!Ready || !Runner || !Available(*Runner))
+    {
+        PC.CityNotice(TEXT("Car delivery unavailable"),true);
+        return;
+    }
+    DeliverCar(PC,Model,INDEX_NONE,true);
+}
+
 void FShadyportBlockShop::BuyCar(AShadyportPlayerController& PC)
 {
     if (!PC.AdminMode() || !bLab || Row<0 || Row>=AShadyportCar::GarageCount) return;
@@ -131,14 +174,16 @@ void FShadyportBlockShop::BuyCar(AShadyportPlayerController& PC)
     else PC.ServerTestZoneCar(Model,Coat);
 }
 
-void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model,int32 Coat)
+void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model,int32 Coat,bool bStartDriving)
 {
     auto* World=PC.GetWorld();
     if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !AShadyportCar::IsGarageCar(Model)) return;
     // A cold order waits for render buffers without blocking play. Revalidate
     // the controller, world and request on every retry, including after restart or car cleanup.
     PendingCars.Remove(&PC);
-    if (!ShadyportFleetMeshes::PrepareGarageCar(Model))
+    auto* Runner=Cast<AShadyportCharacter>(PC.GetPawn());
+    if (!Runner || !Available(*Runner)) return;
+    if (!bStartDriving && !ShadyportFleetMeshes::PrepareGarageCar(Model))
     {
         const auto Token=++NextOrder;
         PendingCars.Add(&PC,Token);
@@ -182,19 +227,34 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model,
             Car->SetGarageHome(Spot);
             Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
             Car->ResetMotion();
+            if (bStartDriving)
+            {
+                const FVector Before=Runner->GetActorLocation();
+                Car->bEast=Runner->East();
+                Runner->SetActorLocation(Spot+FVector(0,-Car->CollisionExtent().Y-80,25),false,nullptr,ETeleportType::TeleportPhysics);
+                Runner->ServerUseVehicle(Car,FRotator::ZeroRotator);
+                if (Runner->Ride!=Car || Car->Driver!=Runner)
+                {
+                    Runner->SetActorLocation(Before,false,nullptr,ETeleportType::TeleportPhysics);
+                    Car->Destroy();
+                    continue;
+                }
+                PC.SetControlRotation(Car->GetActorRotation());
+            }
             Fleet.Add(Car);
             Deliveries.Add(TWeakObjectPtr<AShadyportCar>(Car),TWeakObjectPtr<AShadyportPlayerController>(&PC));
-            if (PC.IsLocalController()) ShadyportSfx::PurchaseCue(&PC);
+            if (!bStartDriving && PC.IsLocalController()) ShadyportSfx::PurchaseCue(&PC);
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE car=%d bay=%d"),Model,I+1);
-            Say(FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
+            if (!bStartDriving) Say(FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
             return;
         }
+        if (!bShared || Attempt!=0) break;
         const int32 Oldest=Fleet.IndexOfByPredicate([this,&PC](const TWeakObjectPtr<AShadyportCar>& Car)
         {
             const auto* Buyer=Deliveries.Find(Car);
             return Buyer && (!Buyer->IsValid() || Buyer->Get()==&PC) && !Car->Driver && Car->Seats()==0;
         });
-        if (!bShared || Oldest==INDEX_NONE) break;
+        if (Oldest==INDEX_NONE) break;
         if (!Fleet[Oldest]->Destroy()) break;
         Deliveries.Remove(Fleet[Oldest]);
         Fleet.RemoveAt(Oldest);
@@ -263,6 +323,13 @@ void FShadyportBlockShop::Select(int32 Id,AShadyportCharacter& P)
     P.EquipUntil=0;
 }
 
+void FShadyportBlockShop::OpenTeams(AShadyportPlayerController& PC)
+{
+    SetView(PC,EView::Teams);
+    Row=PC.RoomTeam;
+    LastKitHover=HoverKit(PC);
+}
+
 int32 FShadyportBlockShop::HoverKit(const AShadyportPlayerController& PC) const
 {
     int32 W=0,H=0;
@@ -270,21 +337,27 @@ int32 FShadyportBlockShop::HoverKit(const AShadyportPlayerController& PC) const
     PC.GetViewportSize(W,H);
     const float Scale=FMath::Min(W/1152.f,H/684.f);
     if (Scale<=0 || !PC.GetMousePosition(X,Y)) return INDEX_NONE;
-    return ShadyportCombatKits::Hit(FVector2D(X-W*.5f,Y-H*.5f)/Scale);
+    return ShadyportCombatKits::Hit(FVector2D(X-W*.5f,Y-H*.5f)/Scale,View==EView::Teams);
 }
 
 bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
 {
     using namespace ShadyportDockStore;
     auto* P=Cast<AShadyportCharacter>(PC.GetPawn());
-    if (View==EView::CombatKits)
+    if (View==EView::CarDraw) return true;
+    if (View==EView::Teams || View==EView::CombatKits)
     {
-        if (!P || Key==EKeys::Escape)
-            SetView(PC,EView::Closed);
+        const bool Teams=View==EView::Teams;
+        const int32 Count=Teams ? ShadyportCombatKits::TeamCount : ShadyportCombatKits::Count;
+        if (!P) return true;
+        if (Key==EKeys::Escape)
+        {
+            if (!Teams) OpenTeams(PC);
+        }
         else if (Key==EKeys::Down || Key==EKeys::MouseScrollDown || Key==EKeys::Right)
-            Row=(Row+1)%ShadyportCombatKits::Count;
+            Row=(Row+1)%Count;
         else if (Key==EKeys::Up || Key==EKeys::MouseScrollUp || Key==EKeys::Left)
-            Row=(Row+ShadyportCombatKits::Count-1)%ShadyportCombatKits::Count;
+            Row=(Row+Count-1)%Count;
         else if (Key==EKeys::Enter || Key==EKeys::LeftMouseButton)
         {
             if (Key==EKeys::LeftMouseButton)
@@ -293,7 +366,19 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
                 if (Hit==INDEX_NONE) return true;
                 Row=Hit;
             }
-            if (PC.ChooseCombatKit(*P,Row)) SetView(PC,EView::Closed);
+            if (Teams)
+            {
+                PC.RoomTeam=Row;
+                SetView(PC,EView::CombatKits);
+                Row=FMath::Max(0,PC.RoomKit);
+                LastKitHover=HoverKit(PC);
+            }
+            else if (PC.bChoosingReturn)
+            {
+                PC.RoomKit=Row;
+                PC.ServerChooseReturn(PC.RoomTeam,Row);
+            }
+            else if (PC.ChooseCombatKit(*P,Row)) BeginCarDraw(PC);
             else PC.CityNotice(TEXT("No space in backpack"),true);
         }
         return true;

@@ -1,5 +1,8 @@
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportCombatKits.h"
+#include "ShadyportBlockShop.h"
+#include "ShadyportCar.h"
+#include "ShadyportStudio.h"
 #include "ShadyportText.h"
 #include "ShadyportTide.h"
 #include "ShadyportKeys.h"
@@ -1112,13 +1115,65 @@ FHit Hit(const FView& View,float Width,float Height,FVector2D Position)
     return FLayout(View,Width,Height).Locate(View,Position);
 }
 
-void DrawCombatKits(const ShadyportHUDCanvas::FClay& B,float Width,float Height,int32 Row)
+void DrawCarDraw(const ShadyportHUDCanvas::FClay& B,float Width,float Height,const FShadyportBlockShop& Shop)
+{
+    const float X=Width*.5f,Y=Height*.5f;
+    const float Position=Shop.ReelPosition();
+    const int32 Centre=FMath::RoundToInt(Position);
+    const int32 Count=Shop.DrawCars.Num();
+    if (!Count) return;
+    const bool Locked=Shop.DrawTime>=Shop.SpinSeconds;
+    B.Panel(0,0,Width,Height,Paint(0x060d18,.68f),0);
+    B.Panel(X-359,Y-147,718,294,Paint(0x141414,.97f),4);
+    B.DrawLabel(Caps(Locked ? TEXT("Your car") : TEXT("Car draw")),X-340,Y-116,22,White,460,0,EFace::Title,0);
+    B.DrawLabel(TEXT("TESTZONE"),X+340,Y-116,16,Gold,190,2,EFace::Label,0);
+    const FArea Window{X-345,Y-74,690,148};
+    for (int32 I=Centre-2;I<=Centre+2;++I)
+    {
+        const float Offset=(I-Position)*232.f;
+        const int32 Model=Shop.DrawCars[(I%Count+Count)%Count];
+        const FArea Card{X+Offset-112,Y-70,224,140};
+        const float Left=FMath::Max(X-345,Card.X),Right=FMath::Min(X+345,Card.X+Card.W);
+        if (Right<=Left) continue;
+        B.Panel(Left,Card.Y,Right-Left,Card.H,Paint(0x242424),0);
+        UTexture* Image=nullptr;
+        ShadyportStudio::Photo(ShadyportStudio::Car(Model+1),Image);
+        const float Light=1.f-.55f*FMath::Min(1.f,FMath::Abs(Offset)/232.f);
+        if (Image)
+            B.HUD.DrawTexture(Image,Left*B.Scale,Card.Y*B.Scale,(Right-Left)*B.Scale,Card.H*B.Scale,
+                (Left-Card.X)/Card.W,0,(Right-Left)/Card.W,1,FLinearColor(Light,Light,Light),BLEND_Translucent);
+        else if (I==Centre)
+            B.DrawLabel(AShadyportCar::FleetName(Model),X+Offset,Y,17,White,210,1,EFace::Label,0);
+    }
+    Outline(B,{X-114,Window.Y,228,Window.H},Gold,Locked ? 4 : 2,3);
+    B.Panel(X-3,Y-82,6,18,Gold,1);
+    B.DrawLabel(AShadyportCar::FleetName(Shop.DrawCars[Centre%Count]),X,Y+115,24,Locked ? Gold : White,670,1,EFace::Title,0);
+}
+
+void DrawCombatKits(const ShadyportHUDCanvas::FClay& B,float Width,float Height,int32 Row,bool Teams)
 {
     namespace Kits=ShadyportCombatKits;
     const FView V{};
     const FLayout L(V,Width,Height);
     const float X=Width*.5f+Kits::Left,Y=Height*.5f+Kits::Top;
     B.Panel(0,0,Width,Height,Paint(0x060d18,.58f),0);
+    if (Teams)
+    {
+        const float Start=Height*.5f+Kits::TeamTop;
+        const TCHAR* Names[]={TEXT("Automatic"),TEXT("West"),TEXT("East")};
+        static_assert(UE_ARRAY_COUNT(Names)==Kits::TeamCount);
+        B.Panel(X-14,Start-56,Kits::Width+28,68+Kits::TeamCount*Kits::Pitch,Paint(0x141414,.94f),4);
+        B.DrawLabel(Caps(TEXT("Team")),X,Start-28,22,White,460,0,EFace::Title,0);
+        B.DrawLabel(TEXT("TESTZONE"),X+Kits::Width,Start-28,16,Gold,190,2,EFace::Label,0);
+        for (int32 I=0;I<Kits::TeamCount;++I)
+        {
+            const FArea Area{X,Start+I*Kits::Pitch,Kits::Width,Kits::Height};
+            B.Panel(X,Start+I*Kits::Pitch,Area.W,Area.H,Paint(Row==I ? 0x40392c : 0x242424),3);
+            B.DrawLabel(Caps(Names[I]),X+20,Area.CY(),20,Row==I ? Gold : White,640,0,EFace::Label,0);
+            if (Row==I) Outline(B,Area,Gold,2,3);
+        }
+        return;
+    }
     B.Panel(X-14,Y-56,Kits::Width+28,Kits::PanelHeight,Paint(0x141414,.94f),4);
     B.DrawLabel(Caps(TEXT("Combat kits")),X,Y-28,22,White,460,0,EFace::Title,0);
     B.DrawLabel(TEXT("TESTZONE"),X+Kits::Width,Y-28,16,Gold,190,2,EFace::Label,0);

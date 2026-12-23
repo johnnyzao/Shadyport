@@ -36,13 +36,14 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
         const FHaze UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.HazeAtlas}};
         if (PC.bRoomOpen)
         {
-            const float X=Mid-224,Y=H*.5f-104;
+            const float X=Mid-224,Y=H*.5f-130;
             UI.Panel(0,0,W,H,Paint(0x061021,.64f),0);
-            UI.Panel(X-24,Y-64,496,338,Paint(0x0C1726,.98f),12);
+            UI.Panel(X-24,Y-64,496,390,Paint(0x0C1726,.98f),12);
             UI.Say(TEXT("TESTZONE     /     ROOM"),X,Y-33,19,Paper);
             UI.Say(FNetworkVersion::GetProjectVersion(),X+322,Y-33,14,Sand,126);
-            const FString Labels[]={TEXT("Create room"),PC.RoomAddress,TEXT("Join room"),TEXT("Back")};
-            for (int32 I=0;I<4;++I)
+            const FString Labels[]={TEXT("Create room"),PC.RoomAddress,TEXT("Join room"),
+                TEXT("Back")};
+            for (int32 I=0;I<UE_ARRAY_COUNT(Labels);++I)
             {
                 const bool Focus=I==PC.RoomRow;
                 const float Top=Y+52*I;
@@ -51,8 +52,8 @@ void FShadyportBlock::Draw(const ShadyportHUDCanvas::FClay& B,const AShadyportPl
                 UI.Say(Labels[I]+(I==1 && Focus ? TEXT("|") : TEXT("")),X+(I==1 ? 144 : 16),Top+22,17,Focus ? Black : Paper,290);
             }
             UI.Say(PC.RoomStatus.IsEmpty() ? TEXT("Opening a room restarts practice for up to 4 players.") : PC.RoomStatus,
-                X,Y+219,14,Sand,448);
-            UI.Say(TEXT("The host must stay in the room. Use the same game version."),X,Y+246,13,Paper,448);
+                X,Y+271,14,Sand,448);
+            UI.Say(TEXT("The host must stay in the room. Use the same game version."),X,Y+298,13,Paper,448);
             return;
         }
         int32 People=0;

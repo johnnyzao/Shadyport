@@ -20,11 +20,13 @@ Keep the `Windows` folder complete. Open `Shadyport.exe`, choose **Play** and se
 
 ## TESTZONE
 
-The TestZone room takes up to four players. The first two are opponents. Everyone spawns and returns inside the same circle, between the car and equipment counters and facing the delivery spots. Each life starts with 10 seconds of protection, which ends if you shoot or throw a grenade. **Restart practice** also counts as a new life. You receive the same TestZone kit: two equipped weapons, two in the backpack, a full vest, 5 plates, 3 medic kits, 3 repair kits, 10 doses of cocaine and 1 syringe. In the room, the equipped rifle (MK4-A) and pistol (PX9-S) are legendary. The kit is restored on every return. The vault and the base stay out of the match.
+Choose a team before picking a combat kit. Automatic balances the room, or you can choose West or East. Use the arrow keys and Enter or click a row. Escape from the kit list returns to the team list. Solo practice keeps its original entrance and draws a car after the kit. F4 opens room controls and carries your selections into the room. After each elimination, choose a team and kit again before returning.
+
+The TestZone room takes up to four players. Each team starts and respawns in its own six-position ring facing the delivery spots. The centres are 13 metres apart. The server skips occupied positions. Each life in the room starts with 10 seconds of protection, which ends if you shoot or throw a grenade. The vault and the base stay out of the match.
 
 **Practice in the room** (default keys)
 
-- Open **K** for vehicles and equipment. You can keep playing while the first copy of a model gets ready.
+- Confirming a combat kit in solo TestZone starts a random car draw. The reel stops on the model you drive. Only four-wheeled garage vehicles participate. The game places you in the driver’s seat at a free delivery spot. The solo draw repeats when you confirm a new kit after death. Opening a room keeps the selected kit and uses the normal team entries.
 - When the room opens, the twelve bots come in by stages and the two bots on the run-over track stay at their posts. You do not need to get close to activate them. Both teams can hit the bots without scoring in the duel.
 - In the admin panel, **Clear cars** removes only your empty cars. **Restart practice** restarts your practice and restores your equipment. The other players keep their positions and their cars.
 

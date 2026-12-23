@@ -13,6 +13,7 @@
 #include "ShadyportGuildEmblem.h"
 #include "ShadyportDownRules.h"
 #include "ShadyportAlpha.h"
+#include "ShadyportCombatKits.h"
 #include "ShadyportHomeMode.h"
 #include "ShadyportCity.h"
 #include "ShadyportBay.h"
@@ -577,7 +578,20 @@ FString AShadyportGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNet
     if (!PS || !GS || UGameplayStatics::GetIntOption(Options,TEXT("SpectatorOnly"),0))
         return TEXT("This match only accepts players.");
     if (UGameplayStatics::HasOption(Options,TEXT("Alpha")) && !GS->bAlpha) return ShadyportAlpha::WrongRoom;
-    if (GS->bAlpha) ShadyportAlpha::AssignSide(*GetWorld(),*PS);
+    if (GS->bAlpha)
+    {
+        // Resolve before Super selects a start. Never inherit the host's options for remote players.
+        const FString& Travel=PC->IsLocalController() ? OptionsString : Options;
+        ShadyportAlpha::AssignSide(*GetWorld(),*PS,UGameplayStatics::ParseOption(Travel,TEXT("TestSide")));
+        const FString Kit=UGameplayStatics::ParseOption(Travel,TEXT("TestKit"));
+        if (auto* Tester=Cast<AShadyportPlayerController>(PC))
+        {
+            const FString Side=UGameplayStatics::ParseOption(Travel,TEXT("TestSide"));
+            Tester->RoomTeam=Side==TEXT("West") ? 1 : Side==TEXT("East") ? 2 : 0;
+            for (int32 I=0;I<ShadyportCombatKits::Count;++I)
+                if (Kit==FString::FromInt(I)) Tester->RoomKit=I;
+        }
+    }
     else if (GS->bCity)
     {
         const int32 Job=UGameplayStatics::GetIntOption(Options,TEXT("Profile"),0);
@@ -766,21 +780,21 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
             }
         return nullptr;
     }
-    // Every tester starts beside the counters. A parked car also takes a position.
+    // Use the same team ring for login and respawn. Parked cars also occupy slots.
     if (ShadyportAlpha::Active(GetWorld()))
     {
         const int32 First=FMath::RandHelper(ShadyportAlpha::EntryCount);
         for (int32 I=0;I<ShadyportAlpha::EntryCount;++I)
         {
             const int32 Index=(I+First)%ShadyportAlpha::EntryCount;
-            const FTransform Entry=ShadyportAlpha::Entry(Index);
+            const FTransform Entry=ShadyportAlpha::Entry(PS->bEast,Index);
             bool Taken=GetWorld()->OverlapBlockingTestByChannel(Entry.GetLocation(),FQuat::Identity,ECC_Pawn,
                 FCollisionShape::MakeCapsule(44.f,90.f),FCollisionQueryParams(SCENE_QUERY_STAT(AlphaSpawn),false,Player->GetPawn()));
             for (TActorIterator<AShadyportCharacter> It(GetWorld());It && !Taken;++It)
                 Taken=*It!=Player->GetPawn() && !It->Out() &&
                     FVector::DistSquared2D(It->GetActorLocation(),Entry.GetLocation())<14400.;
             if (Taken) continue;
-            const FName Tag(*FString::Printf(TEXT("Alpha_%d"),Index));
+            const FName Tag(*FString::Printf(TEXT("Alpha_%d_%d"),int32(PS->bEast),Index));
             for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
                 if (It->PlayerStartTag==Tag) return *It;
             FActorSpawnParameters Params;
@@ -791,8 +805,9 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
             Start->SetActorEnableCollision(false);
             return Start;
         }
+        return nullptr;
     }
-    // TestZone has one entrance. Reserve a free position for each live visitor.
+    // Non-Alpha TestZone has one entrance. Reserve a free position for each live visitor.
     if (const auto* GS=GetGameState<AShadyportGameState>(); GS && GS->Block)
     {
         const FVector Origin=GS->Block->Spawn(0);
@@ -919,6 +934,20 @@ void AShadyportGameMode::Interact(AShadyportCharacter* Player,int32 ExpectedRevi
 void AShadyportGameMode::ResetRunner(AShadyportCharacter* Player,bool bNewLife)
 {
     if (!Player) return;
+    if (!bNewLife && Player->Out() && !Player->IsBot() && ShadyportAlpha::Equips(GetWorld()) &&
+        (!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(),TEXT("TestRoomTeams")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest"))))
+    {
+        if (auto* PC=Cast<AShadyportPlayerController>(Player->GetController()))
+        {
+            if (!PC->bAwaitingReturn)
+            {
+                PC->bAwaitingReturn=true;
+                PC->ClientChooseReturn(PC->RoomTeam,PC->RoomKit);
+            }
+            return;
+        }
+    }
     const bool bKeep=!bNewLife && !Player->Out() && (Player->HP>0 || Player->bKnocked);
     const int32 HP=Player->HP,Armor=Player->Armor,DownHP=Player->DownHP,Charge=Player->Charge,SpareCharge=Player->SpareCharge;
     const bool bKnocked=Player->bKnocked;
@@ -954,7 +983,7 @@ void AShadyportGameMode::ResetRunner(AShadyportCharacter* Player,bool bNewLife)
     {
         AActor* Spawn = ChoosePlayerStart(PC);
         // Waiting out of play for a free entrance would turn a living runner's move into a new life.
-        if (!Spawn && bKeep) Spawn = Super::ChoosePlayerStart_Implementation(PC);
+        if (!Spawn && bKeep && !ShadyportAlpha::Active(GetWorld())) Spawn = Super::ChoosePlayerStart_Implementation(PC);
         if (Spawn)
         {
             Begin(Spawn->GetActorLocation(),Spawn->GetActorRotation());

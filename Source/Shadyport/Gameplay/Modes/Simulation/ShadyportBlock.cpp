@@ -170,11 +170,10 @@ void FShadyportBlock::Reset(AShadyportGameMode& GM,bool Cycle)
         PC->ResetTestZoneInventory(*P);
         if (World->GetNetMode()==NM_Standalone && World->URL.HasOption(TEXT("Kit")) &&
             !World->URL.GetOption(TEXT("SCTrial="),nullptr) && PC->AdminMode() && PC->FieldReady() &&
-            (!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest"))))
+            (!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest")) ||
+                FParse::Param(FCommandLine::Get(),TEXT("TestRoomTeams"))))
         {
-            Shop.SetView(*PC,FShadyportBlockShop::EView::CombatKits);
-            Shop.Row=0;
-            Shop.LastKitHover=INDEX_NONE;
+            Shop.OpenTeams(*PC);
         }
         for (auto& Agent:Agents) if (Agent.Pawn.IsValid()) GM.ResetRunner(Agent.Pawn.Get(),true);
         ResetRig(GM);
@@ -359,7 +358,68 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
             {
                 PC->TradeTick(P);
                 PC->FieldTick(*P);
+                Shop.TickCarDraw(*PC,World->GetDeltaSeconds());
 #if !UE_BUILD_SHIPPING
+                static bool CheckingDraw=false;
+                if (CheckingDraw)
+                {
+                    static int32 Returns=0;
+                    if (P->Out())
+                    {
+                        if (Shop.View!=FShadyportBlockShop::EView::Teams)
+                        {
+                            if (P->Clock()<P->ReturnAt+5.) return;
+                        }
+                        else if (PC->bChoosingReturn && PC->bShowMouseCursor)
+                        {
+                            Shop.Row=Returns;
+                            Shop.Input(*PC,EKeys::Enter);
+                            if (Shop.View==FShadyportBlockShop::EView::CombatKits && P->Out())
+                            {
+                                Shop.Row=Returns;
+                                Shop.Input(*PC,EKeys::Enter);
+                                if (!P->Out() && PC->RoomTeam==Returns && !PC->bChoosingReturn &&
+                                    P->DesignIndex()==ShadyportCombatKits::Choices[Returns].Primary &&
+                                    Shop.View==FShadyportBlockShop::EView::CarDraw)
+                                {
+                                    UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT return=%d team=%d kit=%d"),Returns,PC->RoomTeam,PC->RoomKit);
+                                    return;
+                                }
+                            }
+                        }
+                        UE_LOG(LogTemp,Error,TEXT("COMBAT_KIT FAIL return=%d"),Returns);
+                        FPlatformMisc::RequestExit(false);
+                        return;
+                    }
+                    if (Shop.Open())
+                    {
+                        static bool Taken=false;
+                        FString Output;
+                        if (!Taken && Shop.DrawTime>=Shop.SpinSeconds && FParse::Value(FCommandLine::Get(),TEXT("DrawShot="),Output))
+                        {
+                            FScreenshotRequest::RequestScreenshot(Output,false,false);
+                            Taken=true;
+                        }
+                        return;
+                    }
+                    const bool Seated=P->Ride && P->Ride->Driver==P && P->RideSeat==0 &&
+                        P->Ride->FleetIndex()==Shop.DrawCars[0] && !PC->bShowMouseCursor;
+                    UE_LOG(LogTemp,Display,TEXT("TESTZONE_DRAW seated=%d model=%d"),int32(Seated),P->Ride ? P->Ride->FleetIndex() : -1);
+                    if (Seated && Returns<2 && FParse::Param(FCommandLine::Get(),TEXT("TestTeamReturns")))
+                    {
+                        ++Returns;
+                        GM.Eliminate(P);
+                        return;
+                    }
+                    UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT %s"),Seated ? TEXT("PASS") : TEXT("FAIL"));
+                    FPlatformMisc::RequestExit(false);
+                    return;
+                }
+                if (Shop.View==FShadyportBlockShop::EView::Teams && World->GetTimeSeconds()>3 &&
+                    FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest")))
+                {
+                    Shop.Input(*PC,EKeys::Enter);
+                }
                 if (Shop.View==FShadyportBlockShop::EView::CombatKits && World->GetTimeSeconds()>3 &&
                     FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest")))
                 {
@@ -376,7 +436,9 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                     if (World->GetTimeSeconds()<5) return;
                     bool Passed=PC->bShowMouseCursor;
                     Shop.Input(*PC,EKeys::Escape);
-                    Passed&=!Shop.Open() && !PC->bShowMouseCursor;
+                    Passed&=Shop.View==FShadyportBlockShop::EView::Teams && PC->bShowMouseCursor;
+                    Shop.Input(*PC,EKeys::Enter);
+                    Passed&=Shop.View==FShadyportBlockShop::EView::CombatKits;
                     TSet<int32> TestedDesigns;
                     for (int32 I=0;I<=Kits::Count;++I)
                     {
@@ -390,8 +452,11 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                         Shop.Input(*PC,EKeys::Enter);
                         PC->FieldTick(*P);
                         const auto Pair=Kits::Choices[Pick];
-                        Passed&=!Shop.Open() && !PC->bShowMouseCursor && !PC->ChooseCombatKit(*P,Pick) &&
+                        Passed&=Shop.View==FShadyportBlockShop::EView::CarDraw && !PC->bShowMouseCursor && !PC->ChooseCombatKit(*P,Pick) &&
+                            Shop.DrawCars.Num()>0 &&
                             P->DesignIndex()==Pair.Primary && P->SidearmDesign==Pair.Sidearm;
+                        for (int32 Model:Shop.DrawCars) Passed&=AShadyportCar::IsFourWheeled(Model);
+                        if (I<Kits::Count) Shop.SetView(*PC,FShadyportBlockShop::EView::Closed);
                         for (int32 D : {Pair.Primary,Pair.Sidearm})
                         {
                             TestedDesigns.Add(D);
@@ -421,7 +486,8 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                             Grid::Used(Pack),Grid::Capacity,int32(Passed));
                     }
                     for (int32 D=0;D<Shipyard::Count;++D) Passed&=TestedDesigns.Contains(D);
-                    UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT %s"),Passed ? TEXT("PASS") : TEXT("FAIL"));
+                    if (Passed) { CheckingDraw=true; return; }
+                    UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT FAIL"));
                     FPlatformMisc::RequestExit(false);
                 }
 #endif
