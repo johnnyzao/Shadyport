@@ -9,7 +9,7 @@ The hole a shot leaves in the scenery, with the round of its calibre stuck in it
 | Wood | Fibres torn along the grain, always upright | Stuck |
 | Glass | Hole, crushed ring and cracks | None, it goes through |
 
-The rounds follow the approved [ammunition pictures](../../Equipment/Ammo/Icons2D/HANDOFF.md) and are larger than life so the third-person view reads them. What shows is the base: copper with lead for the pistol, black with a copper centre for the SMG, copper with green for the rifle, black with a bronze ring for the sniper. The shotgun leaves one hole and one lead ball per pellet.
+The rounds follow the approved [ammunition pictures](../../Equipment/Ammo/Icons2D/HANDOFF.md) and are larger than life so the third-person view reads them. What shows is the base: copper with lead for the pistol, black with a copper centre for the SMG, plain copper for the rifle (the green was removed at the player's request on 23 December 2026), black with a bronze ring for the sniper. The shotgun leaves one hole and one lead ball per pellet.
 
 ## Files
 

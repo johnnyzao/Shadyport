@@ -23,7 +23,7 @@ COPPER, LEAD, BLACK, GREEN, BRONZE, BRASS, STEEL, SHOT = range(8)
 ROUNDS = {
     'Pistol': [(-1.6, 1.15, COPPER), (1.3, 1.15, COPPER), (1.6, 1.0, COPPER), (1.6, .62, LEAD), (1.45, 0, LEAD)],
     'SMG': [(-1.6, 1.0, BLACK), (.7, 1.0, COPPER), (1.0, 1.0, BLACK), (1.4, .88, BLACK), (1.4, .42, COPPER), (1.3, 0, COPPER)],
-    'Rifle': [(-1.8, .95, COPPER), (.95, .95, GREEN), (1.6, .95, COPPER), (2.0, .95, COPPER), (2.7, .8, COPPER), (2.7, .58, GREEN), (2.55, 0, GREEN)],
+    'Rifle': [(-1.8, .95, COPPER), (.95, .95, COPPER), (1.6, .95, COPPER), (2.0, .95, COPPER), (2.7, .8, COPPER), (2.7, .58, COPPER), (2.55, 0, COPPER)],
     'Sniper': [(-2.2, 1.25, BLACK), (1.2, 1.25, BRONZE), (1.8, 1.25, BLACK), (2.8, 1.25, BLACK), (3.9, .98, BRONZE), (3.9, .66, BLACK), (3.7, 0, BLACK)],
     'Shotgun': [(-.7, .34, SHOT), (-.4, .7, SHOT), (0, .84, SHOT), (.4, .73, SHOT), (.7, .43, SHOT), (.84, 0, SHOT)],
 }
