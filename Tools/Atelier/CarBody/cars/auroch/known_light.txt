@@ -1,0 +1,35 @@
+# Places the checks may skip on the light Auroch, each one seen enlarged beside the full car on 23 December 2026. kind x y z radius reason
+# The same on the approved full car
+hole -230 -80 35 16 bright exhaust pipes against dark plastic and the ground
+hole 146 -56 75 12 dark engine bay behind the dark arch, seen in profile through the wheel
+hole -182 -52 69 10 dark load floor behind the dark arch, seen in profile through the wheel
+hole 182 -51 59 6 rubber line in the dark engine bay, dark on dark
+hole 110 -51 59 6 rubber line in the dark engine bay, dark on dark
+hole 129 -59 79 6 dark engine bay between tyre and arch
+hole 164 -57 79 6 dark engine bay between tyre and arch
+hole 141 -60 81 5 dark engine bay between tyre and arch
+hole -175 -52 78 5 dark lining between tyre and arch
+hole 140 -80 113 5 shut line of the bonnet at its rear corner
+hole -156 -20 63 6 dark load floor through the gap over the bumper
+hole 207 -86 88 4 open air behind the corner of the headlamp, from above
+hole 208 -90 44 4 open air behind the blade of the front bumper, from above
+speck 32 -59 154 5 dark lining at the upper corner of the windscreen
+speck 136 -100 87 5 dark end of the wing's vent
+# Between wheel and arch, or lines a millimetre wide
+hole 136 -71 15 6 ground between the two edges of the tyre, in profile
+hole -147 -72 14 6 ground between the two edges of the tyre, in profile
+hole 189 -94 30 5 ground between tyre and the end of the arch, there on the full car too
+hole -112 -92 107 4 edge of the dark recess behind the door handle
+speck -106 -94 102 5 dark recess behind the door handle
+# The lamps were drawn again: a pocket with a light guide where a flat lens was
+through 212 -72 91 36 headlamp behind its clear cover, floor 3.9 cm deep
+through -228 -74 107 22 tail lamp on the wing, floor 1 cm deep
+through -241 -48 110 18 tail lamp on the tailgate, floor 1 cm deep
+speck -236 -65 109 5 rim of the tail lamp at the shut line
+speck -220 -82 103 5 light guide of the tail lamp
+speck -216 -82 113 5 light guide of the tail lamp
+speck -241 -48 110 6 dark floor of the lamp on the tailgate
+speck -242 -39 112 6 dark bar beside the end of the light guide on the tailgate
+speck -240 -58 106 5 reversing light
+speck 214 -67 98 5 rim of the headlamp
+speck -246 -61 60 5 brake light in the bumper

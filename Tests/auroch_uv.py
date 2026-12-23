@@ -210,8 +210,8 @@ def main():
             extra = next_parts[key].sections.keys() - part.sections.keys()
             assert not extra, (level, key, extra)
         count = next_count
-    if args.fleet == own:  # the installed game files are these with shared surfaces
-        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "auroch", "--check"], check=True)
+    if args.fleet == own:  # the installed game files are a light version of these with their own texture
+        subprocess.run([sys.executable, "-B", str(ROOT / "Tests/car_light.py"), "auroch"], check=True)
     print("AUROCH_FVC PASS")
 
 
