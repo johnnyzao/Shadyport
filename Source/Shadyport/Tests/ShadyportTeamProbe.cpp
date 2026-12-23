@@ -731,7 +731,7 @@ void AShadyportPlayerController::Probe()
                 {
                     GS->bLocked=false;
                     GS->Bag=Runner->GetActorLocation();
-                    Mode->Interact(Runner,GS->Revision,false);
+                    Mode->Interact(Runner,GS->Revision,false,GS);
                 }
                 if (Verb==TEXT("drive"))
                 {

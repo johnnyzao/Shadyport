@@ -7,6 +7,7 @@
 #include "GameFramework/PlayerState.h"
 #include "ShadyportCar.h"
 #include "ShadyportBlock.h"
+#include "ShadyportInteraction.h"
 #include "Components/BoxComponent.h"
 #include "EngineUtils.h"
 #include "Engine/GameViewportClient.h"
@@ -157,7 +158,8 @@ void TickBalcony(AShadyportCharacter& Runner)
     else if (Step==10)
     {
         const FVector Delta=GS->Bag-Runner.GetActorLocation();
-        PC->SetControlRotation(FRotator(0,Delta.Rotation().Yaw,0));
+        // The bag on the ground needs the crosshair on it, as for a player.
+        PC->SetControlRotation((GS->Bag-FShadyportInteractionRay(Runner).Origin).Rotation());
         Key(EKeys::W,Delta.Size2D()>147);
         if (Delta.Size2D()<160) { Key(EKeys::W,false); Key(EKeys::E,true); Next(); }
     }
@@ -175,8 +177,8 @@ void TickBalcony(AShadyportCharacter& Runner)
         GM->Interact(&Runner,GS->Revision,true);
         if (GS->Courier || GS->Carrier>=0 || GS->bFlying || GS->Cargo) { Finish(false); return; }
         const int32 Race=GS->Revision;
-        GM->Interact(Other,Race,false);
-        GM->Interact(&Runner,Race,false);
+        GM->Interact(Other,Race,false,W->GetGameState());
+        GM->Interact(&Runner,Race,false,W->GetGameState());
         GM->Interact(Other,Race,true);
         if (GS->Courier!=Other || GS->Revision!=Race+1) { Finish(false); return; }
         Next();
@@ -191,7 +193,8 @@ void TickBalcony(AShadyportCharacter& Runner)
     else if (Step==14)
     {
         const FVector Delta=GS->Bag-Runner.GetActorLocation();
-        PC->SetControlRotation(FRotator(0,Delta.Rotation().Yaw,0));
+        // The bag on the ground needs the crosshair on it, as for a player.
+        PC->SetControlRotation((GS->Bag-FShadyportInteractionRay(Runner).Origin).Rotation());
         Key(EKeys::W,Delta.Size2D()>147);
         if (Delta.Size2D()<160) { Key(EKeys::W,false); Key(EKeys::E,true); Next(); }
     }
