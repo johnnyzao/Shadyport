@@ -8,14 +8,41 @@ White two-door coupe with a boot wing, facelift version, without logos. Car 14 o
 
 ## Rebuilding
 
-The lines are in `Tools/Atelier/CarBody/cars/kouki/`. The first command builds, checks, refreshes `Plain` and installs the dressed game files, the second refreshes the editable copy:
+The lines are in `Tools/Atelier/CarBody/cars/kouki/`. The first command builds, checks and refreshes `Plain`. The second makes the light game files from `Plain`, checks and installs them, the third brings the textures into Unreal and must follow at once, and the last refreshes the editable copy:
 
 ~~~powershell
 python -B Tools/Atelier/CarBody/build.py kouki --install
+python -B Tools/Atelier/CarBody/game_car.py kouki --install
+powershell -File Tools/Atelier/CarBody/import_atlas.ps1 kouki
 blender -b --factory-startup -P Tools/Atelier/CarBody/export.py -- kouki output/kouki-body/carfleet Assets/Vehicles/Kouki
 ~~~
 
-## Body
+## Light car, 23 December 2026
+
+The approved shape with 23 % fewer triangles, its own drawn texture (2048), clear coat, new lamps, wheels drawn again and three far levels. The method is in [the light car](../../../.agents/skills/shadyport-vehicles/references/light.md).
+
+| Level | Triangles |
+| --- | ---: |
+| LOD0 | 41 341 |
+| LOD1 | 26 340 |
+| LOD2 | 12 808 |
+| LOD3 | 8 888 |
+
+- Head lamps: clear glass over three rooms with a side lamp, a projector and a fluted reflector. Tail lamps: clear glass over the brake, tail, reversing and amber blocks.
+- Tail and head lamps are on while somebody drives with the engine running, the brake lamps while slowing or with the handbrake, the white ones in reverse. They glow and do not light the road.
+- The amber lenses and the lamps in the bumper are only drawn: the game has no indicators. The third brake lamp stays drawn too, because the game lights only lamps of the body and this one opens with the boot.
+- The glass beside the back seat stays in the body. The game tells it from the rear window by a limit at 117 cm, and `Tests/kouki_uv.py` checks every pane in every level. In LOD2 the nearest face is .1 cm from that limit, so check it again after any change of the panes.
+- The lining beside the back seat (`Pillar` in `look.py`) is never moved back, or slits open beside the windows. From LOD1 on it crosses the skin by millimetres, seen from behind only. Blender draws its shadow as grey stains on the paint. With the shadows off they are gone. The game material is one sided.
+
+Checked without the game: `Tests/kouki_uv.py`, `Tests/car_light.py kouki`, `see_through.py kouki`, `look_for_holes.py` with the accepted places in `cars/kouki/known_light.txt`, and pictures in Blender of every level, two coats, lamps on and chrome.
+
+Installed and imported on 23 December 2026 at 19:20, after the shared build: `IMPORT PASS kouki`, then `KOUKI_FVC PASS` with the installed files.
+
+**Not seen in the game**: lacquer, lamps, change of levels, shadows in the far levels, bullet dents, broken windows, open doors, frame time, packaged build.
+
+## Undressed body
+
+The files in `Plain`:
 
 | | LOD0 | LOD1 | LOD2 |
 | --- | ---: | ---: | ---: |
@@ -30,7 +57,7 @@ blender -b --factory-startup -P Tools/Atelier/CarBody/export.py -- kouki output/
 - `Tests/Kouki.ps1`: all thirteen modes pass in Unreal Development, with both cities and two players.
 - Not tested: packaged build, network delay, the feel of driving.
 
-## Surfaces, 22 December 2026
+## Surfaces, 22 December 2026 (replaced by the light car, kept as a record)
 
 The car uses the [shared surfaces](../Surface/README.md), in all four levels and both files. The finish of each slot is in `Assets/Vehicles/Surface/cars/kouki.json`:
 

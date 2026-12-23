@@ -13,7 +13,7 @@ ROOT = next(p for p in Path(__file__).resolve().parents if (p / "Tests/auroch_uv
 sys.path.insert(0, str(ROOT / "Tests"))
 sys.path.insert(0, str(ROOT / "Tools/Atelier/CarBody"))
 import auroch_uv as shared  # noqa: E402
-from fvc import plain  # noqa: E402
+from fvc import plain, read  # noqa: E402
 
 DOORS = ("Front-1", "Front1")
 MAIN = ("Body", *shared.WHEELS, "Hood", *DOORS, "Boot")
@@ -81,6 +81,31 @@ def level(folder, lod):
     return count, main, {(g, k): p for g, group in (("main", main), ("bay", bay)) for k, p in group.items()}
 
 
+def check_panes(folder):
+    """The game tells the glass beside the back seat from the rear window by |y| + z / 2 (FleetPane, 117 cm). Every pane must fall whole on its side, in every level."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    for lod in ("", "LOD1", "LOD2", "LOD3"):
+        p = next(v for k, v in read(folder / f"kouki{lod}.fvc")["Body"][1] if k == "window")[:, :3].reshape(-1, 3, 3).astype(float)
+        ids = np.unique(p.reshape(-1, 3).round(1), axis=0, return_inverse=True)[1].ravel()
+        k, size = np.repeat(np.arange(len(p)), 3), len(p) + ids.max() + 1
+        pane = connected_components(coo_matrix((np.ones(len(ids)), (k, ids + len(p))), shape=(size, size)), directed=False)[1][:len(p)]
+        c = p.mean(1)
+        side = np.where(c[:, 0] > 0, 0, np.where(abs(c[:, 1]) + c[:, 2] / 2 > 117, np.sign(c[:, 1]) * 2, 1)).astype(int)  # screen 0, rear 1, quarters -2 and 2
+        found, room = set(), 1e9
+        for i in np.unique(pane):
+            own = pane == i
+            assert len(set(side[own])) == 1, (lod, "a pane on both sides of the limit", p[own].min((0, 1)), p[own].max((0, 1)))
+            q = c[own]
+            real = 0 if q[:, 0].min() > 0 else 1 if np.ptp(p[own][..., 1]) > 80 else int(np.sign(q[0, 1]) * 2)
+            assert side[own][0] == real, (lod, "pane taken for another one", q.mean(0))
+            found.add(real)
+            if real:
+                room = min(room, abs(abs(q[:, 1]) + q[:, 2] / 2 - 117).min())
+        assert found == {-2, 0, 1, 2}, (lod, found)
+        print(f"{lod or 'LOD0'}: four panes in the body, {room:.1f} cm from the limit")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fleet", type=Path, default=plain("kouki"), help="undressed files; the game files are checked against them")
@@ -96,8 +121,9 @@ def main():
             assert not lower[key].sections.keys() - part.sections.keys(), (lod, key)
         count = fewer
     assert clearance > .5, "the boot lid or its wing goes through the fixed skin"
-    if folder == plain("kouki"):  # the installed game files are these with shared surfaces
-        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "kouki", "--check"], check=True)
+    if folder == plain("kouki"):  # the installed game files are a light version of these with their own texture
+        subprocess.run([sys.executable, "-B", str(ROOT / "Tests/car_light.py"), "kouki"], check=True)
+        check_panes(ROOT / "Content/Shadyport/Fleet")
     print("KOUKI_FVC PASS")
 
 

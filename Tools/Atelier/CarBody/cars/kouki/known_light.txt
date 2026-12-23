@@ -1,0 +1,19 @@
+# Places the look for holes may skip on the light Kouki, each one seen enlarged and accepted on 23 December 2026. kind x y z radius reason
+through 203 -57 60 34 headlamp drawn again, with depth behind the glass
+through -208 -53 75 32 tail lamp drawn again, with depth behind the glass
+through 212 -52 31 9 fog lamp drawn again
+speck 189 -77 62 6 glass of the headlamp, seen edge on
+speck -199 -79 69 5 frame of the tail lamp, seen edge on
+hole -163 -79 26 5 back of the wheel well behind the tyre: one near black sheet in front of the other
+# Accepted on the full car already
+hole -190 -30 97 34 open air between the wing and the deck
+hole -185 -74 26 6 dark back of the bumper seen under its lower edge
+speck -49 -85 71 5 door lock
+speck 211 -45 59 9 ribs of the headlamp reflector
+speck 203 -61 62 9 rings of the headlamp, seen edge on from above
+speck -213 -35 77 8 reversing light and frame of the tail lamp, seen edge on
+speck -210 -63 74 5 divider of the tail lamp
+speck 187 -80 55 5 joint between wing and bumper
+speck 214 -52 30 7 fog lamp in its recess, seen from above
+speck -123 -80 26 24 nuts and spokes of the rear wheel
+speck 129 -80 26 24 nuts and spokes of the front wheel
