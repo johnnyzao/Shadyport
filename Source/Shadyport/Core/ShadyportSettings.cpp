@@ -212,6 +212,7 @@ const TCHAR* ShadyportSettings::FValues::Label(EShadyportSetting Setting)
     case EShadyportSetting::Resolution: return TEXT("Resolution");
     case EShadyportSetting::Borderless: return TEXT("Borderless fullscreen");
     case EShadyportSetting::Language: return TEXT("Language");
+    case EShadyportSetting::DrivingCrosshair: return TEXT("Crosshair while driving");
     default: return TEXT("");
     }
 }
@@ -223,6 +224,7 @@ bool ShadyportSettings::FValues::Enabled(EShadyportSetting Setting) const
     if (Setting==EShadyportSetting::Borderless) return ShadyportDisplay::Borderless();
     if (Setting==EShadyportSetting::AutoReload) return bAutoReload;
     if (Setting==EShadyportSetting::ConfirmDelete) return bConfirmDelete;
+    if (Setting==EShadyportSetting::DrivingCrosshair) return DrivingCrosshair();
     return Setting==EShadyportSetting::Confirmation && bConfirm;
 }
 
@@ -367,6 +369,30 @@ bool ShadyportSettings::SetScopeSensitivity(float Value)
     return true;
 }
 
+namespace
+{
+    constexpr TCHAR DrivingCrosshairKey[]=TEXT("DrivingCrosshair");
+    bool& DrivingCrosshairValue()
+    {
+        static bool bValue=[]
+        {
+            bool bSaved=true;
+            if (UseMatchSettingsConfig()) GConfig->GetBool(ShadyportSettings::Section,DrivingCrosshairKey,bSaved,GGameUserSettingsIni);
+            return bSaved;
+        }();
+        return bValue;
+    }
+}
+
+bool ShadyportSettings::DrivingCrosshair() { return DrivingCrosshairValue(); }
+
+void ShadyportSettings::SetDrivingCrosshair(bool bShow)
+{
+    DrivingCrosshairValue()=bShow;
+    if (UseMatchSettingsConfig()) GConfig->SetBool(Section,DrivingCrosshairKey,bShow,GGameUserSettingsIni);
+    Save();
+}
+
 bool ShadyportSettings::UsesFile() { return UseMatchSettingsConfig(); }
 
 void ShadyportSettings::Save()
@@ -382,6 +408,7 @@ bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,
         Save();
         return true;
     }
+    if (Setting==EShadyportSetting::DrivingCrosshair) { ShadyportSettings::SetDrivingCrosshair(!ShadyportSettings::DrivingCrosshair()); return true; }
     if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::Environment) return ShadyportSfx::StepCategory(Setting,Direction);
@@ -479,6 +506,7 @@ bool AShadyportCharacter::AdjustMatchSetting(EShadyportSetting Setting,int32 Dir
     using namespace ShadyportSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
     if (Setting==EShadyportSetting::ScopeSensitivity) return FValues().Step(Setting,Direction,GetWorld());
+    if (Setting==EShadyportSetting::DrivingCrosshair) { ShadyportSettings::SetDrivingCrosshair(!ShadyportSettings::DrivingCrosshair()); return true; }
     if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::Environment) return ShadyportSfx::StepCategory(Setting,Direction);

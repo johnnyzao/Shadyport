@@ -531,6 +531,9 @@ void AShadyportHUD::DrawHUD()
     }
 
     const auto* LocalProfile=P->GetPlayerState<AShadyportPlayerState>();
+    // At the wheel the crosshair is a player's choice. The car's speed is not weapon spread, so it stays closed.
+    if (bDriving && P->Ride->Driver==P && ShadyportSettings::DrivingCrosshair() && !bMap && !Menu->FieldOpen())
+        DrawCrosshair(*Canvas,*PC,*P,0.f,P->ShotAge());
     if (!bMap && !Menu->FieldOpen() && !bOwn && !bDriving && !FShadyportBlockShop::EmptyHands(*P) &&
         !(GS->bCity && LocalProfile && LocalProfile->Profile==ShadyportCity::Civil))
     {

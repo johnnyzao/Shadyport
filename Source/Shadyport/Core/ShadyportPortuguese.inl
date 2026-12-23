@@ -243,6 +243,8 @@
 {TEXT("Other effects"),TEXT("Outros efeitos")},
 {TEXT("Aim mode"),TEXT("Modo de mira")},
 {TEXT("Shoulder"),TEXT("Ombro")},
+{TEXT("Crosshair while driving"),TEXT("Mira ao conduzir")},
+{TEXT("Keeps your crosshair on screen while you drive a car or motorcycle."),TEXT("Mantém a tua mira no ecrã enquanto conduzes um carro ou uma mota.")},
 {TEXT("Auto reload"),TEXT("Recarga automática")},
 {TEXT("Resolution"),TEXT("Resolução")},
 {TEXT("Borderless fullscreen"),TEXT("Janela em ecrã inteiro")},

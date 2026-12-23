@@ -140,6 +140,14 @@ void AShadyportGallery::CrosshairProbe(const FString& Path)
         {6.8f,[Report,Click](AShadyportGallery& G){
             Click(G,ShadyportCrosshairPage::Reset);
             Report(TEXT("reset"),Current()==FStyle());
+            // The crosshair at the wheel starts on, switches from its row and is written to the file.
+            const int32 Row=int32(EShadyportSetting::Count)-1;
+            bool bSaved=true;
+            const bool bStart=ShadyportSettings::DrivingCrosshair();
+            const bool bOff=G.Prefs.Step(ShadyportSettingsPanel::General[Row],1,G.GetWorld()) && !ShadyportSettings::DrivingCrosshair();
+            GConfig->GetBool(ShadyportSettings::Section,TEXT("DrivingCrosshair"),bSaved,GGameUserSettingsIni);
+            Report(TEXT("driving"),bStart && bOff && !bSaved && G.Prefs.Step(EShadyportSetting::DrivingCrosshair,1,G.GetWorld()) &&
+                ShadyportSettings::DrivingCrosshair());
         }},
         {7.6f,[Report](AShadyportGallery& G){
             G.Action(EKeys::Tab);

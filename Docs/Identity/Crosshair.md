@@ -21,6 +21,10 @@ The tab follows the logic of the editor that Counter-Strike 2 received in autumn
 
 The preview shows the crosshair at its real size, with four backgrounds, 3× magnification and a continuous loop of running, stopping and burst fire. A click on it fires.
 
+## While driving
+
+**Settings → Graphics → HUD and camera → Crosshair while driving**, on by default since 23 December 2026 at the player's request. It keeps the player's crosshair on screen at the wheel of a car or motorcycle, whatever is in their hands. The car's speed does not open a dynamic crosshair. Passengers have no crosshair. It is a preference of the game, not part of the crosshair code.
+
 ## Saving and sharing
 
 There are six preset crosshairs and six player slots. Clicking an empty slot saves the current crosshair and clicking an occupied one uses it. **Delete** frees the selected slot.
