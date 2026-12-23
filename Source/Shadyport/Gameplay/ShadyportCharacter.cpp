@@ -412,7 +412,7 @@ void AShadyportCharacter::StartFire()
     ShadyportLootGesture::Cancel(*this);
     if (auto* Taker=Cast<AShadyportPlayerController>(Controller))
     {
-        Taker->bCashTaking=Taker->bCashHeld=false;
+        Taker->bCashTaking=false;
         Taker->CashAmount=0;
     }
     if (FShadyportBlockShop::EmptyHands(*this)) return;
@@ -644,6 +644,8 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         LastClearPosition=GetActorLocation();
     if (IsLocallyControlled() && GetNetMode()==NM_Standalone)
         if (auto* LocalPC=Cast<AShadyportPlayerController>(Controller)) LocalPC->CashTick(*this);
+    if (IsLocallyControlled())
+        if (auto* LocalPC=Cast<AShadyportPlayerController>(Controller)) LocalPC->PileTick(*this);
     UpdateScopeZoom(DeltaSeconds);
     if (HasAuthority() && GetNetMode()!=NM_Standalone) ShadyportRewind::Record(this);
 #if !UE_BUILD_SHIPPING

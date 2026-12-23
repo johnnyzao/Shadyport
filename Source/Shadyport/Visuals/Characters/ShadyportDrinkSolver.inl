@@ -5,7 +5,7 @@
 namespace ShadyportDrinkMotion
 {
     // Seconds of the 2.5 s use: vial in the hand, cap at the teeth, cap free, rim on the lip, last drop, vial away.
-    constexpr double Use=2.5, Grab=.32, Bite=.82, Off=1.02, Lips=1.44, End=1.82, Away=2.3, Spit=1.2;
+    constexpr double Use=2.5, Grab=.32, Bite=.82, Off=1.02, Lips=1.44, Drained=1.82, Away=2.3, Spit=1.2;
     // Vial: 9 cm tall, origin at the base, Z towards the cap.
     constexpr double Rim=8.6, Neck=.88, CapTop=9.;
 
@@ -194,7 +194,7 @@ namespace ShadyportDrinkMotion
         {
             const FPose Live=S;
             Bend();
-            Turn(R.Collar[0],Axis(0,1,0,7.*Bump(Off+.02,Lips,End,Away-.08,T)));
+            Turn(R.Collar[0],Axis(0,1,0,7.*Bump(Off+.02,Lips,Drained,Away-.08,T)));
             Arm(Live);
             // The fingers open a little on the way to the vial and close on it.
             const double Open=.9*Bump(.2,Grab-.06,Grab,Grab+.06,T), Close=Ease(Grab-.05,Grab+.05,T)*(1.-Ease(Away-.02,Away+.08,T));
@@ -219,7 +219,7 @@ namespace ShadyportDrinkMotion
             }
             Out.bCap=T>=Grab && T<Spit;
             if (Out.bCap) Out.Cap=T<Bite ? Out.Vial : AtTeeth(Bite);
-            Out.Level=T<Lips ? 1. : 1.-Ease(.18,.86,(T-Lips)/(End-Lips));
+            Out.Level=T<Lips ? 1. : 1.-Ease(.18,.86,(T-Lips)/(Drained-Lips));
             return Out;
         }
 
@@ -346,7 +346,7 @@ namespace ShadyportDrinkMotion
         // The rim rests on the lower lip and the base goes up. The head carries it.
         FPlace AtLips(double At) const
         {
-            const double Tilt=2.+26.*Bump(0,.55,.72,1,(At-Lips)/(End-Lips));
+            const double Tilt=2.+26.*Bump(0,.55,.72,1,(At-Lips)/(Drained-Lips));
             const FVector A=Heading(B.Yaw,Tilt);
             FQuat Turned;
             FPlace O=Lift(A,B.Roll,Turned);
@@ -452,7 +452,7 @@ namespace ShadyportDrinkMotion
         void Arm(const FPose& Live)
         {
             constexpr int32 Num=11;
-            const double At[Num]={0,Grab,.57,Bite,Off,1.21,Lips,End,2.06,Away,Use};
+            const double At[Num]={0,Grab,.57,Bite,Off,1.21,Lips,Drained,2.06,Away,Use};
             const bool Stop[Num]={true,true,false,true,true,false,true,true,false,true,true};
             const FAim Start=Natural(Live);
             const auto Key=[&](int32 I)
@@ -470,7 +470,7 @@ namespace ShadyportDrinkMotion
             };
             // One slow curve for the elbow, so it follows the hand.
             const double Rest=Swivel(Start.G,Start.E);
-            const double Elbow[6][2]={{0,Rest},{Bite,B.BiteOut},{Off,B.BiteOut},{Lips,B.Out},{End,B.Out},{Use,Rest}};
+            const double Elbow[6][2]={{0,Rest},{Bite,B.BiteOut},{Off,B.BiteOut},{Lips,B.Out},{Drained,B.Out},{Use,Rest}};
             const double Out=Curve(Elbow,T);
             const int32 I=Segment(At,Num,T);
             if (I==3 || I==6 || T>=Use)

@@ -108,6 +108,10 @@ int main(int Count,char** Args)
             if (Kind==EShape::Passage) CHECK(Out==1);
             if (Kind==EShape::Drawers && Group) CHECK(Out<Open(Kind,Group-1,3) && Open(Kind,Group,Group)==0);
         }
+    // The drag grows with the pile, up to three seconds, and the first and the last object keep their place in the clip.
+    CHECK(Cart(25) && !Cart(5) && !Shelf(25) && DragGap(1)==0 && DragStill<DragMoves);
+    for (int Pile=2;Pile<=43;++Pile)
+        CHECK(DragSpan(Pile)>=.4 && DragSpan(Pile)<=3 && DragSpan(Pile)>=DragSpan(Pile-1) && std::abs(DragGap(Pile)*(Pile-1)-DragSpan(Pile))<1e-9);
     CHECK(Shelf(5) && Shelf(10) && Shape(5)==EShape::Fixed && Shape(10)==EShape::Fixed && !Shelf(0));
     CHECK(Ease(0)==0 && Ease(1)==1 && Ease(.5)>.5);
 

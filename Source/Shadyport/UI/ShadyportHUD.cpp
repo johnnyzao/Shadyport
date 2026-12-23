@@ -343,7 +343,7 @@ void AShadyportHUD::DrawHUD()
         ShadyportStore::Show(*Menu);
         return;
     }
-    if (Menu && Menu->bCashNear && !bMenu)
+    if (Menu && Menu->bCashNear && !Menu->CashAmount && !bMenu)
     {
         const FVector Table=Menu->CashDesk->GetActorLocation();
         ShadyportPrompt::Action(Board,*Menu,Table,TEXT("E"),TEXT("Pick up cash"));
@@ -655,9 +655,9 @@ void AShadyportHUD::DrawHUD()
     {
         if (const auto* Cache=AShadyportFieldCache::Nearby(*P))
         {
-            if (Cache->IsShelf())
+            if (Cache->InSight())
             {
-                // One press takes everything, so the caption names the shelf and leaves while the hands are at it.
+                // One press takes everything, so the caption names the piece and leaves while the hands are at it.
                 if ((Cache->FurnitureIndex==INDEX_NONE || ShadyportRoles::CanRob(*P)) && Cache->Shown().Num() && ShadyportLootGesture::Phase(*P)<0.)
                 {
                     FString Name=ShadyportText::Show(Cache->Title);

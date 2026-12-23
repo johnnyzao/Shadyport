@@ -88,6 +88,9 @@ public:
 
     // Shelves never open: what they hold stands on the boards and one press takes it all, without the window.
     bool IsShelf() const;
+    // The bars of a gold cart are taken from their place in one drag, by a runner standing still.
+    bool IsCart() const;
+    bool InSight() const { return IsShelf() || IsCart(); }
     // Server: puts on the boards what the stock holds now. Whatever stays keeps its place.
     void Expose();
     const FShadyportShownItem* FindShown(int32 Item) const;
@@ -134,6 +137,9 @@ private:
     UPROPERTY()
     TObjectPtr<UStaticMeshComponent> Rows[Boards];
     FTimerHandle RowTimer;
+    // One of the bars drawn with the cart.
+    static constexpr int32 Bars=3;
+    UStaticMeshComponent* Bar(int32 Place) const;
     // Top of a board, in actor space.
     double BoardTop(int32 Board) const;
     // Foot of a place on the boards, in actor space.

@@ -34,6 +34,7 @@ KILL_BONE = "-shadyportkillbone" in ue.SystemLibrary.get_command_line().lower()
 FOOTSTEPS = "-shadyportfootsteps" in ue.SystemLibrary.get_command_line().lower()
 SWAP = "-shadyportweaponswap" in ue.SystemLibrary.get_command_line().lower()
 UNLOCK = "-shadyportunlock" in ue.SystemLibrary.get_command_line().lower()
+LOOT_DRAG = "-shadyportlootdrag" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-shadyportgrenades" in ue.SystemLibrary.get_command_line().lower()
 if FOOTSTEPS:
     # Same names and take count as ShadyportFootAudio.cpp.
@@ -48,6 +49,10 @@ elif UNLOCK:
     # Same names and take counts as Play in ShadyportUnlock.cpp.
     BANK = BANK.with_name("Unlock")
     NAMES = [f"Unlock_{cue}_{i}" for cue, count in (("Pin", 4), ("Snap", 3), ("Open", 3)) for i in range(1, count+1)]
+elif LOOT_DRAG:
+    # Same names as Cue in ShadyportShelfSweep.cpp.
+    BANK = BANK.with_name("LootDrag")
+    NAMES = ["LootDrag_Notes", "LootDrag_Notes_Close", "LootDrag_Gold", "LootDrag_Gold_Close"]
 elif GRENADES:
     # Same names and take counts as Cues in ShadyportCaldera.cpp.
     BANK = ROOT / "Assets/Grenades/Caldera/Audio/Throw"
@@ -104,6 +109,8 @@ def destination(name):
         return DEST + "/WeaponSwap"
     if UNLOCK:
         return DEST + "/Unlock"
+    if LOOT_DRAG:
+        return DEST + "/LootDrag"
     if GRENADES:
         return "/Game/Shadyport/Caldera"
     if KILL_BONE:

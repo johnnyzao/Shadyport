@@ -19,14 +19,9 @@ from shadyport_output import OUTPUT
 ROOT = OUTPUT.parent
 PROJECT = ROOT / "Shadyport.uproject"
 TESTZONE = "/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit"
-EXPECTED = [
-    (1, 2050000, 50000, 41),
-    (2, 1850000, 250000, 37),
-    (3, 1600000, 350000, 32),
-    (4, 715000, 400000, 14),
-    (5, 0, 415000, 0),
-    (6, 2050000, 465000, 41),
-]
+# Step, table, pocket and stacks on the table. The last step fills the backpack from a full table.
+EXPECTED = [(1, 0, 200000, 0), (2, 0, 250000, 0), (3, 0, 265000, 0), (4, 0, 630000, 0)]
+FUNDS = 2100000 + 630000
 
 
 def find_engine():
@@ -81,17 +76,20 @@ def main():
     samples = re.findall(r"CASH_PROBE CHECK step=(\d+) table=(\d+) pocket=(\d+) pile=(\d+)", contents)
     actual = [tuple(map(int, sample)) for sample in samples]
     deltas = [int(value) for value in re.findall(r"CASH_TRANSFER delta=(-?\d+)", contents)]
-    expected_deltas = [-50000] * 8 + [-15000, -50000]
+    good = actual[:-1] == EXPECTED and len(actual) == 5
+    if good:
+        _, table, pocket, stacks = actual[-1]
+        good = table < 2100000 and table + pocket == FUNDS and stacks == table // 50000 and sum(deltas) == -pocket
     if (result.returncode or "CASH_PROBE PASS" not in contents or "CASH_PROBE FAIL" in contents
-            or actual != EXPECTED or deltas != expected_deltas):
+            or not good):
         raise SystemExit(f"Cash cycle failed (Unreal exit {result.returncode}, checkpoints {actual}, "
                          f"deltas {deltas}). See {log}")
     if args.capture:
-        for name in ("full-table.png", "one-taken.png", "short-table.png", "empty-table.png"):
+        for name in ("full-table.png", "empty-table.png", "after-full.png"):
             shot = run / name
             if not shot.is_file() or not shot.stat().st_size:
                 raise SystemExit(f"Missing screenshot {shot}")
-    print("PASS TestZone cash pickup: full table by default, 465,000 picked up from stacks and loose bundles, and one refill")
+    print("PASS TestZone cash pickup: full table by default, one press for each pile, and a full table into a full backpack")
 
 
 if __name__ == "__main__":

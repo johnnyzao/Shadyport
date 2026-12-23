@@ -58,6 +58,15 @@ namespace ShadyportLootReveal
     // The arrival, the throw and the length of one object belong to the clip (ShadyportLootGesture.h).
     inline constexpr double SweepFirst=.18, SweepFly=.24, SweepSlow=.17, SweepSpan=2.4;
     constexpr double SweepGap(int Count) { return Count<2 ? 0. : SweepSpan/(Count-1)<SweepSlow ? SweepSpan/(Count-1) : SweepSlow; }
+    // One press takes a whole pile with one drag of the hand, only while the runner stands still. Longer with more loot.
+    // The gold cart: its three bars are in plain sight.
+    constexpr bool Cart(int Model) { return Model==25; }
+    // Below the first speed it starts, above the second it lets go. Centimetres per second.
+    inline constexpr double DragStill=25., DragMoves=60.;
+    // Seconds a press waits for somebody who is still stopping.
+    inline constexpr double DragPatience=.6;
+    constexpr double DragSpan(int Count) { return .25+.0675*Count<.4 ? .4 : .25+.0675*Count>3. ? 3. : .25+.0675*Count; }
+    constexpr double DragGap(int Count) { return Count<2 ? 0. : DragSpan(Count)/(Count-1); }
     // Rows of decoration that go together without a gesture leave one after the other.
     inline constexpr double RowGap=.12;
 

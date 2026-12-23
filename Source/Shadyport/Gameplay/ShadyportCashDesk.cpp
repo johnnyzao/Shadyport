@@ -4,6 +4,8 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportHomeMode.h"
 #include "ShadyportText.h"
+#include "ShadyportLootReveal.h"
+#include "ShadyportFieldCache.h"
 #include "ShadyportAdminMenu.h"
 #include "ShadyportBlock.h"
 #include "ShadyportGameState.h"
@@ -74,15 +76,22 @@ bool AShadyportPlayerController::TakeCash(int32 Amount)
 
 bool AShadyportPlayerController::CashKey(FKey Key,EInputEvent Event)
 {
-    if (Event==IE_Released)
-    {
-        if (Key==EKeys::E) bCashHeld=false;
-        return false;
-    }
-    if (!bCashNear || !CashDesk.IsValid() || (Admin && Admin->bOpen)) return false;
+    if (Event==IE_Released || !bCashNear || !CashDesk.IsValid() || (Admin && Admin->bOpen)) return false;
     if (Key!=EKeys::E) return false;
-    bCashHeld=bCashTaking=true;
+    if (!CashAmount) CashPressed=GetWorld()->GetTimeSeconds();
+    bCashTaking=true;
     return true;
+}
+
+void AShadyportPlayerController::PileTick(AShadyportCharacter& Runner)
+{
+    if (PileAsked<0) return;
+    if (ShadyportLootGesture::Stands(Runner))
+    {
+        PileAsked=-1;
+        if (auto* Cart=AShadyportFieldCache::Nearby(Runner); Cart && Cart->IsCart() && !FieldOpen()) ServerEmptyShelf(Cart);
+    }
+    else if (GetWorld()->GetTimeSeconds()-PileAsked>ShadyportLootReveal::DragPatience) PileAsked=-1;
 }
 
 void AShadyportPlayerController::CashTick(AShadyportCharacter& Runner)
@@ -151,61 +160,89 @@ void AShadyportPlayerController::CashTick(AShadyportCharacter& Runner)
     bCashNear=Local.X>=-125 && Local.X<-20 && FMath::Abs(Local.Y)<87 && FMath::Abs(Local.Z)<50 &&
         Runner.OnFootNow() && !Runner.Out() && !Runner.Downed() && !Runner.Ride && !Trading() && !FieldOpen() &&
         !bSettingsOpen && !bMapOpen && !(Admin && Admin->bOpen) && Runner.GetCharacterMovement()->IsMovingOnGround() &&
-        (bCashTaking || bCashHeld || FShadyportInteractionRay(Runner).Score(
+        (bCashTaking || FShadyportInteractionRay(Runner).Score(
             Desk.TransformPosition(FVector(12,0,4)),FVector(38,75,22),Desk.GetRotation())<DBL_MAX);
+    // The table changed by other means than a hand.
+    if (CashLayout.Balance()!=CashBalance) { CashLayout.Set(CashBalance); bCashDirty=true; }
     auto Stop=[&]()
     {
         CashAmount=0;
-        bCashTaking=bCashHeld=false;
+        CashQueue.Reset();
+        bCashTaking=false;
     };
-    if (!bCashNear && (bCashTaking || bCashHeld || CashAmount))
+    const bool bPile=CashQueue.Num()>1;
+    // A pile is only taken standing still. What already left the table stays in the backpack.
+    if ((bCashTaking || CashAmount) && (!bCashNear || (bPile && CashAmount && Runner.GetVelocity().Size()>ShadyportLootReveal::DragMoves)))
     {
-        if (CashAmount && !bCashDone) ShadyportLootGesture::Cancel(Runner);
+        if (CashAmount) ShadyportLootGesture::Cancel(Runner);
         Stop();
     }
     if (bCashTaking && !CashAmount)
     {
-        CashAmount=FMath::Min(Stack,CashBalance);
-        if (!CashAmount) Stop();
+        // Somebody arriving at the table gets a moment to stop.
+        if (!ShadyportLootGesture::Stands(Runner)) { if (Now-CashPressed>ShadyportLootReveal::DragPatience) Stop(); }
         else
         {
-            CashStart=Now;
-            bCashDone=false;
-            CashSlot=CashLayout.Target();
-            const FTransform Seat(FRotator(0,90,0),Slot(CashSlot)+FVector(0,0,Height(CashAmount)*.5));
-            ShadyportLootGesture::Play(Runner,ShadyportFieldGrid::Cash,CashAmount,Seat*Desk,false);
+            // As much as fits in the backpack, tried on a copy.
+            const bool bRight=Runner.LeftHold();
+            int32 Order[Slots+1]={},Room=0;
+            auto Pack=FieldPack;
+            int32 Id=MAX_int32-Slots-1;
+            while (Room<=Slots && ShadyportFieldGrid::AddUnits(Pack,ShadyportFieldGrid::Cash,Stack,false,[&Id]{ return Id++; })) ++Room;
+            // The runner looks along +X, so the left shoulder is towards -Y.
+            int32 Count=CashLayout.Haul(Local.Y,65.,bRight ? 1 : -1,Room,Order);
+            if (!Count) Count=CashLayout.Haul(Local.Y,DBL_MAX,bRight ? 1 : -1,FMath::Min(Room,1),Order);
+            if (!Count)
+            {
+                if (CashBalance && !Room) ClientMessage(ShadyportText::Show(TEXT("No room for the cash")));
+                Stop();
+            }
+            else
+            {
+                CashQueue=TArray<int32>(Order,Count);
+                CashNext=0;
+                CashStart=Now;
+                CashAmount=CashLayout.Worth(Order[0]);
+                TArray<FShadyportPileItem> Items;
+                for (const int32 Place:CashQueue)
+                {
+                    const int32 Worth=CashLayout.Worth(Place);
+                    auto& Item=Items.AddDefaulted_GetRef();
+                    Item.Mesh=ShadyportLootGesture::Model(ShadyportFieldGrid::Cash,Worth);
+                    Item.Home=FTransform(FRotator(0,90,0),Slot(Place)+FVector(0,0,Height(Worth)*.5))*Desk;
+                }
+                if (Count==1) ShadyportLootGesture::Play(Runner,ShadyportFieldGrid::Cash,CashAmount,Items[0].Home,false);
+                else ShadyportLootGesture::PlayPile(Runner,MoveTemp(Items));
+            }
         }
     }
     if (CashAmount)
     {
-        // The money leaves the table as the object starts its jump to the hand. The gesture itself is only drawn.
-        const double T=(Now-CashStart)/ShadyportLootGesture::Duration;
-        if (!bCashDone && T>=ShadyportLootGesture::Leave)
+        // The money leaves the table as each object starts its jump to the hand. The gesture itself is only drawn.
+        const double Gap=ShadyportLootReveal::DragGap(CashQueue.Num());
+        while (CashQueue.IsValidIndex(CashNext) && Now-CashStart>=ShadyportLootReveal::SweepFirst+Gap*CashNext)
         {
-            if (!TakeCash(CashAmount))
+            const int32 Place=CashQueue[CashNext++];
+            CashAmount=CashLayout.Worth(Place);
+            if (!CashAmount || !TakeCash(CashAmount))
             {
                 ClientMessage(ShadyportText::Show(TEXT("No room for the cash")));
                 ShadyportLootGesture::Cancel(Runner);
                 Stop();
+                break;
             }
-            bCashDone=true;
+            CashLayout.Take(Place);
         }
-        if (T>=1.)
-        {
-            const bool bRepeat=bCashHeld;
-            Stop();
-            bCashTaking=bCashHeld=bRepeat;
-        }
+        if (CashAmount && Now-CashStart>=ShadyportLootGesture::Duration+Gap*(CashQueue.Num()-1)) Stop();
     }
     if (bCashDirty)
     {
         CashPile->ClearInstances();
-        CashLayout.Set(CashBalance);
         CashLoose->ClearInstances();
-        for (int32 I=0;I<CashLayout.Full;++I) AddBrick(*CashPile,I);
+        for (int32 I=0;I<Slots;++I) if (CashLayout.Has(I)) AddBrick(*CashPile,I);
         Add(*CashLoose,CashLayout.Loose,Slots,Slot(Slots));
         bCashDirty=false;
-        UE_LOG(LogTemp,Display,TEXT("CASH_DESK table=%d stacks=%d loose=%d"),CashBalance,CashPile->GetInstanceCount(),CashLoose->GetInstanceCount());
+        UE_LOG(LogTemp,Verbose,TEXT("CASH_DESK table=%d stacks=%d loose=%d"),CashBalance,CashPile->GetInstanceCount(),CashLoose->GetInstanceCount());
     }
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCashProbe.inl"

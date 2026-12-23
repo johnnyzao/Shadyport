@@ -200,7 +200,7 @@ void AShadyportFieldCache::BeginSearch()
     SearchedAt=-1;
     Drawn=0;
     // Already in plain sight.
-    if (IsShelf()) return;
+    if (InSight()) return;
     const int32 Steps=LootRules::Stages(Shape());
     double Total=0;
     int32 Last=INDEX_NONE;
@@ -464,7 +464,7 @@ void AShadyportFieldCache::LayOut()
         // Two doors leave one gap, in the middle.
         if (Way==LootRules::EShape::Doors) Faces[0].Centre=(Faces[0].Centre+Faces[1].Centre)*.5;
     };
-    int32 N=0;
+    int32 N=0, BarsLaid=0;
     const auto Part=[&](FVector Center,FVector Size,FVector Pivot,FVector Slide,double Yaw,double Pitch,bool bStock,const TCHAR* Finish)
     {
         UStaticMeshComponent* Piece=FurnitureParts.IsValidIndex(N) ? FurnitureParts[N].Get() : nullptr;
@@ -487,6 +487,9 @@ void AShadyportFieldCache::LayOut()
             else FurnitureParts.Add(Piece);
         }
         ++N;
+        // The bars leave one by one. On loan they belong to the gesture.
+        const int32 Gold=bStock && LootRules::Cart(Model) ? BarsLaid++ : INDEX_NONE;
+        if (Gold!=INDEX_NONE && Lent.Contains(Gold)) return;
         const bool bMoves=Way!=LootRules::EShape::Fixed && (!Slide.IsZero() || Yaw!=0 || Pitch!=0);
         const bool bGroups=Way==LootRules::EShape::Drawers || Way==LootRules::EShape::Doors;
         const int32 Group=!bMoves ? INDEX_NONE : !bGroups ? 0 : FMath::Min(Pivots.AddUnique(Pivot),Groups-1);
@@ -494,7 +497,7 @@ void AShadyportFieldCache::LayOut()
         if (bMoves && !bStock) Place(Faces[Group],Center,Size,Slide,Yaw!=0);
         Whole+=FBox(Center-Size*.5,Center+Size*.5);
         const FRotator Swing(Pitch*Open,Yaw*Open,0);
-        Piece->SetVisibility(!bStock || FurnitureState!=2);
+        Piece->SetVisibility(!bStock || (Gold==INDEX_NONE ? FurnitureState!=2 : OnBoards.IsValidIndex(Gold) && OnBoards[Gold].Id));
         // Only a closed part blocks. An open door or drawer never stands in anybody's way.
         const bool bSolid=!bStock && (!bMoves || (Slid[Group]<=0 && Goal[Group]<=0));
         Piece->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
@@ -613,6 +616,14 @@ void AShadyportFieldCache::LayOut()
 }
 
 bool AShadyportFieldCache::IsShelf() const { return LootRules::Shelf(ModelId()); }
+bool AShadyportFieldCache::IsCart() const { return LootRules::Cart(ModelId()); }
+
+UStaticMeshComponent* AShadyportFieldCache::Bar(int32 Place) const
+{
+    // The last parts of the cart in HouseBlocks.inl.
+    const int32 First=FurnitureParts.Num()-Bars;
+    return IsCart() && Place>=0 && Place<Bars && First>=0 ? FurnitureParts[First+Place].Get() : nullptr;
+}
 
 const FShadyportShownItem* AShadyportFieldCache::FindShown(int32 Item) const
 {
@@ -621,7 +632,7 @@ const FShadyportShownItem* AShadyportFieldCache::FindShown(int32 Item) const
 
 void AShadyportFieldCache::Expose()
 {
-    if (!HasAuthority() || !IsShelf()) return;
+    if (!HasAuthority() || !InSight()) return;
     const auto Before=OnBoards.Num();
     bool bChanged=false;
     for (auto& Each:OnBoards)
@@ -666,6 +677,7 @@ FVector AShadyportFieldCache::ShelfPlace(int32 Place) const
 double AShadyportFieldCache::ShelfSide(int32 Place) const
 {
     if (Place>=RowPlace) return 0.;
+    if (IsCart()) return (Place-1)*25.;
     const bool bShop=ModelId()==10;
     const int32 Column=Place%(bShop ? 5 : 4);
     // From the middle to the ends, so a shelf with little on it does not look lopsided.
@@ -686,6 +698,14 @@ int32 AShadyportFieldCache::PlaceOf(int32 Item) const
 
 TArray<int32> AShadyportFieldCache::Sweep(bool bRightArm) const
 {
+    if (IsCart())
+    {
+        TArray<int32> Places, Result;
+        for (int32 I=0;I<OnBoards.Num();++I) if (OnBoards[I].Id) Places.Add(I);
+        Places.Sort([this,bRightArm](int32 A,int32 B) { return bRightArm ? ShelfSide(A)>ShelfSide(B) : ShelfSide(A)<ShelfSide(B); });
+        for (const int32 Place:Places) Result.Add(OnBoards[Place].Id);
+        return Result;
+    }
     const int32 Places=ModelId()==10 ? 5 : 4;
     TArray<int32> Held[Boards];
     for (int32 I=0;I<OnBoards.Num();++I) if (OnBoards[I].Id) Held[FMath::Min(I/Places,Boards-1)].Add(I);
@@ -725,7 +745,7 @@ void AShadyportFieldCache::Return()
 
 UStaticMeshComponent* AShadyportFieldCache::ShownPart(int32 Place) const
 {
-    auto* Part=Place>=RowPlace ? (Place<RowPlace+Boards ? Rows[Place-RowPlace].Get() : nullptr) :
+    auto* Part=IsCart() ? Bar(Place) : Place>=RowPlace ? (Place<RowPlace+Boards ? Rows[Place-RowPlace].Get() : nullptr) :
         ShownParts.IsValidIndex(Place) ? ShownParts[Place].Get() : nullptr;
     return Part && Part->GetVisibleFlag() ? Part : nullptr;
 }
@@ -737,6 +757,11 @@ FVector AShadyportFieldCache::ShownCentre(int32 Place) const
 
 void AShadyportFieldCache::OnRep_Shown()
 {
+    if (IsCart())
+    {
+        LayOut();
+        return;
+    }
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !IsShelf()) return;
     while (ShownParts.Num()<OnBoards.Num()) ShownParts.Add(nullptr);
     for (int32 I=0;I<ShownParts.Num();++I)
@@ -963,6 +988,12 @@ FVector AShadyportFieldCache::Handle() const
 
 bool AShadyportFieldCache::LootPoint(FVector& Point,int32 Item) const
 {
+    if (IsCart())
+    {
+        const auto* Gold=Bar(PlaceOf(Item));
+        if (Gold) Point=Gold->GetComponentLocation();
+        return Gold!=nullptr;
+    }
     if (LootRules::Shelf(ModelId()))
     {
         const int32 Place=PlaceOf(Item);

@@ -98,6 +98,20 @@ class SliceBank(unittest.TestCase):
                 self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
                 self.assertEqual(self.sounds(clip.readframes(clip.getnframes())), 1)
 
+    def test_loot_drag(self):
+        """One bed and one close for the notes and for the gold, matching their packages."""
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Arrastar loot']
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows},
+                         {'LootDrag_Notes', 'LootDrag_Notes_Close', 'LootDrag_Gold', 'LootDrag_Gold_Close'})
+        for row in rows:
+            package = ROOT / row['Pacote Unreal']
+            self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+                # The longest drag is heard for 3.35 s.
+                self.assertGreater(clip.getnframes(), 0 if row['Fonte WAV'].endswith('_Close.wav') else 3.35 * 48000)
+
     @staticmethod
     def sounds(pcm, gap=1440):
         """Separate sounds, split wherever at least 30 ms are true zeros."""

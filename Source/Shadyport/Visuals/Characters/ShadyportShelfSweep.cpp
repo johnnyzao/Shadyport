@@ -2,12 +2,16 @@
 #include "ShadyportBodyMesh.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportFieldCache.h"
+#include "ShadyportSfx.h"
 #include "AnimationRuntime.h"
+#include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundWave.h"
 #include <cmath>
-#include "ShadyportSweepSolver.inl"
+#include "ShadyportDragSolver.inl"
 
 using namespace ShadyportSweepMotion;
 
@@ -17,11 +21,23 @@ struct FShadyportShelfSweep
     {
         TWeakObjectPtr<UStaticMeshComponent> Part;
         FTransform Home;
+        // A pile only. What flies, and where the palm was as the object got there.
+        TWeakObjectPtr<UStaticMesh> Mesh;
+        TWeakObjectPtr<UStaticMeshComponent> Flying;
+        TOptional<FVector> Met;
     };
     TWeakObjectPtr<AShadyportFieldCache> Shelf;
     TArray<uint8> Places;
     TArray<FObject> Objects;
     FPlan Plan;
+    // A pile instead of a shelf.
+    bool bPile=false;
+    FDragPlan Drag;
+    FQuat Open[15];
+    // Components that carry the loot that has none of its own. Each is used again once its object is in the backpack.
+    TArray<TWeakObjectPtr<UStaticMeshComponent>> Spare;
+    TWeakObjectPtr<UAudioComponent> Rustle;
+    double Heard=0;
     // Objects already inside the sack.
     int32 Taken=0;
     float Crouch=0;
@@ -109,8 +125,49 @@ TSharedPtr<FShadyportShelfSweep> ShadyportShelfSweep::Make(AShadyportCharacter& 
     return Sweep;
 }
 
+TSharedPtr<FShadyportShelfSweep> ShadyportShelfSweep::MakePile(TArray<FShadyportPileItem> Items,AShadyportFieldCache* Shelf,const TArray<uint8>& Places)
+{
+    if (Items.Num()<2) return nullptr;
+    auto Sweep=MakeShared<FShadyportShelfSweep>();
+    Sweep->bPile=true;
+    Sweep->Shelf=Shelf;
+    Sweep->Places=Places;
+    for (const auto& Item:Items)
+    {
+        auto& Object=Sweep->Objects.AddDefaulted_GetRef();
+        Object.Mesh=Item.Mesh;
+        Object.Part=Item.Part;
+        Object.Home=Item.Home;
+    }
+    if (Shelf) Shelf->Lend(Places,Clip+ShadyportLootReveal::DragSpan(Items.Num())+.5);
+    return Sweep;
+}
+bool ShadyportShelfSweep::IsPile(const FShadyportShelfSweep& Sweep) { return Sweep.bPile; }
+void ShadyportShelfSweep::Open(FShadyportShelfSweep& Sweep,TFunctionRef<FQuat(FName)> Turn)
+{
+    for (int32 I=0;I<15;++I) Sweep.Open[I]=Turn(FName(ShadyportDrinkMotion::Fingers[I]));
+}
+
 void ShadyportShelfSweep::Begin(FShadyportShelfSweep& Sweep,const AShadyportCharacter& Runner,bool bMirror)
 {
+    if (Sweep.bPile)
+    {
+        Sweep.bMirror=bMirror;
+        Sweep.Crouch=Runner.bIsCrouched ? 1.f : 0.f;
+        Sweep.Heard=0;
+        const FTransform Body=Runner.GetMesh()->GetComponentTransform();
+        TArray<FVector> Spots;
+        for (const auto& Object:Sweep.Objects)
+        {
+            FVector Spot=Body.InverseTransformPosition(Object.Home.GetLocation());
+            if (bMirror) Spot.X=-Spot.X;
+            Spots.Add(Spot);
+        }
+        // Table and cart top, with the thickness of one layer of loot.
+        Sweep.Drag.Bake(Spots,Sweep.Shelf.IsValid() ? 90. : 82.6);
+        Sweep.Plan=Sweep.Drag.Pace;
+        return;
+    }
     Sweep.bMirror=bMirror;
     Sweep.Crouch=Runner.bIsCrouched ? 1.f : 0.f;
     Sweep.Taken=0;
@@ -131,12 +188,92 @@ void ShadyportShelfSweep::Begin(FShadyportShelfSweep& Sweep,const AShadyportChar
     Sweep.Plan.Bake(Spots);
 }
 
+namespace
+{
+    // The bed starts as the hand arrives and dies away with the drag. The close is heard as the backpack takes the last one.
+    constexpr double RustleAt=.33, RustleFade=.22;
+    void Cue(FShadyportShelfSweep& Sweep,const AShadyportCharacter& Runner,double T)
+    {
+        const double Was=Sweep.Heard;
+        Sweep.Heard=T;
+        if (!Runner.IsLocallyControlled() || Runner.IsBot() || !ShadyportSfx::CanPlay(Runner.GetWorld())) return;
+        const auto Crossed=[Was,T](double At) { return Was<At && T>=At; };
+        const bool bGold=Sweep.Shelf.IsValid();
+        const auto Play=[&](const TCHAR* Name,float Gain) -> UAudioComponent*
+        {
+            auto* Wave=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Audio/LootDrag/%s.%s"),Name,Name));
+            if (!Wave) return nullptr;
+            ShadyportSfx::Route(Wave);
+            return UGameplayStatics::SpawnSound2D(&Runner,Wave,Gain);
+        };
+        const double Finish=Sweep.Plan.Turnaround();
+        // Between -30 and -23 dB for the bed and -21 dB for the close, under the inventory click.
+        if (Crossed(RustleAt)) Sweep.Rustle=Play(bGold ? TEXT("LootDrag_Gold") : TEXT("LootDrag_Notes"),.13f);
+        if (auto* Rustle=Sweep.Rustle.Get(); Rustle && Crossed(Finish+.35-RustleFade)) Rustle->FadeOut(float(RustleFade),0.f);
+        // The peak is .12 s into the file.
+        if (Crossed(Finish+Inside-Arrive-.12)) Play(bGold ? TEXT("LootDrag_Gold_Close") : TEXT("LootDrag_Notes_Close"),.14f);
+    }
+
+    // When object I is inside the backpack. The last one goes with the hand.
+    double GoneAt(const FShadyportShelfSweep& Sweep,int32 I)
+    {
+        return I==Sweep.Objects.Num()-1 ? Sweep.Plan.Turnaround()+Inside-Arrive : Sweep.Plan.LeaveAt(I)+AirTime;
+    }
+    void TendPile(FShadyportShelfSweep& Sweep,const AShadyportCharacter& Runner,double T)
+    {
+        Cue(Sweep,Runner,T);
+        for (;Sweep.Objects.IsValidIndex(Sweep.Taken) && T>=GoneAt(Sweep,Sweep.Taken);++Sweep.Taken)
+        {
+            auto& Object=Sweep.Objects[Sweep.Taken];
+            if (auto* Part=Object.Flying.Get()) Part->SetVisibility(false);
+            else if (auto* Own=Object.Part.Get()) Own->SetVisibility(false);
+            Object.Flying.Reset();
+        }
+    }
+    // A component that flies. At most nine are alive, however large the pile.
+    UStaticMeshComponent* Lift(FShadyportShelfSweep& Sweep,const AShadyportCharacter& Runner,FShadyportShelfSweep::FObject& Object)
+    {
+        if (auto* Flying=Object.Flying.Get()) return Flying;
+        auto* Mesh=Object.Mesh.Get();
+        if (auto* Own=Object.Part.Get()) return Own;
+        if (!Mesh) return nullptr;
+        UStaticMeshComponent* Part=nullptr;
+        for (const auto& Each:Sweep.Spare)
+            if (auto* Free=Each.Get(); Free && !Free->GetVisibleFlag()) { Part=Free; break; }
+        if (!Part)
+        {
+            Part=NewObject<UStaticMeshComponent>(const_cast<AShadyportCharacter*>(&Runner));
+            Part->SetMobility(EComponentMobility::Movable);
+            Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Part->SetGenerateOverlapEvents(false);
+            Part->SetCanEverAffectNavigation(false);
+            Part->SetCastShadow(false);
+            Part->SetUsingAbsoluteLocation(true);
+            Part->SetUsingAbsoluteRotation(true);
+            Part->SetUsingAbsoluteScale(true);
+            Part->SetupAttachment(Runner.GetMesh());
+            Part->SetStaticMesh(Mesh);
+            Part->RegisterComponent();
+            Sweep.Spare.Add(Part);
+        }
+        else if (Part->GetStaticMesh()!=Mesh) Part->SetStaticMesh(Mesh);
+        Part->SetVisibility(true);
+        Object.Flying=Part;
+        return Part;
+    }
+}
+
 double ShadyportShelfSweep::Seconds(const FShadyportShelfSweep& Sweep) { return Sweep.Plan.Seconds(); }
 double ShadyportShelfSweep::ClipTime(const FShadyportShelfSweep& Sweep,double T) { return Sweep.Plan.ClipTime(T); }
 
 void ShadyportShelfSweep::Tend(FShadyportShelfSweep& Sweep,const AShadyportCharacter& Runner,double T,float Dt)
 {
     Sweep.Crouch=FMath::FInterpConstantTo(Sweep.Crouch,Runner.bIsCrouched ? 1.f : 0.f,Dt,5.f);
+    if (Sweep.bPile)
+    {
+        TendPile(Sweep,Runner,T);
+        return;
+    }
     if (!Sweep.Shelf.IsValid()) return;
     for (;Sweep.Objects.IsValidIndex(Sweep.Taken) && T>=Sweep.Plan.LeaveAt(Sweep.Taken)+Fly;++Sweep.Taken)
         if (auto* Part=Sweep.Objects[Sweep.Taken].Part.Get()) Part->SetVisibility(false);
@@ -144,6 +281,10 @@ void ShadyportShelfSweep::Tend(FShadyportShelfSweep& Sweep,const AShadyportChara
 
 void ShadyportShelfSweep::GiveBack(FShadyportShelfSweep& Sweep)
 {
+    for (const auto& Each:Sweep.Spare) if (auto* Part=Each.Get()) Part->DestroyComponent();
+    Sweep.Spare.Reset();
+    if (auto* Rustle=Sweep.Rustle.Get()) Rustle->FadeOut(.15f,0.f);
+    Sweep.Rustle.Reset();
     if (auto* Shelf=Sweep.Shelf.Get()) Shelf->Return();
     Sweep.Shelf.Reset();
     Sweep.Objects.Reset();
@@ -154,7 +295,8 @@ void ShadyportShelfSweep::Apply(TArrayView<FTransform> Pose,const FShadyportShel
     FView View(Pose,Runner,Turned,Sweep.bMirror);
     if (!View.Bones || Weight<=0.) return;
     const FRig& Rig=View.Bones->Rig;
-    FSweep(Rig,View.Bones->Foot,*View.Grip,View.Solved,Sweep.Plan,T,Sweep.Crouch,Runner.Loot.Legs).Run(Weight);
+    if (Sweep.bPile) FDrag(Rig,View.Bones->Foot,*View.Grip,Sweep.Open,View.Solved,Sweep.Drag,T,Sweep.Crouch,Runner.Loot.Legs).Run(Weight);
+    else FSweep(Rig,View.Bones->Foot,*View.Grip,View.Solved,Sweep.Plan,T,Sweep.Crouch,Runner.Loot.Legs).Run(Weight);
     if (Sweep.bMirror) Rig.Flip(View.Solved);
     for (int32 I=Rig.Pelvis;I<Pose.Num();++I)
     {
@@ -192,5 +334,32 @@ void ShadyportShelfSweep::Place(TArrayView<const FTransform> Pose,const FShadypo
         const FQuat Turn=FQuat(FVector::UpVector,FMath::DegreesToRadians(Spin*U))*Home.GetRotation();
         const FVector Size=Home.GetScale3D()*FMath::Lerp(1.,FMath::Min(.32,12./FMath::Max(1.,Long)),Ease(0.,1.,U));
         Part->SetWorldTransform(FTransform(Turn,Centre-Turn.RotateVector(Middle*Size),Size));
+    }
+}
+
+void ShadyportShelfSweep::PlacePile(TArrayView<const FTransform> Pose,FShadyportShelfSweep& Sweep,const AShadyportCharacter& Runner,
+    double T,double Turned,const FVector& Carried,const FVector& Mouth)
+{
+    FView View(Pose,Runner,Turned,Sweep.bMirror);
+    if (!View.Bones) return;
+    const FDrag Solver(View.Bones->Rig,View.Bones->Foot,*View.Grip,Sweep.Open,View.Solved,Sweep.Drag,T,Sweep.Crouch,Runner.Loot.Legs);
+    const FTransform World=Runner.GetMesh()->GetComponentTransform();
+    const FVector Bag=View.In(Mouth), Hand=View.In(Carried);
+    const bool bUnder=Sweep.Shelf.IsValid();
+    for (int32 I=Sweep.Taken;I<Sweep.Objects.Num();++I)
+    {
+        const double Since=T-Sweep.Plan.LeaveAt(I);
+        if (Since<0.) break;
+        auto& Object=Sweep.Objects[I];
+        auto* Part=Lift(Sweep,Runner,Object);
+        const UStaticMesh* Mesh=Part ? Part->GetStaticMesh().Get() : nullptr;
+        if (!Mesh) continue;
+        if (Since>=HopTime && !Object.Met) Object.Met=Solver.Palm();
+        const FVector From=View.In(World.InverseTransformPosition(Object.Home.GetLocation()));
+        const FFlown At=I==Sweep.Objects.Num()-1 ? Solver.Last(From,Hand,Since,bUnder) :
+            Solver.Fly(From,Object.Met.Get(Solver.Palm()),Bag,Since,bUnder);
+        const FQuat Turn=FQuat(FVector::UpVector,FMath::DegreesToRadians(Sweep.bMirror ? -At.Spin : At.Spin))*Object.Home.GetRotation();
+        const FVector Size=Object.Home.GetScale3D()*At.Size;
+        Part->SetWorldTransform(FTransform(Turn,World.TransformPosition(View.Out(At.At))-Turn.RotateVector(Mesh->GetBoundingBox().GetCenter()*Size),Size));
     }
 }

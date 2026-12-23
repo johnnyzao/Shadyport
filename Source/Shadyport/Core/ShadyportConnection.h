@@ -139,15 +139,21 @@ public:
     void CloseFieldInventory();
     int32 FieldLootValue(bool IncludeSaleBonus=true) const;
     void CashTick(AShadyportCharacter& Runner);
+    void PileTick(AShadyportCharacter& Runner);
     bool CashKey(FKey Key,EInputEvent Event);
     int32 PocketCash() const;
     bool TakeCash(int32 Amount);
     TWeakObjectPtr<AActor> CashDesk;
     TWeakObjectPtr<class UInstancedStaticMeshComponent> CashPile,CashLoose;
     ShadyportCashRules::Layout CashLayout;
-    int32 CashBalance=0,CashAmount=0,CashSlot=0;
-    double CashStart=0;
-    bool bCashNear=false,bCashDone=false,bCashTaking=false,bCashHeld=false,bCashDirty=true;
+    // Credits left on the table, credits of the place being taken, and the places of this press in the order they leave.
+    int32 CashBalance=0,CashAmount=0;
+    TArray<int32> CashQueue;
+    int32 CashNext=0;
+    double CashStart=0,CashPressed=0;
+    bool bCashNear=false,bCashTaking=false,bCashDirty=true;
+    // When the key asked for the gold cart. The gesture waits a moment for the runner to stop.
+    double PileAsked=-1;
     // Puts cash in the backpack, in stacks of up to ShadyportFieldGrid::CashStack. All of it or none.
     bool GrantFieldCash(int32 Amount);
     bool GrantMissionPicks(int32 Count);
@@ -182,7 +188,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerUseLoose(int32 Revision,AActor* Target);
     UFUNCTION(Server,Reliable) void ServerFieldAccess(int32 Request,uint8 Mode,AActor* Target);
     UFUNCTION(Server,Reliable) void ServerFieldDelete(int32 Request,int32 Item);
-    // One press empties a shelf into the backpack, armful by armful.
+    // One press empties a shelf or a gold cart into the backpack.
     UFUNCTION(Server,Reliable) void ServerEmptyShelf(class AShadyportFieldCache* Shelf);
     UFUNCTION(Server,Reliable) void ServerFieldMove(int32 Request,int32 Item,uint8 Zone,int32 Cell);
     UFUNCTION(Server,Reliable) void ServerFieldUse(int32 Item);

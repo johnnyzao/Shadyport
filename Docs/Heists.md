@@ -127,7 +127,7 @@ Every piece that opens asks for the key held down, with a lockpick, crowbar, key
 | Register | 3 s |
 | Small safe, store safe, wall safe | 5 s |
 | Bookcase, shop shelf | One press takes everything on the boards |
-| Gold cart | One press: its loot is in plain sight |
+| Gold cart | One press takes the bars that fit, only standing still |
 
 Display cases, street crates, ATMs, deposit boxes, the shipping container, the gun cabinets and the large drilled safe keep their own times. In the TestZone town no piece asks for a tool and none takes more than 5 s.
 
@@ -180,5 +180,13 @@ Walking out of reach, firing or opening the inventory stops it, and what was tak
 Books, tins and other decoration go into the sack too. The hand passes every board that holds something, from the bottom up, and the row of a board counts as one object, so a shelf with a single item is also emptied whole. At the end only loot that did not fit stays. They are separate rows, one for each board without loot (`AShadyportFieldCache::Dress` and `Undress`), and return with the refill. So far only the TestZone shelves are dressed.
 
 The server keeps the contents and publishes only number, kind and place (`AShadyportFieldCache::Expose`). `ServerEmptyShelf` runs the same checks as the window, for every item: reach, permission, alarm and space. Each item is one component, without shadow or collision, hidden beyond 18 m. Bottles, tobacco, perfume and medicine boxes have [their own models](../Assets/Environments/Interiors/ShelfGoods/README.md). Kinds without a model show the tied sack.
+
+### Piles
+
+The cash table and the gold cart have no window either. One press drags a hand over the pile, from the far side to the free shoulder, and the loot flies one by one over that shoulder into the backpack. It takes whatever fits. The drag lasts 0.4 to 3 s depending on the number of objects, plus 1.1 s for the start and the end, which are the clip of the desk money. A single object uses that clip alone.
+
+It only runs while the player stands still, on foot, crouched or not. A press on arrival waits up to 0.6 s for the player to stop. Moving, firing or opening the inventory ends it: what has left the pile is in the backpack and the rest stays where it was. Stacks leave from the top, so an interrupted table never has money floating (`Layout::Haul` in [ShadyportCashRules.h](../Source/Shadyport/Gameplay/ShadyportCashRules.h)).
+
+The gold cart uses the server path of the shelves, item by item. The path of the hand and the flight are in [ShadyportDragSolver.inl](../Source/Shadyport/Visuals/Characters/ShadyportDragSolver.inl), at most nine objects are in the air at once, without shadows, and the sounds are in [LootDrag](../Assets/Shared/Audio/LootDrag/README.md). Safes and car boots do not use it, because their loot is not in sight.
 
 [ShadyportLootReveal.h](../Source/Shadyport/Gameplay/ShadyportLootReveal.h) holds the times and shapes, and `python Tests/loot_reveal.py` checks them.

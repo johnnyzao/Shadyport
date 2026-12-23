@@ -24,11 +24,74 @@ namespace ShadyportCashRules
         {-3.9,49,0}, {-3.9,33.5,0}, {-0.2,41.25,9}, {-3.9,64.5,0}, {-0.2,56.75,9}, {3.5,49,18},
         {-11.9,0,0}
     };
+    constexpr double Off(double A,double B) { return A<B ? B-A : A-B; }
+    // The second stack lies on the first.
+    constexpr bool RestsOn(const Spot& Under,const Spot& Over)
+    {
+        return Off(Over.Z-Under.Z,Height(Stack))<.1 && Off(Over.X,Under.X)<4 && Off(Over.Y,Under.Y)<8;
+    }
     struct Layout
     {
+        // One bit for each stack on the table. Slots stands for the loose bundles.
+        unsigned long long Held=0;
         int Full=0, Loose=0;
-        void Set(int Balance) { Full=Visible(Balance)/Stack; Loose=Visible(Balance)%Stack; }
-        // Slot of the next withdrawal: the last full stack, or the loose bundles when they are all that is left.
-        int Target() const { return Full ? Full-1 : Slots; }
+        void Set(int Balance)
+        {
+            Full=Visible(Balance)/Stack;
+            Loose=Visible(Balance)%Stack;
+            Held=(1ull<<Full)-1;
+        }
+        int Balance() const { return Full*Stack+Loose; }
+        bool Has(int Slot) const { return Slot==Slots ? Loose>0 : (Held>>Slot&1)!=0; }
+        int Worth(int Slot) const { return !Has(Slot) ? 0 : Slot==Slots ? Loose : Stack; }
+        void Take(int Slot)
+        {
+            if (!Has(Slot)) return;
+            if (Slot==Slots) { Loose=0; return; }
+            Held&=~(1ull<<Slot);
+            --Full;
+        }
+        // What one press takes: at most Wanted places within Reach of a runner at Y, nearest first, never one with another on
+        // top. They come out in the order the hand passes, ending on the side of the free shoulder: 1 towards +Y, -1 towards -Y.
+        // Stopping halfway always leaves a pile that stands.
+        int Haul(double Y,double Reach,int Shoulder,int Wanted,int (&Out)[Slots+1]) const
+        {
+            Layout Rest=*this;
+            bool Chosen[Slots+1]={};
+            int Count=0;
+            for (;Count<Wanted;++Count)
+            {
+                int Best=-1;
+                for (int I=0;I<=Slots;++I)
+                    if (Off(Spots[I].Y,Y)<=Reach && Rest.Free(I) && (Best<0 || Off(Spots[I].Y,Y)<Off(Spots[Best].Y,Y))) Best=I;
+                if (Best<0) break;
+                Chosen[Best]=true;
+                Rest.Take(Best);
+            }
+            Rest=*this;
+            for (int N=0;N<Count;++N)
+            {
+                int Best=-1;
+                for (int I=0;I<=Slots;++I)
+                    if (Chosen[I] && Rest.Free(I) && (Best<0 || Before(I,Best,Shoulder))) Best=I;
+                Out[N]=Best;
+                Rest.Take(Best);
+            }
+            return Count;
+        }
+        // Nothing lies on it.
+        bool Free(int Slot) const
+        {
+            if (!Has(Slot)) return false;
+            for (int I=0;I<Slots && Slot<Slots;++I) if (Has(I) && RestsOn(Spots[Slot],Spots[I])) return false;
+            return true;
+        }
+    private:
+        static bool Before(int A,int B,int Shoulder)
+        {
+            const double Side=(Spots[A].Y-Spots[B].Y)*Shoulder;
+            if (Off(Side,0)>1) return Side<0;
+            return Off(Spots[A].Z,Spots[B].Z)>.1 ? Spots[A].Z>Spots[B].Z : Spots[A].X<Spots[B].X;
+        }
     };
 }

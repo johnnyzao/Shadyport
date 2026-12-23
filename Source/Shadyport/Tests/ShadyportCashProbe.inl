@@ -2,31 +2,22 @@
     static const bool bCashProbe=FParse::Param(FCommandLine::Get(),TEXT("CashProbe"));
     if (!bCashProbe) return;
 
+    // Start is what lies on the table before the press, -1 for a full one. Table is what stays, -1 when the backpack decides.
     struct FCashProbeStep
     {
-        bool bRefill;
         int32 Start;
         int32 Table;
-        int32 Total;
-        int32 Instances;
-        bool bHold;
         const TCHAR* Shot;
     };
     static const FCashProbeStep Usual[]={
-        // One pickup, four held in a row, two held from one end of the table to the other, a short table, the loose bundles and a refill.
-        {false,-1,2050000,2100000,41,false,TEXT("one-taken.png")},
-        {false,-1,1850000,2100000,37,true,nullptr},
-        {false,1700000,1600000,1950000,32,true,nullptr},
-        {false,765000,715000,1115000,14,false,TEXT("short-table.png")},
-        {false,15000,0,415000,0,false,TEXT("empty-table.png")},
-        {true,-1,2050000,2515000,41,false,nullptr},
+        // Four stacks, a single one, the loose bundles, seven stacks with loose bundles and a full table with little room left.
+        {200000,0,TEXT("empty-table.png")},
+        {50000,0,nullptr},
+        {15000,0,nullptr},
+        {365000,0,nullptr},
+        {-1,-1,TEXT("after-full.png")},
     };
-    static const FCashProbeStep Places[]={
-        {false,-1,2050000,2100000,41,false,nullptr},
-        {false,1250000,1200000,1300000,24,false,nullptr},
-        {false,1450000,1400000,1550000,28,false,nullptr},
-        {false,2050000,2000000,2200000,40,false,nullptr},
-    };
+    static const FCashProbeStep Places[]={{-1,-1,nullptr}};
     static const TArrayView<const FCashProbeStep> Steps=FParse::Param(FCommandLine::Get(),TEXT("CashProbePlaces"))
         ? MakeArrayView(Places) : MakeArrayView(Usual);
     struct FCashProbeState
@@ -37,7 +28,7 @@
         double ExitAt=0;
         bool bPositioned=false;
         bool bStarted=false;
-        bool bReleased=false;
+        int32 Total=0;
         bool bSawGrip=false;
         bool bStartShot=false;
         int32 Capture=0;
@@ -125,34 +116,26 @@
             }
         }
         Runner.SetActorHiddenInGame(false);
-        if (Step.Start>=0 && CashBalance!=Step.Start)
+        if (const int32 Start=Step.Start<0 ? CashDeskSim::Cap : Step.Start; CashBalance!=Start)
         {
-            CashBalance=Step.Start;
+            CashBalance=Start;
             bCashDirty=true;
             return;
         }
-        if (Step.bRefill)
+        Probe.Total=CashBalance+PocketCash();
+        if (!Press(EKeys::E,IE_Pressed))
         {
-            Press(EKeys::T,IE_Pressed);
-            Press(EKeys::T,IE_Released);
-            if (CashBalance!=0) { Fail(TEXT("T refilled the table")); return; }
-            CashBalance=CashDeskSim::Cap;
-            bCashDirty=true;
-        }
-        if (CashBalance+PocketCash()!=Step.Total || !Press(EKeys::E,IE_Pressed))
-        {
-            Fail(TEXT("wrong starting funds or key was not consumed"));
+            Fail(TEXT("key was not consumed"));
             return;
         }
-        if (!Step.bHold) Press(EKeys::E,IE_Released);
+        Press(EKeys::E,IE_Released);
         Probe.bStarted=true;
-        Probe.bReleased=!Step.bHold;
         Probe.bSawGrip=false;
-        Probe.Deadline=ProbeTime+(Step.bHold ? 50. : 6.);
+        Probe.Deadline=ProbeTime+8.;
         return;
     }
 
-    if (CashBalance+PocketCash()!=Step.Total)
+    if (CashBalance+PocketCash()!=Probe.Total)
     {
         Fail(TEXT("a transfer did not conserve credits"));
         return;
@@ -229,15 +212,12 @@
         }
         Probe.bSawGrip=true;
     }
-    if (CashBalance!=Step.Table) return;
-    if (!Probe.bReleased)
-    {
-        Press(EKeys::E,IE_Released);
-        Probe.bReleased=true;
-    }
+    // A pile has no object of its own: its stacks fly one by one.
+    if (Runner.Loot.Item.Sweep && ShadyportLootGesture::Phase(Runner)>.2) Probe.bSawGrip=true;
     if (CashAmount || bCashTaking) return;
-    if (!Probe.bSawGrip || CashPile->GetInstanceCount()!=Step.Instances ||
-        CashLoose->GetInstanceCount()!=ShadyportCashRules::Count(Step.Table%ShadyportCashRules::Stack))
+    if (!Probe.bSawGrip || (Step.Table>=0 ? CashBalance!=Step.Table : CashBalance>=CashDeskSim::Cap) ||
+        CashPile->GetInstanceCount()!=CashBalance/ShadyportCashRules::Stack ||
+        CashLoose->GetInstanceCount()!=ShadyportCashRules::Count(CashBalance%ShadyportCashRules::Stack))
     {
         Fail(TEXT("the final meshes or sampled grip did not match the transfer"));
         return;

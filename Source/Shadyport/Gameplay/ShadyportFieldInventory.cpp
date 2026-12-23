@@ -9,6 +9,7 @@
 #include "ShadyportAlpha.h"
 #include "ShadyportBlock.h"
 #include "ShadyportFieldCache.h"
+#include "ShadyportLootReveal.h"
 #include "ShadyportBay.h"
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportPlayerState.h"
@@ -1016,8 +1017,8 @@ static constexpr int32 QuietRequest=-1;
 void AShadyportPlayerController::ServerEmptyShelf_Implementation(AShadyportFieldCache* Shelf)
 {
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
-    if (!Shelf || !Shelf->IsShelf() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
-        !Shelf->CanReach(*Runner)) return;
+    if (!Shelf || !Shelf->InSight() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
+        !Shelf->CanReach(*Runner) || (Shelf->IsCart() && Runner->GetVelocity().Size()>ShadyportLootReveal::DragMoves)) return;
     // What will really go, tried on a copy of the backpack in the same order. The gesture shows exactly these objects.
     const bool bThief=ShadyportRoles::CanRob(*Runner);
     bool bForbidden=false,bLoot=false;
@@ -1075,7 +1076,7 @@ void AShadyportPlayerController::ServerEmptyShelf_Implementation(AShadyportField
     if (ShelfPlan.Num()==1) { AdvanceShelf(); return; }
     Runner->ShowSweep(Shelf,Places);
     GetWorldTimerManager().SetTimer(ShelfTimer,this,&AShadyportPlayerController::AdvanceShelf,
-        float(ShadyportLootReveal::SweepGap(ShelfPlan.Num())),true,float(ShadyportLootReveal::SweepFirst));
+        float(Shelf->IsCart() ? ShadyportLootReveal::DragGap(ShelfPlan.Num()) : ShadyportLootReveal::SweepGap(ShelfPlan.Num())),true,float(ShadyportLootReveal::SweepFirst));
 }
 
 void AShadyportPlayerController::ReleaseShelf()
@@ -1097,7 +1098,8 @@ void AShadyportPlayerController::AdvanceShelf()
     };
     // Walking away, a shot, the inventory or another piece of furniture ends it. What was taken stays taken.
     if (!Shelf || !Runner || GetPawn()!=Runner || Runner->Out() || Runner->Downed() || FieldAuthorityMode || !ShelfPlan.IsValidIndex(ShelfNext) ||
-        OpeningFurniture.IsValid() || Runner->ShotAge()<Runner->Clock()-ShelfSince || !Shelf->CanReach(*Runner))
+        OpeningFurniture.IsValid() || Runner->ShotAge()<Runner->Clock()-ShelfSince || !Shelf->CanReach(*Runner) ||
+        (Shelf->IsCart() && Runner->GetVelocity().Size()>ShadyportLootReveal::DragMoves))
     {
         Interrupt();
         return;
@@ -1171,7 +1173,7 @@ int32 AShadyportPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8
     {
         if (!bFromDrawer || bShelfQuiet) return;
         const auto* Left=Find(*External,ItemId);
-        if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind,LootCount>=CashStack,LootFrom,!Drawer->IsShelf());
+        if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind,LootCount>=CashStack,LootFrom,!Drawer->InSight());
     };
     if (Source==External && (IsValuable(Item.Kind) || Item.Kind==Case))
     {

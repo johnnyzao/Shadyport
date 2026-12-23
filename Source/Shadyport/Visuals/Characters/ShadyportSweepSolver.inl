@@ -205,7 +205,7 @@ namespace ShadyportSweepMotion
             return Out;
         }
 
-    private:
+    protected:
         const int32 Foot;
         const FGrip& Grip;
         const FPlan& Plan;
@@ -267,26 +267,30 @@ namespace ShadyportSweepMotion
         // The hand with the sack passes in front of the boards.
         void Reach(double Weight)
         {
+            const FSpot C=Plan.At(T,Crouch);
+            const double Tilt=std::sqrt(32.);
+            Pass(Weight,FVector(C.X,35.-2.*Crouch+std::fmax(0.,C.Z-100.)*.12,C.Z),Axis(0,-4./Tilt,-4./Tilt,Tilt)*Axis(1,0,0,R.Straight-8.));
+        }
+        // From the arm of the clip to Want and back. Held is the wrist on the way, relative to the forearm.
+        void Pass(double Weight,const FVector& Want,const FQuat& Held)
+        {
             const FVector O=S.P[R.Upper], G=S.P[R.Hand], Out=Unit(Across(S.P[R.Lower]-O,Unit(G-O)));
             const FQuat Wrist=Back(S.Q[R.Lower])*S.Q[R.Hand];
-            const FSpot C=Plan.At(T,Crouch), V=Plan.Speed(T,Crouch);
+            const FSpot V=Plan.Speed(T,Crouch);
             const double Arm=Smooth(0.,Arrive,T)*(1.-Smooth(End+.02,End+.28,T))*Weight;
             const double Deep=Smooth(.12,Arrive+.02,T)*(1.-Smooth(End+.08,End+.28,T))*Weight;
-            const double Far=35.-2.*Crouch+std::fmax(0.,C.Z-100.)*.12;
-            FVector Goal=Lerp(G,FVector(C.X,Far,C.Z),Arm);
+            FVector Goal=Lerp(G,Want,Arm);
             // It goes up close to the body first and only then ahead.
-            const double Ahead=Lerp(std::fmin(G.Y,T<Arrive+.02 ? 35. : 34.),Far,Deep);
+            const double Ahead=Lerp(std::fmin(G.Y,T<Arrive+.02 ? 35. : 34.),Want.Y,Deep);
             const double Own=T>End ? Smooth(End+.1,End+.28,T) : T<.2 ? 1.-Smooth(0.,.2,T) : 0.;
             Goal.Y=Lerp(G.Y,Lerp(Ahead,G.Y,Own),Weight);
 
             const FVector Line=Unit(Goal-O);
             const FQuat F=Chest().Q;
             const FVector Down=Unit(Across(Rotate(F,FVector(0,-.35,-1)),Line)), Wide=Unit(Across(Rotate(F,FVector(1,-.25,0)),Line));
-            const double Open=Lerp(26.,54.,Clamp01((C.Z-60.)/85.))*Rad;
+            const double Open=Lerp(26.,54.,Clamp01((Want.Z-60.)/85.))*Rad;
             const FVector Elbow=Unit(Lerp(Out,Unit(Down*std::cos(Open)+Wide*std::sin(Open)),Arm));
             // The wrist trails a little behind the hand.
-            const double Tilt=std::sqrt(32.);
-            const FQuat Held=Axis(0,-4./Tilt,-4./Tilt,Tilt)*Axis(1,0,0,R.Straight-8.);
             const FQuat Trail=Axis(0,1,0,Limit(V.X*.07,-9.,9.)*Arm)*Axis(0,0,1,Limit(V.Z*.05,-8.,8.)*Arm);
             FSolver::Reach(Goal,Elbow,Mix(Wrist,Normal(Held*Trail),Arm),true);
         }
@@ -299,16 +303,17 @@ namespace ShadyportSweepMotion
         }
         struct FPart { FVector A, B; double Radius; };
 
-        // A ball out of the head, the neck, the torso and the free arm.
-        FVector Keep(FVector C,double Radius) const
+        // A ball out of the head, the neck, the torso and the free arm, unless that arm carries it.
+        FVector Keep(FVector C,double Radius,bool bArm=true) const
         {
             const FVector Neck_=S.P[R.Neck[0]], Head=S.P[R.Neck[2]], Up=Unit(Head-Neck_), L=S.P[R.Upper], Q=S.P[R.Other];
             const FVector Waist=S.P[R.Spine[2]], Breast=S.P[R.Spine[4]], Behind=Unit(Cross(Breast-Waist,Q-L))*6., Elbow=S.P[R.Lower];
             const FPart Parts[]={{Waist,Breast,14.5},{Waist+Behind,(Breast+Neck_)*.5+Behind,14.5},{L,Q,9.},{Neck_,Head,8.},
                 {Head+Up*3.,Head+Up*12.,11.},{L,Elbow,6.5},{Elbow,Lerp(Elbow,S.P[R.Hand],.75),5.}};
             for (int32 Pass=0;Pass<5;++Pass)
-                for (const FPart& Part:Parts)
+                for (int32 I=0;I<(bArm ? 7 : 5);++I)
                 {
+                    const FPart& Part=Parts[I];
                     const FVector Apart=C-Nearest(C,Part.A,Part.B);
                     const double D=Length(Apart), Need=Part.Radius+Radius+1.;
                     if (D>.1 && D<Need) C=C+Apart*((Need-D)/D);

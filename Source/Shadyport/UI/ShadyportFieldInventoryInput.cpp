@@ -701,9 +701,13 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
         }
         if (auto* Box=AShadyportFieldCache::Nearby(Runner))
         {
-            if (Box->IsShelf() && !FieldOpen())
+            if (Box->InSight() && !FieldOpen())
             {
-                if (Box->Shown().Num()) ServerEmptyShelf(Box);
+                if (Box->Shown().Num())
+                {
+                    if (Box->IsCart()) PileAsked=GetWorld()->GetTimeSeconds();
+                    else ServerEmptyShelf(Box);
+                }
                 return true;
             }
             RequestField(Mode(EMode::Loot),Box);
