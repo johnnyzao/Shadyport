@@ -1,0 +1,37 @@
+100 Lockpick
+101 Crowbar
+102 Corner Store 1 key
+103 Corner Store 2 key
+104 Corner Store 3 key
+105 Medical pass
+106 Drill
+107 Police pass
+108 Bank pass
+110 Silver cutlery
+111 Portable radio
+112 Bottle of liquor
+113 Tobacco
+114 Perfume
+115 Mobile phone
+116 Digital camera
+117 Ring
+118 Game console
+119 Medicine box
+120 Necklace
+121 Laptop
+122 Antique coins
+123 Surgical supplies
+124 Documents
+125 Diamonds
+126 Painting
+127 Statuette
+128 Server
+129 Antibiotics crate
+130 Gold bar
+131 Antique violin
+132 Bahia crown
+133 Evidence bag
+134 Special cargo
+135 Red sails
+136 Blue lighthouse
+137 White bridge

@@ -63,7 +63,7 @@ void UShadyportPremiumStore::BeginStore(int32 InitialPage)
     for (int32 I = 0; I < ShadyportSC::CosmeticCount; ++I)
     {
         const TCHAR* Name = Shipyard::IdForName(ShadyportSC::Products()[I].Weapon);
-        const FString Path = FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/T_Hotbar_%s.T_Hotbar_%s"), Name, Name);
+        const FString Path = FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/V3Adaptive/T_Hotbar_%s.T_Hotbar_%s"), Name, Name);
         Icons.Add(LoadObject<UTexture2D>(nullptr, *Path));
     }
     Page = FMath::Clamp(InitialPage, 0, 5);

@@ -31,9 +31,9 @@ def main():
         model_id = re.sub("[- ]", "", name)
         assert row == (model_id, name), row
         assert f'{{TEXT("{name}"),' not in translations, name
-        assert (CONTENT / f"Art/HUD/Hotbar/T_Hotbar_{model_id}.uasset").is_file(), name
+        assert (CONTENT / f"Art/HUD/Hotbar/V3Adaptive/T_Hotbar_{model_id}.uasset").is_file(), name
         for rarity in range(minimum, 6):
-            path = CONTENT / f"Art/Clay/HUD/Inventory/Weapons/T_Weapon_{model_id}_{rarity}.uasset"
+            path = CONTENT / f"Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_{model_id}_{rarity}.uasset"
             assert path.is_file(), path
             cards += 1
     for package in re.findall(r'"/Game/Shadyport/([^"]+)"', designs):

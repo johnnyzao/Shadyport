@@ -38,7 +38,7 @@ namespace
         if (IsUtility(Kind)) return GrenadePicture(Kind-UtilityBase);
         if (IsAmmo(Kind)) return AmmoPicture(Kind-AmmoBase);
         if (IsPouch(Kind)) return PouchPicture();
-        if (!ShadyportTrade::Valid(Kind) && !ShadyportTrade::TrialKit(Kind) && Kind!=Silk && Kind!=Watch && Kind!=Case)
+        if (!ShadyportTrade::Valid(Kind) && !ShadyportTrade::TrialKit(Kind) && !HasLootIcon(Kind))
             return nullptr;
         static TMap<uint8,TWeakObjectPtr<UTexture2D>> Textures;
         auto& Entry=Textures.FindOrAdd(IsVest(Kind) ? uint8(ShadyportTrade::Harbor) : Kind);
@@ -54,12 +54,12 @@ namespace
                 Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/T_Duffel_Icon2D.T_Duffel_Icon2D"));
                 return Entry.Get();
             }
-            const auto Asset=FString::Printf(TEXT("T_Field_%d"),Kind);
             Entry=LoadObject<UTexture2D>(nullptr,
                 Kind==ShadyportTrade::Pills ? TEXT("/Game/Shadyport/Equipment/Pills/Icons2D/T_Supply_Painkillers.T_Supply_Painkillers") :
-                Kind==ShadyportTrade::MedicKit ? TEXT("/Game/Shadyport/Equipment/MedicKit/Icons2D/T_Supply_MedicKit.T_Supply_MedicKit") :
+                Kind==ShadyportTrade::MedicKit ? TEXT("/Game/Shadyport/Equipment/MedicKit/Icons2D/V3Adaptive/T_Supply_MedicKit.T_Supply_MedicKit") :
+                Kind==ShadyportTrade::Plate ? TEXT("/Game/Shadyport/Equipment/ArmorPlate/V3Adaptive/T_Field_19.T_Field_19") :
                 Kind==ShadyportTrade::RepairKit ? TEXT("/Game/Shadyport/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
-                *FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/%s.%s"),*Asset,*Asset));
+                *FieldIconPath(Kind));
         }
         return Entry.Get();
     }
@@ -70,6 +70,19 @@ namespace
         const uint8 Rarity=IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Def.Rarity;
         FItem Result{Item.Id,Def.Name,Def.Detail,Def.Value,Rarity,Def.Width,Def.Height,Item.Cell,Icon(Item.Kind,Rarity),Item.Kind==Case};
         Result.Count=Item.Count;
+        // Principal axes measured from the V3 alpha silhouettes.
+        if (Def.Width!=Def.Height && !IsWeapon(Item.Kind))
+        {
+            if (ShadyportTrade::TrialKit(Item.Kind)) Result.IconAxis=26.f;
+            else if (Item.Kind==ShadyportTrade::Syringe) Result.IconAxis=59.f;
+            else if (Item.Kind==101) Result.IconAxis=47.f;
+            else if (Item.Kind==Watch) Result.IconAxis=49.f;
+            else if (Item.Kind==ShadyportTrade::RepairKit) Result.IconAxis=32.f;
+            else if (Item.Kind==ShadyportTrade::MedicKit) Result.IconAxis=36.f;
+            else if (Item.Kind==133) Result.IconAxis=41.f;
+            else if (Item.Kind>=132 && Item.Kind<=137) Result.IconAxis=34.f;
+            else Result.IconAxis=38.f;
+        }
         if (Item.Kind==Cash)
         {
             Result.bCash=true;

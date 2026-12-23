@@ -460,7 +460,9 @@ namespace ShadyportStudio
 
     FSubject Weapon(int32 Design)
     {
-        return Design>=0 && Design<Shipyard::Count ? Mesh(Shipyard::Designs[Design].MeshPath()) : FSubject();
+        if (Design<0 || Design>=Shipyard::Count) return {};
+        const TCHAR* Id=Shipyard::Designs[Design].Id;
+        return Card(FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/V3Adaptive/T_Hotbar_%s.T_Hotbar_%s"),Id,Id));
     }
 
     FSubject Utility(int32 Kind)

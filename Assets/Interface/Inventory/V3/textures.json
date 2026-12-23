@@ -1,0 +1,1024 @@
+[
+  {
+    "item": "Armor plate",
+    "target": "Equipment/ArmorPlate/V3Adaptive/T_Field_19",
+    "file": "Textures/T_Field_19.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Armor plate",
+    "target": "Equipment/ArmorPlate/T_Supply_ArmorPlate_Card",
+    "file": "Textures/T_Supply_ArmorPlate_Card.png",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "item": "Lockpick",
+    "target": "Art/Clay/HUD/Inventory/T_Field_100",
+    "file": "Textures/T_Field_100.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Crowbar",
+    "target": "Art/Clay/HUD/Inventory/T_Field_101",
+    "file": "Textures/T_Field_101.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Corner Store 1 key",
+    "target": "Art/Clay/HUD/Inventory/T_Field_102",
+    "file": "Textures/T_Field_102.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Corner Store 2 key",
+    "target": "Art/Clay/HUD/Inventory/T_Field_103",
+    "file": "Textures/T_Field_103.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Corner Store 3 key",
+    "target": "Art/Clay/HUD/Inventory/T_Field_104",
+    "file": "Textures/T_Field_104.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Medical pass",
+    "target": "Art/Clay/HUD/Inventory/T_Field_105",
+    "file": "Textures/T_Field_105.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Drill",
+    "target": "Art/Clay/HUD/Inventory/T_Field_106",
+    "file": "Textures/T_Field_106.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Police pass",
+    "target": "Art/Clay/HUD/Inventory/T_Field_107",
+    "file": "Textures/T_Field_107.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bank pass",
+    "target": "Art/Clay/HUD/Inventory/T_Field_108",
+    "file": "Textures/T_Field_108.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Silver cutlery",
+    "target": "Art/Clay/HUD/Inventory/T_Field_110",
+    "file": "Textures/T_Field_110.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Portable radio",
+    "target": "Art/Clay/HUD/Inventory/T_Field_111",
+    "file": "Textures/T_Field_111.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bottle of liquor",
+    "target": "Art/Clay/HUD/Inventory/T_Field_112",
+    "file": "Textures/T_Field_112.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Tobacco",
+    "target": "Art/Clay/HUD/Inventory/T_Field_113",
+    "file": "Textures/T_Field_113.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Perfume",
+    "target": "Art/Clay/HUD/Inventory/T_Field_114",
+    "file": "Textures/T_Field_114.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Mobile phone",
+    "target": "Art/Clay/HUD/Inventory/T_Field_115",
+    "file": "Textures/T_Field_115.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Digital camera",
+    "target": "Art/Clay/HUD/Inventory/T_Field_116",
+    "file": "Textures/T_Field_116.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Ring",
+    "target": "Art/Clay/HUD/Inventory/T_Field_117",
+    "file": "Textures/T_Field_117.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Game console",
+    "target": "Art/Clay/HUD/Inventory/T_Field_118",
+    "file": "Textures/T_Field_118.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Medicine box",
+    "target": "Art/Clay/HUD/Inventory/T_Field_119",
+    "file": "Textures/T_Field_119.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Necklace",
+    "target": "Art/Clay/HUD/Inventory/T_Field_120",
+    "file": "Textures/T_Field_120.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Laptop",
+    "target": "Art/Clay/HUD/Inventory/T_Field_121",
+    "file": "Textures/T_Field_121.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Antique coins",
+    "target": "Art/Clay/HUD/Inventory/T_Field_122",
+    "file": "Textures/T_Field_122.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Surgical supplies",
+    "target": "Art/Clay/HUD/Inventory/T_Field_123",
+    "file": "Textures/T_Field_123.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Documents",
+    "target": "Art/Clay/HUD/Inventory/T_Field_124",
+    "file": "Textures/T_Field_124.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Diamonds",
+    "target": "Art/Clay/HUD/Inventory/T_Field_125",
+    "file": "Textures/T_Field_125.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Painting",
+    "target": "Art/Clay/HUD/Inventory/T_Field_126",
+    "file": "Textures/T_Field_126.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Statuette",
+    "target": "Art/Clay/HUD/Inventory/T_Field_127",
+    "file": "Textures/T_Field_127.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Server",
+    "target": "Art/Clay/HUD/Inventory/T_Field_128",
+    "file": "Textures/T_Field_128.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Antibiotics crate",
+    "target": "Art/Clay/HUD/Inventory/T_Field_129",
+    "file": "Textures/T_Field_129.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Gold bar",
+    "target": "Art/Clay/HUD/Inventory/T_Field_130",
+    "file": "Textures/T_Field_130.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Antique violin",
+    "target": "Art/Clay/HUD/Inventory/T_Field_131",
+    "file": "Textures/T_Field_131.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bahia crown",
+    "target": "Art/Clay/HUD/Inventory/T_Field_132",
+    "file": "Textures/T_Field_132.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Evidence bag",
+    "target": "Art/Clay/HUD/Inventory/T_Field_133",
+    "file": "Textures/T_Field_133.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Special cargo",
+    "target": "Art/Clay/HUD/Inventory/T_Field_134",
+    "file": "Textures/T_Field_134.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Red sails",
+    "target": "Art/Clay/HUD/Inventory/T_Field_135",
+    "file": "Textures/T_Field_135.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Blue lighthouse",
+    "target": "Art/Clay/HUD/Inventory/T_Field_136",
+    "file": "Textures/T_Field_136.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "White bridge",
+    "target": "Art/Clay/HUD/Inventory/T_Field_137",
+    "file": "Textures/T_Field_137.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Cocaine",
+    "target": "Art/Clay/HUD/Inventory/T_Field_18",
+    "file": "Textures/T_Field_18.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Cocaine",
+    "target": "Equipment/Cocaine/Icons2D/T_Supply_Cocaine_Card",
+    "file": "Textures/T_Supply_Cocaine_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Syringe",
+    "target": "Art/Clay/HUD/Inventory/T_Field_20",
+    "file": "Textures/T_Field_20.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Syringe",
+    "target": "Equipment/Medical/Icons2D/T_Supply_Syringe_Card",
+    "file": "Textures/T_Supply_Syringe_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Silk",
+    "target": "Art/Clay/HUD/Inventory/T_Field_64",
+    "file": "Textures/T_Field_64.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Watch",
+    "target": "Art/Clay/HUD/Inventory/T_Field_65",
+    "file": "Textures/T_Field_65.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bag",
+    "target": "Art/Clay/HUD/Inventory/T_Field_66",
+    "file": "Textures/T_Field_66.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "5k",
+    "target": "Art/Clay/HUD/Inventory/Cash/T_Cash_5k",
+    "file": "Textures/T_Cash_5k.png",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "item": "10k",
+    "target": "Art/Clay/HUD/Inventory/Cash/T_Cash_10k",
+    "file": "Textures/T_Cash_10k.png",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "item": "25k",
+    "target": "Art/Clay/HUD/Inventory/Cash/T_Cash_25k",
+    "file": "Textures/T_Cash_25k.png",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "item": "50k",
+    "target": "Art/Clay/HUD/Inventory/Cash/T_Cash_50k",
+    "file": "Textures/T_Cash_50k.png",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "item": "Pistol",
+    "target": "Equipment/Ammo/Icons2D/T_Ammo_Pistol",
+    "file": "Textures/T_Ammo_Pistol.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pistol",
+    "target": "Equipment/Ammo/Icons2D/T_Ammo_Pistol_Card",
+    "file": "Textures/T_Ammo_Pistol_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Rifle",
+    "target": "Equipment/Ammo/Icons2D/T_Ammo_Rifle",
+    "file": "Textures/T_Ammo_Rifle.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Rifle",
+    "target": "Equipment/Ammo/Icons2D/T_Ammo_Rifle_Card",
+    "file": "Textures/T_Ammo_Rifle_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Shotgun",
+    "target": "Equipment/Ammo/Icons2D/T_Ammo_Shotgun",
+    "file": "Textures/T_Ammo_Shotgun.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Shotgun",
+    "target": "Equipment/Ammo/Icons2D/T_Ammo_Shotgun_Card",
+    "file": "Textures/T_Ammo_Shotgun_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "SMG",
+    "target": "Equipment/Ammo/Icons2D/T_Ammo_SMG",
+    "file": "Textures/T_Ammo_SMG.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "SMG",
+    "target": "Equipment/Ammo/Icons2D/T_Ammo_SMG_Card",
+    "file": "Textures/T_Ammo_SMG_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Sniper",
+    "target": "Equipment/Ammo/Icons2D/T_Ammo_Sniper",
+    "file": "Textures/T_Ammo_Sniper.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Sniper",
+    "target": "Equipment/Ammo/Icons2D/T_Ammo_Sniper_Card",
+    "file": "Textures/T_Ammo_Sniper_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Glare",
+    "target": "Caldera/Icons2D/T_Grenade_Glare",
+    "file": "Textures/T_Grenade_Glare.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Glare",
+    "target": "Caldera/Icons2D/T_Grenade_Glare_Card",
+    "file": "Textures/T_Grenade_Glare_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Kelp",
+    "target": "Caldera/Icons2D/T_Grenade_Kelp",
+    "file": "Textures/T_Grenade_Kelp.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Kelp",
+    "target": "Caldera/Icons2D/T_Grenade_Kelp_Card",
+    "file": "Textures/T_Grenade_Kelp_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Mist",
+    "target": "Caldera/Icons2D/T_Grenade_Mist",
+    "file": "Textures/T_Grenade_Mist.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Mist",
+    "target": "Caldera/Icons2D/T_Grenade_Mist_Card",
+    "file": "Textures/T_Grenade_Mist_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Tremor",
+    "target": "Caldera/Icons2D/T_Grenade_Tremor",
+    "file": "Textures/T_Grenade_Tremor.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Tremor",
+    "target": "Caldera/Icons2D/T_Grenade_Tremor_Card",
+    "file": "Textures/T_Grenade_Tremor_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Repair kit",
+    "target": "Equipment/RepairKit/HD/T_Field_13",
+    "file": "Textures/T_Field_13.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Repair kit",
+    "target": "Equipment/RepairKit/HD/T_Supply_RepairKit_Card",
+    "file": "Textures/T_Supply_RepairKit_Card.png",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "item": "Medic kit",
+    "target": "Equipment/MedicKit/Icons2D/V3Adaptive/T_Supply_MedicKit",
+    "file": "Textures/T_Supply_MedicKit.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Medic kit",
+    "target": "Equipment/Medical/Icons2D/T_Supply_MedicKit_Card",
+    "file": "Textures/T_Supply_MedicKit_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pills",
+    "target": "Equipment/Pills/Icons2D/T_Supply_Painkillers",
+    "file": "Textures/T_Supply_Painkillers.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pills",
+    "target": "Equipment/Medical/Icons2D/T_Supply_Pills_Card",
+    "file": "Textures/T_Supply_Pills_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pouch",
+    "target": "Art/Clay/HUD/Inventory/Pouch/T_Pouch",
+    "file": "Textures/T_Pouch.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pouch",
+    "target": "Art/Clay/HUD/Inventory/Pouch/T_Pouch_3",
+    "file": "Textures/T_Pouch_3.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pouch",
+    "target": "Art/Clay/HUD/Inventory/Pouch/T_Pouch_4",
+    "file": "Textures/T_Pouch_4.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pouch",
+    "target": "Art/Clay/HUD/Inventory/Pouch/T_Pouch_5",
+    "file": "Textures/T_Pouch_5.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Vest",
+    "target": "Equipment/Vest/T_Vest",
+    "file": "Textures/T_Vest.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Vest",
+    "target": "Equipment/Vest/T_Vest_1",
+    "file": "Textures/T_Vest_1.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Vest",
+    "target": "Equipment/Vest/T_Vest_2",
+    "file": "Textures/T_Vest_2.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Vest",
+    "target": "Equipment/Vest/T_Vest_3",
+    "file": "Textures/T_Vest_3.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Vest",
+    "target": "Equipment/Vest/T_Vest_5",
+    "file": "Textures/T_Vest_5.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Duffel",
+    "target": "Equipment/Duffel/T_Duffel_Icon2D",
+    "file": "Textures/T_Duffel_Icon2D.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Duffel",
+    "target": "Equipment/Duffel/T_Duffel_0",
+    "file": "Textures/T_Duffel_0.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Duffel",
+    "target": "Equipment/Duffel/T_Duffel_1",
+    "file": "Textures/T_Duffel_1.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Duffel",
+    "target": "Equipment/Duffel/T_Duffel_2",
+    "file": "Textures/T_Duffel_2.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Duffel",
+    "target": "Equipment/Duffel/T_Duffel_3",
+    "file": "Textures/T_Duffel_3.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Duffel",
+    "target": "Equipment/Duffel/T_Duffel_5",
+    "file": "Textures/T_Duffel_5.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "PX9-S",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_PX9S",
+    "file": "Textures/T_Hotbar_PX9S.png",
+    "width": 512,
+    "height": 272
+  },
+  {
+    "item": "PX9-S",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_0",
+    "file": "Textures/T_Weapon_PX9S_0.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "PX9-S",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_1",
+    "file": "Textures/T_Weapon_PX9S_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "PX9-S",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_2",
+    "file": "Textures/T_Weapon_PX9S_2.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "PX9-S",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_3",
+    "file": "Textures/T_Weapon_PX9S_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "PX9-S",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_4",
+    "file": "Textures/T_Weapon_PX9S_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "PX9-S",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_5",
+    "file": "Textures/T_Weapon_PX9S_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "Desert Hawk",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_DesertHawk",
+    "file": "Textures/T_Hotbar_DesertHawk.png",
+    "width": 512,
+    "height": 335
+  },
+  {
+    "item": "Desert Hawk",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_0",
+    "file": "Textures/T_Weapon_DesertHawk_0.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "Desert Hawk",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_1",
+    "file": "Textures/T_Weapon_DesertHawk_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "Desert Hawk",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_2",
+    "file": "Textures/T_Weapon_DesertHawk_2.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "Desert Hawk",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_3",
+    "file": "Textures/T_Weapon_DesertHawk_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "Desert Hawk",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_4",
+    "file": "Textures/T_Weapon_DesertHawk_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "Desert Hawk",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_5",
+    "file": "Textures/T_Weapon_DesertHawk_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MX7",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_MX7",
+    "file": "Textures/T_Hotbar_MX7.png",
+    "width": 512,
+    "height": 272
+  },
+  {
+    "item": "MX7",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_0",
+    "file": "Textures/T_Weapon_MX7_0.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MX7",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_1",
+    "file": "Textures/T_Weapon_MX7_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MX7",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_2",
+    "file": "Textures/T_Weapon_MX7_2.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MX7",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_3",
+    "file": "Textures/T_Weapon_MX7_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MX7",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_4",
+    "file": "Textures/T_Weapon_MX7_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MX7",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_5",
+    "file": "Textures/T_Weapon_MX7_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "VX-9",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_VX9",
+    "file": "Textures/T_Hotbar_VX9.png",
+    "width": 512,
+    "height": 228
+  },
+  {
+    "item": "VX-9",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_0",
+    "file": "Textures/T_Weapon_VX9_0.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "VX-9",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_1",
+    "file": "Textures/T_Weapon_VX9_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "VX-9",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_2",
+    "file": "Textures/T_Weapon_VX9_2.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "VX-9",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_3",
+    "file": "Textures/T_Weapon_VX9_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "VX-9",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_4",
+    "file": "Textures/T_Weapon_VX9_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "VX-9",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_5",
+    "file": "Textures/T_Weapon_VX9_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "R-880",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_R880",
+    "file": "Textures/T_Hotbar_R880.png",
+    "width": 512,
+    "height": 171
+  },
+  {
+    "item": "R-880",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_0",
+    "file": "Textures/T_Weapon_R880_0.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "R-880",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_1",
+    "file": "Textures/T_Weapon_R880_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "R-880",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_2",
+    "file": "Textures/T_Weapon_R880_2.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "R-880",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_3",
+    "file": "Textures/T_Weapon_R880_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "R-880",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_4",
+    "file": "Textures/T_Weapon_R880_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "R-880",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_5",
+    "file": "Textures/T_Weapon_R880_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "GR-12",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_GR12",
+    "file": "Textures/T_Hotbar_GR12.png",
+    "width": 512,
+    "height": 243
+  },
+  {
+    "item": "GR-12",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_0",
+    "file": "Textures/T_Weapon_GR12_0.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "GR-12",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_1",
+    "file": "Textures/T_Weapon_GR12_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "GR-12",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_2",
+    "file": "Textures/T_Weapon_GR12_2.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "GR-12",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_3",
+    "file": "Textures/T_Weapon_GR12_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "GR-12",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_4",
+    "file": "Textures/T_Weapon_GR12_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "GR-12",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_5",
+    "file": "Textures/T_Weapon_GR12_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "KA-47",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_KA47",
+    "file": "Textures/T_Hotbar_KA47.png",
+    "width": 512,
+    "height": 217
+  },
+  {
+    "item": "KA-47",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_3",
+    "file": "Textures/T_Weapon_KA47_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "KA-47",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_4",
+    "file": "Textures/T_Weapon_KA47_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "KA-47",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_5",
+    "file": "Textures/T_Weapon_KA47_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MK4-A",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_MK4A",
+    "file": "Textures/T_Hotbar_MK4A.png",
+    "width": 512,
+    "height": 254
+  },
+  {
+    "item": "MK4-A",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MK4A_3",
+    "file": "Textures/T_Weapon_MK4A_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MK4-A",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MK4A_4",
+    "file": "Textures/T_Weapon_MK4A_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MK4-A",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MK4A_5",
+    "file": "Textures/T_Weapon_MK4A_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "AWX",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_AWX",
+    "file": "Textures/T_Hotbar_AWX.png",
+    "width": 512,
+    "height": 188
+  },
+  {
+    "item": "AWX",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_AWX_4",
+    "file": "Textures/T_Weapon_AWX_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "AWX",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_AWX_5",
+    "file": "Textures/T_Weapon_AWX_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "Adrenaline",
+    "target": "Art/Clay/HUD/Inventory/T_Field_22",
+    "file": "Textures/T_Field_22.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Adrenaline",
+    "target": "Art/Clay/HUD/Inventory/T_Field_22_Card",
+    "file": "Textures/T_Field_22_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Regenerator",
+    "target": "Art/Clay/HUD/Inventory/T_Field_23",
+    "file": "Textures/T_Field_23.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Regenerator",
+    "target": "Art/Clay/HUD/Inventory/T_Field_23_Card",
+    "file": "Textures/T_Field_23_Card.png",
+    "width": 256,
+    "height": 256
+  }
+]

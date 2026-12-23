@@ -9,15 +9,26 @@ namespace ShadyportHUDCanvas { struct FClay; }
 struct FShadyportBlockShop;
 namespace ShadyportFieldInventoryUI
 {
+    // Field-only loot and visit tools. ID 109 is a dispatch code, not an inventory item.
+    inline bool HasLootIcon(int32 Id)
+    {
+        return (Id>=64 && Id<=66) || (Id>=100 && Id<=108) || (Id>=110 && Id<=137);
+    }
+
+    inline FString FieldIconPath(int32 Id)
+    {
+        return FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/T_Field_%d.T_Field_%d"),Id,Id);
+    }
+
     enum class EMode : uint8 { Closed, Player, Loot, Vehicle };
     enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground };
 
     // Loot card of a weapon design at a rarity (ShadyportFieldGrid::ERarity), loaded by the design's English
-    // name: /Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/T_Weapon_<Id>_<Rarity>. A design added to
+    // name: /Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_<Id>_<Rarity>. A design added to
     // Shipyard::Designs (Desert Hawk, VX-9) shows its card as soon as its textures are imported; until then the
-    // inventory draws the plain fallback. Generator: Assets/Equipment/Weapons/Icons2D/build_weapon_cards.py.
+    // inventory draws the plain fallback. Generator: Assets/Interface/Inventory/V3/build.cjs.
     class UTexture2D* WeaponCard(int32 Design,uint8 Rarity);
-    // Transparent cutout of a weapon design for the closed hotbar: /Game/Shadyport/Art/HUD/Hotbar/T_Hotbar_<Id>,
+    // Transparent cutout of a weapon design for the closed hotbar: /Game/Shadyport/Art/HUD/Hotbar/V3Adaptive/T_Hotbar_<Id>,
     // imported by Tools/import_hotbar_icons.py from Assets/Interface/HUD/Hotbar.
     class UTexture2D* HotbarCutout(int32 Design);
 
@@ -63,6 +74,7 @@ namespace ShadyportFieldInventoryUI
         float Arrival=-1;
         // What the dock pays for it, shown as the reel stops. Zero shows nothing.
         int32 Price=0;
+        float IconAxis=0.f; // Degrees above horizontal in the source illustration.
     };
 
     // An item still closed in an open drawer, drawn as a spinning reel.

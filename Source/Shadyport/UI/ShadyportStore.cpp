@@ -6,6 +6,7 @@
 #include "ShadyportGameState.h"
 #include "ShadyportTrade.h"
 #include "Engine/World.h"
+#include "Engine/Texture.h"
 #include "Widgets/Layout/SBox.h"
 
 namespace ShadyportStore
@@ -60,9 +61,10 @@ namespace ShadyportStore
                 Card.Photo.Kind==ShadyportStudio::FSubject::Ammo || Card.Photo.Kind==ShadyportStudio::FSubject::Pouch ||
                 Card.Photo.Kind==ShadyportStudio::FSubject::Card))
             {
-                // A square picture, unlike the studio prints: keep its shape.
-                const float Side=FMath::Min(W,H)*.92f;
-                Picture(Pen,Image,X+(W-Side)*.5f,Y+(H-Side)*.5f,Side,Side,0,Alpha);
+                const float Ratio=Image->GetSurfaceWidth()/FMath::Max(1.f,float(Image->GetSurfaceHeight()));
+                const float Width=FMath::Min(W,H*Ratio)*.92f;
+                const float Height=Width/FMath::Max(.01f,Ratio);
+                Picture(Pen,Image,X+(W-Width)*.5f,Y+(H-Height)*.5f,Width,Height,0,Alpha);
             }
             else if (Image) Picture(Pen,Image,X,Y,W,H,6,Alpha);
             else if (State==ShadyportStudio::EState::Waiting)

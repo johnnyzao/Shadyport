@@ -3,6 +3,7 @@
 #include "ShadyportBlockShop.h"
 #include "ShadyportCar.h"
 #include "ShadyportStudio.h"
+#include "Misc/PackageName.h"
 #include "ShadyportText.h"
 #include "ShadyportTide.h"
 #include "ShadyportKeys.h"
@@ -28,6 +29,7 @@ namespace
     constexpr float Gap=5.f;
     // Every cutout fills its room, so a short pistol would come out as wide as a rifle and taller.
     constexpr float PistolSize=.72f;
+    constexpr float InventoryItemScale=.80f;
     const auto White=Paint(0xffffff), Gold=Paint(0xffc01a), Pale=Paint(0xa8bdd0), Night=Paint(0x0c1726);
     const auto Lime=Paint(0xb8f25a), Alert=Paint(0xff6b3d), Cyan=Paint(0x4ad8e8);
     const auto Deep=Paint(0x0c1726,.94f);
@@ -384,6 +386,20 @@ namespace
         B.HUD.DrawTexture(Texture,(A.CX()-W*.5f)*B.Scale,(A.CY()-H*.5f)*B.Scale,W*B.Scale,H*B.Scale,0,0,1,1,Tint,BLEND_Translucent);
     }
 
+    // Fits the painted silhouette, leaving the V3 shadow outside its original bounds.
+    FArea WeaponRoom(const UTexture2D& Texture,const FArea& A)
+    {
+        const float Aspect=float(Texture.GetSizeY())/FMath::Max(1,Texture.GetSizeX());
+        const float Width=FMath::Min(A.W/.83f,A.H/FMath::Max(.1f,Aspect-.17f));
+        const float Height=Width*Aspect;
+        return {A.CX()-Width*.5f,A.CY()-Height*.5f+Width*.016f,Width,Height};
+    }
+
+    void FitWeapon(const FClay& B,UTexture2D* Texture,const FArea& A,FLinearColor Tint)
+    {
+        if (Texture && Texture->GetSizeX()>0) Fit(B,Texture,WeaponRoom(*Texture,A),Tint);
+    }
+
     // Rectangle, plain or with a picture, turned around Pivot and cut at the edges of Clip. Crop cuts it before the
     // turn. The canvas has no clipping of its own. Tones are the corners from the top left, clockwise.
     void Cut(const FClay& B,UTexture2D* Texture,const FArea& A,const FArea& Crop,float Degrees,FVector2D Pivot,
@@ -438,7 +454,7 @@ namespace
 
     void Art(const FClay& B,const FItem& I,const FArea& A,bool bLetters=true)
     {
-        if (I.bMissionCase && B.HazeIcon(EHazeIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
+        if (I.bMissionCase && !I.Icon && B.HazeIcon(EHazeIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
         if (I.Icon && I.Icon->GetSizeX()>0 && I.Icon->GetSizeY()>0)
         {
             Fit(B,I.Icon,A,FLinearColor::White);
@@ -470,11 +486,19 @@ namespace
         static_assert(UE_ARRAY_COUNT(Names)==MaxKeys+1);
         static TWeakObjectPtr<UTexture2D> Loaded[MaxKeys+1];
         if (Slot<0 || Slot>MaxKeys || !Names[Slot]) return nullptr;
-        if (!Loaded[Slot].IsValid())
+        // A missing file is looked for once: asking again every frame stalls the loading of everything else.
+        static bool Missing[MaxKeys+1]={};
+        if (!Loaded[Slot].IsValid() && !Missing[Slot])
         {
             const FString Asset=FString::Printf(TEXT("T_Hotbar_Ghost_%s"),Names[Slot]);
-            Loaded[Slot]=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/%s.%s"),*Asset,*Asset),
-                nullptr,LOAD_NoWarn|LOAD_Quiet);
+            for (const TCHAR* Folder:{TEXT("V3Adaptive/"),TEXT("")})
+            {
+                const FString Package=FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/%s%s"),Folder,*Asset);
+                if (!FPackageName::DoesPackageExist(Package)) continue;
+                Loaded[Slot]=LoadObject<UTexture2D>(nullptr,*(Package+TEXT(".")+Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
+                break;
+            }
+            Missing[Slot]=!Loaded[Slot].IsValid();
         }
         return Loaded[Slot].Get();
     }
@@ -505,21 +529,16 @@ namespace
         const auto Slot=[&](const FArea& A,const FItem* I,int32 N,bool Open)
         {
             const bool Active=I && V.ActiveSlot==N;
-            // An occupied slot fades from the neutral box at the top to the colour of its rarity card
-            // (T_Weapon_<Id>_<Rarity>) at the bottom, keeping the opacity of the neutral box.
-            static const uint32 Shades[]={0x707d88,0x1f8a3e,0x1f5fc4,0x7a3cc8,0xc0202e,0xd09a1a};
-            static_assert(UE_ARRAY_COUNT(Shades)==ShadyportFieldGrid::RarityCount);
-            const float Opacity=Active ? .70f : Open ? .65f : .40f;
-            const auto Neutral=Active ? Paint(0x7c7a74,Opacity) : Paint(0x3a3438,Opacity);
-            if (I) FadePanel(B,A,Neutral,Paint(Shades[Rank(*I)],Opacity),3*U);
-            else Box(A,Neutral);
+            // Keep selection separate from the rarity tint.
+            Box(A,Paint(0x171514,I ? .50f : .40f));
+            if (I) FadePanel(B,A,Shade(*I,0.f),Shade(*I,.20f),3*U);
             if (Active) Outline(B,A,BarAccent,2*U,3*U);
             if (I)
             {
                 const bool Weapon=I->Ammo.Capacity>0 || N==-1 && I->Cutout;
-                const float Alpha=Active ? 1.f : .55f;
+                const float Alpha=Active ? 1.f : I->Cutout ? .90f : .55f;
                 if (I->Cutout)
-                    Fit(B,I->Cutout,WeaponRoom(A,I->bPistol),FLinearColor(1,1,1,Alpha));
+                    FitWeapon(B,I->Cutout,WeaponRoom(A,I->bPistol),FLinearColor(1,1,1,Alpha));
                 else
                     Art(B,*I,{A.CX()-A.W*.37f,A.CY()-A.H*.37f,A.W*.74f,A.H*.74f});
                 if (Weapon && Active)
@@ -552,7 +571,6 @@ namespace
         // A weapon picked up with both weapon slots full waits to the left of the bar.
         if (V.Unbound.Id) Slot({L.Keys[0].X-128*U,L.Keys[0].Y,122*U,52*U},&V.Unbound,-1,true);
         for (int32 N=0;N<MaxKeys;++N) Slot(L.Keys[N],N<V.SlotCount ? AtSlot(V.Hotbar,N) : nullptr,N,N<V.SlotCount);
-
         const auto& Last=L.Keys[MaxKeys-1];
         const float Divider=Last.X+Last.W+12*U;
         B.Panel(Divider,Last.Y,2*U,52*U,Paint(0xffffff,.70f),U);
@@ -651,30 +669,50 @@ namespace
     {
         const float S=L.S;
         const auto C=Shade(I);
-        B.Panel(A.X,A.Y,A.W,A.H,C.CopyWithNewOpacity(.24f),3*S);
-        FadePanel(B,{A.X,A.Y+A.H*.28f,A.W,A.H*.72f},C.CopyWithNewOpacity(0),C.CopyWithNewOpacity(.50f),3*S);
-        Outline(B,A,C.CopyWithNewOpacity(.34f),1,3*S);
-        B.Panel(A.X+1.5f*S,A.Y+A.H-2*S,A.W-3*S,2*S,C,S);
+        B.Panel(A.X,A.Y,A.W,A.H,Paint(0x262525,.90f),3*S);
+        FadePanel(B,A,C.CopyWithNewOpacity(0),C.CopyWithNewOpacity(.20f),3*S);
+        Outline(B,A,C.CopyWithNewOpacity(.22f),1,3*S);
+        B.Panel(A.X+1.5f*S,A.Y+A.H-2*S,A.W-3*S,2*S,C.CopyWithNewOpacity(.80f),S);
         const bool Chosen=V.Selected==I.Id;
         if (bHover || Chosen)
         {
             B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,.07f),3*S);
             Outline(B,A,Gold,2*S,3*S);
         }
-        const float Size=I.bPistol ? PistolSize : 1.f;
+        const int32 Cells=I.Width*I.Height;
+        const float ItemScale=InventoryItemScale+FMath::Min(.20f,Cells>1 ? .05f*Cells : 0.f);
+        const float Size=I.bPistol ? PistolSize : (I.Cutout ? 1.f : ItemScale);
         const float WShare=(bSlot ? .82f : .84f)*Size, HShare=(bSlot ? .70f : .80f)*Size;
         const FArea Room{A.CX()-A.W*WShare*.5f,A.CY()-A.H*HShare*.52f,A.W*WShare,A.H*HShare};
         // The reel has just stopped: the picture drops into place, always inside its tile.
-        UTexture2D* Picture=I.Cutout ? I.Cutout : I.Icon;
-        if (Picture && I.Arrival>=0 && I.Arrival<ShadyportLootReveal::Lock && Picture->GetSizeX()>0 && Picture->GetSizeY()>0)
+        const bool bLocks=I.Arrival>=0 && I.Arrival<ShadyportLootReveal::Lock;
+        const auto Drop=[&](UTexture2D* Picture,FArea At,float Angle)
         {
-            const float Share=FMath::Min(Room.W/Picture->GetSizeX(),Room.H/Picture->GetSizeY());
-            const float W=Share*Picture->GetSizeX(),H=Share*Picture->GetSizeY();
-            const FArea At{Room.CX()-W*.5f,Room.CY()-H*.5f+H*float(ShadyportLootReveal::SlipAt(I.Arrival)),W,H};
-            Cut(B,Picture,At,At,0,FVector2D(At.CX(),At.CY()),A,
+            At.Y+=At.H*float(ShadyportLootReveal::SlipAt(I.Arrival));
+            Cut(B,Picture,At,At,Angle,FVector2D(At.CX(),At.CY()),A,
                 {FLinearColor::White,FLinearColor::White,FLinearColor::White,FLinearColor::White});
+        };
+        if (I.Cutout && bLocks) Drop(I.Cutout,WeaponRoom(*I.Cutout,Room),0);
+        else if (I.Cutout) FitWeapon(B,I.Cutout,Room,FLinearColor::White);
+        else if (I.Icon && I.IconAxis>0.f && A.W>0.f && A.H>0.f)
+        {
+            const float Angle=I.IconAxis-FMath::RadiansToDegrees(FMath::Atan2(A.H,A.W));
+            // Narrow drawings have transparent corners. Fit their rotated silhouette, not the square PNG.
+            const float ShortSide=FMath::Min(A.W,A.H);
+            const float LongSide=FMath::Max(A.W,A.H);
+            const float Fill=I.IconAxis>55.f ? 1.40f : I.IconAxis>45.f ? 1.22f : .91f*ItemScale;
+            const float Side=FMath::Min(ShortSide*Fill,LongSide*.94f);
+            if (bLocks) Drop(I.Icon,{A.CX()-Side*.5f,A.CY()-Side*.5f,Side,Side},Angle);
+            else B.HUD.DrawTexture(I.Icon,(A.CX()-Side*.5f)*B.Scale,(A.CY()-Side*.5f)*B.Scale,
+                Side*B.Scale,Side*B.Scale,0,0,1,1,FLinearColor::White,BLEND_Translucent,
+                1.f,false,Angle,FVector2D(.5f,.5f));
         }
-        else if (I.Cutout) Fit(B,I.Cutout,Room,FLinearColor::White);
+        else if (I.Icon && bLocks && I.Icon->GetSizeX()>0 && I.Icon->GetSizeY()>0)
+        {
+            const float Share=FMath::Min(Room.W/I.Icon->GetSizeX(),Room.H/I.Icon->GetSizeY());
+            const float W=Share*I.Icon->GetSizeX(),H=Share*I.Icon->GetSizeY();
+            Drop(I.Icon,{Room.CX()-W*.5f,Room.CY()-H*.5f,W,H},0);
+        }
         else Art(B,I,Room,false);
 
         const float Right=A.X+A.W-6*S, MidY=A.Y+A.H-4*S-8*S;
@@ -1240,7 +1278,7 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
             };
             Board.Panel(0,0,Width,Height,ShadyportTide::Dim,0);
             const FArea IconRoom{X-30*S,Y-94*S+17*S*(1-Entry),60*S,60*S};
-            if (Item->Cutout) Fit(Board,Item->Cutout,IconRoom,FLinearColor::White.CopyWithNewOpacity(Entry));
+            if (Item->Cutout) FitWeapon(Board,Item->Cutout,IconRoom,FLinearColor::White.CopyWithNewOpacity(Entry));
             else Art(Board,*Item,IconRoom,false);
             ShadyportTide::Heading(Modal,TEXT("Permanently delete this item?"),
                 Caps(Item->Name)+FString::Printf(TEXT(" × %d"),Item->Count),true,Box,Text);
@@ -1330,7 +1368,7 @@ UTexture2D* WeaponCard(int32 Design,uint8 Rarity)
     {
         const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Shipyard::Designs[Design].Id,int32(Rarity));
         Entry=LoadObject<UTexture2D>(nullptr,
-            *FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
+            *FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();
 }
@@ -1415,7 +1453,7 @@ UTexture2D* HotbarCutout(int32 Design)
     if (!Entry.IsValid())
     {
         const FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),Shipyard::Designs[Design].Id);
-        Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/%s.%s"),*Asset,*Asset),
+        Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Art/HUD/Hotbar/V3Adaptive/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();

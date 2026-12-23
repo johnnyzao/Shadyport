@@ -2,6 +2,7 @@
 #include "ShadyportPremiumStore.h"
 #include "../Commerce/ShadyportLocalCommerce.h"
 #include "ShadyportHeistAdmin.h"
+#include "ShadyportFieldInventoryUI.h"
 #include "ShadyportHomeMode.h"
 #include "Farm/ShadyportFarmStore.h"
 #include "ShadyportBlockShop.h"
@@ -70,16 +71,30 @@ namespace
         return Out;
     }
 
-    // Every entry is photographed from the model the game uses.
+    // Keep the mesh path for spawning, even when the catalogue uses an illustrated card.
     ShadyportStudio::FSubject Subject(const FShadyportAdminMenu::FEntry& Entry)
     {
         using namespace ShadyportStudio;
         switch (Entry.Kind)
         {
+        case FShadyportAdminMenu::WeaponDesign:
+        {
+            const auto& Design=Shipyard::Designs[Entry.Index & 255];
+            const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Design.Id,Entry.Index >> 8);
+            return Card(FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset));
+        }
+        case FShadyportAdminMenu::TestAction:
+        {
+            const int32 Id=Entry.Index-ShadyportHeistAdmin::Item;
+            if (Entry.Category==ShadyportHeistAdmin::Loot && ShadyportFieldInventoryUI::HasLootIcon(Id))
+                return Card(ShadyportFieldInventoryUI::FieldIconPath(Id));
+            return {};
+        }
         case FShadyportAdminMenu::LocalEconomy:
             return Entry.Index>=Skin ? Card(Entry.AssetPath) : FSubject{};
         case FShadyportAdminMenu::CalderaUtility: return Utility(Entry.Index);
-        case FShadyportAdminMenu::TradeItem: return ShadyportTrade::TrialKit(Entry.Index) ? Card(Entry.AssetPath) : ShadyportStudio::Gear(Entry.Index);
+        case FShadyportAdminMenu::TradeItem:
+            return ShadyportTrade::TrialKit(Entry.Index) ? Card(Entry.AssetPath) : ShadyportStudio::Gear(Entry.Index);
         case FShadyportAdminMenu::DrivableCar: return Car(Entry.Index);
         case FShadyportAdminMenu::CashStack: return Cash(Entry.Index);
         case FShadyportAdminMenu::AmmoStack: return Ammo(Entry.Index);
@@ -285,7 +300,7 @@ void FShadyportAdminMenu::RefreshCatalog()
     for (const auto& Product:ShadyportSC::Products())
     {
         if (Product.Id>=ShadyportSC::CosmeticCount) break;
-        const FString Icon=FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
+        const FString Icon=FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
     ShadyportHeistAdmin::Append(Items);
@@ -825,7 +840,7 @@ void FShadyportAdminMenu::Page(ShadyportStore::FPage& Out) const
         if (bHeists)
         {
             auto& Card = Out.Cards.Last();
-            Card.bEmpty = true;
+            Card.bEmpty = Card.Photo.Kind!=ShadyportStudio::FSubject::Card;
             if (Items[I].Category == ShadyportHeistAdmin::Sites ||
                 Items[I].Category == ShadyportHeistAdmin::Missions) Card.Mark = Items[I].Detail;
         }

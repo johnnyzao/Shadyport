@@ -125,7 +125,8 @@ namespace
             Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
                 Id>=ShadyportTrade::Harbor && Id<=ShadyportTrade::Riverside ? TEXT("/Game/Shadyport/Equipment/Vest/T_Vest.T_Vest") :
                 Id==ShadyportTrade::Pills ? TEXT("/Game/Shadyport/Equipment/Pills/Icons2D/T_Supply_Painkillers.T_Supply_Painkillers") :
-                Id==ShadyportTrade::MedicKit ? TEXT("/Game/Shadyport/Equipment/MedicKit/Icons2D/T_Supply_MedicKit.T_Supply_MedicKit") :
+                Id==ShadyportTrade::MedicKit ? TEXT("/Game/Shadyport/Equipment/MedicKit/Icons2D/V3Adaptive/T_Supply_MedicKit.T_Supply_MedicKit") :
+                Id==ShadyportTrade::Plate ? TEXT("/Game/Shadyport/Equipment/ArmorPlate/V3Adaptive/T_Field_19.T_Field_19") :
                 Id==ShadyportTrade::RepairKit ? TEXT("/Game/Shadyport/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
                 *FString::Printf(TEXT("/Game/Shadyport/Art/Clay/HUD/Inventory/T_Field_%d.T_Field_%d"),Id,Id)));
         return Icons[Id].Get();

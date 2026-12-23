@@ -5,6 +5,7 @@
 #include "ShadyportShops.h"
 #include "ShadyportRoles.h"
 #include "Heists/TierTwo.h"
+#include "ShadyportFieldInventoryUI.h"
 #include "ShadyportKeys.h"
 #include "ShadyportConnection.h"
 #include "ShadyportPlayerState.h"
@@ -240,6 +241,8 @@ void ShadyportTrade::Page(const AShadyportPlayerController& User,ShadyportStore:
         {
             const uint8 Kind=uint8(Id);
             const auto Def=ShadyportFieldGrid::Describe(Kind);
+            if (ShadyportFieldInventoryUI::HasLootIcon(Kind))
+                Card.Photo=ShadyportStudio::Card(ShadyportFieldInventoryUI::FieldIconPath(Kind));
             Card.Name=Def.Name;
             Card.Detail=Def.Detail;
             if (Def.Rarity<UE_ARRAY_COUNT(Tints)) Card.Tint=Tints[Def.Rarity];
