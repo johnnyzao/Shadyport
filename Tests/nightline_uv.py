@@ -13,7 +13,7 @@ ROOT = next(p for p in Path(__file__).resolve().parents if (p / "Tests/auroch_uv
 sys.path.insert(0, str(ROOT / "Tests"))
 sys.path.insert(0, str(ROOT / "Tools/Atelier/CarBody"))
 import auroch_uv as shared  # noqa: E402
-from fvc import plain  # noqa: E402
+from fvc import plain, read  # noqa: E402
 
 DOORS = ("Front-1", "Front1")
 MAIN = ("Body", *shared.WHEELS, "Hood", *DOORS, "Boot")
@@ -81,6 +81,25 @@ def level(folder, lod):
     return count, main, {(g, k): p for g, group in (("main", main), ("bay", bay)) for k, p in group.items()}
 
 
+def check_panes(folder):
+    """The game tells the glass beside the back seat from the rear window by |y| + z / 2 (FleetPane, 116 cm). Every face must fall on the side of its pane, in every level."""
+    from scipy.spatial import cKDTree
+    glass = lambda file: next(v for k, v in read(file)["Body"][1] if k == "window")[:, :3].reshape(-1, 3, 3).astype(float)
+    # which pane a place belongs to, from the approved car: there the panes stand clear of the limit
+    p = glass(plain("nightline") / "nightline.fvc")
+    c = p.mean(1)
+    limit = lambda c: abs(c[:, 1]) + c[:, 2] / 2 - 116
+    sort = lambda c: np.where(c[:, 0] > 0, 0, np.where(limit(c) > 0, np.sign(c[:, 1]) * 2, 1)).astype(int)  # screen 0, rear 1, quarters -2 and 2
+    dots = np.concatenate([p, c[:, None], (p + np.roll(p, 1, 1)) / 2], 1)
+    tree, own = cKDTree(dots.reshape(-1, 3)), np.repeat(sort(c), 7)
+    for lod in ("", "LOD1", "LOD2", "LOD3"):
+        c = glass(folder / f"nightline{lod}.fvc").mean(1)
+        real = own[tree.query(c)[1]]
+        assert (sort(c) == real).all(), (lod, "glass taken for another pane", c[sort(c) != real].round(1).tolist())
+        assert set(real) == {-2, 0, 1, 2}, (lod, set(real))
+        print(f"{lod or 'LOD0'}: four panes in the body, {abs(limit(c[real != 0])).min():.1f} cm from the limit")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fleet", type=Path, default=plain("nightline"), help="undressed files; the game files are then checked against them")
@@ -96,8 +115,9 @@ def main():
             assert not lower[key].sections.keys() - part.sections.keys(), (lod, key)
         count = fewer
     assert clearance > .5, "the boot lid or its wing goes through the fixed skin"
-    if folder == plain("nightline"):  # the installed game files are these with shared surfaces
-        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "nightline", "--check"], check=True)
+    if folder == plain("nightline"):  # the installed game files are a light version of these with their own texture
+        subprocess.run([sys.executable, "-B", str(ROOT / "Tests/car_light.py"), "nightline"], check=True)
+        check_panes(ROOT / "Content/Shadyport/Fleet")
     print("NIGHTLINE_FVC PASS")
 
 

@@ -1,0 +1,18 @@
+# Places the look for holes may skip on the light Nightline, each one seen enlarged beside the full car on 23 December 2026. kind x y z radius reason
+through 205 -61 65 22 headlamp drawn again, with real depth behind a clear cover
+through 205 61 65 22 headlamp drawn again, with real depth behind a clear cover
+through 213 -46 65 12 inner end of the headlamp drawn again
+through 213 46 65 12 inner end of the headlamp drawn again
+speck -215 -66 80 12 dark groove and thin rims of the big round tail lamp
+speck -218 -47 80 10 dark groove, thin rims and amber middle of the small round tail lamp
+# Accepted on the full car already
+hole -192 -41 107 20 open air between the wing and the boot lid
+hole -194 0 106 20 open air between the wing and the boot lid
+speck -48 -85 70 5 door lock
+speck -221 -31 83 5 boot lock
+speck 218 -58 47 6 dark return of the blinker
+speck 214 -65 44 6 dark return of the blinker
+speck 224 -31 57 5 dark return of the grille
+speck 217 -43 58 5 dark return of the headlamp
+speck -218 -42 29 8 rims of the exhaust pipes
+hole 161 -89 59 3 joint in the lining of the front arch, black on black
