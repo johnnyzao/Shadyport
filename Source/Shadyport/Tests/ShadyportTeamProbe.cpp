@@ -424,6 +424,12 @@ void AShadyportPlayerController::Probe()
                     const auto Next=Arg==TEXT("cars") ? ViewType::Cars : ViewType::Shop;
                     Shop.SetView(*this,Shop.View==Next ? ViewType::Closed : Next);
                 }
+                else if (Arg==TEXT("kiosk") && HasAuthority() && AdminMode() && GS->Block->Shop.bLab && GetPawn())
+                {
+                    GetPawn()->SetActorLocation(FShadyportBlock::Origin+FShadyportBlockShop::CarDesk+FVector(-205,-70,100),
+                        false,nullptr,ETeleportType::TeleportPhysics);
+                    SetControlRotation(FRotator(-16,0,0));
+                }
                 else if (Arg==TEXT("targets")) GS->Block->GoToTargets(*this);
                 else if (Arg==TEXT("restart") || Arg==TEXT("clear"))
                 {

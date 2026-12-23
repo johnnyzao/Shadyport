@@ -87,7 +87,9 @@ bool FShadyportBlockShop::Near(const AShadyportCharacter& P)
 bool FShadyportBlockShop::AtCars(const AShadyportCharacter& P) const
 {
     return bLab && FVector::Dist(P.GetActorLocation(),FShadyportBlock::Origin+CarDesk+FVector(0,0,95))<340 &&
-        FShadyportInteractionRay(P).Score(FShadyportBlock::Origin+CarDesk+FVector(0,0,80),FVector(125,52,80))<DBL_MAX;
+        // The showroom camera faces the car, so only require a sightline to enter.
+        (View==EView::Showroom ||
+            FShadyportInteractionRay(P).Score(FShadyportBlock::Origin+CarDesk+FVector(0,0,80),FVector(125,52,80))<DBL_MAX);
 }
 
 void FShadyportBlockShop::ClearFleet()
