@@ -2,6 +2,7 @@
 #include "TimerManager.h"
 #include "ShadyportPanelAudio.h"
 #include "ShadyportContact.h"
+#include "ShadyportMenuMusic.h"
 #include "ShadyportWindowsVolume.h"
 #include "AudioDeviceManager.h"
 #include "AudioMixerBlueprintLibrary.h"
@@ -139,15 +140,18 @@ namespace ShadyportSfx
         constexpr FChannel Channels[]={
             {TEXT("EnvironmentVolume"),25,.5f}, {TEXT("WeaponsVolume"),100,1.f},
             {TEXT("ImpactsVolume"),100,1.f}, {TEXT("EliminationsVolume"),100,1.f},
-            {TEXT("EffectsVolume"),100,1.f}, {TEXT("InterfaceVolume"),75,1.f}
+            {TEXT("EffectsVolume"),100,1.f}, {TEXT("InterfaceVolume"),75,1.f},
+            // The same default as the interface, which keeps the approved balance.
+            {TEXT("MusicVolume"),75,1.f}
         };
         constexpr int32 Index(E Setting) { return int32(Setting)-int32(E::Environment); }
-        static_assert(Index(E::Interface)+1==UE_ARRAY_COUNT(Channels));
+        static_assert(Index(E::Music)+1==UE_ARRAY_COUNT(Channels));
 
         E Category(const FString& Name)
         {
             if (Name.StartsWith(TEXT("PlateV1_")) || Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
+            if (Name.StartsWith(TEXT("Music_"))) return E::Music;
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
             if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Drum_")) || Name.StartsWith(TEXT("Booking_")) || Name.StartsWith(TEXT("Cave_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime") || Name==TEXT("InventoryTransfer")) return E::Interface;
@@ -180,7 +184,7 @@ namespace ShadyportSfx
 
     int32 CategoryVolume(E Setting)
     {
-        if (Setting<E::Environment || Setting>E::Interface) return 0;
+        if (Setting<E::Environment || Setting>E::Music) return 0;
         const auto& Channel=Channels[Index(Setting)];
         int32 Level=Channel.Default;
         if (GConfig && !GGameUserSettingsIni.IsEmpty())
@@ -190,7 +194,7 @@ namespace ShadyportSfx
 
     bool SetCategory(E Setting,int32 Level)
     {
-        if (Setting<E::Environment || Setting>E::Interface || !GConfig || GGameUserSettingsIni.IsEmpty()) return false;
+        if (Setting<E::Environment || Setting>E::Music || !GConfig || GGameUserSettingsIni.IsEmpty()) return false;
         const int32 Current=CategoryVolume(Setting);
         const int32 Next=FMath::Clamp(Level,0,100);
         if (Current==Next) return false;
@@ -213,8 +217,22 @@ namespace ShadyportSfx
         TEXT("Series13_4"),TEXT("Series13_5"),TEXT("Series13_6")
     };
 
+    namespace
+    {
+        bool bBasement=false;
+        bool HasQuietTake(const FString& Name)
+        {
+            for (const TCHAR* Start : {TEXT("Cave_Panel"),TEXT("Drum_Turn"),TEXT("Drum_Tab"),TEXT("Drum_Value"),TEXT("Drum_Start"),
+                TEXT("Drum_Lap"),TEXT("Drum_Target"),TEXT("Drum_Fire")}) if (Name.StartsWith(Start)) return true;
+            return false;
+        }
+    }
+    void SetBasement(bool bInside) { bBasement=bInside; }
+
     FString WavePath(const TCHAR* Name)
     {
+        if (bBasement && HasQuietTake(Name)) return FString::Printf(TEXT("/Game/Shadyport/Audio/Menu/InMenu/%s.%s"),Name,Name);
+        if (FCString::Strnicmp(Name,TEXT("Music_"),6)==0) return FString::Printf(TEXT("/Game/Shadyport/Audio/Music/%s.%s"),Name,Name);
         for (const TCHAR* Cue : SeriesVoices)
             if (FCString::Stricmp(Name,Cue)==0)
                 return FString::Printf(TEXT("/Game/Shadyport/Audio/Laura1/%s.%s"),Name,Name);
@@ -596,11 +614,25 @@ namespace ShadyportSfx
             {TEXT("Drum_Notice"),1,.13f}
         };
         static_assert(UE_ARRAY_COUNT(MenuSounds)==int32(EMenu::Count));
-        USoundWave* MenuTake(EMenu Cue,int32 Take)
+        FString MenuTake(EMenu Cue,int32 Take)
         {
             const auto& Sound=MenuSounds[int32(Cue)];
-            return Load(*(Sound.Takes>1 ? FString::Printf(TEXT("%s%d"),Sound.Name,Take+1) : FString(Sound.Name)));
+            return Sound.Takes>1 ? FString::Printf(TEXT("%s%d"),Sound.Name,Take+1) : FString(Sound.Name);
         }
+    }
+
+    void PlayMenu(const UObject* Owner,const TCHAR* Name,float Gain,bool bTravelling)
+    {
+        if (!Owner || !CanPlay(Owner->GetWorld())) return;
+        auto* Wave=Load(Name);
+        if (!Wave) return;
+        if (bTravelling) UGameplayStatics::SpawnSound2D(Owner,Wave,Gain,1.f,0.f,nullptr,true);
+        else UGameplayStatics::PlaySound2D(Owner,Wave,Gain);
+        if (!bBasement) return;
+        const FString Heard(Name);
+        for (const TCHAR* Heavy : {TEXT("Cave_Ring"),TEXT("Cave_StoreOpen"),TEXT("Cave_StoreShut"),TEXT("Cave_StoreStamp"),
+            TEXT("Cave_GuildDoor"),TEXT("Cave_PanelShut"),TEXT("Drum_Fire")})
+            if (Heard.StartsWith(Heavy)) { FShadyportMenuMusic::GiveWay(); break; }
     }
 
     void Menu(const UObject* Owner,EMenu Cue,bool bTravelling)
@@ -614,10 +646,7 @@ namespace ShadyportSfx
         // The takes follow each other, so the same one never repeats.
         static int32 Turn=0;
         const auto& Sound=MenuSounds[int32(Cue)];
-        auto* Wave=MenuTake(Cue,Turn++%Sound.Takes);
-        if (!Wave) return;
-        if (bTravelling) UGameplayStatics::SpawnSound2D(Owner,Wave,Sound.Gain,1.f,0.f,nullptr,true);
-        else UGameplayStatics::PlaySound2D(Owner,Wave,Sound.Gain);
+        PlayMenu(Owner,*MenuTake(Cue,Turn++%Sound.Takes),Sound.Gain,bTravelling);
     }
 
     void WarmMenu(UWorld* World)
@@ -625,7 +654,13 @@ namespace ShadyportSfx
         if (!CanPlay(World)) return;
         static TArray<TStrongObjectPtr<USoundWave>> Kept;
         if (!Kept.IsEmpty()) return;
-        for (int32 I=1;I<int32(EMenu::Count);++I)
-            for (int32 Take=0;Take<MenuSounds[I].Takes;++Take) Kept.Emplace(MenuTake(EMenu(I),Take));
+        // The basement has its own takes and My Base the others.
+        TGuardValue<bool> Place(bBasement,false);
+        for (const bool bInside : {true,false})
+        {
+            bBasement=bInside;
+            for (int32 I=1;I<int32(EMenu::Count);++I)
+                for (int32 Take=0;Take<MenuSounds[I].Takes;++Take) Kept.Emplace(Load(*MenuTake(EMenu(I),Take)));
+        }
     }
 }

@@ -341,10 +341,8 @@ void AShadyportGallery::GuildTick(float Dt)
     Guild->Poll(Dt,GuildPage.bOpen);
     if (GuildPage.bOpen) GuildFollow(Dt);
     ShadyportGuildCabinet::Tick(Cabinet,*Guild,GuildPage,Status,Dt);
-    if (ShadyportSfx::CanPlay(GetWorld()))
-        for (const auto& Cue : Cabinet.Cues)
-            if (auto* Wave=ShadyportSfx::Load(*(Cue.Take==INDEX_NONE ? FString(Cue.Name) : FString::Printf(TEXT("%s%d"),Cue.Name,Cue.Take+1))))
-                UGameplayStatics::PlaySound2D(this,Wave,Cue.Gain);
+    for (const auto& Cue : Cabinet.Cues)
+        ShadyportSfx::PlayMenu(this,*(Cue.Take==INDEX_NONE ? FString(Cue.Name) : FString::Printf(TEXT("%s%d"),Cue.Name,Cue.Take+1)),Cue.Gain);
     Cabinet.Cues.Reset();
 }
 

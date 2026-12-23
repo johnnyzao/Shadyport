@@ -44,6 +44,8 @@ namespace ShadyportPhone
         float Back=0;       // Esc hint
         float Quiet=0;      // seconds until he can ring again
         float RingIn=3.6f;
+        float ToBar=-1;     // seconds to the next bar line of the music, negative without it
+        bool bOnBar=false;
         float Blink=0;
         // What he is saying.
         TConstArrayView<const TCHAR*> Speech;

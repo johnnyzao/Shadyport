@@ -248,6 +248,7 @@
 {TEXT("Scope sensitivity"),TEXT("Sensibilidade da luneta")},
 {TEXT("Master volume"),TEXT("Volume geral")},
 {TEXT("Ambience"),TEXT("Ambiente")},
+{TEXT("Music"),TEXT("Música")},
 {TEXT("Weapons"),TEXT("Armas")},
 {TEXT("Impacts"),TEXT("Impactos")},
 {TEXT("Eliminations"),TEXT("Eliminações")},

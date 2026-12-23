@@ -9,6 +9,7 @@ Approved by the player on 22 December 2026. The main menu shows the player's own
 - **Interface.** One centred line at the top, approved in the preview on 22 December 2026 and **not yet seen in the game**: PLAY a little larger, then PHONE, WARDROBE, GUILD, STORE, SETTINGS and QUIT. Left and right move, the mouse too. The focus is gold `#FFC01A` with no plate or icon. Nothing else covers the room and the room does not react to the mouse. The SC balance only shows inside the Store. The money joins it there with the new Store page.
 - **TestZone, temporary.** Since 22 December 2026 it is the fourth destination of the world map (PLAY, key `4`) and has no row in the menu, at the player's request.
 - **Map.** PLAY takes the camera across the basement to a paper map on the wall bench. See [World map](#world-map--table).
+- **Music.** One theme for the opening and every page, [Guitarra](../../Assets/Interface/Menu/Music/README.md), with its own **Music** volume. Never in a match, the city or My Base. The sounds of the menu sit beside it, not above it.
 - **Sound.** Every page is the same basement: one background, `Cave_Room`, that only steps back a little inside a page. Every 22 to 48 seconds the building is heard above. No other places, no hiss and no camera whoosh. Sources in [the sound folder](../../Assets/Interface/Menu/Basement/Audio/README.md).
 - **Data.** Only what exists. The phone entered the bar with its data. Newspaper, Police File and Shelf enter when the game has theirs. See [The four pages](#the-four-pages--light-recipe).
 - **Weight.** The player's rule on 22 December 2026: the menu must be light. See the same section.
@@ -53,7 +54,7 @@ Phone, Newspaper, Police File and Shelf were approved as playable previews on 22
 - **Moving parts** are separate pieces moved by code: handset, folder cover, newspaper sheet, lighter lid. No skeletons, no physics and no cloth.
 - **Text and marks** are written once into one render target when the page opens or the data changes, never every frame. It is released on leaving.
 - **Loading.** What the menu picture shows stays loaded. The rest of a page loads when its word is chosen, during the camera shot, and leaves with the page.
-- **Sound.** Actions load with their page. Only the basement background plays all the time.
+- **Sound.** Actions load with their page. Only the music and the basement background play all the time.
 
 **Measure before accepting:** frame time and memory of the menu and of each page with the basement probe, at 1080p with the highest settings. No page may cost more than the menu with the character.
 
@@ -123,7 +124,7 @@ Requested by the player on 16 December 2026: carry the language of the [entry](E
 
 ## Sound
 
-`ShadyportSfx::Menu` chooses between navigating, changing section, adjusting, toggling, going back, choosing a destination and firing. The list is in the [README of the sounds](../../Assets/Interface/Menu/Drum/Audio/README.md). The shops and the Admin menu use the same ones. They belong to the **Interface** volume.
+`ShadyportSfx::Menu` chooses between navigating, changing section, adjusting, toggling, going back, choosing a destination and firing. The list is in the [README of the sounds](../../Assets/Interface/Menu/Drum/Audio/README.md). The shops and the Admin menu use the same ones, and the basement has quieter takes of them. They belong to the **Interface** volume.
 
 ## Changing and reviewing
 

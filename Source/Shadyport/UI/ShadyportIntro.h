@@ -40,14 +40,20 @@ public:
     // Seconds of Reveal at which the basement takes over and at which the menu is complete.
     float SceneAt() const { return bCut ? .14f : .30f; }
     float EndAt() const { return bCut ? .45f : .95f; }
+    // The coin is in its place, or the opening was cut short.
+    bool Seated() const { return SeatAt >= 0 || LeaveAt >= 0; }
+    // Seconds to the next sixteenth of the music. Negative without it.
+    TFunction<float()> Beat;
     float Elapsed() const { return Time; }
     float Progress() const { return Done; }
+    int32 Percent() const { return Count; }
 
     static constexpr int32 Letters = 9;
     // T_EntryName: size of the picture, and where the name lies in it.
     static constexpr float ArtWidth = 945, ArtHeight = 122, ArtMargin = 6, ArtBase = 111;
 
 private:
+    static constexpr double Return0 = .52;
     enum class EStage : uint8 { Roll, Return, Name };
 
     UPROPERTY() TObjectPtr<USceneComponent> Name;
@@ -57,6 +63,9 @@ private:
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Room;
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Metals;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Veil;
+    // The percentage painted on the bench, with a mark for every ten that the coin passes.
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Paint;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Ink;
     // One lamp does the work. The other two only keep the unlit letters readable.
     struct FLamps
     {
@@ -84,19 +93,24 @@ private:
     FState Now, Last;
     EStage Stage = EStage::Roll;
     double Clock = 0, Place = 0, Speed = 0, Idle = 0, From = 0, Left = 0;
+    double Back = Return0;  // seconds the coin takes back to its place
     double ReturnAt = -1, SeatAt = -1, LeaveAt = -1;
     double Time = 0;
     float Done = 0;
+    int32 Count = 0;        // the number on the bench
+    double Quiet = 0;       // seconds since something arrived from the disk
     bool bSkip = false, bCut = false, bLit = false, bKnocked = false, bClicked = false;
 
     UStaticMeshComponent* Part(const TCHAR* Path, USceneComponent* Parent, bool bName);
     UStaticMeshComponent* Seat(const TCHAR* Path, FVector Centre, float Yaw);
     template<class T> T* Light(USceneComponent* Parent, FColor Color, float Reach, bool bBench);
     float Measure();
+    double ToBeat() const;
     void Step(double Dt);
     void Leave();
     void Restore();
     void Pose();
+    void Brush(double X, double LampX, double LampW, float On, bool bShow);
     void Hear(float Dt);
     void Cue(FName Sound, float Gain, float Pitch = 1.f);
 };

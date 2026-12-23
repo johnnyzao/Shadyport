@@ -54,6 +54,11 @@ namespace ShadyportSfx
         if (auto* Cue=Load(TEXT("Purchase"))) UGameplayStatics::PlaySound2D(Owner,Cue,.28f);
     }
 
+    // In the basement the bar and the Settings panel have quieter takes, fitted to its music. A match and My Base keep theirs.
+    void SetBasement(bool bInside);
+    // Plays one sound of the menu. The music steps back for the heavy ones.
+    void PlayMenu(const UObject* Owner,const TCHAR* Name,float Gain,bool bTravelling=false);
+
     // Menu sounds of the Drum menu family (Tools/build_drum_audio.py). Shared by the menu, Settings, map and shops.
     enum class EMenu : uint8 { None, Move, Tab, Value, Latch, Back, Place, Fire, DeleteWarning, Count };
     void Menu(const UObject* Owner,EMenu Cue,bool bTravelling=false);

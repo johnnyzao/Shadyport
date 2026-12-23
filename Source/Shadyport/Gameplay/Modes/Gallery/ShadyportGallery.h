@@ -154,6 +154,7 @@ private:
     float NextAbove=9;
     int32 LastAbove=INDEX_NONE;
     void MenuSound(float Dt);
+    TSharedPtr<class FShadyportMenuMusic> Music;
     int32 MenuRow=0, ClipIndex=-1;
     FString Status;
     double Yaw=0, Zoom=1;

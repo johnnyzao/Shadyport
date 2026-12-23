@@ -25,8 +25,7 @@ void AShadyportGallery::StoreTick(float Dt)
         auto& Cue=Store.Cues[I];
         if ((Cue.Wait-=Dt)>0) { ++I; continue; }
         const FString Name=Cue.Take==INDEX_NONE ? FString(TEXT("Cave_"))+Cue.Name : FString::Printf(TEXT("Cave_Store%s%d"),Cue.Name,Cue.Take+1);
-        if (ShadyportSfx::CanPlay(GetWorld()))
-            if (auto* Wave=ShadyportSfx::Load(*Name)) UGameplayStatics::PlaySound2D(this,Wave,Cue.Take==INDEX_NONE ? LampGain : Gain);
+        ShadyportSfx::PlayMenu(this,*Name,Cue.Take==INDEX_NONE ? LampGain : Gain);
         Store.Cues.RemoveAt(I);
     }
     if (Store.Trial<0) return;

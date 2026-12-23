@@ -8,6 +8,7 @@
 #include "ShadyportPremiumStore.h"
 #include "../../../Commerce/ShadyportSCOutfits.h"
 #include "ShadyportIntro.h"
+#include "ShadyportMenuMusic.h"
 #include "ShadyportMenuScene.h"
 #include "ShadyportWardrobeSet.h"
 #include "ShadyportBooking.h"
@@ -281,6 +282,8 @@ void AShadyportGallery::EndPlay(const EEndPlayReason::Type Reason)
 {
     SetMenuIdleLimit(false);
     if (MenuAmbience) { MenuAmbience->Stop(); MenuAmbience=nullptr; }
+    if (Music) Music->Stop();
+    ShadyportSfx::SetBasement(false);
     if (UGameViewportClient* Screen=GetWorld()->GetGameViewport()) Screen->bDisableWorldRendering=false;
     Super::EndPlay(Reason);
 }
@@ -352,6 +355,7 @@ void AShadyportGallery::StartOpening()
     {
         Intro=GetWorld()->SpawnActor<AShadyportIntro>(FVector(-40000,0,12000),FRotator::ZeroRotator);
         Intro->Frame(Lens->GetCameraComponent(),FVector2D(1280,720));
+        Intro->Beat=[this]{ return Music ? Music->ToSixteenth() : -1.f; };
         // After the custody room the character is already dressed.
         if (Basement) Intro->Await(Basement,true);
     }
@@ -365,6 +369,13 @@ void AShadyportGallery::MenuSound(float Dt)
     if (!ShadyportSfx::CanPlay(GetWorld())) return;
     const EPlaceSound Place=Booking || (View!=EGalleryView::Menu && !bFitting) ? EPlaceSound::None : bBase ? EPlaceSound::Base : EPlaceSound::Basement;
     const bool bNear=!bFitting && !bSettings && !bMap && !Phone.bOpen && !GuildPage.bOpen && !Store.bOpen && !ShadyportPremiumStore::IsOpen();
+    ShadyportSfx::SetBasement(Place==EPlaceSound::Basement);
+    if (!Music) Music=MakeShared<FShadyportMenuMusic>();
+    if (Place!=EPlaceSound::Basement) Music->Stop();
+    else if (Music->Playing()) { if (Music->Opening() && (!Intro || Intro->Seated())) Music->Arrive(); }
+    else if (Intro && !Intro->Seated()) Music->Open(this);
+    else Music->Theme(this);
+    Music->Tick(this,Dt,bNear);
     if (Place!=PlaceSound)
     {
         PlaceSound=Place;
@@ -397,10 +408,9 @@ void AShadyportGallery::PhoneTick(float Dt)
 {
     if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
     const bool bNear=!bSettings && !bMap && !GuildPage.bOpen && !Store.bOpen && !ShadyportPremiumStore::IsOpen() && !Away();
+    Phone.ToBar=Music ? Music->ToBar() : -1.f;
     ShadyportPhone::Tick(Phone,bNear,Dt);
-    if (ShadyportSfx::CanPlay(GetWorld()))
-        for (const auto& Cue : Phone.Cues)
-            if (auto* Wave=ShadyportSfx::Load(Cue.Name)) UGameplayStatics::PlaySound2D(this,Wave,Cue.Gain);
+    for (const auto& Cue : Phone.Cues) ShadyportSfx::PlayMenu(this,Cue.Name,Cue.Gain);
     Phone.Cues.Reset();
 }
 

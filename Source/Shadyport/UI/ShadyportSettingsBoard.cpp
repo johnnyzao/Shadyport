@@ -620,7 +620,7 @@ namespace ShadyportSettingsBoard
         for (const FControl& C : Panel.Controls(View.Prefs)) { Add(C.Value); Add(C.At); Add(C.Index); }
         for (const float V : View.Motion.Lever) Add(V);
         for (const float V : View.Motion.At) Add(V);
-        for (int32 I=0;I<8;++I) Add(PowerAt(View.Motion,I));
+        for (int32 I=0;I<9;++I) Add(PowerAt(View.Motion,I));
         if (Panel.OnKeys())
         {
             const auto& K=Panel.Keys;

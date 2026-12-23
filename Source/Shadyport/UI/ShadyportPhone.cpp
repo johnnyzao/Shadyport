@@ -338,6 +338,14 @@ void Tick(FPhone& P,bool bNear,float Dt)
     P.View.Glow=FMath::FInterpConstantTo(P.View.Glow,Lit,Dt,10.f);
     const bool bHere=P.bOpen && P.View.There();
     if (!bRinging || !bIdle || !(bHere || bNear) || (P.RingIn-=Dt)>0) return;
+    // With music it rings on the bar line.
+    if (P.ToBar>=0 && !P.bOnBar)
+    {
+        P.bOnBar=true;
+        P.RingIn=P.ToBar;
+        return;
+    }
+    P.bOnBar=false;
     P.Cues.Add({TEXT("Cave_Ring"),bHere ? .153f : .025f});
     P.RingIn=bHere ? 3.f : 15.6f;
 }

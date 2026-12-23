@@ -158,6 +158,17 @@ void AShadyportIntro::BeginPlay()
     if (auto* Dark = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Shadyport/Art/Menu/Entry/M_EntryBlack")))
         Veil = Black->CreateDynamicMaterialInstance(0, Dark);
 
+    // The shader has the same rectangle: 21 x 120 cm, just over the wood in front of the letters.
+    if (auto* Stencil = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Shadyport/Art/Menu/Entry/M_EntryPaint")))
+    {
+        Paint = Part(TEXT("/Engine/BasicShapes/Plane"), RootComponent, false);
+        Paint->SetRelativeLocation(FVector(-18, 0, Bench0 * 100 + .12));
+        Paint->SetRelativeScale3D(FVector(.21, 1.2, 1));
+        Paint->SetCastShadow(false);
+        Paint->SetVisibility(false);
+        Ink = Paint->CreateDynamicMaterialInstance(0, Stencil);
+    }
+
     const auto Lamps = [this](USceneComponent* Parent, float Size, bool bBench)
     {
         FLamps Set;
@@ -238,6 +249,17 @@ float AShadyportIntro::Measure()
     return FMath::Min(.98f, .45f * Ready / FMath::Max(1, Arsenal.Num()) + .30f * Dressing + .25f * bSet);
 }
 
+// The coin seats on the nearest sixteenth of the guitar, at most a tenth of a second away. The hold after it takes up the difference,
+// so the opening never gets longer.
+double AShadyportIntro::ToBeat() const
+{
+    constexpr double Sixteenth = 12.632 / 64;
+    const double Next = Beat ? Beat() : -1;
+    if (Next < 0) return Return0;
+    // The steps still to do in this frame bring the picture up to the music.
+    return Next + FMath::RoundToDouble((Return0 - Next) / Sixteenth) * Sixteenth + Left - StepTime;
+}
+
 void AShadyportIntro::Step(double Dt)
 {
     Last = Now;
@@ -252,11 +274,11 @@ void AShadyportIntro::Step(double Dt)
         const bool bStill = FMath::Abs(Speed) < .012 && Clock > .6;
         Idle += ((bStill ? 1 : 0) - Idle) * Dt * (bStill ? 2.2 : 9);
         Shown = Place + .0062 * FMath::Sin(Clock * 3.5) * Idle * (.45 + .55 * FMath::Exp(-FMath::Frac(Clock * .13) * 3));
-        if (bFull && RollFinish - Place < .012) { Stage = EStage::Return; ReturnAt = Clock; From = Place; }
+        if (bFull && RollFinish - Place < .012) { Stage = EStage::Return; ReturnAt = Clock; From = Place; Back = ToBeat(); }
     }
     if (Stage == EStage::Return)
     {
-        const double U = FMath::Clamp((Clock - ReturnAt) / .52, 0., 1.), Next = From + (CoinSeat - From) * Swing(U);
+        const double U = FMath::Clamp((Clock - ReturnAt) / Back, 0., 1.), Next = From + (CoinSeat - From) * Swing(U);
         Speed = (Next - Place) / Dt;
         Place = Shown = Next;
         Now.Seat = FMath::Square(FMath::Clamp((U - .80) / .20, 0., 1.));
@@ -264,6 +286,9 @@ void AShadyportIntro::Step(double Dt)
     }
     else if (Stage == EStage::Name) { Speed = 0; Shown = CoinSeat; Now.Seat = 1; }
     Now.X = Shown;
+    // Never more than what has loaded, never ahead of the coin and never back. 100 is for when the coin reaches the end with everything ready.
+    const double Way = (Place - RollStart) / (RollFinish - RollStart) + .006;
+    Count = Stage != EStage::Roll ? 100 : FMath::Max(Count, FMath::Min(99, FMath::FloorToInt32(100 * FMath::Min<double>(Done, Way) + 1e-3)));
     // The lamp trails the coin, then opens on the whole name.
     const bool bOpen = Stage == EStage::Name;
     const double Goal = bOpen ? 0 : FMath::Max(NameEdge * .5 + Place * .5 - .05, Place - .42);
@@ -278,12 +303,14 @@ void AShadyportIntro::Advance(float Dt)
     // A slow frame holds the action instead of jumping over it.
     const double Slice = FMath::Min(Dt, .05f);
     Time += Slice;
+    const float Before = Done;
     Done = FMath::Max(Done, Measure());
+    Quiet = Done > Before ? 0 : Quiet + Slice;
     if (LeaveAt < 0)
     {
         for (Left += Slice; Left >= StepTime; Left -= StepTime) Step(StepTime);
-        if (bSkip && Done >= 1 && Time > .05) { bCut = true; Leave(); }
-        else if (SeatAt >= 0 && Clock >= SeatAt + .72) Leave();
+        if (bSkip && Done >= 1 && Time > .05) { bCut = true; Count = 100; Leave(); }
+        else if (SeatAt >= 0 && Clock >= SeatAt + .72 + Return0 - Back) Leave();
     }
     // The basement counts what it turns off, so it finds the studio as it was.
     if (Reveal() >= SceneAt()) Restore();
@@ -379,6 +406,29 @@ void AShadyportIntro::Frame(UCameraComponent* Camera, FVector2D View)
     Camera->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(LensWide * Width)));
 }
 
+// The paint takes the light of the same three lamps, worked out in M_EntryPaint, and keeps a little of its own for the dark.
+void AShadyportIntro::Brush(double X, double LampX, double LampW, float On, bool bShow)
+{
+    if (!Paint || !Ink) return;
+    // In with the lamp, out while the coin goes back to its place.
+    float Here = bShow ? Smooth((Time - LampAt) / .25) : 0.f;
+    if (Stage == EStage::Return) Here *= Smooth((ReturnAt + Back - Clock) / .16);
+    else if (Stage == EStage::Name) Here = 0;
+    Paint->SetVisibility(Here > .002f);
+    if (Here <= .002f) return;
+    // After three seconds without news it breathes slowly, next to the coin that rocks.
+    const float Breath = Done < 1 && Quiet > 3 ? .5f - .5f * FMath::Cos((Quiet - 3) * 2.2) : 0.f;
+    const FVector Hook(-75, (LampX - .75) * 100, 200), Beam = FVector(0, LampX * 100, 83) - Hook, Aim = Beam.GetSafeNormal();
+    const double Cone = FMath::Atan(LampW * 100 / Beam.Size());
+    Ink->SetScalarParameterValue(TEXT("Count"), Count);
+    Ink->SetScalarParameterValue(TEXT("Here"), Here);
+    Ink->SetScalarParameterValue(TEXT("Bright"), 1 - .35f * Breath);
+    Ink->SetVectorParameterValue(TEXT("Hook"), FLinearColor(Hook.X, Hook.Y, Hook.Z, LampPower * On));
+    Ink->SetVectorParameterValue(TEXT("Aim"), FLinearColor(Aim.X, Aim.Y, Aim.Z, FMath::Cos(Cone)));
+    Ink->SetVectorParameterValue(TEXT("Warm"), FLinearColor(-55, (X - .25) * 100, 120, WarmPower * On));
+    Ink->SetScalarParameterValue(TEXT("Core"), FMath::Cos(Cone * .84));
+}
+
 void AShadyportIntro::Pose()
 {
     const double U = LeaveAt < 0 ? Left / StepTime : 1, D = Reveal();
@@ -421,6 +471,7 @@ void AShadyportIntro::Pose()
     const bool bBench = Eye == Lens;
     for (auto& Item : Room) Item->SetVisibility(bBench);
     Set(Bench, 0, !bBench ? 0.f : bLeaves ? 1 - Smooth(D / .26) : 1.f);
+    Brush(X, LampX, LampW, On, bBench && !bLeaves && bShow);
     // Light falls with the square of the distance, and the name is smaller. The contrast of the basement asks for more of it.
     const float Grade = bLeaves ? Smooth(D / SceneAt()) : 0.f;
     Set(Own, Bench0 * 100, bLeaves && bShow ? NameSize * NameSize * FMath::Lerp(1.f, 2.4f, Grade) : 0.f);

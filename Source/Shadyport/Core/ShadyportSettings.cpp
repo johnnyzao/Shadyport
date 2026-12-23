@@ -205,6 +205,7 @@ const TCHAR* ShadyportSettings::FValues::Label(EShadyportSetting Setting)
     case EShadyportSetting::Eliminations: return TEXT("Eliminations");
     case EShadyportSetting::Effects: return TEXT("Other effects");
     case EShadyportSetting::Interface: return TEXT("Interface");
+    case EShadyportSetting::Music: return TEXT("Music");
     case EShadyportSetting::AimBehavior: return TEXT("Aim mode");
     case EShadyportSetting::Shoulder: return TEXT("Shoulder");
     case EShadyportSetting::AutoReload: return TEXT("Auto reload");
@@ -229,7 +230,7 @@ FString ShadyportSettings::FValues::Text(EShadyportSetting Setting) const
 {
     if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Text(Setting);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Text(Setting);
-    if (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Interface)
+    if (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Music)
         return FString::Printf(TEXT("%d%%"),ShadyportSfx::CategoryVolume(Setting));
     switch (Setting)
     {
@@ -258,7 +259,7 @@ bool ShadyportSettings::FValues::AtLimit(EShadyportSetting Setting,int32 Directi
 {
     if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::AtLimit(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::AtLimit(Setting,Direction);
-    if (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Interface)
+    if (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Music)
         return ShadyportSfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
     switch (Setting)
     {
@@ -295,7 +296,7 @@ bool ShadyportSettings::FValues::IsRange(EShadyportSetting Setting)
 {
     return Setting==EShadyportSetting::Fov || Setting==EShadyportSetting::Sensitivity || Setting==EShadyportSetting::Volume ||
         Setting==EShadyportSetting::ScopeSensitivity ||
-        (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Interface);
+        (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Music);
 }
 
 float ShadyportSettings::FValues::Fraction(EShadyportSetting Setting) const
@@ -315,7 +316,7 @@ bool ShadyportSettings::FValues::Slide(EShadyportSetting Setting,float Fraction,
     if (!IsRange(Setting)) return false;
     Fraction=FMath::Clamp(Fraction,0.f,1.f);
     const int32 Percent=FMath::RoundToInt(Fraction*100.f);
-    if (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Interface) return ShadyportSfx::SetCategory(Setting,Percent);
+    if (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Music) return ShadyportSfx::SetCategory(Setting,Percent);
     const bool bStore=UseMatchSettingsConfig();
     if (Setting==EShadyportSetting::Volume)
     {
