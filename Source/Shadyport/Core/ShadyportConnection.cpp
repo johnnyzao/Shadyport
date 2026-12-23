@@ -8,6 +8,7 @@
 #include "ShadyportAlpha.h"
 #include "ShadyportAlphaNet.h"
 #include "ShadyportBlock.h"
+#include "ShadyportCar.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ShadyportFonts.h"
 #include "ShadyportSettings.h"
@@ -114,12 +115,15 @@ void AShadyportPlayerController::ApplyAdminFlight(AShadyportCharacter& Runner,bo
     Move->BrakingDecelerationFlying=bLab ? 24000.f : 5000.f;
     if (bLab && bFly) Move->MaxAcceleration=20000.f;
     else if (!bFly && FlightWalkAcceleration>0.f) Move->MaxAcceleration=FlightWalkAcceleration;
+    if (!bFly && !Runner.CanExitNoclip())
+        Runner.SetActorLocation(Runner.LastClearPosition,false,nullptr,ETeleportType::TeleportPhysics);
     Move->SetMovementMode(bFly ? MOVE_Flying : MOVE_Falling);
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ADMIN flight=%d server=%d"),int32(bFly),int32(HasAuthority()));
 }
 
 bool AShadyportPlayerController::ToggleAdminFlight(AShadyportCharacter& Runner)
 {
+    if (!AdminMode() || Runner.Ride || Runner.Out() || GetPawn()!=&Runner) return false;
     const bool bFly=!Runner.GetCharacterMovement()->IsFlying();
     ApplyAdminFlight(Runner,bFly);
     if (!HasAuthority()) ServerAdminFlight(bFly);
@@ -192,7 +196,9 @@ void AShadyportPlayerController::ServerTestZonePractice_Implementation(EShadypor
     auto* World=GetWorld();
     auto* State=World->GetGameState<AShadyportGameState>();
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
-    if (!AdminMode() || !ShadyportAlpha::Active(World) || !State->Block || !Runner) return;
+    if (!AdminMode() || !State || !State->Block || !Runner) return;
+    const bool Solo=GetNetMode()==NM_Standalone && !ShadyportAlpha::Active(World);
+    if (!Solo && !ShadyportAlpha::Active(World)) return;
     auto& TestZone=*State->Block;
     switch (Action)
     {
@@ -200,6 +206,7 @@ void AShadyportPlayerController::ServerTestZonePractice_Implementation(EShadypor
         if (auto* Game=World->GetAuthGameMode<AShadyportGameMode>())
         {
             if (Runner->GetCharacterMovement()->IsFlying()) ApplyAdminFlight(*Runner,false);
+            if (Solo) { TestZone.Reset(*Game,false); return; }
             Game->ResetRunner(Runner,true);
             ResetTestZoneInventory(*Runner);
             TestZone.Shop.ClearDeliveredCars(*this);
@@ -208,7 +215,18 @@ void AShadyportPlayerController::ServerTestZonePractice_Implementation(EShadypor
         break;
     case EShadyportTestZonePractice::ClearCars:
         if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the TestZone"),true);
-        else CityNotice(TestZone.Shop.ClearDeliveredCars(*this) ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
+        else
+        {
+            int32 Cleared=TestZone.Shop.ClearDeliveredCars(*this);
+            if (Admin)
+            {
+                for (auto& Ref:Admin->Spawned)
+                    if (auto* Car=Cast<AShadyportCar>(Ref.Get()); Car && !Car->Driver && !Car->Seats() && Car->Destroy()) ++Cleared;
+                Admin->Spawned.RemoveAll([](const auto& Ref){ return !Ref.IsValid(); });
+                if (!IsLocalController()) ClientAdminStatus(FString(),Admin->SpawnedCount());
+            }
+            CityNotice(Cleared ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
+        }
         break;
     case EShadyportTestZonePractice::Targets:
         TestZone.GoToTargets(*this);

@@ -123,7 +123,8 @@ struct FShadyportSCProbe
             if (Step==5)
             {
                 Key(EKeys::F6);
-                Check(ShadyportPremiumStore::IsOpen(),TEXT("base shortcut"));
+                Check(!ShadyportPremiumStore::IsOpen(),TEXT("no base shortcut"));
+                ShadyportPremiumStore::Open(PC);
             }
             if (Step==6)
             {

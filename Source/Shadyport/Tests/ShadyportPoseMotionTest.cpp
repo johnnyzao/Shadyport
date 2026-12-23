@@ -1,5 +1,6 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportPlayerState.h"
+#include "HAL/IConsoleManager.h"
 #include "ShadyportRules.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportCar.h"
@@ -702,20 +703,23 @@ struct FShadyportPoseMotionTest
                 UE_LOG(LogTemp,Display,TEXT("CARRY_FRAME %d %.5f trial=%d"),Step,(Sample-LastTime)*1000.,Trial);
             LastTime=Sample;
         }
-        static int32 KeyStage=0;
+        static bool Switched=false;
         // Start on A, switch twice per sequence (ABBA) and leave each state
         // at least 0.7 seconds to settle before timing the same movement.
-        if (LayerAB && (Paired ? (Trial==1 || Trial==3) : Step==0) && Age>.25 && KeyStage<2)
+        if (LayerAB && (Paired ? (Trial==1 || Trial==3) : Step==0) && Age>.25 && !Switched)
         {
-            const bool Press=KeyStage++==0;
-            PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Insert,Press ? IE_Pressed : IE_Released,Press ? 1.f : 0.f));
+            IConsoleVariable* Layers=IConsoleManager::Get().FindConsoleVariable(TEXT("Shadyport.CarryLayers"));
+            check(Layers);
+            Layers->Set(Layers->GetInt() ? 0 : 1,ECVF_SetByConsole);
+            UE_LOG(LogTemp,Display,TEXT("CarryLayers switch %d"),Layers->GetInt());
+            Switched=true;
         }
         // The first quarter-second is still the other variant. Warm up
         // before starting the action clock, not during the first draw.
         static bool Warmed=false;
         if (Transitions && LayerAB && !Warmed)
         {
-            if (KeyStage==2 && Age>.95) { Warmed=true; Begin(); }
+            if (Switched && Age>.95) { Warmed=true; Begin(); }
             return;
         }
         const bool bDrawing=!Flip && ((bDraw && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=2) || (Transitions && InCase==0 && Profile<Shipyard::Count));
@@ -973,7 +977,7 @@ struct FShadyportPoseMotionTest
             Case.Name,Design,Left,Worst[0],Worst[1],Worst[2],Worst[3],MaxRate,MaxJerk,Travel,Switches,Snap,Joints[SnapBone],Ok);
         if (Paired)
         {
-            KeyStage=0;
+            Switched=false;
             Trial=(Trial+1)%4;
             if (Trial!=0) { Begin(); return; }
         }

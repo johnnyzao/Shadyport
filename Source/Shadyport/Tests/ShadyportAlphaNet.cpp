@@ -475,13 +475,13 @@ void FShadyportAlphaNet::Guest(AShadyportPlayerController& PC,AShadyportCharacte
         if (const FString Error=Fault(PC,Runner,ShadyportAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         ++Visits;
         PC.ServerTestZoneCar(7);
-        PC.GetWorld()->GetGameState<AShadyportGameState>()->Block->Input(PC,ShadyportKeys::Get(EShadyportAction::Trial3));
+        PC.ServerTestZonePractice(EShadyportTestZonePractice::Targets);
         Advance(Stage,TEXT("rejoined"));
         break;
     case 6:
         if (!Waited(1.5) || FVector::Dist2D(Runner.GetActorLocation(),FShadyportBlock::TargetAccess)>180) return;
-        PC.GetWorld()->GetGameState<AShadyportGameState>()->Block->Input(PC,ShadyportKeys::Get(EShadyportAction::Trial2));
-        PC.GetWorld()->GetGameState<AShadyportGameState>()->Block->Input(PC,ShadyportKeys::Get(EShadyportAction::Trial1));
+        PC.ServerTestZonePractice(EShadyportTestZonePractice::ClearCars);
+        PC.ServerTestZonePractice(EShadyportTestZonePractice::Restart);
         Advance(Stage,TEXT("practice-reset-requested"));
         break;
     default: break;

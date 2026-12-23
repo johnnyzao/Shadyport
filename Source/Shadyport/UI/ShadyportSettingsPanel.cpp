@@ -49,7 +49,7 @@ namespace ShadyportSettingsPanel
         // In the match the sheet of the crosshair does not fit beside its rows.
         constexpr const TCHAR* Sight[]={TEXT("Shape"),TEXT("Presets and code")};
         constexpr FKeyPart Parts[KeyParts]={{TEXT("ON FOOT AND WEAPONS"),0,15},{TEXT("BAG, CAR AND MATCH"),15,30},
-            {TEXT("HOTBAR AND CIPHER"),30,45},{TEXT("TUNING AND PRACTICE"),45,60}};
+            {TEXT("HOTBAR AND CIPHER"),30,45},{TEXT("TUNING AND PRACTICE"),45,ShadyportKeys::Count}};
         static_assert(Parts[KeyParts-1].Last==ShadyportKeys::Count);
         int32 PartOf(int32 Action) { for (int32 I=0;I<KeyParts;++I) if (Action<Parts[I].Last) return I; return KeyParts-1; }
 

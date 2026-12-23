@@ -7,8 +7,6 @@
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
-#include "InputCoreTypes.h"
-#include "GameFramework/Pawn.h"
 
 void PlayHoodAudio(AActor* Car,bool bOpening);
 
@@ -39,15 +37,6 @@ void AShadyportCar::UpdateHood(float Dt,bool Toggle,float Cycle)
         }
     }
     if (!Bonnet || MotorParts.Num()<5) return;
-    if (Cycle<0 && GetNetMode()==NM_Standalone && IsActorTickEnabled())
-    {
-        auto* PC=GetWorld()->GetFirstPlayerController();
-        if (PC && PC->WasInputKeyJustPressed(EKeys::O) && PC->GetPawn())
-        {
-            const FVector Nose=GetActorLocation()+GetActorForwardVector()*(EngineEnd()*FleetExtent(FleetIndex()).X);
-            if (FVector::DistSquared(Nose,PC->GetPawn()->GetActorLocation())<225.*225.) Toggle=true;
-        }
-    }
     if (Toggle && !bRepairHood) HoodOpen=!HoodOpen;
     const float Previous=HoodPhase;
     HoodPhase=Cycle>=0 ? Cycle : FMath::Clamp(HoodPhase+((HoodOpen || bRepairHood) ? Dt/.95f : -Dt/.72f),0.f,1.f);

@@ -3,8 +3,6 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "ShadyportShipyard.h"
-#include "ShadyportHomeMode.h"
-#include "ShadyportPremiumStore.h"
 #include "../Commerce/ShadyportLocalCommerce.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
@@ -174,21 +172,16 @@ void BeginTrial(AShadyportPlayerController& PC)
 
 bool Shortcut(AShadyportPlayerController& PC,FKey Key)
 {
-    if (Key!=EKeys::Escape && Key!=EKeys::F6) return false;
+    if (Key!=EKeys::Escape) return false;
     if (PC.Trading() || PC.FieldOpen() || PC.SettingsOpen() || PC.MapOpen() ||
         (PC.Admin && PC.Admin->bOpen) || PC.GetNetMode()!=NM_Standalone) return false;
     const int32 Id=TrialId(*PC.GetWorld());
-    if (Key==EKeys::Escape && DesignFor(Id)!=INDEX_NONE)
+    if (DesignFor(Id)!=INDEX_NONE)
     {
         UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Shadyport/Maps/Menu"),true,FString::Printf(TEXT("SCBack=%d"),Id));
         return true;
     }
-    const auto* Home=PC.GetWorld()->GetAuthGameMode<AShadyportHomeMode>();
-    if (Key!=EKeys::F6 || !Home || Home->Bunker.Modal() || PC.bShowMouseCursor) return false;
-    if (auto* Runner=Cast<AShadyportCharacter>(PC.GetPawn())) Runner->SuspendMatchInput();
-    PC.FlushPressedKeys();
-    ShadyportPremiumStore::Open(PC);
-    return true;
+    return false;
 }
 
 void Dress(UStaticMeshComponent& Part,int32 Design,bool bLocal)

@@ -21,7 +21,7 @@ In **Shoulder**, you choose which side the third-person camera is on:
 - **Right (default).** The camera stays fixed over the right shoulder.
 - **Left.** The camera stays fixed over the left shoulder.
 
-The camera does not switch shoulder automatically next to walls or corners. **N**, by default (reassignable in **Keys**), switches shoulder at any time, also in the middle of a fight and with the aim active. The switch takes **180 ms** and lasts until the end of the match without changing the saved choice. When switching shoulder, the crosshair stays over distant targets. Next to a wall, the view does not rotate towards the obstacle. The server receives the camera side with each shot.
+The camera does not switch shoulder automatically next to walls or corners. **N**, by default (reassignable in **Keys**), switches shoulder outside admin mode, also in the middle of a fight and with the aim active. The switch takes **180 ms** and lasts until the end of the match without changing the saved choice. When switching shoulder, the crosshair stays over distant targets. Next to a wall, the view does not rotate towards the obstacle. The server receives the camera side with each shot.
 
 In third person, the character holds the weapon on the camera side. Over the right shoulder, they fire with the right hand. Over the left shoulder, the whole body moves to the mirrored pose and the weapon goes to the left hand, with the stock on the left shoulder and the barrel next to the crosshair. The weapons are not mirrored: the model is the same, held by a left-hander. The change follows the 180 ms of the camera. Walking sideways still reads to the right side. The consumables and the bag keep the right-hand poses. The other players see the same side.
 
@@ -40,7 +40,7 @@ With the scope, the server calculates the shot from the same lens, the point the
 
 ## Controls in Unreal
 
-The choices apply to the Bay and the TestZone. **Switch shoulder** (N) and the aim (right button) are reassigned in **Keys**. The mouse stays active while the aim moves in and during the shoulder switch.
+In admin mode, noclip takes priority when the two actions share a key (N by default). Bind a separate shoulder key to use it in admin mode. The choices apply to the Bay and the TestZone. **Switch shoulder** (N) and the aim (right button) are reassigned in **Keys**. The mouse stays active while the aim moves in and during the shoulder switch.
 
 ## Acceptance criteria
 

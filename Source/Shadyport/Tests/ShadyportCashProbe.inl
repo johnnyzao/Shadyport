@@ -85,8 +85,7 @@
         // The weapon goes to the left hand, so the right one picks up.
         if (FParse::Param(FCommandLine::Get(),TEXT("CashProbeLeft")))
         {
-            Press(EKeys::N,IE_Pressed);
-            Press(EKeys::N,IE_Released);
+            Runner.PerspectiveOptions.bShoulderFlipped=true;
         }
         Probe.bPositioned=true;
         Probe.Deadline=ProbeTime+30.;
@@ -129,6 +128,9 @@
         {
             Press(EKeys::T,IE_Pressed);
             Press(EKeys::T,IE_Released);
+            if (CashBalance!=0) { Fail(TEXT("T refilled the table")); return; }
+            CashBalance=CashDeskSim::Cap;
+            bCashDirty=true;
         }
         if (CashBalance+PocketCash()!=Step.Total || !Press(EKeys::E,IE_Pressed))
         {

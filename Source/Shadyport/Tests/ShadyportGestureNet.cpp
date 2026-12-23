@@ -153,11 +153,7 @@ namespace ShadyportGestureTest
                         static int32 ShoulderStep=0;
                         if (ShoulderStep<UE_ARRAY_COUNT(ShoulderTimes) && NeckTime>=ShoulderTimes[ShoulderStep])
                         {
-                            const FKey ShoulderKey=ShadyportKeys::Get(EShadyportAction::Shoulder);
-                            PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
-                                FInputDeviceId::CreateFromInternalId(0),ShoulderKey,IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
-                            PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
-                                FInputDeviceId::CreateFromInternalId(0),ShoulderKey,IE_Released,0.f,false,FPlatformTime::Cycles64()));
+                            P.PerspectiveOptions.bShoulderFlipped=!P.PerspectiveOptions.bShoulderFlipped;
                             ++ShoulderStep;
                         }
                     }

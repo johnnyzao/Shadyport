@@ -80,6 +80,10 @@ public:
     virtual void BeginPlay() override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void Tick(float DeltaSeconds) override;
+    virtual void OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode=0) override;
+    FCollisionResponseContainer WalkingResponses;
+    FVector LastClearPosition=FVector::ZeroVector;
+    bool CanExitNoclip() const;
     bool HasCase() const;
     float MarkerSeconds = 0;
     bool bLastCleared = false, bHeadMarker = false;
@@ -483,7 +487,6 @@ private:
     void ReleaseAim();
     void EndAim();
     void ToggleGuide();
-    void ToggleSound();
     friend struct FShadyportDownTest;
     friend struct FShadyportAlphaNet;
     void GiveUpInput(bool bHeld);

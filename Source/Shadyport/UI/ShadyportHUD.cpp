@@ -345,10 +345,8 @@ void AShadyportHUD::DrawHUD()
     }
     if (Menu && Menu->bCashNear && !bMenu)
     {
-        // CashKey reads these two keys directly.
         const FVector Table=Menu->CashDesk->GetActorLocation();
         ShadyportPrompt::Action(Board,*Menu,Table,TEXT("E"),TEXT("Pick up cash"));
-        ShadyportPrompt::Action(Board,*Menu,Table,TEXT("T"),TEXT("Refill table"),0,1);
     }
     if (auto* Home=World->GetAuthGameMode<AShadyportHomeMode>())
     {
@@ -418,11 +416,6 @@ void AShadyportHUD::DrawHUD()
         if (GetNetMode()!=NM_Standalone) return;
         auto* Link=World->GetGameInstance()->GetSubsystem<UShadyportConnection>();
         if (!Link || Link->Notice.IsEmpty()) return;
-        if (ShadyportKeys::Pressed(PC,EShadyportAction::Trial4))
-        {
-            Link->Notice.Reset();
-            return;
-        }
         FDrum{{Board}}.Band(CX,Top,900,65,.86f);
         Board.Text(Link->Notice,CX,Top+7,Coral,1.17f,565,true);
         Board.Text(TEXT("Quit the game and reconnect with Join."),CX,Top+37,Ivory,.94f,565,true);

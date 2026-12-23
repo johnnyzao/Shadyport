@@ -4,7 +4,6 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
-#include "ShadyportText.h"
 #include "ShadyportCarryStudy.h"
 
 namespace ShadyportCarryLayers
@@ -38,15 +37,6 @@ namespace ShadyportCarryLayers
             Mix=Active && Enable.GetValueOnGameThread() ? 1. : 0.;
         }
         if (!Active) return;
-        const auto* PC=Cast<APlayerController>(Actor.GetController());
-        if (PC && PC->WasInputKeyJustPressed(EKeys::Insert))
-        {
-            Enable->Set(Enable.GetValueOnGameThread() ? 0 : 1,ECVF_SetByConsole);
-            const bool On=Enable.GetValueOnGameThread()!=0;
-            if (GEngine) GEngine->AddOnScreenDebugMessage(87421,2.f,FColor::White,
-                ShadyportText::Show(On ? TEXT("B - GASP layers") : TEXT("A - Current carry")));
-            UE_LOG(LogTemp,Display,TEXT("CarryLayers switch %d"),int(On));
-        }
         Mix=FMath::FInterpConstantTo(Mix,Enable.GetValueOnGameThread() ? 1. : 0.,double(Dt),6.25);
     }
 

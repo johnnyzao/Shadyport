@@ -243,7 +243,6 @@ void AShadyportCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Reload,&AShadyportCharacter::Reload);
     Bind(A::Swap,&AShadyportCharacter::Swap);
     Bind(A::Guide,&AShadyportCharacter::ToggleGuide);
-    Bind(A::Sound,&AShadyportCharacter::ToggleSound);
     KeyRevision=ShadyportKeys::Revision();
     Local->AddMappingContext(OnFoot,0);
 }
@@ -526,7 +525,6 @@ void AShadyportCharacter::EndAim()
     if (bAiming) { bAiming=false; UpdatePace(); }
 }
 void AShadyportCharacter::ToggleGuide(){ bShowGuide=!bShowGuide; }
-void AShadyportCharacter::ToggleSound(){ AdjustMatchSetting(EShadyportSetting::Confirmation,1); }
 void AShadyportCharacter::SuspendMatchInput()
 {
     StopFire();
@@ -615,9 +613,35 @@ bool AShadyportCharacter::HasCase() const
     return GS && GS->Courier==this;
 }
 
+bool AShadyportCharacter::CanExitNoclip() const
+{
+    const auto* Capsule=GetCapsuleComponent();
+    return !GetWorld()->OverlapBlockingTestByChannel(GetActorLocation(),FQuat::Identity,
+        Capsule->GetCollisionObjectType(),Capsule->GetCollisionShape(),
+        FCollisionQueryParams(SCENE_QUERY_STAT(NoclipExit),false,this),FCollisionResponseParams(WalkingResponses));
+}
+
+void AShadyportCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode)
+{
+    Super::OnMovementModeChanged(PreviousMode,PreviousCustomMode);
+    auto* Capsule=GetCapsuleComponent();
+    if (GetCharacterMovement()->IsFlying() && PreviousMode!=MOVE_Flying)
+    {
+        LastClearPosition=GetActorLocation();
+        WalkingResponses=Capsule->GetCollisionResponseToChannels();
+        Capsule->SetCollisionResponseToAllChannels(ECR_Ignore);
+    }
+    else if (PreviousMode==MOVE_Flying && !GetCharacterMovement()->IsFlying())
+    {
+        Capsule->SetCollisionResponseToChannels(WalkingResponses);
+    }
+}
+
 void AShadyportCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (GetCharacterMovement()->IsFlying() && (HasAuthority() || IsLocallyControlled()) && CanExitNoclip())
+        LastClearPosition=GetActorLocation();
     if (IsLocallyControlled() && GetNetMode()==NM_Standalone)
         if (auto* LocalPC=Cast<AShadyportPlayerController>(Controller)) LocalPC->CashTick(*this);
     UpdateScopeZoom(DeltaSeconds);
@@ -656,17 +680,6 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         (PC->bShop && !ShadyportMaps::AtMarket(GetWorld(),GetActorLocation()))))
         PC->TradeMenu(false,false);
 #if !UE_BUILD_SHIPPING
-    if (IsLocallyControlled() && HasAuthority() && PC && !PC->SettingsOpen())
-    {
-        auto* GM=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
-        if (GM && GM->bBalcony)
-        {
-            if (ShadyportKeys::Pressed(PC,EShadyportAction::Trial1)) GM->PrepareTrial(1);
-            if (ShadyportKeys::Pressed(PC,EShadyportAction::Trial2)) GM->PrepareTrial(2);
-            if (ShadyportKeys::Pressed(PC,EShadyportAction::Trial3)) GM->PrepareTrial(3);
-            if (ShadyportKeys::Pressed(PC,EShadyportAction::Trial4) && HasCase()) GM->StartTrial(true);
-        }
-    }
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("ShadyportWalkthrough")))
         ShadyportWalkthrough::Tick(*this);
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("ShadyportReloadStrideTest")))
@@ -755,8 +768,6 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (bCanLook)
     {
         float X=0,Y=0;
-        if (ShadyportKeys::Pressed(PC,EShadyportAction::SensitivityDown)) AdjustMatchSetting(EShadyportSetting::Sensitivity,-1);
-        if (ShadyportKeys::Pressed(PC,EShadyportAction::SensitivityUp)) AdjustMatchSetting(EShadyportSetting::Sensitivity,1);
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {
@@ -809,8 +820,19 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     if (bHolstered && !Utility) EndAim();
     // Firing keeps the released sight up; it leaves once the shots stop for ShotAimLock.
     if (bAimReleasePending && Now-LastShotAt>=ShadyportFps::ShotAimLock) EndAim();
-    if (bCanLook && ShadyportKeys::Pressed(PC,EShadyportAction::Shoulder))
-        PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
+    if (bCanLook)
+    {
+        for (bool Alt : {false,true})
+        {
+            const FKey Key=ShadyportKeys::Get(EShadyportAction::Shoulder,Alt);
+            if (!Key.IsValid() || (PC->AdminMode() && ShadyportKeys::Is(EShadyportAction::Flight,Key))) continue;
+            if (PC->WasInputKeyJustPressed(Key))
+            {
+                PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
+                break;
+            }
+        }
+    }
     UpdateShoulder(DeltaSeconds);
     if (const bool bLeft=Shoulder.Side()<0.f; bLeft!=bLeftHold)
     {

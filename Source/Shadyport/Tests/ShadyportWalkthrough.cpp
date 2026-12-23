@@ -22,6 +22,7 @@
 #include "Components/CapsuleComponent.h"
 #include "ShadyportCar.h"
 #include "ShadyportBlock.h"
+#include "ShadyportAdminMenu.h"
 #include "ShadyportContact.h"
 #include "ShadyportShoulderCover.h"
 #include "EngineUtils.h"
@@ -160,6 +161,7 @@ namespace ShadyportWalkthrough
         {
         case 0:
         {
+            ShadyportKeys::Set(EShadyportAction::Flight,EKeys::L); // Exercise the shoulder key independently in the admin TestZone.
             // A clear runway above the map makes the centre-ray and wall
             // checks independent of parked cars and changing city geometry.
             PlaceBox(Start-FVector(0,0,118),FVector(30000,900,20));
@@ -227,13 +229,22 @@ namespace ShadyportWalkthrough
         case 4:
             Report(TEXT("wall"));
             Panel->SetWorldLocation(Eye+FVector(250,0,0));
-            // Firing alone must not turn the view.
+            // Hip fire preserves the camera apart from the weapon recoil.
             Firing=PC.GetControlRotation();
             AmmoBefore=Runner.Ammo();
             Key(EKeys::LeftMouseButton,true);
             return Next();
         case 5:
-            if (!View.Rotation.Equals(Firing,.01) || !PC.GetControlRotation().Equals(Firing,.01)) return Finish(false);
+        {
+            // This short automatic burst has no recovery while held.
+            auto Expected=Firing;
+            ShadyportFps::FVerticalRecoil Recoil;
+            const int32 Design=Runner.DesignIndex();
+            const double Interval=ShadyportFps::Patterns[Design].Interval;
+            for (int32 Shot=0;Shot<AmmoBefore-Runner.Ammo();++Shot)
+                Expected.Pitch+=Recoil.Fire(Shot*Interval,Design,false,false,Expected.Pitch,Interval);
+            if (!View.Rotation.Equals(Expected,.01) || !PC.GetControlRotation().Equals(Expected,.01)) return Finish(false);
+        }
             if (Age<.25) return;
             // Aim and release with a wall just ahead: releasing must not swing the view onto it.
             Panel->SetWorldLocation(Eye+FVector(120,0,0));
@@ -724,6 +735,63 @@ namespace ShadyportWalkthrough
         const auto* GS = World->GetGameState<AShadyportGameState>();
         const auto* PS = Runner.GetPlayerState<AShadyportPlayerState>();
         if (!GS || !PC || !PS || !World->GetGameViewport()) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportNoclipTest")))
+        {
+            static bool Done=false;
+            if (Done || World->GetTimeSeconds()<3. || !GS->Block || !GS->Block->bReady) return;
+            Done=true;
+            auto& Owner=*CastChecked<AShadyportPlayerController>(PC);
+            const auto Tap=[&](FKey Key)
+            {
+                for (auto Event:{IE_Pressed,IE_Released})
+                    PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key,Event,Event==IE_Pressed ? 1.f : 0.f));
+            };
+            const auto Origin=Runner.GetActorLocation();
+            const auto Responses=Runner.GetCapsuleComponent()->GetCollisionResponseToChannels();
+            auto* Wall=NewObject<UBoxComponent>(World->SpawnActor<AActor>());
+            Wall->GetOwner()->SetRootComponent(Wall);
+            Wall->SetBoxExtent(FVector(15,100,150));
+            Wall->SetCollisionProfileName(TEXT("BlockAll"));
+            Wall->RegisterComponent();
+            const FVector Centre=Origin+FVector(125,0,0);
+            Wall->SetWorldLocation(Centre);
+            const auto Sens=Runner.Sensitivity;
+            const auto Sound=Runner.bConfirmSound;
+            for (auto Key:{EKeys::F2,EKeys::F3,EKeys::F5,EKeys::F6,EKeys::F7,EKeys::F8,EKeys::P,EKeys::Equals}) Tap(Key);
+            const bool Clean=!GS->Block->Shop.Open() && !GS->Block->bPaused && Runner.Sensitivity==Sens &&
+                Sound==Runner.bConfirmSound && Runner.GetActorLocation().Equals(Origin,1.);
+            Tap(EKeys::N);
+            FHitResult Hit;
+            Runner.SetActorLocation(Origin+FVector(250,0,0),true,&Hit);
+            const bool Cross=Runner.GetCharacterMovement()->IsFlying() && !Hit.bBlockingHit && Runner.GetActorLocation().X>Centre.X;
+            Runner.SetActorLocation(Centre,true);
+            Tap(EKeys::N);
+            const bool Exit=!Runner.GetCharacterMovement()->IsFlying() && Runner.GetActorLocation().Equals(Origin,1.) &&
+                Runner.GetCapsuleComponent()->GetCollisionResponseToChannels()==Responses;
+            Runner.SetActorLocation(Origin+FVector(250,0,0),true,&Hit);
+            const bool Blocked=Hit.bBlockingHit;
+            Wall->GetOwner()->Destroy();
+            Runner.SetActorLocation(Origin);
+            auto& Panel=Owner.AdminMenu();
+            const auto Run=[&](int32 Action)
+            {
+                Tap(EKeys::K);
+                if (!Panel.bOpen) return false;
+                Panel.Tab=FShadyportAdminMenu::Testing;
+                Panel.Filter();
+                Panel.Row=Panel.Visible.IndexOfByPredicate([&](int32 Id){return Panel.Items[Id].Kind==FShadyportAdminMenu::TestAction && Panel.Items[Id].Index==Action;});
+                if (Panel.Row==INDEX_NONE) return false;
+                Tap(EKeys::Enter);
+                return !Panel.bOpen;
+            };
+            auto* Car=World->SpawnActor<AShadyportCar>(Origin+FVector(0,600,200),FRotator::ZeroRotator);
+            if (Car) Panel.Spawned.Add(Car);
+            const bool Clear=Run(4) && Car && !IsValid(Car);
+            const bool Reset=Run(3);
+            UE_LOG(LogTemp,Display,TEXT("NOCLIP_TEST clean=%d cross=%d exit=%d blocked=%d clear=%d reset=%d"),Clean,Cross,Exit,Blocked,Clear,Reset);
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
         // These scripts press F for the car and E for the trunk as separate keys.
         // Shadyport.TestCarKey covers the default, where E does both.
         static bool bSplitCarKey=false;
@@ -945,7 +1013,6 @@ namespace ShadyportWalkthrough
             static TWeakObjectPtr<AShadyportCar> Demo;
             static TWeakObjectPtr<ACameraActor> Lens;
             static double NextToggle=0;
-            static bool AutoCycle=true;
             const double Clock=World->GetTimeSeconds();
             if (Clock<2.5) return;
             if (!Demo.IsValid() || !Lens.IsValid())
@@ -963,11 +1030,8 @@ namespace ShadyportWalkthrough
             Lens->SetActorLocationAndRotation(Eye,(Aim-Eye).Rotation());
             if (PC->GetViewTarget()!=Lens.Get()) PC->SetViewTarget(Lens.Get());
             if (auto* HUD=PC->GetHUD()) HUD->bShowHUD=false;
-            if (PC->WasInputKeyJustPressed(EKeys::P)) AutoCycle=!AutoCycle;
-            const bool Manual=PC->WasInputKeyJustPressed(EKeys::B);
-            if (Manual || (AutoCycle && Clock>=NextToggle))
+            if (Clock>=NextToggle)
             {
-                if (Manual) AutoCycle=false;
                 Demo->bOpen=!Demo->bOpen;
                 NextToggle=Clock+2.35;
                 UE_LOG(LogTemp,Display,TEXT("BOOT_PREVIEW open=%d angle=%.1f"),int32(Demo->bOpen),Demo->OpenAngle);

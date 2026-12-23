@@ -371,11 +371,31 @@ void AShadyportPlayerController::Probe()
             }
             if (GS->Block && Verb==TEXT("block"))
             {
-                const FKey K=Arg==TEXT("F5") ? EKeys::F5 : Arg==TEXT("F6") ? EKeys::F6 :
-                    Arg==TEXT("F7") ? EKeys::F7 : Arg==TEXT("F8") ? EKeys::F8 :
-                    Arg==TEXT("flight") ? ShadyportKeys::Get(EShadyportAction::Flight) : EKeys::P;
-                Key(K,true);
-                Key(K,false);
+                auto& Block=*GS->Block;
+                if (Arg==TEXT("flight"))
+                {
+                    const FKey K=ShadyportKeys::Get(EShadyportAction::Flight);
+                    Key(K,true);
+                    Key(K,false);
+                }
+                else if (auto* Game=World->GetAuthGameMode<AShadyportGameMode>())
+                {
+                    if (Arg==TEXT("F5") || Arg==TEXT("F6")) Block.Reset(*Game,Arg==TEXT("F6"));
+                    else if (Arg==TEXT("F7")) Block.Traffic(*Game,true);
+                    else if (Arg==TEXT("F8"))
+                    {
+                        AShadyportCharacter* Nearest=nullptr;
+                        double Best=MAX_dbl;
+                        for (int32 Id : {4,5,1,2})
+                            if (auto* Bot=Block.Agents[Id].Pawn.Get(); Bot && !Bot->Out())
+                            {
+                                const double Distance=FVector::Dist2D(GetPawn()->GetActorLocation(),Bot->GetActorLocation());
+                                if (Distance<Best) { Best=Distance; Nearest=Bot; }
+                            }
+                        if (Nearest) Game->Eliminate(Nearest);
+                    }
+                    else if (Arg==TEXT("P")) Block.bPaused=!Block.bPaused;
+                }
             }
             if (GS->Block && Verb==TEXT("shop") && FParse::Param(FCommandLine::Get(),TEXT("DockShopTest")))
             {
@@ -397,6 +417,24 @@ void AShadyportPlayerController::Probe()
                 }
                 else if (Arg.StartsWith(TEXT("strafe"))) Key(EKeys::D,Arg==TEXT("strafe on"));
                 else if (Arg.StartsWith(TEXT("fire"))) Key(EKeys::LeftMouseButton,Arg==TEXT("fire on"));
+                else if (Arg==TEXT("cars") || Arg==TEXT("equipment"))
+                {
+                    auto& Shop=GS->Block->Shop;
+                    using ViewType=FShadyportBlockShop::EView;
+                    const auto Next=Arg==TEXT("cars") ? ViewType::Cars : ViewType::Shop;
+                    Shop.SetView(*this,Shop.View==Next ? ViewType::Closed : Next);
+                }
+                else if (Arg==TEXT("targets")) GS->Block->GoToTargets(*this);
+                else if (Arg==TEXT("restart") || Arg==TEXT("clear"))
+                {
+                    auto& Panel=AdminMenu();
+                    Panel.SetOpen(*this,true);
+                    Panel.Tab=FShadyportAdminMenu::Testing;
+                    Panel.Filter();
+                    const int32 Action=Arg==TEXT("restart") ? 3 : 4;
+                    Panel.Row=Panel.Visible.IndexOfByPredicate([&](int32 Id){return Panel.Items[Id].Kind==FShadyportAdminMenu::TestAction && Panel.Items[Id].Index==Action;});
+                    if (Panel.Row!=INDEX_NONE) Panel.Input(*this,EKeys::Enter);
+                }
                 else if (Arg.StartsWith(TEXT("key "))) Tap(FKey(FName(*Arg.Mid(4))));
             }
             if (Verb==TEXT("tap"))

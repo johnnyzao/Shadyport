@@ -129,7 +129,7 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model,
     auto* World=PC.GetWorld();
     if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !AShadyportCar::IsGarageCar(Model)) return;
     // A cold order waits for render buffers without blocking play. Revalidate
-    // the controller, world and request on every retry, including after F5/F6.
+    // the controller, world and request on every retry, including after restart or car cleanup.
     PendingCars.Remove(&PC);
     if (!ShadyportFleetMeshes::PrepareGarageCar(Model))
     {
@@ -176,7 +176,7 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model,
             Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
             Car->ResetMotion();
             Fleet.Add(Car);
-            if (bShared) Deliveries.Add(TWeakObjectPtr<AShadyportCar>(Car),TWeakObjectPtr<AShadyportPlayerController>(&PC));
+            Deliveries.Add(TWeakObjectPtr<AShadyportCar>(Car),TWeakObjectPtr<AShadyportPlayerController>(&PC));
             if (PC.IsLocalController()) ShadyportSfx::PurchaseCue(&PC);
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE car=%d bay=%d"),Model,I+1);
             Say(FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
@@ -192,8 +192,7 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model,
         Deliveries.Remove(Fleet[Oldest]);
         Fleet.RemoveAt(Oldest);
     }
-    Say(bShared ? FString(TEXT("Spots occupied")) :
-        TEXT("Spots occupied   /   ")+ShadyportKeys::Name(EShadyportAction::Trial2)+TEXT(" to clear"));
+    Say(TEXT("Spots occupied"));
 }
 
 bool FShadyportBlockShop::Available(const AShadyportCharacter& P)
@@ -268,12 +267,6 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
     }
     if (bLab && PC.AdminMode())
     {
-        if (ShadyportKeys::Is(EShadyportAction::TestZoneCars,Key) || ShadyportKeys::Is(EShadyportAction::TestZoneShop,Key))
-        {
-            const EView Target=ShadyportKeys::Is(EShadyportAction::TestZoneCars,Key) ? EView::Cars : EView::Shop;
-            SetView(PC,View==Target ? EView::Closed : Target);
-            return true;
-        }
         if (!Open() && AtCars(*P) && ShadyportKeys::Is(EShadyportAction::Use,Key))
         {
             SetView(PC,EView::Showroom);
@@ -439,7 +432,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
         for (int32 I:AShadyportCar::GarageCars)
             Out.Cards.Add({ShadyportStudio::Car(I+1),AShadyportCar::FleetName(I),Models[I-AShadyportCar::FirstGarageCar]});
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
-        Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::TestZoneCars),TEXT("Close")});
+        Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
         return;
     }
     const bool Buying=View==EView::Shop;
@@ -468,7 +461,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
             Card.Body=Users(I);
         }
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
-        Out.Hints.Add({ShadyportKeys::Name(EShadyportAction::TestZoneShop),TEXT("Close")});
+        Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
         return;
     }
     const auto Held=[this,&PC](int32 Id) { return bLab ? PC.FieldOwnsDesign(Id) : Id==Selected; };
@@ -496,7 +489,7 @@ void FShadyportBlockShop::Page(const AShadyportPlayerController& PC,ShadyportSto
         if (!Buying && !Slots.IsValidIndex(I)) return FString();
         return FString(Buying && !Slots.Contains(I) ? TEXT("Buy") : TEXT("Equip"));
     };
-    Out.Hints.Add({bLab ? ShadyportKeys::Name(EShadyportAction::TestZoneShop) : FString(TEXT("Esc")),TEXT("Close")});
+    Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
 }
 
 void FShadyportBlockShop::DrawGear(const ShadyportHUDCanvas::FHaze& B,const AShadyportCharacter& P) const
@@ -508,7 +501,7 @@ void FShadyportBlockShop::DrawGear(const ShadyportHUDCanvas::FHaze& B,const ASha
     if (Slots.IsEmpty())
     {
         B.Say(TEXT("Empty hands"),W-72,H-93,24,Paper,260,2);
-        B.Say(bLab ? ShadyportKeys::Name(EShadyportAction::TestZoneShop)+TEXT("   Equipment") : TEXT("Shop on the right, past the car"),W-72,H-63,18,Sand,320,2);
+        B.Say(bLab ? ShadyportKeys::Name(EShadyportAction::Admin)+TEXT("   Equipment") : TEXT("Shop on the right, past the car"),W-72,H-63,18,Sand,320,2);
         return;
     }
     for (int32 I=0;I<Slots.Num();++I)

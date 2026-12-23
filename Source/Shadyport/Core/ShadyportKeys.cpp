@@ -12,7 +12,7 @@ namespace
     constexpr TCHAR LegacyPing[]=TEXT("PingMouseButton");
     // Layout 2 moved the car from F to E. Saved maps without it still carry the old default.
     constexpr TCHAR LayoutName[]=TEXT("Layout");
-    constexpr int32 Layout=2;
+    constexpr int32 Layout=3;
 
     struct FAction
     {
@@ -73,20 +73,10 @@ namespace
             {TEXT("CipherUp"),TEXT("Cipher · up"),EKeys::Up},
             {TEXT("CipherRight"),TEXT("Cipher · right"),EKeys::Right},
 
-            {TEXT("Sound"),TEXT("Confirmation sound"),EKeys::Equals},
-            {TEXT("SensitivityDown"),TEXT("Lower sensitivity"),EKeys::F2},
-            {TEXT("SensitivityUp"),TEXT("Raise sensitivity"),EKeys::F3},
-            {TEXT("Practice"),TEXT("Practice · pause bots"),EKeys::P},
             {TEXT("Garage"),TEXT("Return to garage"),EKeys::T},
-            {TEXT("Flight"),TEXT("Admin flight"),EKeys::L},
+            {TEXT("Flight"),TEXT("Admin noclip"),EKeys::N},
             {TEXT("Admin"),TEXT("Admin menu"),EKeys::K},
-            {TEXT("TestZoneCars"),TEXT("TestZone · cars"),EKeys::F2},
-            {TEXT("TestZoneShop"),TEXT("TestZone · equipment"),EKeys::F3},
             {TEXT("TestZoneRoom"),TEXT("TestZone · room"),EKeys::F4},
-            {TEXT("Trial1"),TEXT("Practice · restart"),EKeys::F5},
-            {TEXT("Trial2"),TEXT("Practice · clear"),EKeys::F6},
-            {TEXT("Trial3"),TEXT("Practice · targets and cars"),EKeys::F7},
-            {TEXT("Trial4"),TEXT("Practice · eliminate bot"),EKeys::F8},
             {TEXT("Leave"),TEXT("Leave to base"),EKeys::Home},
         };
         return Actions[FMath::Clamp(int32(Action),0,ShadyportKeys::Count-1)];
@@ -167,8 +157,7 @@ namespace
         if ((A==Fast)!=(B==Fast)) return true;
         static constexpr EShadyportAction Pairs[][2]={
             {EShadyportAction::Use,EShadyportAction::Car},
-            {EShadyportAction::SensitivityDown,EShadyportAction::TestZoneCars},
-            {EShadyportAction::SensitivityUp,EShadyportAction::TestZoneShop}
+            {EShadyportAction::Shoulder,EShadyportAction::Flight}
         };
         for (const auto& Pair : Pairs)
             if ((A==int32(Pair[0]) && B==int32(Pair[1])) || (A==int32(Pair[1]) && B==int32(Pair[0]))) return true;
@@ -267,6 +256,14 @@ void ShadyportKeys::Load()
             for (int32 I=0;I<2*Count;++I)
                 if (I!=Car && S.Keys[I]==EKeys::E && !MayShare(I,Car)) Free=false;
             if (Free) S.Keys[Car]=EKeys::E;
+        }
+        const int32 Flight=int32(EShadyportAction::Flight);
+        if (SavedLayout<3 && S.Keys[Flight]==EKeys::L)
+        {
+            bool Free=true;
+            for (int32 I=0;I<2*Count;++I)
+                if (S.Keys[I]==EKeys::N && !MayShare(I,Flight)) Free=false;
+            if (Free) S.Keys[Flight]=EKeys::N;
         }
         // A hand-edited file may repeat a key. The first action keeps it.
         for (int32 I=0;I<2*Count;++I)

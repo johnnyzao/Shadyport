@@ -79,15 +79,6 @@ bool AShadyportPlayerController::CashKey(FKey Key,EInputEvent Event)
         return false;
     }
     if (!bCashNear || !CashDesk.IsValid() || (Admin && Admin->bOpen)) return false;
-    if (Key==EKeys::T)
-    {
-        if (!bCashTaking)
-        {
-            CashBalance=CashDeskSim::Cap;
-            bCashDirty=true;
-        }
-        return true;
-    }
     if (Key!=EKeys::E) return false;
     bCashHeld=bCashTaking=true;
     return true;

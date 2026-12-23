@@ -449,25 +449,11 @@ void AShadyportGallery::Action(FKey K)
     }
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
     if (Store.bOpen && View==EGalleryView::Menu) { ShadyportStoreCase::Key(Store,K,false); return; }
-    if (K==EKeys::F6 && !bMap && !Phone.bOpen && !GuildPage.bOpen)
-    {
-        if (bFitting || bBase) ShadyportPremiumStore::Open(*this,bFitting ? 3 : 0);
-        else if (!Away()) OpenStore();
-        return;
-    }
     if (bFitting)
     {
         if (!StreetKey(K) && K==EKeys::SpaceBar) Play();
         return;
     }
-#if WITH_EDITOR
-    // Refresh the menu after a Live Coding update without restarting the editor.
-    if (K==EKeys::F5 && !bFitting && GetNetMode()==NM_Standalone && !GIsEditor)
-    {
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Menu"));
-        return;
-    }
-#endif
     if (View==EGalleryView::Menu)
     {
         if (GuildPage.bOpen) { GuildAction(K); return; }
