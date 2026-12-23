@@ -710,7 +710,7 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
             else if (Key==EKeys::Escape && Args.Event==IE_Pressed) SetSettingsOpen(false);
             return true;
         }
-        if (Runner && Key==EKeys::F4 && Args.Event==IE_Pressed && GetNetMode()==NM_Standalone &&
+        if (Runner && ShadyportKeys::Is(EShadyportAction::TestZoneRoom,Key) && Args.Event==IE_Pressed && GetNetMode()==NM_Standalone &&
             GetWorld()->GetMapName().EndsWith(TEXT("TestZone")) && GetWorld()->URL.HasOption(TEXT("Kit")))
         {
             RoomInput(Key);

@@ -55,6 +55,7 @@ namespace
             {TEXT("Guide"),TEXT("Guide"),EKeys::H},
             {TEXT("Menu"),TEXT("Open settings"),EKeys::Escape},
             {TEXT("FastMove"),TEXT("Quick move"),EKeys::LeftControl},
+            {TEXT("PushToTalk"),TEXT("Proximity voice (hold)"),EKeys::V},
 
             {TEXT("Slot1"),TEXT("Hotbar 1"),EKeys::One},
             {TEXT("Slot2"),TEXT("Hotbar 2"),EKeys::Two},
@@ -81,12 +82,12 @@ namespace
             {TEXT("Admin"),TEXT("Admin menu"),EKeys::K},
             {TEXT("TestZoneCars"),TEXT("TestZone · cars"),EKeys::F2},
             {TEXT("TestZoneShop"),TEXT("TestZone · equipment"),EKeys::F3},
+            {TEXT("TestZoneRoom"),TEXT("TestZone · room"),EKeys::F4},
             {TEXT("Trial1"),TEXT("Practice · restart"),EKeys::F5},
             {TEXT("Trial2"),TEXT("Practice · clear"),EKeys::F6},
             {TEXT("Trial3"),TEXT("Practice · targets and cars"),EKeys::F7},
             {TEXT("Trial4"),TEXT("Practice · eliminate bot"),EKeys::F8},
             {TEXT("Leave"),TEXT("Leave to base"),EKeys::Home},
-            {TEXT("PushToTalk"),TEXT("Proximity voice (hold)"),EKeys::V},
         };
         return Actions[FMath::Clamp(int32(Action),0,ShadyportKeys::Count-1)];
     }
@@ -220,7 +221,7 @@ void ShadyportKeys::Load()
         if (GConfig->GetInt(LegacySection,LegacyPing,PingChoice,GGameUserSettingsIni) && (PingChoice==1 || PingChoice==2))
             S.Keys[int32(EShadyportAction::Ping)]=PingChoice==1 ? EKeys::ThumbMouseButton : EKeys::ThumbMouseButton2;
         const int32 Inventory=int32(EShadyportAction::Inventory);
-        bool bSavedInventory=false,bSavedVoice=false;
+        bool bSavedInventory=false,bSavedVoice=false,bSavedRoom=false;
         for (int32 I=0;I<2*Count;++I)
             if (ReadSlot(I,Stored))
             {
@@ -231,6 +232,7 @@ void ShadyportKeys::Load()
                     S.Keys[I]=bUnbound ? FKey() : Key;
                     if (I==Inventory) bSavedInventory=true;
                     if (I==int32(EShadyportAction::PushToTalk)) bSavedVoice=true;
+                    if (I==int32(EShadyportAction::TestZoneRoom)) bSavedRoom=true;
                 }
             }
         // Profiles saved before the inventory action could use its new default for another action.
@@ -251,6 +253,10 @@ void ShadyportKeys::Load()
         if (!bSavedVoice)
             for (int32 I=0;I<2*Count;++I)
                 if (I!=Voice && S.Keys[I]==S.Keys[Voice]) { S.Keys[Voice]=FKey(); break; }
+        const int32 Room=int32(EShadyportAction::TestZoneRoom);
+        if (!bSavedRoom)
+            for (int32 I=0;I<2*Count;++I)
+                if (I!=Room && S.Keys[I]==S.Keys[Room]) { S.Keys[Room]=FKey(); break; }
         const int32 Car=int32(EShadyportAction::Car);
         int32 SavedLayout=0;
         GConfig->GetInt(Section,LayoutName,SavedLayout,GGameUserSettingsIni);

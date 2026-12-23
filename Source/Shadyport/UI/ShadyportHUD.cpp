@@ -694,7 +694,7 @@ void AShadyportHUD::DrawHUD()
     };
     if (GS->Block && GS->Block->Shop.bLab)
     {
-        const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("TESTZONE"),TEXT("Free practice"),EHazeIcon::None};
+        const FObjective Target{P->GetActorLocation()};
         if (!bMap)
         {
             DrawHaze(HazeBoard,nullptr,*P,*Menu,*GS,Target);
@@ -800,14 +800,6 @@ void AShadyportHUD::DrawHUD()
             }
         }
         ShadyportPrompt::Notice(Board,*User);
-        if (User->AdminMode())
-        {
-            const FDrum Strip{{Board}};
-            Strip.Fade(0,Height-118,300,36,.72f,0,true);
-            Strip.Round(24,Height-106,27,12);
-            Strip.Say(TEXT("ADMIN"),59,Height-100,15,Paper);
-            Strip.Key(69+Strip.Wide(TEXT("ADMIN"),15),Height-100,ShadyportKeys::Name(EShadyportAction::Admin),TEXT("Inventory"),14);
-        }
         return;
     }
 }

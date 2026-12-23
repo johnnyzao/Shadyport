@@ -273,7 +273,6 @@ Each piece today has two names, one in the shop and another in the inventory. I 
 | Detenções | Arrests |
 | Entregas | Deliveries |
 | Tempo de jogo | Play time |
-| TestZone    /    ADMIN | TestZone    /    ADMIN |
 | TestZone · Ensaio livre | TestZone · Free practice |
 | CASA DA MARÉ    /    POENTE | TIDE HOUSE    /    WEST |
 | %s   ·   %d/%d espaços | %s   ·   %d/%d slots |
@@ -583,7 +582,6 @@ The compass changes from N, NE, E, SE, S, **SO, O, NO** to N, NE, E, SE, S, **SW
 | CIMA | UP |
 | DIR | RIGHT |
 | A embarcar | Boarding |
-| ADMIN  ·  K Inventário | ADMIN  ·  K Inventory |
 | Tu | You |
 | Equipa | Team |
 | Baía aberta  ·  O jogo continua | Open Bay  ·  The game keeps running |
@@ -777,7 +775,6 @@ The notices ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC and UNBE
 | %s   /   Lugar 0%d | %s   /   Spot 0%d |
 | Lugares ocupados   / | Spots occupied   / |
 | para limpar | to clear |
-| TestZone     /     ADMIN | TestZone     /     ADMIN |
 | TestZone     /     CIRCUITO | TestZone     /     CIRCUIT |
 | DOCA 09     /     SIMULAÇÃO | DOCK 09     /     SIMULATION |
 | Comprar carro | Buy car |

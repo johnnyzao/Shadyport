@@ -457,7 +457,7 @@ void AShadyportPlayerController::RoomInput(FKey Key)
     enum { Create, Endpoint, Join, Back, Count };
     if (!bRoomOpen)
     {
-        if (Key!=EKeys::F4) return;
+        if (!ShadyportKeys::Is(EShadyportAction::TestZoneRoom,Key)) return;
         RoomAddress=ShadyportAlpha::LoadAddress(Link->LastAddress);
         RoomStatus.Reset();
         RoomRow=Create;
@@ -480,7 +480,10 @@ void AShadyportPlayerController::RoomInput(FKey Key)
         if (RoomRow==Endpoint) return;
         Key=EKeys::Enter;
     }
-    if (Key==EKeys::Escape || Key==EKeys::F4 || (Key==EKeys::Enter && RoomRow==Back))
+    // The room key also closes the panel. A key that moves the selection or may type in the address keeps that use.
+    const bool bToggle=ShadyportKeys::Is(EShadyportAction::TestZoneRoom,Key) && Key!=EKeys::Enter && Key!=EKeys::Tab &&
+        Key!=EKeys::Up && Key!=EKeys::Down && (RoomRow!=Endpoint || Key==EKeys::F4);
+    if (Key==EKeys::Escape || bToggle || (Key==EKeys::Enter && RoomRow==Back))
     {
         bRoomOpen=bShowMouseCursor=false;
         FlushPressedKeys();

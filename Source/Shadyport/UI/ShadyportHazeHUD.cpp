@@ -260,14 +260,23 @@ namespace ShadyportHUDCanvas
                 SquadOrbit(B,*Team[I],GS,PC,Y,I%2 ? Paint(0xf4b6db) : Sea,Trails[I+1]);
             }
             // Haze 02: fixed baseline, including when no vest is equipped.
-            constexpr float Meter=32.f, Width=244.f, NameLimit=166.f;
+            constexpr float Meter=32.f, Width=244.f;
+            // The admin mark follows the name and still clears the health number.
+            const bool bAdmin=PC.AdminMode();
+            const float NameLimit=bAdmin ? 130.f : 166.f;
             const float Top=Bottom-46, Row=Bottom-22, Life=Bottom+8;
             const auto* PS=P.GetPlayerState<AShadyportPlayerState>();
             const FString Name=PS ? PS->GetPlayerName() : FString();
             B.Say(Name,Meter,Row,21,Paper,NameLimit);
+            const FString Mark=TEXT("Admin");
+            const float MarkLeft=Meter+(Name.IsEmpty() ? 0.f : FMath::Min(NameLimit,FDrum{B}.Wide(Name,21))+8);
+            if (bAdmin) B.Say(Mark,MarkLeft,Row,16,Sand,44);
             B.SayTitle(FString::FromInt(HP+P.TemporaryHP),Meter+Width,Row,18,C,40,2);
             if (const auto* Voice=PC.FindComponentByClass<UShadyportVoiceComponent>(); Voice && Voice->Speaking(PS))
-                DrawSpeaker(B,Name,Meter,Row,NameLimit,21,Paint(0x83f3ff));
+            {
+                if (bAdmin) DrawSpeaker(B,Mark,MarkLeft,Row,44,16,Paint(0x83f3ff));
+                else DrawSpeaker(B,Name,Meter,Row,NameLimit,21,Paint(0x83f3ff));
+            }
             PlateCapsules(B,P,GS,PC,Meter,Life-10,Width,true);
             B.Panel(Meter-1.5f,Life-1.5f,Width+3,11,Paint(0x081324,.8f),6);
             B.Panel(Meter,Life,Width,8,Paint(0x102031),4);

@@ -13,9 +13,9 @@ class APlayerController;
 enum class EShadyportAction : uint8
 {
     Forward, Backward, Left, Right, Jump, Run, Crouch, Slow, Fire, Aim, Reload, Swap, Shoulder, Pendant,
-    Use, Inventory, Car, LookBack, Drop, Pass, Caldera, Ping, PingSecond, Map, Scores, Report, Guide, Menu, FastMove,
+    Use, Inventory, Car, LookBack, Drop, Pass, Caldera, Ping, PingSecond, Map, Scores, Report, Guide, Menu, FastMove, PushToTalk,
     Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10, NextItem, PreviousItem, CipherLeft, CipherUp, CipherRight,
-    Sound, SensitivityDown, SensitivityUp, Practice, Garage, Flight, Admin, TestZoneCars, TestZoneShop, Trial1, Trial2, Trial3, Trial4, Leave, PushToTalk,
+    Sound, SensitivityDown, SensitivityUp, Practice, Garage, Flight, Admin, TestZoneCars, TestZoneShop, TestZoneRoom, Trial1, Trial2, Trial3, Trial4, Leave,
     Count
 };
 

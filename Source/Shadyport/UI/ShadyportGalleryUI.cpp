@@ -303,7 +303,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
             Text(1036,324,14,*PlayTime->DisplayTotal(),White,FName("Bold"));
         }
         Round(810,366,394,80,10,Dark,Lime,1.f);
-        Text(838,380,16,TEXT("TESTZONE    /    ADMIN"),Lime,FName("Bold"));
+        Text(838,380,16,TEXT("TESTZONE"),Lime,FName("Bold"));
         Text(838,414,12,TEXT("TestZone · Free practice"),White);
         const bool GarageFocus=Player.BaseRow==8;
         Round(810,462,394,65,12,GarageFocus ? Gold : Dark,Lime,1);
