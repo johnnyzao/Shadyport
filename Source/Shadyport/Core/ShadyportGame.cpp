@@ -901,7 +901,9 @@ void AShadyportGameMode::Interact(AShadyportCharacter* Player,int32 ExpectedRevi
     {
         if (AShadyportCar::Near(Player,true)!=GS->Cargo || FMath::Abs(GS->Cargo->Speed)>=60) return;
     }
-    else if ((GS->bCity && (!GS->Block || GS->Block->Shop.bLab) && !Player->IsBot() && Target!=GS) ||
+    // The crosshair choice comes from the field inventory. Without it, the use key still picks up by reach.
+    else if (const auto* Tester=Cast<AShadyportPlayerController>(Player->GetController());
+        (GS->bCity && (!GS->Block || GS->Block->Shop.bLab) && Tester && Tester->FieldReady() && Target!=GS) ||
         FVector::DistSquared(Player->GetActorLocation(),GS->Bag)>FMath::Square(235.0)) return;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(BagPickup),false,Player);
     if (!GS->Cargo && GetWorld()->LineTraceTestByChannel(Player->GetPawnViewLocation(),GS->Bag,ECC_Visibility,Params))
