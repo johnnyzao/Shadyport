@@ -1,0 +1,30 @@
+# Places the look for holes may skip on the light Sopra, each one seen enlarged and accepted on 23 December 2026. kind x y z radius reason
+through 203 -55 60 32 headlamp drawn again, with depth behind the glass
+through -212 -45 80 36 tail lamp drawn again, in a deeper pocket
+hole -208 -50 81 32 dark ledge of the boot opening and dark housing round the tail lamps, dark on dark
+speck -210 -50 79 32 rings and housing of the tail lamps
+hole -173 -83 21 12 open air between tyre and bumper, and the dark back of the bumper
+hole 172 -84 21 8 open air between tyre, bumper and the end of the lip
+hole -89 -63 34 14 dark back of the sill in the rear wheel arch, dark on dark
+hole 55 -81 28 7 dark joint above the sill, some millimetres wider in one direction
+hole 48 -61 26 6 dark joint above the sill, some millimetres wider in one direction
+hole 11 -11 25 5 dark joint above the sill, some millimetres wider in one direction
+hole -43 -68 27 5 dark joint above the sill, some millimetres wider in one direction
+hole 46 -12 33 5 dark inside behind the number plate frame, seen from under the car
+hole -154 -57 61 5 dark arch lining over the tyre, dark on dark
+hole 147 -92 62 4 dark arch lining over the tyre, dark on dark
+hole -214 -30 30 8 dark recess round the rear number plate, dark on dark
+speck -120 -46 33 26 disc behind the spokes, seen through the far wheel
+speck 131 -46 29 26 disc behind the spokes, seen through the far wheel
+speck -162 -83 79 5 fuel flap joint, seen edge on
+speck 194 -71 57 4 chrome rim of the outer headlamp, flush with the glass as on the full car
+# Accepted on the full car already
+hole -194 -28 106 40 open air between the wing and the deck
+speck -60 -85 75 5 door lock
+speck -124 -80 28 26 nuts, disc and spokes of the rear wheel
+speck 131 -80 28 26 nuts, disc and spokes of the front wheel
+speck 81 -88 70 5 side repeater
+speck -194 -78 55 25 joint of the rear bumper
+speck 187 -70 66 5 headlamp seen edge on over the wing
+speck 203 -60 63 13 rings of the headlamp, seen edge on
+speck 212 -54 43 5 corner of the indicator in its recess

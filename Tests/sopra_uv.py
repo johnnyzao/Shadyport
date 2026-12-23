@@ -3,6 +3,7 @@
 python -B Tests/sopra_uv.py [--fleet FOLDER]
 """
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -13,7 +14,7 @@ ROOT = next(p for p in Path(__file__).resolve().parents if (p / "Tests/auroch_uv
 sys.path.insert(0, str(ROOT / "Tests"))
 sys.path.insert(0, str(ROOT / "Tools/Atelier/CarBody"))
 import auroch_uv as shared  # noqa: E402
-from fvc import plain as undressed  # noqa: E402
+from fvc import plain as undressed, read  # noqa: E402
 
 DOORS = ("Front-1", "Front1")
 MAIN = ("Body", *shared.WHEELS, "Hood", *DOORS, "Boot")
@@ -81,6 +82,23 @@ def level(folder, lod):
     return count, main, {(g, k): p for g, group in (("main", main), ("bay", bay)) for k, p in group.items()}
 
 
+def check_panes(folder):
+    """The game tells the glass beside the back seat from the rear window and the windscreen by where each face lies (FleetPane): every level must agree."""
+    source = (ROOT / "Source/Shadyport/Visuals/Vehicles/ShadyportFleetMeshes.cpp").read_text(encoding="utf-8")
+    limit = float(re.search(r'{"sopra",2,([\d.]+)f}', source)[1])
+    for level_ in ("", "LOD1", "LOD2", "LOD3"):
+        main_ = read(folder / f"sopra{level_}.fvc")
+        pivot, sections = main_["Body"]
+        c = np.vstack([v[:, :3].reshape(-1, 3, 3) + pivot for slot, v in sections if slot == "window"]).mean(1)
+        front, side = c[c[:, 0] > 0], c[c[:, 0] <= 0]
+        reach = abs(side[:, 1]) + side[:, 2] / 2
+        assert len(front) and front[:, 0].min() > 5, (level_, "windscreen")
+        assert {-1, 1} == set(np.sign(side[:, 1])) and reach.min() > limit + .3, (level_, "glass beside the back seat", reach.min(), limit)
+        for name in ("Boot", *DOORS):
+            assert "window" in dict(main_[name][1]), (level_, name)
+        print(f"{level_ or 'LOD0'}: {len(front)} faces of windscreen, {len(side)} beside the back seat, {reach.min() - limit:.2f} cm clear of the limit")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fleet", type=Path, default=undressed("sopra"), help="undressed files; the game files are checked against the installed ones")
@@ -96,8 +114,10 @@ def main():
             assert not lower[key].sections.keys() - part.sections.keys(), (lod, key)
         count = fewer
     assert clearance > .5, "the boot lid or its wing goes through the fixed skin"
-    if folder == undressed("sopra"):  # the installed game files are these with shared surfaces
-        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "sopra", "--check"], check=True)
+    check_panes(folder)
+    if folder == undressed("sopra"):  # the installed game files are a light version of these with their own texture
+        check_panes(ROOT / "Content/Shadyport/Fleet")
+        subprocess.run([sys.executable, "-B", str(ROOT / "Tests/car_light.py"), "sopra"], check=True)
     print("SOPRA_FVC PASS")
 
 
