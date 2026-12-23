@@ -1,5 +1,6 @@
 #include "ShadyportConnection.h"
 #include "ShadyportMaps.h"
+#include "ShadyportRules.h"
 #include "ShadyportRoles.h"
 #include "Heists/ShadyportHouse.h"
 #include "Heists/Security/HeistSecurity.h"
@@ -8,6 +9,7 @@
 #include "Heists/ShadyportCaseWatch.h"
 #include "TimerManager.h"
 #include "ShadyportAlpha.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "ShadyportBlock.h"
 #include "ShadyportCombatKits.h"
 #include "ShadyportFieldCache.h"
@@ -519,9 +521,44 @@ void AShadyportPlayerController::SyncFieldTarget(AShadyportCharacter& Runner)
     if (const auto* Items=Stock(Target); Items && *Items!=FieldExternal) FieldExternal=*Items;
 }
 
+void AShadyportPlayerController::TickPracticeSale(AShadyportCharacter& Runner)
+{
+    const FVector Local=Runner.GetActorLocation()-FShadyportBlock::Origin;
+    int32 Point=INDEX_NONE;
+    if (Runner.OnFootNow() && !Runner.Downed() && !Runner.Out() &&
+        Runner.GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(Local.Z-90)<80)
+        for (int32 I=0;I<UE_ARRAY_COUNT(ShadyportAlpha::SalePoints);++I)
+            if (FMath::Max(FMath::Abs(Local.X-ShadyportAlpha::SalePoints[I].X),FMath::Abs(Local.Y-ShadyportAlpha::SalePoints[I].Y))<=ShadyportAlpha::SaleRadius) { Point=I; break; }
+    const int32 Value=Point==INDEX_NONE ? 0 : FieldLootValue(false);
+    if (Value<=0 || Value>ShadyportTrade::Limit-PracticeCredits)
+    {
+        if (Value>0 && SaleStart!=-2) CityNotice(TEXT("Balance limit reached. You kept the loot."));
+        SaleStart=Value>0 ? -2 : -1;
+        PracticePoint=INDEX_NONE;
+        return;
+    }
+    const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    if (Point!=PracticePoint || SaleStart<0) SaleStart=Now;
+    PracticePoint=Point;
+    if ((Now-SaleStart)*1000<ShadyportRules::CaseState::Hold) return;
+
+    // Match FieldLootValue exactly. Keep the kit, personal items and the secure pouch.
+    FieldPack.RemoveAll([this](const FShadyportFieldItem& Item)
+    {
+        if (Item.bPersonal || !ShadyportFieldGrid::IsValuable(Item.Kind)) return false;
+        for (int32& Key:FieldShortcuts) if (Key==Item.Id) Key=0;
+        return true;
+    });
+    PracticeCredits+=Value;
+    SaleStart=-1;
+    PracticePoint=INDEX_NONE;
+    ForceNetUpdate();
+}
+
 void AShadyportPlayerController::FieldTick(AShadyportCharacter& Runner)
 {
     if (!HasAuthority() || !Bay(GetWorld())) return;
+    if (bFieldReady && ShadyportAlpha::Equips(GetWorld())) TickPracticeSale(Runner);
     if (!bHasBase && !ShadyportAlpha::Active(GetWorld()) &&
         !(AdminMode() && GetWorld()->GetGameState<AShadyportGameState>()->Block)) return;
     if (!bFieldReady) BeginField(Runner);

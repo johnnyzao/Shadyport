@@ -11,6 +11,7 @@
 #include "ShadyportConnection.h"
 #include "ShadyportShipyard.h"
 #include "ShadyportFieldInventoryUI.h"
+#include "ShadyportFieldCache.h"
 #include "ShadyportGallery.h"
 #include "ShadyportGameState.h"
 #include "ShadyportGameMode.h"
@@ -169,6 +170,104 @@ void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
             }
             return;
         }
+        static bool TestingSales=false;
+        if (TestingSales)
+        {
+            static int32 Completed=0;
+            if (VaultTouched() || (bHost && PC->PracticeCredits)) { Finish(TEXT("sale isolation")); return; }
+            if (!bHost)
+            {
+                static int32 Opened=-1,Seen=-1;
+                if (Opened!=Completed)
+                {
+                    for (TActorIterator<AShadyportFieldCache> Box(World);Box;++Box)
+                    {
+                        if (Box->Title!=FString::Printf(TEXT("Sale test %d"),Completed)) continue;
+                        const auto* Pawn=Cast<AShadyportCharacter>(PC->GetPawn());
+                        if (!Pawn || !Box->CanReach(*Pawn)) return;
+                        PC->ServerFieldAccess(++PC->FieldRequest,uint8(ShadyportFieldInventoryUI::EMode::Loot),*Box);
+                        Opened=Completed;
+                        UE_LOG(LogTemp,Display,TEXT("ALPHA_NET guest opening bag %d"),Completed);
+                        break;
+                    }
+                    return;
+                }
+                static double Retry=0;
+                if (PC->FieldExternal.Num() && !PC->FieldLootValue() && World->GetTimeSeconds()>Retry)
+                {
+                    PC->ServerFieldMove(PC->FieldRequest,PC->FieldExternal[0].Id,uint8(ShadyportFieldInventoryUI::EZone::Pack),INDEX_NONE);
+                    Retry=World->GetTimeSeconds()+.4;
+                }
+                if (PC->SaleStart>=0 && PC->FieldLootValue()==950 && Seen!=Completed)
+                {
+                    Seen=Completed;
+                    Shot(*FString::Printf(TEXT("sale-%d.png"),Completed+1));
+                }
+                if (PC->PracticeCredits==(Completed+1)*950 && !PC->FieldLootValue() && PC->SaleStart<0)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK guest sale %d credits=%d"),Completed+1,PC->PracticeCredits);
+                    ++Completed;
+                    if (Completed==3) Finish();
+                }
+                return;
+            }
+            for (TActorIterator<AShadyportPlayerController> It(World);It;++It)
+            {
+                if (*It==PC) continue;
+                auto* Body=Cast<AShadyportCharacter>(It->GetPawn());
+                if (!Body) return;
+                static bool Started=false,Cancelled=false;
+                static double Next=0;
+                const double Now=World->GetTimeSeconds();
+                if (Now<Next) return;
+                if (Completed==3) { Finish(); return; }
+                const FVector Centre=FShadyportBlock::Origin+ShadyportAlpha::SalePoints[Completed]+FVector(0,0,100);
+                if (!Started)
+                {
+                    if (Cancelled && !Completed && (It->SaleStart>=0 || It->PracticeCredits || It->FieldLootValue()!=950))
+                    { Finish(TEXT("sale cancellation")); return; }
+                    static int32 Placed=-1;
+                    if (Placed!=Completed)
+                    {
+                        auto* Mode=World->GetAuthGameMode<AShadyportGameMode>();
+                        const FVector Approach=Centre-FVector(340,0,0);
+                        if (!Body->TeleportTo(Approach,FRotator::ZeroRotator)) { Finish(TEXT("blocked sale approach")); return; }
+                        TArray<FShadyportFieldItem> Stock;
+                        if (!ShadyportFieldGrid::AddUnits(Stock,ShadyportFieldGrid::Watch,1,false,[Mode]{return Mode->AllocateFieldItem();}))
+                        { Finish(TEXT("no space for watch")); return; }
+                        AShadyportFieldCache::Create(*World,AShadyportFieldCache::Person,Approach+FVector(90,0,-96),
+                            FString::Printf(TEXT("Sale test %d"),Completed),MoveTemp(Stock));
+                        Placed=Completed;
+                        return;
+                    }
+                    if (It->FieldLootValue()!=950) return;
+                    if (It->FieldAuthorityMode) It->ServerFieldAccess(It->FieldAuthorityRequest,0,nullptr);
+                    if (!Body->TeleportTo(Centre,FRotator::ZeroRotator))
+                    { Finish(TEXT("sale setup")); return; }
+                    Started=true;
+                    Next=Now+.6;
+                    return;
+                }
+                if (!Cancelled && It->SaleStart>=0)
+                {
+                    Body->TeleportTo(Centre+FVector(0,-340,0),FRotator::ZeroRotator);
+                    Cancelled=true;
+                    Started=false;
+                    Next=Now+2.3;
+                    return;
+                }
+                if (It->PracticeCredits!=(Completed+1)*950) return;
+                if (!Cancelled || !It->FieldOwnsDesign(ShadyportCombatKits::Choices[0].Primary) ||
+                    It->FieldLootValue() || It->SaleStart>=0 || FVector::Dist2D(Centre,Body->GetActorLocation())>150)
+                { Finish(TEXT("incorrect sale")); return; }
+                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK server sale %d credits=%d"),Completed+1,It->PracticeCredits);
+                ++Completed;
+                Started=false;
+                Next=Now+1.5;
+                return;
+            }
+            return;
+        }
         if (bHost && !Stage)
         {
             UE_LOG(LogTemp,Display,TEXT("ALPHA_NET room port=%d"),World->URL.Port);
@@ -184,6 +283,38 @@ void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
             if (Own->bEast!=bHost || Other->bEast==bHost || Own->Profile==Other->Profile ||
                 !PC->FieldOwnsDesign(Kit.Primary) || !PC->FieldOwnsDesign(Kit.Sidearm) ||
                 PC->FieldReserve(Kit.Primary)!=ShadyportCombatKits::Reserve(Kit.Primary)) return;
+            if (FParse::Param(FCommandLine::Get(),TEXT("TestRoomCars")))
+            {
+                static bool Requested=false;
+                if (!Requested)
+                {
+                    if (!PC->GetPawn()) return;
+                    auto& Panel=PC->AdminMenu();
+                    Panel.SetOpen(*PC,true);
+                    Panel.Tab=FShadyportAdminMenu::Vehicles;
+                    Panel.Filter();
+                    PC->ServerTestZoneCar(-1);
+                    Panel.Row=bHost ? 3 : 4;
+                    Panel.Input(*PC,EKeys::Enter);
+                    Panel.SetOpen(*PC,false);
+                    Requested=true;
+                    return;
+                }
+                int32 Found=0,Spots=0;
+                for (TActorIterator<AShadyportCar> It(World);It;++It)
+                {
+                    const FVector P=It->GetActorLocation()-FShadyportBlock::Origin;
+                    if (FMath::Abs(P.X+2300)>100 || FMath::Abs(P.Y)>1450) continue;
+                    const int32 Slot=FMath::RoundToInt((P.Y+1320)/660.);
+                    if (Spots & (1<<Slot)) { Finish(TEXT("duplicate car spot")); return; }
+                    Spots|=1<<Slot;
+                    if (It->FleetIndex()==AShadyportCar::GarageCars[3]) Found|=1;
+                    if (It->FleetIndex()==AShadyportCar::GarageCars[4]) Found|=2;
+                }
+                if (Found!=3) return;
+                if (Spots!=6) { Finish(TEXT("unexpected delivery spots")); return; }
+                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK two catalogue models in distinct spots"));
+            }
             if (bHost)
             {
                 auto* HostPawn=Cast<AShadyportCharacter>(PC->GetPawn());
@@ -208,6 +339,7 @@ void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
                 UE_LOG(LogTemp,Display,TEXT("ALPHA_NET team entries and returns verified occupied gap=%.0f"),Gap);
             }
             Advance(Stage,TEXT("replicated-teams-and-kit"));
+            if (FParse::Param(FCommandLine::Get(),TEXT("TestRoomSales"))) { TestingSales=true; return; }
             CheckingReturn=true;
             if (bHost) World->GetAuthGameMode<AShadyportGameMode>()->Eliminate(Cast<AShadyportCharacter>(Other->GetPawn()));
             return;

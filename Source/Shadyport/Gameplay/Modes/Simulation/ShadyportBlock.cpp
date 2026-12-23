@@ -329,7 +329,15 @@ void FShadyportBlock::TendTown(AShadyportGameMode& GM,const AShadyportCharacter&
     }
     const auto Away=[&Runner](const AShadyportFieldCache& Box)
     {
-        return FVector::DistSquared2D(Box.GetActorLocation(),Runner.GetActorLocation())>=FMath::Square(600.);
+        const auto Near=[&Box](const APawn& Pawn)
+        {
+            return FVector::DistSquared2D(Box.GetActorLocation(),Pawn.GetActorLocation())<FMath::Square(600.);
+        };
+        if (Near(Runner)) return false;
+        if (ShadyportAlpha::Active(Runner.GetWorld()))
+            for (auto It=Runner.GetWorld()->GetPlayerControllerIterator();It;++It)
+                if (const auto* PC=It->Get(); PC && PC->GetPawn() && Near(*PC->GetPawn())) return false;
+        return true;
     };
     for (int32 I=0;I<Pieces.Num();++I)
         if (auto* Box=TownFurniture[I].Get(); Box && Box->FurnitureState && Away(*Box))
@@ -342,6 +350,7 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
     if (ShadyportAlpha::Active(World))
     {
         ShadyportAlpha::Step(GM);
+        if (auto* Player=Visitor(World)) TendTown(GM,*Player);
         if (!bPracticeBuilt && ShadyportStreet::PracticeLooksReady()) BuildBots(GM,true);
         TendRig(*World);
         return;

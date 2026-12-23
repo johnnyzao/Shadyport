@@ -126,6 +126,8 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
 {
     if (!HasAuthority() || !ShadyportAlpha::Equips(GetWorld())) return;
     using namespace ShadyportTrade;
+    SaleStart=-1;
+    PracticePoint=INDEX_NONE;
     Applying=FieldApplying=0;
     Runner.Consuming=0;
     // A room fills the kit again for every life. Alone in the TestZone, what a death took stays lost until a restart.

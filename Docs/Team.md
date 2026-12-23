@@ -26,6 +26,9 @@ The TestZone room takes up to four players. Each team starts and respawns in its
 
 **Practice in the room** (default keys)
 
+- **Sell loot** on foot inside one of the three white squares marked **SELL**. Look for the junction near the warehouse, the street behind the gun shop and the eastern stretch of the same road. Stay inside for two seconds. Leaving cancels the sale. Only valuables in your backpack are sold. Your kit and secure pouch stay with you. Practice credits belong to you for this session and never reach your vault. The same points work in solo practice.
+- Run the combined room check with `python Tools/RunTest.py -n 2 -- powershell -File Tests/AlphaNet.ps1 -Sales -Cars -LagMs 60`. The guest collects a watch at each stop. The first attempt is interrupted before the three successful sales. Check both logs for 950, 1900 and 2850 credits.
+
 - Confirming a combat kit in solo TestZone starts a random car draw. The reel stops on the model you drive. Only four-wheeled garage vehicles participate. The game places you in the driver’s seat at a free delivery spot. The solo draw repeats when you confirm a new kit after death. Opening a room keeps the selected kit and uses the normal team entries.
 - When the room opens, the twelve bots come in by stages and the two bots on the run-over track stay at their posts. You do not need to get close to activate them. Both teams can hit the bots without scoring in the duel.
 - In the admin panel, **Clear cars** removes only your empty cars. **Restart practice** restarts your practice and restores your equipment. The other players keep their positions and their cars.

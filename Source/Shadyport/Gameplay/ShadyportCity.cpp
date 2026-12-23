@@ -24,6 +24,7 @@ void AShadyportPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProp
     DOREPLIFETIME(AShadyportPlayerController,Cloth);
     DOREPLIFETIME(AShadyportPlayerController,Watches);
     DOREPLIFETIME(AShadyportPlayerController,SaleStart);
+    DOREPLIFETIME(AShadyportPlayerController,PracticeCredits);
     DOREPLIFETIME(AShadyportPlayerController,Applying);
     DOREPLIFETIME(AShadyportPlayerController,ApplyEnd);
     DOREPLIFETIME(AShadyportPlayerController,CocaineUntil);

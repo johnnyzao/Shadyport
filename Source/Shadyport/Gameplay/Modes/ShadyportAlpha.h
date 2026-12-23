@@ -17,6 +17,9 @@ namespace ShadyportAlpha
     // Each team has its own ring facing the delivery bays.
     inline constexpr int32 EntryCount=6;
     inline constexpr double EntryRadius=330;
+    // Local to the town. Each painted square is three metres wide.
+    inline const FVector SalePoints[]={{-8800,2100,0},{-4060,1600,0},{2510,2000,0}};
+    inline constexpr double SaleRadius=150;
     FVector EntryCentre(bool bEast);
     // Every new life gets time to choose a weapon and a car. Attacking ends it.
     inline constexpr double EntryProtection=10;

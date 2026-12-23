@@ -1,4 +1,5 @@
 #include "ShadyportTestTown.h"
+#include "ShadyportAlpha.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -330,6 +331,13 @@ void ShadyportTestTown::Build(AActor& Owner)
     auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     if (!Cube || !Owner.GetRootComponent()) return;
     ShadyportTestTownParts::FBuilder Town{Owner,Cube};
+    constexpr double R=ShadyportAlpha::SaleRadius;
+    for (const FVector& Point:ShadyportAlpha::SalePoints)
+        for (double Side:{-1.,1.})
+        {
+            Town.Ground(Point.X+Side*(R-5),Point.Y,10,2*R,TEXT("foam"));
+            Town.Ground(Point.X,Point.Y+Side*(R-5),2*R-20,10,TEXT("foam"));
+        }
 #define TOWN_GROUND(X,Y,W,D,Finish) Town.Ground(X,Y,W,D,TEXT(#Finish));
 #define TOWN_ROOM(Sign,X,Y,W,D,H,Door,Gap,Back,Finish,Trim) Town.Room(TEXT(Sign),X,Y,W,D,H,Door,Gap,Back,TEXT(#Finish),TEXT(#Trim));
 #define TOWN_SOLID(X,Y,Base,W,D,H,Finish) Town.Solid(X,Y,Base,W,D,H,TEXT(#Finish));

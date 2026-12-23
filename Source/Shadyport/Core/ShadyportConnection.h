@@ -100,6 +100,9 @@ public:
     UPROPERTY(Replicated) int32 Cloth=0;
     UPROPERTY(Replicated) int32 Watches=0;
     UPROPERTY(Replicated) double SaleStart=-1;
+    UPROPERTY(Replicated) int32 PracticeCredits=0;
+    int32 PracticePoint=INDEX_NONE;
+    void TickPracticeSale(AShadyportCharacter& Runner);
     UPROPERTY(Replicated) int32 Applying=0;
     UPROPERTY(Replicated) double ApplyEnd=0;
     UPROPERTY(Replicated) double CocaineUntil=0;

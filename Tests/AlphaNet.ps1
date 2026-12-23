@@ -4,7 +4,7 @@
 # Use -Executable with the packaged Shadyport/Binaries/Win64/Shadyport.exe to test the delivery itself.
 [CmdletBinding()]
 param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17994,[ValidateRange(0,200)][int]$LagMs=0,
-    [ValidateSet('Development','DebugGame')][string]$Configuration='Development',[switch]$KeepShots,[switch]$TeamsOnly,[string]$Executable,[switch]$Mismatch,[string]$ExpectVersion)
+    [ValidateSet('Development','DebugGame')][string]$Configuration='Development',[switch]$KeepShots,[switch]$TeamsOnly,[switch]$Cars,[switch]$Sales,[string]$Executable,[switch]$Mismatch,[string]$ExpectVersion)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -31,7 +31,9 @@ function Start-AlphaPeer([string]$role) {
     if ($Mismatch -and $role -eq 'guest') { $options+=' -ini:Game:[/Script/EngineSettings.GeneralProjectSettings]:ProjectVersion=9.9.9' }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
     $map='/Game/Shadyport/Maps/Menu'
-    if ($TeamsOnly) {
+    if ($TeamsOnly -or $Cars -or $Sales) {
+        if ($Sales) { $options+=' -TestRoomSales' }
+        if ($Cars) { $options+=' -TestRoomCars' }
         $map='/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit'
         $options+=' -TestRoomTeams'
         if ($role -eq 'guest') { $options=$options.Replace('-ResY=720','-ResY=800 -ForceRes') }
@@ -95,7 +97,8 @@ try {
 } finally {
     foreach ($p in $jobs.Values) { if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() } }
     if ($dir -and (Split-Path -Parent $dir) -eq (Join-Path $root 'output') -and (Split-Path -Leaf $dir) -match '^alpha-net-[a-f0-9]{32}$') {
-        if ($KeepShots) { Get-ChildItem -LiteralPath $dir | Where-Object Extension -ne '.png' | Remove-Item -Recurse -Force }
+        if ($Sales) { Write-Output "Sale evidence $dir" }
+        elseif ($KeepShots) { Get-ChildItem -LiteralPath $dir | Where-Object Extension -ne '.png' | Remove-Item -Recurse -Force }
         else { Remove-Item -LiteralPath $dir -Recurse -Force }
     }
     if ($held) { $mutex.ReleaseMutex() }
