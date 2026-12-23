@@ -63,12 +63,14 @@ bool AShadyportCharacter::East() const
     const auto* PS=GetPlayerState<AShadyportPlayerState>();
     return IsBot() ? bBotEast : PS && PS->bEast;
 }
-void AShadyportGameState::AnnounceKill_Implementation(const FString& KillerName,const FString& KillerTag,int32 KillerLook,uint8 KillerRole,
+void AShadyportPlayerController::AnnounceKill_Implementation(const FString& KillerName,const FString& KillerTag,int32 KillerLook,uint8 KillerRole,
     const FString& VictimName,const FString& VictimTag,int32 VictimLook,uint8 VictimRole,
     const FString& AssistName,const FString& AssistTag,int32 AssistLook,uint8 AssistRole,
     bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId)
 {
-    if (GetNetMode()==NM_DedicatedServer) return;
+    auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
+    if (!IsLocalController() || !GS) return;
+    auto& Kills=GS->Kills;
     const double Now=GetWorld()->GetTimeSeconds();
     Kills.RemoveAll([Now](const FShadyportKill& Row){return Now-Row.At>=3.89;});
     if (Kills.Num()>=32) Kills.RemoveAt(0);
@@ -127,11 +129,26 @@ void AShadyportCharacter::RecordKill(const AShadyportCharacter& Victim,const FSh
     };
     const auto* Helper=Credit.Helper.Get();
     const bool Assisted=Helper!=nullptr;
-    GS->AnnounceKill(NameOf(*Killer),TagOf(*Killer),LookOf(*Killer),RoleOf(*Killer),
-        NameOf(Victim),TagOf(Victim),LookOf(Victim),RoleOf(Victim),
-        Assisted ? NameOf(*Helper) : FString(),Assisted ? TagOf(*Helper) : FString(),Assisted ? LookOf(*Helper) : -1,
-        Assisted ? RoleOf(*Helper) : 0,
-        Credit.bHead,Credit.bSmoke,Credit.bBlind,Credit.WeaponId);
+    const FString KillerName=NameOf(*Killer), VictimName=NameOf(Victim), HelperName=Assisted ? NameOf(*Helper) : FString();
+    const FString KillerTag=TagOf(*Killer), VictimTag=TagOf(Victim), HelperTag=Assisted ? TagOf(*Helper) : FString();
+    const int32 KillerLook=LookOf(*Killer), VictimLook=LookOf(Victim), HelperLook=Assisted ? LookOf(*Helper) : -1;
+    const uint8 KillerRole=RoleOf(*Killer), VictimRole=RoleOf(Victim), HelperRole=Assisted ? RoleOf(*Helper) : 0;
+
+    // Sample the victim's position at elimination, even for delayed damage and bleed-out.
+    constexpr double RadiusCm=15000.;
+    const FVector Origin=Victim.GetActorLocation();
+    for (auto It=Victim.GetWorld()->GetPlayerControllerIterator();It;++It)
+    {
+        auto* PC=Cast<AShadyportPlayerController>(It->Get());
+        if (!PC) continue;
+        const APawn* Viewer=PC->GetPawn();
+        if (!Viewer) continue;
+        const bool Participant=Viewer==Killer || Viewer==&Victim || Viewer==Helper;
+        if (!Participant && FVector::DistSquared2D(Viewer->GetActorLocation(),Origin)>FMath::Square(RadiusCm)) continue;
+        PC->AnnounceKill(KillerName,KillerTag,KillerLook,KillerRole,
+            VictimName,VictimTag,VictimLook,VictimRole,HelperName,HelperTag,HelperLook,HelperRole,
+            Credit.bHead,Credit.bSmoke,Credit.bBlind,Credit.WeaponId);
+    }
 }
 
 void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask,double ShotAge,uint16 LegMask)

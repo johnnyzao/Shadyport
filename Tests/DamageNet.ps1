@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,58)][int]$From=0,[ValidateRange(0,8)][int]$KillWeapon=0)
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$FeedRadius,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,58)][int]$From=0,[ValidateRange(0,8)][int]$KillWeapon=0)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -17,6 +17,7 @@ function Start-DamagePeer([string]$role,[string]$travel) {
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($Vest) { $options+=" -ShadyportVestNet" }
     if ($From) { $options+=" -ShadyportNetFrom=$From" }
+    if ($FeedRadius) { $options+=' -ShadyportFeedRadius' }
     if ($KillFeed) { $options+=" -ShadyportKillNet -KillWeapon=$KillWeapon" }
     if ($Bleed) { $options+=" -ShadyportKillBleed" }
     if ($Repair) { $options=$options.Replace('-ShadyportDamageNet','-ShadyportRepairNet') }
@@ -37,9 +38,30 @@ try {
         Start-Sleep -Seconds 1
         if ($jobs.server.HasExited -or (Get-Date) -gt $end) { throw 'Server startup failed' }
     } until (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $jobs.server.Id -ErrorAction SilentlyContinue)
-    foreach ($role in 'first','second') {
+    $clients=@('first','second')
+    if ($FeedRadius) { $clients+='observer' }
+    foreach ($role in $clients) {
         $profile=if ($role -eq 'second') {1} else {0}
         Start-DamagePeer $role ('127.0.0.1:'+$Port+'?Profile='+$profile+' -game -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=960 -ResY=540 -ExecCmds="t.MaxFPS 45"')
+    }
+    if ($FeedRadius) {
+        $end=(Get-Date).AddSeconds(180)
+        do {
+            Start-Sleep -Seconds 1
+            foreach ($role in $jobs.Keys) { if ($jobs[$role].HasExited) { throw "$role exited" } }
+            $sequences=@(foreach ($role in $clients) {
+                $log=Join-Path $dir "$role.log"
+                if (Test-Path -LiteralPath $log) {
+                    Select-String -LiteralPath $log -Pattern 'FEED_RADIUS sequence=' | ForEach-Object { $_.Line }
+                }
+            })
+            if ((Get-Date) -gt $end) { throw 'Kill feed radius timeout' }
+        } until ($sequences.Count -ge 3)
+        $sequences
+        if (($sequences -match 'sequence=01234 assist=1').Count -ne 2 -or
+            ($sequences -match 'sequence=0134 assist=1').Count -ne 1) { throw 'Incorrect kill feed recipients' }
+        Write-Output 'PASS 150 m inclusive XY radius, distant killer and helper, victim, no duplicates'
+        return
     }
     if ($Repair) {
         $end=(Get-Date).AddSeconds(180)

@@ -53,6 +53,11 @@ class AShadyportPlayerController : public APlayerController
     GENERATED_BODY()
 public:
     AShadyportPlayerController();
+    UFUNCTION(Client,Reliable)
+    void AnnounceKill(const FString& KillerName,const FString& KillerTag,int32 KillerLook,uint8 KillerRole,
+                      const FString& VictimName,const FString& VictimTag,int32 VictimLook,uint8 VictimRole,
+                      const FString& AssistName,const FString& AssistTag,int32 AssistLook,uint8 AssistRole,
+                      bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId);
     UPROPERTY() TObjectPtr<class UShadyportChatComponent> Chat;
     TSharedPtr<class SShadyportChat> ChatView;
     void LayoutChat(float Scale,int32 Allies);

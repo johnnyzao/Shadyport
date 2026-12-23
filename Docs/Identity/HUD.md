@@ -1,5 +1,7 @@
 # Shadyport HUD · Haze
 
+**Kill feed audience.** At elimination time the server sends one reliable notification per player within 150 m horizontally of the victim, including the boundary. The killer, victim and credited assistant always receive it. Height is ignored. For a delayed elimination use the victim's current position. Run `python Tools/RunTest.py -n 4 -- Tests/DamageNet.ps1 -FeedRadius` for the three-client boundary and participant regression.
+
 **Kill feed - Outline 01.** The player chose proposal 01 from the five kill feed studies. Keep the four latest eliminations at the upper right, newest first, with no background, gradient or end stripe. At 1600 x 900 use a 32-unit right margin, top 26, 30-unit rows and 4-unit gaps. Barlow Condensed Bold names are 19, helpers 17 and guild tags 15. Use 22-unit monochrome emblems, white weapon silhouettes, warm white effects and gold headshots. Thief, police and civilian use #FF7973, #A5D2FF and white. Black outlines and shadows follow only the glyphs. Entry takes 120 ms and the last 300 ms of the 3.89 s lifetime fade out. Capture the reference events in Development with `python Tools/RunTest.py -n 1 -- Tests/HUD.ps1 -City -KillFeed -Width 1920 -Height 1080 -CaptureDirectory outline-check`.
 
 **Minimap column · 21 December 2026.** Approved by the player as proposal 04 · Coluna of the study in `.runtime/previews/shadyport-minimapa-01`. It replaces the round minimap with the steel rim, the eight chambers and the golden tooth. This section prevails over the following ones on the minimap and the objective.

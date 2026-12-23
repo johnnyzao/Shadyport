@@ -58,11 +58,6 @@ public:
     UFUNCTION(NetMulticast,Unreliable)
     void CaseSound(uint8 Cue,FVector_NetQuantize At);
     TArray<FShadyportKill> Kills;
-    UFUNCTION(NetMulticast,Reliable)
-    void AnnounceKill(const FString& KillerName,const FString& KillerTag,int32 KillerLook,uint8 KillerRole,
-                      const FString& VictimName,const FString& VictimTag,int32 VictimLook,uint8 VictimRole,
-                      const FString& AssistName,const FString& AssistTag,int32 AssistLook,uint8 AssistRole,
-                      bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId);
     double LastBounceAudio=-1.0;
     virtual void Tick(float Dt) override;
     AShadyportGameState();
