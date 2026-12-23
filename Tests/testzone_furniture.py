@@ -55,8 +55,16 @@ def run():
     shot("halfway")
     time.sleep(3)
     shot("open")
-    bay.send(who, "tap close")
+    # GameAndUI releases the pointer. A second E must restore GameOnly.
+    log = bay.folder / f"{who}.log"
+    def capture_mode():
+        changes = re.findall(r"MouseCaptureMode Changed, .* -> (\w+)", log.read_text(errors="replace"))
+        return changes[-1] if changes else None
+
+    h.check(capture_mode() == "CaptureDuringMouseDown", "drawers panel did not open")
+    bay.send(who, "tap use")
     time.sleep(.5)
+    h.check(capture_mode() == "CapturePermanently_IncludingInitialMouseDown", "Interact did not restore game input")
     shot("open-closed-panel")
     bay.send(who, "testzone entrance")
     time.sleep(1)

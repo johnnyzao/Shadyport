@@ -611,7 +611,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
     {
         if (FieldLocalMode>Mode(EMode::Player))
         {
-            if (FieldLocalMode==Mode(EMode::Vehicle)) RequestField(0);
+            RequestField(0);
             return true;
         }
         if (auto* Box=AShadyportFieldCache::Nearby(Runner))
