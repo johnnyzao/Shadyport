@@ -58,10 +58,27 @@ namespace ShadyportFieldInventoryUI
         int32 Count=1;
         // Cash shows its value in the corner instead of a number of units.
         bool bCash=false;
-        // Seconds since it left the furniture, or -1 when it was already there. It flies first, then lands in its cell.
+        // Seconds since its reel stopped, or -1 when it was already there.
         float Arrival=-1;
-        bool Flying() const;
+        // What the dock pays for it, shown as the reel stops. Zero shows nothing.
+        int32 Price=0;
     };
+
+    // An item still closed in an open drawer, drawn as a spinning reel.
+    struct FReel
+    {
+        int32 Cell=0;
+        uint8 Width=1, Height=1;
+        // Seconds since it dropped. Below zero it is still in the drawer.
+        float Fall=10;
+        // How far the reel has turned, in pictures.
+        float Turn=0;
+        // Rarity the count is showing, or INDEX_NONE while it waits, and how far this step has settled.
+        int32 Step=INDEX_NONE;
+        float Ease=0;
+        int32 Price=0;
+    };
+    inline constexpr int32 ReelPictures=10;
 
     // Colour of a rarity (ShadyportFieldGrid::ERarity), the same in the tiles and in the glow of an open drawer.
     FLinearColor RarityColour(int32 Rarity);
@@ -89,8 +106,9 @@ namespace ShadyportFieldInventoryUI
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
         // Objects waiting their turn in a sweep or in "Take all".
         TArray<int32> Queued;
-        // Where items leave the open furniture, on this canvas.
-        FVector2D FlightFrom=FVector2D::ZeroVector;
+        TArray<FReel> Reels;
+        // The same pictures on every reel, whatever the item is.
+        UTexture2D* ReelArt[ReelPictures]={};
         bool bTakingAll=false;
         FIntPoint GrabOffset=FIntPoint::ZeroValue;
         FVector2D Cursor=FVector2D::ZeroVector;

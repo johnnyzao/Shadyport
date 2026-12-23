@@ -30,6 +30,31 @@ struct FShadyportFieldItem
     }
 };
 
+// What a player knows of an item still closed in an open drawer: where it lies and how much room it takes.
+// Rarity and price come only when its count starts, and what it is only when its reel stops.
+USTRUCT()
+struct FShadyportClosedItem
+{
+    GENERATED_BODY()
+
+    UPROPERTY() int32 Id=0;
+    UPROPERTY() uint8 Cell=0;
+    UPROPERTY() uint8 Width=1;
+    UPROPERTY() uint8 Height=1;
+    // Its drawer is still coming out.
+    UPROPERTY() bool bFalling=false;
+    // Rarity plus one while it counts, otherwise zero.
+    UPROPERTY() uint8 Lit=0;
+    // What the dock pays for it. Zero for whatever is not sold there.
+    UPROPERTY() int32 Price=0;
+
+    bool operator==(const FShadyportClosedItem& Other) const
+    {
+        return Id==Other.Id && Cell==Other.Cell && Width==Other.Width && Height==Other.Height &&
+            bFalling==Other.bFalling && Lit==Other.Lit && Price==Other.Price;
+    }
+};
+
 namespace ShadyportFieldGrid
 {
     inline constexpr uint8 WeaponBase=32, Silk=64, Watch=65, Case=66, Cash=67;
@@ -101,6 +126,8 @@ namespace ShadyportFieldGrid
     bool IsVest(uint8 Kind);
     // Loot the thief sells at the dock for credits.
     inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137); }
+    // What the dock pays for the whole stack, without the event bonus. Zero for weapons and supplies.
+    inline int32 SaleValue(const FShadyportFieldItem& Item) { return IsValuable(Item.Kind) ? Describe(Item.Kind).Value*Item.Count : 0; }
     // Picture of a cash stack: 0 below 10,000, 1 from 10,000, 2 from 25,000 and 3 for a full stack.
     constexpr int32 CashTier(int32 Count) { return Count>=CashStack ? 3 : Count>=25000 ? 2 : Count>=10000 ? 1 : 0; }
     // The item keeps its footprint. Internal moves can ignore only the departing item.

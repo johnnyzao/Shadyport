@@ -1,31 +1,33 @@
 #pragma once
 
 // Loot appears drawer by drawer: one press opens the window, the server opens the furniture from the bottom up and
-// each item leaves the open drawer after a wait set by its rarity. Plain C++, checked by Tests/LootReveal.cpp.
+// each drawer pours its items into the window as closed reels. One at a time they count up to their rarity and stop.
+// Plain C++, checked by Tests/LootReveal.cpp.
 namespace ShadyportLootReveal
 {
     // How a piece opens. Fixed pieces never do: shelves are taken from the front and the others from the top.
     // Door is also a lid. Passage is a door, gate or vault people walk through.
     enum class EShape { Fixed, Drawer, Door, Doors, Drawers, Passage };
 
-    // Seconds. Travel lasts as long as the drawer sound; the first item does not wait for the end of it.
-    inline constexpr double Pull=.35, Travel=.8, Flight=.32;
+    // Seconds. Travel lasts as long as the drawer sound. The reels drop while the drawer is still coming out, and the
+    // first count starts when they touch the grid, during the bounce.
+    inline constexpr double Travel=.8, Drop=.15, Fall=.30, Falls=.62, Ready=Drop+Fall;
+    // The picture settles in its cell, and the price leaves it.
+    inline constexpr double Lock=.26, Paid=.30;
     // No container takes longer than this. Fuller ones speed up as a whole.
     inline constexpr double Longest=6.;
     // Dropped bags and bodies last 120 s, so they are searched in half the time.
     inline constexpr double BagPace=.5;
-    // By ShadyportFieldGrid::ERarity. From Rare up the open drawer glows during the wait.
-    inline constexpr double Waits[]={.30,.30,.35,.60,.80,1.10};
-    inline constexpr int FirstGlow=2;
+    // Length of the count, by ShadyportFieldGrid::ERarity.
+    inline constexpr double Waits[]={.28,.28,.40,.65,.85,1.15};
     inline constexpr int MostStages=3;
 
     // Dial, wheel and bolts turn during the last seconds of the wait, so the door can follow at once.
     inline constexpr double LockTime=5.;
 
-    // Slot machine sounds. A reel spins during the glow of Epic, Covert and Legendary items.
+    // Slot machine sounds. A reel is heard at the end of the count of Epic, Covert and Legendary items.
     inline constexpr int FirstReel=3;
-    // The item touches the grid a little before its flight ends, so the next one starts clean.
-    inline constexpr double Land=.30;
+    inline constexpr double ReelSound[]={0,0,0,.60,.80,1.10};
     // Common and Uncommon items climb a pentatonic scale, two steps for each drawer, and stay at the top.
     constexpr int Semitones(int Stage,int Place)
     {
@@ -88,7 +90,52 @@ namespace ShadyportLootReveal
         return Total*Wanted>Longest ? Longest/Total : Wanted;
     }
 
-    constexpr double WaitFor(int Rarity) { return Waits[Rarity<0 ? 0 : Rarity>5 ? 5 : Rarity]; }
+    constexpr int Rank(int Rarity) { return Rarity<0 ? 0 : Rarity>5 ? 5 : Rarity; }
+    constexpr double WaitFor(int Rarity) { return Waits[Rank(Rarity)]; }
+
+    // The count goes through every rarity from Common to the real one. Each step jumps and then slows down.
+    struct FClimb { int Step=0; double Ease=0; };
+    // T is the share of the count already done.
+    constexpr FClimb Climb(double T,int Rarity)
+    {
+        const int Steps=Rank(Rarity)+1;
+        const double Last=Steps-.001, At=T<=0 ? 0. : T*Steps>Last ? Last : T*Steps;
+        const int Step=int(At);
+        return {Step,Ease(At-Step)};
+    }
+    constexpr int PriceAt(FClimb At,int Rarity,int Price)
+    {
+        return int(Price*(At.Step+At.Ease)/(Rank(Rarity)+1)+.5);
+    }
+    // Pictures per second on a reel: full speed until its turn, slower at each step.
+    constexpr double Spin(int Step)
+    {
+        constexpr double Speeds[]={13,11,9,7,5,3.5};
+        return Step<0 ? 13. : Speeds[Rank(Step)];
+    }
+    // Height of a reel T seconds after it drops: from -1, above the window, to 0 in its cell, with two bounces.
+    constexpr double FallAt(double T)
+    {
+        if (T<=0) return -1;
+        if (T<Fall) return (T/Fall)*(T/Fall)-1;
+        const double First=(T-.4)/.1, Second=(T-.56)/.06;
+        if (T<.5) return -.055*(1-First*First);
+        return T<Falls ? -.014*(1-Second*Second) : 0.;
+    }
+    // Lean of a falling reel in degrees, straight when it lands.
+    constexpr double LeanAt(double T)
+    {
+        return T>=Falls ? 0. : T<Fall ? 26*(1-(T<0 ? 0 : T)/Fall) : 5*FallAt(T)/-.055;
+    }
+    // Where the picture is when the reel stops, in heights of itself: it drops past its place and comes back.
+    constexpr double SlipAt(double T)
+    {
+        const double K=T/Lock;
+        if (K<=0) return -1.2;
+        if (K<.55) return -1.2+1.34*Ease(K/.55);
+        if (K<.8) return .14-.19*Ease((K-.55)/.25);
+        return K<1 ? -.05*(1-Ease((K-.8)/.2)) : 0.;
+    }
 
     // Server clock of one container, shared by everybody looking into it.
     struct FClock
@@ -102,15 +149,16 @@ namespace ShadyportLootReveal
             if (Drawn<=Stage) { Drawn=Stage+1; bPulling=true; }
             if (bPulling)
             {
-                if (Spent<Pull*Pace) return false;
-                Spent-=Pull*Pace;
+                if (Spent<Ready*Pace) return false;
+                Spent-=Ready*Pace;
                 bPulling=false;
             }
             if (Spent<WaitFor(Rarity)*Pace) return false;
             Spent-=WaitFor(Rarity)*Pace;
             return true;
         }
-        bool Glows(int Rarity) const { return !bPulling && Rarity>=FirstGlow; }
+        // The reels have landed and the next item is counting.
+        bool Counts() const { return !bPulling; }
         // Nobody looking: the item in progress starts over.
         void Pause() { Spent=0; }
     };

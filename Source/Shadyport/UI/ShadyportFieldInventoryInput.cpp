@@ -204,16 +204,38 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     if (V.Mode!=EMode::Player)
         for (const auto& Item : FieldExternal) V.External.Add(Card(Item));
     V.bTakingAll=bFieldTakeAll;
-    if (const auto* Box=Cast<AShadyportFieldCache>(FieldSource.Get()); Box && FieldArrivals.Num())
+    if (V.Mode==EMode::Loot)
     {
-        const double Clock=GetWorld()->GetRealTimeSeconds();
-        for (auto& Entry:V.External)
-            if (const double* At=FieldArrivals.Find(Entry.Id)) Entry.Arrival=float(Clock-*At);
-        int32 W=0,H=0;
-        FVector2D Pixel;
-        GetViewportSize(W,H);
-        if (const double Unit=FMath::Min(W/1152.,H/684.);Unit>0)
-            V.FlightFrom=(ProjectWorldLocationToScreen(Box->SpillPoint(),Pixel) ? Pixel : FVector2D(W*.5,H*.5))/Unit;
+        namespace Rules=ShadyportLootReveal;
+        for (int32 I=0;I<V.External.Num();++I)
+            if (const double* At=FieldArrivals.Find(V.External[I].Id))
+            {
+                V.External[I].Arrival=float(PulseNow-*At);
+                V.External[I].Price=SaleValue(FieldExternal[I]);
+            }
+        const double Pace=FMath::Max(.01f,FieldPace);
+        for (const auto& Entry:FieldClosed)
+        {
+            const auto* Spin=FieldSpins.Find(Entry.Id);
+            if (!Spin) continue;
+            auto& Reel=V.Reels.AddDefaulted_GetRef();
+            Reel.Cell=Entry.Cell;
+            Reel.Width=Entry.Width;
+            Reel.Height=Entry.Height;
+            Reel.Turn=float(Spin->Turn);
+            if (Spin->Dropped>0) Reel.Fall=float((PulseNow-Spin->Dropped)/Pace);
+            if (!Entry.Lit || Spin->Counting<=0) continue;
+            const auto At=Rules::Climb((PulseNow-Spin->Counting)/(Rules::WaitFor(Entry.Lit-1)*Pace),Entry.Lit-1);
+            Reel.Step=At.Step;
+            Reel.Ease=float(At.Ease);
+            Reel.Price=Rules::PriceAt(At,Entry.Lit-1,Entry.Price);
+        }
+        if (V.Reels.Num())
+        {
+            // Phone, gold, perfume, diamonds, cutlery, ring, liquor, necklace, laptop and statuette.
+            static constexpr uint8 Kinds[ReelPictures]={115,130,114,125,110,117,112,120,121,127};
+            for (int32 I=0;I<ReelPictures;++I) V.ReelArt[I]=Icon(Kinds[I],0);
+        }
     }
     V.SourceName=FieldTitle;
     V.SourceDetail=FieldSubtitle;
@@ -221,6 +243,8 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     if (V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows)
     {
         for (const auto& Entry:V.External)
+            ContainerGrid.Occupied|=ContainerGrid.Mask(Entry.Cell,Entry.Width,Entry.Height);
+        for (const auto& Entry:FieldClosed)
             ContainerGrid.Occupied|=ContainerGrid.Mask(Entry.Cell,Entry.Width,Entry.Height);
         V.ExternalMask=ContainerGrid.Slots();
     }
@@ -305,6 +329,17 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
                 if (Target.Zone==EZone::External && V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows)
                     V.bCanDrop=Cell>=0 && BayHeists::PlanDeposit(FieldContainerCells,Dest,*Item,Cell,
                         Find(FieldExternal,Item->Id)!=nullptr,Describe,StackLimit,FindStack).Allowed;
+                // Never over an item still closed.
+                if (V.bCanDrop && Target.Zone==EZone::External)
+                {
+                    const auto Def=Describe(Item->Kind);
+                    const int32 X=Cell%Columns,Y=Cell/Columns;
+                    V.bCanDrop=!FieldClosed.ContainsByPredicate([&](const FShadyportClosedItem& Entry)
+                    {
+                        const int32 EX=Entry.Cell%Columns,EY=Entry.Cell/Columns;
+                        return X<EX+Entry.Width && EX<X+Def.Width && Y<EY+Entry.Height && EY<Y+Def.Height;
+                    });
+                }
             }
             // Equipping only works with the backpack alone (the server refuses it with a container open).
             else if (Target.Zone==EZone::Equipment)
@@ -446,10 +481,9 @@ void AShadyportPlayerController::EndFieldCues()
     // Closing the window silences the loot, so a long jackpot never follows the player out.
     for (const auto& Voice:FieldVoices) if (Voice.IsValid()) Voice->FadeOut(.05f,0.f);
     FieldVoices.Reset();
-    FieldLanded.Reset();
+    FieldSpins.Reset();
+    FieldLandAt=0;
     FieldReel.Reset();
-    FieldReelRarity=0;
-    FieldReelFrom=0;
     FieldStage=FieldPlace=0;
 }
 
@@ -457,10 +491,11 @@ void AShadyportPlayerController::FieldRevealTick()
 {
     const auto* Box=Cast<AShadyportFieldCache>(FieldSource.Get());
     if (!Box || FieldLocalMode!=Mode(EMode::Loot)) return;
-    const double Now=GetWorld()->GetRealTimeSeconds();
+    namespace Rules=ShadyportLootReveal;
+    const double Now=GetWorld()->GetRealTimeSeconds(), Pace=FMath::Max(.01f,FieldPace);
     // What had already appeared when the window opened is simply there.
     const bool bFresh=Now-FieldOpenedAt<.25;
-    bool bFlying=false;
+    bool bLocking=false;
     for (const auto& Item:FieldExternal)
     {
         const bool bNew=!FieldKnown.Contains(Item.Id);
@@ -468,12 +503,9 @@ void AShadyportPlayerController::FieldRevealTick()
         if (bNew && !bFresh)
         {
             FieldArrivals.Add(Item.Id,Now);
-            // Short searches run faster than the reel, which stops when its item comes out.
+            // The sound of the reel stops with it.
             if (FieldReel.IsValid()) FieldReel->FadeOut(.015f,0.f);
             FieldReel.Reset();
-            FieldReelRarity=0;
-            // The next glow may reach this client a moment after the item.
-            FieldReelFrom=Now+.08;
             if (FieldStage!=Box->StagesOpen()) { FieldStage=Box->StagesOpen(); FieldPlace=0; }
             const int32 Rise=Rarity<2 ? ShadyportLootReveal::Semitones(FieldStage-1,FieldPlace) : 0;
             ++FieldPlace;
@@ -487,35 +519,65 @@ void AShadyportPlayerController::FieldRevealTick()
         FieldKnown.Add(Item.Id);
         const double* At=FieldArrivals.Find(Item.Id);
         if (!At) continue;
-        if (Now-*At>=ShadyportLootReveal::Land && !FieldLanded.Contains(Item.Id))
-        {
-            FieldLanded.Add(Item.Id);
-            FieldCue(Rarity>=ShadyportLootReveal::FirstReel ? TEXT("Loot_LandHigh") : TEXT("Loot_Land"));
-        }
-        if (Now-*At<ShadyportLootReveal::Flight) bFlying=true;
+        // "Take all" lets each item be seen before it goes.
+        if (Now-*At<Rules::Lock) bLocking=true;
         else if (bFieldTakeAll && !FieldSwept.Contains(Item.Id))
         {
             FieldSwept.Add(Item.Id);
             FieldQueue.Add(Item.Id);
         }
     }
-    const int32 Lit=int32(Box->RarityLit())-1;
-    if (Lit<ShadyportLootReveal::FirstReel)
+    // The reels of the items still closed. Whatever was closed before this window opened is already in its cell.
+    const double Delta=FMath::Clamp(Now-FieldSpunAt,0.,.1);
+    FieldSpunAt=Now;
+    bool bCounting=false;
+    for (const auto& Entry:FieldClosed)
     {
-        // The light went out with no item: nobody is searching any more.
-        if (FieldReel.IsValid()) FieldReel->FadeOut(.05f,0.f);
+        auto* Spin=FieldSpins.Find(Entry.Id);
+        if (!Spin)
+        {
+            Spin=&FieldSpins.Add(Entry.Id);
+            Spin->Turn=FMath::Fmod(Entry.Id*1.7,double(ReelPictures));
+            if (Entry.bFalling)
+            {
+                Spin->Dropped=Now+Rules::Drop*Pace;
+                FieldLandAt=Now+Rules::Ready*Pace;
+            }
+        }
+        int32 Step=INDEX_NONE;
+        if (Entry.Lit)
+        {
+            bCounting=true;
+            const int32 Rarity=FMath::Min(Entry.Lit-1,5);
+            if (Spin->Counting<=0) Spin->Counting=Now;
+            const double Length=Rules::WaitFor(Rarity)*Pace, Done=Now-Spin->Counting;
+            Step=Rules::Climb(Done/Length,Rarity).Step;
+            if (Rarity>=Rules::FirstReel && !Spin->bHeard && Length-Done<=Rules::ReelSound[Rarity])
+            {
+                Spin->bHeard=true;
+                FieldReel=FieldCue(*FString::Printf(TEXT("Loot_Reel%d"),Rarity));
+            }
+        }
+        Spin->Turn=FMath::Fmod(Spin->Turn+Delta*Rules::Spin(Step),double(ReelPictures));
+    }
+    for (auto It=FieldSpins.CreateIterator();It;++It)
+        if (!FieldClosed.ContainsByPredicate([&](const FShadyportClosedItem& Entry){return Entry.Id==It.Key();})) It.RemoveCurrent();
+    // One landing for the whole drawer, always the low one: it says nothing about what is inside.
+    if (FieldLandAt>0 && Now>=FieldLandAt)
+    {
+        FieldLandAt=0;
+        FieldCue(TEXT("Loot_Land"));
+    }
+    // The count went away with no item: nobody is searching any more.
+    if (!bCounting && FieldReel.IsValid())
+    {
+        FieldReel->FadeOut(.05f,0.f);
         FieldReel.Reset();
-        FieldReelRarity=0;
     }
-    else if (!FieldReelRarity && Now>=FieldReelFrom)
-    {
-        FieldReelRarity=uint8(Lit);
-        FieldReel=FieldCue(*FString::Printf(TEXT("Loot_Reel%d"),FMath::Min(Lit,5)));
-    }
-    // Items put inside by hand were in the backpack before, so they do not fly.
+    // Items put inside by hand were in the backpack before, so no reel stops for them.
     for (const auto* Grid:{&FieldPack,&FieldPouch}) for (const auto& Item:*Grid) FieldKnown.Add(Item.Id);
     // The furniture and the items reach a client apart, so the last one may still be on its way.
-    if (bFlying || Box->bSearching || FieldQueue.Num()) FieldTakeAt=Now;
+    if (bLocking || Box->bSearching || FieldQueue.Num()) FieldTakeAt=Now;
     else if (Now-FieldTakeAt>.6) bFieldTakeAll=false;
 }
 
@@ -847,7 +909,7 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
             for (const auto& Item : FieldExternal)
             {
                 const double* At=FieldArrivals.Find(Item.Id);
-                if (!Item.Id || (At && Now-*At<ShadyportLootReveal::Flight)) continue;
+                if (!Item.Id || (At && Now-*At<ShadyportLootReveal::Lock)) continue;
                 FieldQueue.Add(Item.Id);
                 FieldSwept.Add(Item.Id);
             }

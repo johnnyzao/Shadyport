@@ -153,19 +153,21 @@ The TestZone town has no draw: every piece that opens holds loot, the fridge inc
 
 ## How loot appears
 
-The furniture opens in the world while the player already has the window open. A set of three drawers opens one at a time from the bottom and stays stepped. Doors and lids open once, 16 degrees, so the inside does not show, and a single drawer opens halfway. They stay like that until the piece refills: taking things out moves nothing. What is open never blocks a player. On a safe the dial, the wheel or lever and the bolts turn during the last five seconds of the wait, everybody nearby sees them, and they spin back if the player lets go. Room doors, gates and the vault still open fully. Each item leaves the part that is open and flies to its cell. From Rare up the inside glows in the colour of its rarity first, which people nearby also see.
+The furniture opens in the world while the player already has the window open. A set of three drawers opens one at a time from the bottom and stays stepped. Doors and lids open once, 16 degrees, so the inside does not show, and a single drawer opens halfway. They stay like that until the piece refills: taking things out moves nothing. What is open never blocks a player. On a safe the dial, the wheel or lever and the bolts turn during the last five seconds of the wait, everybody nearby sees them, and they spin back if the player lets go. Room doors, gates and the vault still open fully. Each part pours its items into the window as closed reels, all together, 0.15 s after it starts to move. They bounce into their cells and spin. Then one at a time counts: the tile climbs colour by colour from Common to its rarity, the price climbs with it and the reel slows down, until it stops on the item. The inside of the furniture glows in the same colours from Uncommon up, which people nearby also see. The next part opens when the last item of the one before has stopped.
+
+The price is what the dock pays for the stack, without the event bonus. Weapons, ammunition and equipment climb in colour only, since the dock does not buy them. The pictures on a reel are always the same ten and say nothing about the item.
 
 Closed means nobody touched it and open means somebody searched it. The furniture does not tell whether anything is left.
 
 | Rarity | Common, Uncommon | Rare | Epic | Covert | Legendary |
 |---|---|---|---|---|---|
-| Wait (s) | 0.30 | 0.35 | 0.60 | 0.80 | 1.10 |
+| Count (s) | 0.28 | 0.40 | 0.65 | 0.85 | 1.15 |
 
-Each part adds 0.35 s and the flight 0.32 s. No container takes more than 6 s: fuller ones speed up as a whole. Dropped bags and bodies take half the time. Boots and the safe at the base show everything at once.
+Each part adds 0.45 s, until its reels land. No container takes more than 6 s: fuller ones speed up as a whole. Dropped bags and bodies take half the time. Boots and the safe at the base show everything at once.
 
-**Sound.** Each part starts a reel that stops on the item, and the note says the rarity, from a dry click to the three-note fanfare of a Legendary. Several items in one part climb a scale. The eleven sounds and their recipe are in [Loot](../Assets/Interface/Inventory/Audio/Loot/README.md). They are silent until `Tools/import_loot_sounds.py` has brought them into Unreal.
+**Sound.** The reels of a part land with one low knock, whatever is inside. A reel is heard at the end of the count of Epic, Covert and Legendary items and is cut when it stops, and the note of the stop says the rarity, from a dry click to the three-note fanfare of a Legendary. Several items in one part climb a scale. The eleven sounds and their recipe are in [Loot](../Assets/Interface/Inventory/Audio/Loot/README.md). `Tools/import_loot_sounds.py` brings them into Unreal.
 
-The server runs the search and everybody looking shares it. It stops when nobody looks: what appeared stays in view, unopened drawers stay closed and the item in progress starts over. A client only receives items that have appeared, and the server refuses any other. An item a player puts inside is visible at once. **Take all** goes on while items appear and a second click stops it. The crime counts from the press.
+The server runs the search and everybody looking shares it. It stops when nobody looks: what appeared stays in view, unopened drawers stay closed and the item in progress starts over. A client only receives items that have appeared, and the server refuses any other. Of the closed items in an open part it knows the place and the size, and the rarity and price of the one that is counting. Unopened parts say nothing. Nothing can be dropped over a closed item. An item a player puts inside is visible at once. **Take all** goes on while items appear and a second click stops it. The crime counts from the press.
 
 ### Shelves
 

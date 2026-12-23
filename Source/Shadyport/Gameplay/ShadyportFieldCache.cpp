@@ -101,6 +101,8 @@ void AShadyportFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
     DOREPLIFETIME(AShadyportFieldCache,bSearching);
     DOREPLIFETIME(AShadyportFieldCache,Drawn);
     DOREPLIFETIME(AShadyportFieldCache,Glow);
+    DOREPLIFETIME(AShadyportFieldCache,CountTurn);
+    DOREPLIFETIME(AShadyportFieldCache,SearchPace);
     DOREPLIFETIME(AShadyportFieldCache,bBare);
     DOREPLIFETIME(AShadyportFieldCache,OnBoards);
     DOREPLIFETIME(AShadyportFieldCache,Dressed);
@@ -166,6 +168,7 @@ void AShadyportFieldCache::SetFurnitureState(uint8 State)
         Shelf.Reset();
         bSearched=bSearching=false;
         Drawn=Glow=0;
+        Counted=0;
         OnRep_Furniture();
         Expose();
         ForceNetUpdate();
@@ -199,17 +202,18 @@ void AShadyportFieldCache::BeginSearch()
     // Already in plain sight.
     if (IsShelf()) return;
     const int32 Steps=LootRules::Stages(Shape());
-    double Total=LootRules::Flight;
+    double Total=0;
     int32 Last=INDEX_NONE;
     for (int32 I=0;I<Stock.Num();++I)
     {
         const int32 Step=LootRules::StageOf(I,Stock.Num(),Steps);
         Hidden.Add(Stock[I].Id);
         Shelf.Add(Stock[I].Id,uint8(Step));
-        Total+=LootRules::WaitFor(RarityOf(Stock[I]))+(Step!=Last ? LootRules::Pull : 0.);
+        Total+=LootRules::WaitFor(RarityOf(Stock[I]))+(Step!=Last ? LootRules::Ready : 0.);
         Last=Step;
     }
     Clock.Pace=LootRules::Pace(Total,Kind==Person);
+    SearchPace=float(Clock.Pace);
 }
 
 void AShadyportFieldCache::Search()
@@ -217,11 +221,16 @@ void AShadyportFieldCache::Search()
     if (!HasAuthority() || Kind==Safe) return;
     if (!bSearched) BeginSearch();
     const double Now=GetWorld()->GetTimeSeconds(), Step=Now-SearchedAt;
-    if (SearchedAt<0 || Step>SearchGap) Clock.Pause();
+    if (SearchedAt<0 || Step>SearchGap)
+    {
+        Clock.Pause();
+        Counted=0;
+    }
     else Clock.Spent+=Step;
     SearchedAt=Now;
     int32 Opened=Drawn;
     uint8 Lit=0;
+    int32 Counting=0;
     while (Hidden.Num())
     {
         const auto* Item=Stock.FindByPredicate([Id=Hidden[0]](const FShadyportFieldItem& Entry){return Entry.Id==Id;});
@@ -230,14 +239,56 @@ void AShadyportFieldCache::Search()
             const int32 Rarity=RarityOf(*Item);
             if (!Clock.Reveal(Shelf.FindRef(Item->Id),Rarity,Opened))
             {
-                if (Clock.Glows(Rarity)) Lit=uint8(Rarity+1);
+                if (Clock.Counts())
+                {
+                    Lit=uint8(Rarity+1);
+                    Counting=Item->Id;
+                }
                 break;
             }
         }
         Hidden.RemoveAt(0);
     }
     // A finished search leaves nothing closed, so the piece never reads as untouched.
-    Publish(Hidden.IsEmpty() ? LootRules::Stages(Shape()) : Opened,Lit);
+    Publish(Hidden.IsEmpty() ? LootRules::Stages(Shape()) : Opened,Lit,Counting);
+}
+
+TArray<FShadyportClosedItem> AShadyportFieldCache::Closed() const
+{
+    TArray<FShadyportClosedItem> Result;
+    for (const int32 Id:Hidden)
+    {
+        // An unopened drawer says nothing about what it holds.
+        const int32 Step=Shelf.FindRef(Id);
+        if (Step>=Drawn) continue;
+        const auto* Item=Stock.FindByPredicate([Id](const FShadyportFieldItem& Entry){return Entry.Id==Id;});
+        if (!Item) continue;
+        const auto Def=ShadyportFieldGrid::Describe(Item->Kind);
+        auto& Entry=Result.AddDefaulted_GetRef();
+        Entry.Id=Id;
+        Entry.Cell=Item->Cell;
+        Entry.Width=Def.Width;
+        Entry.Height=Def.Height;
+        Entry.bFalling=Step==Drawn-1 && !Clock.Counts();
+        if (Glow && Id==Counted)
+        {
+            Entry.Lit=Glow;
+            Entry.Price=ShadyportFieldGrid::SaleValue(*Item);
+        }
+    }
+    return Result;
+}
+
+bool AShadyportFieldCache::HidesCell(int32 Cell) const
+{
+    using namespace ShadyportFieldGrid;
+    return Hidden.Num() && Stock.ContainsByPredicate([this,Cell](const FShadyportFieldItem& Item)
+    {
+        if (!IsHidden(Item.Id)) return false;
+        const auto Def=Describe(Item.Kind);
+        const int32 X=Cell%Columns-Item.Cell%Columns, Y=Cell/Columns-Item.Cell/Columns;
+        return X>=0 && X<Def.Width && Y>=0 && Y<Def.Height;
+    });
 }
 
 void AShadyportFieldCache::RevealAll()
@@ -247,10 +298,12 @@ void AShadyportFieldCache::RevealAll()
     Publish(LootRules::Stages(Shape()),0);
 }
 
-void AShadyportFieldCache::Publish(int32 Opened,uint8 Lit)
+void AShadyportFieldCache::Publish(int32 Opened,uint8 Lit,int32 Item)
 {
     const bool bLeft=Hidden.Num()>0;
-    if (Drawn==Opened && Glow==Lit && bSearching==bLeft) return;
+    if (Drawn==Opened && Glow==Lit && bSearching==bLeft && Counted==Item) return;
+    if (Lit && Counted!=Item) ++CountTurn;
+    Counted=Item;
     Drawn=uint8(Opened);
     Glow=Lit;
     bSearching=bLeft;
@@ -354,6 +407,11 @@ void AShadyportFieldCache::OnRep_Furniture()
     // Late arrivals take the final position. Everyone else, the server included, sees the travel.
     const bool bAtOnce=!HasActorBegunPlay();
     if (Glow && !bAtOnce) SetActorTickEnabled(true);
+    if (CountTurn!=TurnSeen)
+    {
+        TurnSeen=CountTurn;
+        LitAt=GetWorld()->GetTimeSeconds();
+    }
     if (Piece==INDEX_NONE) return;
     if (FurnitureState) Turned=1;
     else if ((OpeningUntil>0 || Turned>0) && HasLock()) SetActorTickEnabled(true);
@@ -815,9 +873,12 @@ FVector AShadyportFieldCache::SpillPoint() const
 void AShadyportFieldCache::TendGlow(float Delta)
 {
     if (GetNetMode()==NM_DedicatedServer) return;
-    static constexpr float Levels[]={0,0,0,.4f,.8f,1,1};
-    const float Wanted=Levels[FMath::Min<int32>(Glow,UE_ARRAY_COUNT(Levels)-1)];
-    Shine=FMath::FInterpTo(Shine,Wanted,Delta,Wanted>Shine ? 8.f : 7.f);
+    // The light climbs with the reel in the window, rarity by rarity. Common stays dark.
+    static constexpr float Levels[]={0,.2f,.4f,.8f,1,1};
+    const int32 Lift=Glow ? LootRules::Climb((GetWorld()->GetTimeSeconds()-LitAt)/
+        (LootRules::WaitFor(Glow-1)*FMath::Max(.01f,SearchPace)),Glow-1).Step : 0;
+    const float Wanted=Levels[Lift];
+    Shine=FMath::FInterpTo(Shine,Wanted,Delta,Wanted>Shine ? 14.f : 7.f);
     if (!Glow && Shine<.01f) Shine=0;
     if (Shine<=0)
     {
@@ -848,9 +909,9 @@ void AShadyportFieldCache::TendGlow(float Delta)
             Plane=Piece;
         }
     }
-    if (Glow)
+    if (Lift)
     {
-        const FLinearColor Colour=ShadyportFieldInventoryUI::RarityColour(Glow-1);
+        const FLinearColor Colour=ShadyportFieldInventoryUI::RarityColour(Lift);
         GlowPaint->SetVectorParameterValue(TEXT("TintColorAndOpacity"),FLinearColor(Colour.R*3,Colour.G*3,Colour.B*3,Shine*.8f));
     }
     else

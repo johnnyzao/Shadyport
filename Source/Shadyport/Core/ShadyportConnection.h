@@ -254,6 +254,11 @@ private:
     TArray<int32> FieldShortcuts;
     UPROPERTY(Replicated)
     TArray<FShadyportFieldItem> FieldExternal;
+    // Items of the open drawers still closed, and how fast this container goes.
+    UPROPERTY(Replicated)
+    TArray<FShadyportClosedItem> FieldClosed;
+    UPROPERTY(Replicated)
+    float FieldPace=1.f;
     UPROPERTY(Replicated)
     FString FieldTitle;
     UPROPERTY(Replicated)
@@ -301,16 +306,17 @@ private:
     // Objects waiting to pass, one at a time. "Take all" uses the same queue without a button held.
     TArray<int32> FieldQueue;
     double FieldQueueNext=0;
-    // The furniture this window asked for, and when each of its items appeared. An item seen before never flies again.
+    // The furniture this window asked for, and when each of its reels stopped. An item seen before never stops again.
     TWeakObjectPtr<AActor> FieldSource;
     TMap<int32,double> FieldArrivals;
     TSet<int32> FieldKnown;
-    // Loot sounds of this window: what already landed, the reel in progress and everything still ringing.
-    TSet<int32> FieldLanded;
+    // Closed items as this machine draws them. Counting is zero while they wait their turn. Turn is in pictures.
+    struct FFieldSpin { double Dropped=0,Counting=0,Turn=0; bool bHeard=false; };
+    TMap<int32,FFieldSpin> FieldSpins;
+    double FieldSpunAt=0,FieldLandAt=0;
+    // Loot sounds of this window: the reel in progress and everything still ringing.
     TArray<TWeakObjectPtr<class UAudioComponent>> FieldVoices;
     TWeakObjectPtr<class UAudioComponent> FieldReel;
-    double FieldReelFrom=0;
-    uint8 FieldReelRarity=0;
     int32 FieldStage=0,FieldPlace=0;
     class UAudioComponent* FieldCue(const TCHAR* Name,float Pitch=1.f);
     void EndFieldCues();

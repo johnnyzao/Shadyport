@@ -87,7 +87,7 @@ namespace
         return Items.FindByPredicate([Index](const FItem& I)
         {
             const int32 X=Index%Columns-I.Cell%Columns, Y=Index/Columns-I.Cell/Columns;
-            return I.Id && !I.Flying() && X>=0 && X<I.Width && Y>=0 && Y<I.Height;
+            return I.Id && X>=0 && X<I.Width && Y>=0 && Y<I.Height;
         });
     }
 
@@ -380,6 +380,58 @@ namespace
         B.HUD.DrawTexture(Texture,(A.CX()-W*.5f)*B.Scale,(A.CY()-H*.5f)*B.Scale,W*B.Scale,H*B.Scale,0,0,1,1,Tint,BLEND_Translucent);
     }
 
+    // Rectangle, plain or with a picture, turned around Pivot and cut at the edges of Clip. Crop cuts it before the
+    // turn. The canvas has no clipping of its own. Tones are the corners from the top left, clockwise.
+    void Cut(const FClay& B,UTexture2D* Texture,const FArea& A,const FArea& Crop,float Degrees,FVector2D Pivot,
+        const FArea& Clip,const FLinearColor (&Tones)[4])
+    {
+        const FTexture* Skin=GWhiteTexture;
+        if (Texture) Skin=Texture->GetResource();
+        const float X0=FMath::Max(A.X,Crop.X),Y0=FMath::Max(A.Y,Crop.Y);
+        const float X1=FMath::Min(A.X+A.W,Crop.X+Crop.W),Y1=FMath::Min(A.Y+A.H,Crop.Y+Crop.H);
+        if (!Skin || X1<=X0 || Y1<=Y0) return;
+        struct FCorner { FVector2D P,UV; FLinearColor C; };
+        using FShape=TArray<FCorner,TInlineAllocator<12>>;
+        FShape Shape;
+        const FVector2D Corners[]={FVector2D(X0,Y0),FVector2D(X1,Y0),FVector2D(X1,Y1),FVector2D(X0,Y1)};
+        for (int32 I=0;I<4;++I)
+            Shape.Add({Pivot+(Corners[I]-Pivot).GetRotated(Degrees),
+                FVector2D((Corners[I].X-A.X)/A.W,(Corners[I].Y-A.Y)/A.H),Tones[I]});
+        const double Edges[]={Clip.X,Clip.Y,Clip.X+Clip.W,Clip.Y+Clip.H};
+        for (int32 Side=0;Side<4;++Side)
+        {
+            const auto Inside=[&](const FCorner& Corner)
+            {
+                const double At=Side%2 ? Corner.P.Y : Corner.P.X;
+                return Side<2 ? At-Edges[Side] : Edges[Side]-At;
+            };
+            FShape Kept;
+            for (int32 I=0;I<Shape.Num();++I)
+            {
+                const auto& From=Shape[I];
+                const auto& To=Shape[(I+1)%Shape.Num()];
+                const double Here=Inside(From),There=Inside(To);
+                if (Here>=0) Kept.Add(From);
+                if ((Here>=0)==(There>=0)) continue;
+                const double T=Here/(Here-There);
+                Kept.Add({From.P+(To.P-From.P)*T,From.UV+(To.UV-From.UV)*T,From.C+(To.C-From.C)*float(T)});
+            }
+            Shape=MoveTemp(Kept);
+        }
+        if (Shape.Num()<3) return;
+        FCanvasTriangleItem Fan(Shape[0].P*B.Scale,Shape[1].P*B.Scale,Shape[2].P*B.Scale,Skin);
+        Fan.TriangleList.SetNum(Shape.Num()-2);
+        Fan.BlendMode=SE_BLEND_Translucent;
+        for (int32 I=0;I<Shape.Num()-2;++I)
+        {
+            FCanvasUVTri& Tri=Fan.TriangleList[I];
+            Tri.V0_Pos=Shape[0].P*B.Scale; Tri.V1_Pos=Shape[I+1].P*B.Scale; Tri.V2_Pos=Shape[I+2].P*B.Scale;
+            Tri.V0_UV=Shape[0].UV; Tri.V1_UV=Shape[I+1].UV; Tri.V2_UV=Shape[I+2].UV;
+            Tri.V0_Color=Shape[0].C; Tri.V1_Color=Shape[I+1].C; Tri.V2_Color=Shape[I+2].C;
+        }
+        B.Canvas.DrawItem(Fan);
+    }
+
     void Art(const FClay& B,const FItem& I,const FArea& A,bool bLetters=true)
     {
         if (I.bMissionCase && B.HazeIcon(EHazeIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
@@ -608,7 +660,17 @@ namespace
         const float Size=I.bPistol ? PistolSize : 1.f;
         const float WShare=(bSlot ? .82f : .84f)*Size, HShare=(bSlot ? .70f : .80f)*Size;
         const FArea Room{A.CX()-A.W*WShare*.5f,A.CY()-A.H*HShare*.52f,A.W*WShare,A.H*HShare};
-        if (I.Cutout) Fit(B,I.Cutout,Room,FLinearColor::White);
+        // The reel has just stopped: the picture drops into place, always inside its tile.
+        UTexture2D* Picture=I.Cutout ? I.Cutout : I.Icon;
+        if (Picture && I.Arrival>=0 && I.Arrival<ShadyportLootReveal::Lock && Picture->GetSizeX()>0 && Picture->GetSizeY()>0)
+        {
+            const float Share=FMath::Min(Room.W/Picture->GetSizeX(),Room.H/Picture->GetSizeY());
+            const float W=Share*Picture->GetSizeX(),H=Share*Picture->GetSizeY();
+            const FArea At{Room.CX()-W*.5f,Room.CY()-H*.5f+H*float(ShadyportLootReveal::SlipAt(I.Arrival)),W,H};
+            Cut(B,Picture,At,At,0,FVector2D(At.CX(),At.CY()),A,
+                {FLinearColor::White,FLinearColor::White,FLinearColor::White,FLinearColor::White});
+        }
+        else if (I.Cutout) Fit(B,I.Cutout,Room,FLinearColor::White);
         else Art(B,I,Room,false);
 
         const float Right=A.X+A.W-6*S, MidY=A.Y+A.H-4*S-8*S;
@@ -668,6 +730,83 @@ namespace
         Outline(B,A,Paint(0xffffff,bHover ? .22f : .05f),1,3*L.S);
     }
 
+    // Two colours mixed in sRGB, as in the approved study. Share is how much of First is left.
+    FLinearColor Blend(uint32 First,uint32 Second,float Share)
+    {
+        uint32 Mixed=0;
+        for (int32 Shift=0;Shift<24;Shift+=8)
+            Mixed|=uint32(FMath::RoundToInt32(FMath::Lerp(float((Second>>Shift)&255),float((First>>Shift)&255),Share)))<<Shift;
+        return Paint(Mixed);
+    }
+
+    // Price at the foot of a tile, dark all around so it reads over any picture.
+    void DrawPrice(const FClay& B,const FArea& A,float S,int32 Price,float Grow,float Rise,float Alpha)
+    {
+        const FString Text=Thousands(Price);
+        const float Y=A.Y+A.H-(5+10*Grow+Rise)*S;
+        const auto Dark=Paint(0x060d18,.75f*Alpha);
+        for (const float Side:{-1.5f,1.5f})
+            B.DrawLabel(Text,A.CX()+Side*S,Y,20*Grow*S,Dark,A.W,1,EFace::Label,0);
+        B.DrawLabel(Text,A.CX(),Y,20*Grow*S,White.CopyWithNewOpacity(Alpha),A.W,1,EFace::Label,0,Dark);
+    }
+
+    // A closed item: it falls into its cell, spins, and climbs colour by colour to its rarity while its price grows.
+    void DrawReel(const FClay& B,const FView& V,const FLayout& L,const FReel& R)
+    {
+        if (R.Fall<0) return;
+        const float S=L.S;
+        const auto& Grid=L.ExternalGrid;
+        FArea A=CellArea(Grid,R.Cell,L.G,FMath::Clamp<int32>(R.Width,1,Columns-R.Cell%Columns),
+            FMath::Clamp<int32>(R.Height,1,Rows-R.Cell/Columns));
+        // The bounce is measured on a longer way than the fall, so it shows on the top row too.
+        const float Way=A.Y-Grid.Y+A.H+(R.Fall<ShadyportLootReveal::Fall ? 40 : 420)*S;
+        A.Y+=Way*float(ShadyportLootReveal::FallAt(R.Fall));
+        const float Lean=float(ShadyportLootReveal::LeanAt(R.Fall))*((R.Cell+R.Cell/Columns)%2 ? 1 : -1);
+        const FVector2D Middle(A.CX(),A.CY());
+        const auto Piece=[&](const FArea& At,FLinearColor C0,FLinearColor C1,FLinearColor C2,FLinearColor C3,UTexture2D* Picture=nullptr)
+        {
+            Cut(B,Picture,At,A,Lean,Middle,Grid,{C0,C1,C2,C3});
+        };
+        const bool bCounts=R.Step>=0;
+        const uint32 Tone=Rarities[FMath::Clamp(R.Step,0,int32(ShadyportFieldGrid::Legendary))];
+        if (bCounts)
+        {
+            const auto High=Blend(Tone,0x0c1726,.16f),Low=Blend(Tone,0x0c1726,.58f);
+            Piece({A.X,A.Y,A.W,A.H*.15f},High,High,High,High);
+            Piece({A.X,A.Y+A.H*.15f,A.W,A.H*.85f},High,High,Low,Low);
+        }
+        else
+        {
+            const auto Rim=Paint(0x0a1422),Mid=Paint(0x1b2c42);
+            Piece({A.X,A.Y,A.W,A.H*.5f},Rim,Rim,Mid,Mid);
+            Piece({A.X,A.Y+A.H*.5f,A.W,A.H*.5f},Mid,Mid,Rim,Rim);
+        }
+        // Two pictures are in sight at any time, one leaving through the bottom and one coming in from the top.
+        const int32 First=FMath::FloorToInt32(R.Turn);
+        const float Part=R.Turn-First, Side=FMath::Min(A.W*.84f,A.H*.80f);
+        const auto Faint=White.CopyWithNewOpacity(.62f);
+        for (int32 N=0;N<2;++N)
+            if (auto* Picture=V.ReelArt[((-First-N)%ReelPictures+ReelPictures)%ReelPictures])
+                Piece({A.CX()-Side*.5f,A.CY()+(Part-N)*A.H-Side*.56f,Side,Side*1.12f},Faint,Faint,Faint,Faint,Picture);
+        const auto Line=bCounts ? Paint(Tone) : Paint(0xa8bdd0,.18f);
+        if (bCounts)
+        {
+            // Light from the edges inwards, strong at each new step.
+            const float Inset=FMath::Min(FMath::Min(A.W,A.H)*.5f,(8+26*(1-R.Ease))*S);
+            const auto Lit=Line.CopyWithNewOpacity(.50f),None=Line.CopyWithNewOpacity(0);
+            Piece({A.X,A.Y,A.W,Inset},Lit,Lit,None,None);
+            Piece({A.X,A.Y+A.H-Inset,A.W,Inset},None,None,Lit,Lit);
+            Piece({A.X,A.Y,Inset,A.H},Lit,None,None,Lit);
+            Piece({A.X+A.W-Inset,A.Y,Inset,A.H},None,Lit,Lit,None);
+        }
+        const float Thick=bCounts ? 2*S : 1;
+        Piece({A.X,A.Y,A.W,Thick},Line,Line,Line,Line);
+        Piece({A.X,A.Y+A.H-Thick,A.W,Thick},Line,Line,Line,Line);
+        Piece({A.X,A.Y+Thick,Thick,A.H-2*Thick},Line,Line,Line,Line);
+        Piece({A.X+A.W-Thick,A.Y+Thick,Thick,A.H-2*Thick},Line,Line,Line,Line);
+        if (bCounts && R.Price>0) DrawPrice(B,A,S,R.Price,1+.3f*(1-R.Ease),0,1);
+    }
+
     int32 Worth(const TArray<FItem>& Items)
     {
         int32 Total=0;
@@ -723,16 +862,17 @@ namespace
                 const int32 W=FMath::Clamp(int32(I->Width),1,Columns-N%Columns);
                 const int32 H=FMath::Clamp(int32(I->Height),1,Rows-N/Columns);
                 Tile(B,V,L,CellArea(Grid,N,L.G,W,H),*I,!V.Dragged && Over.Zone==Zone && Over.Id==I->Id,false);
-                // The outline of its rarity fades as it lands. Epic and better also light the tile.
-                constexpr float Settle=.45f;
-                const float Since=I->Arrival-float(ShadyportLootReveal::Flight);
-                if (I->Arrival>=0 && Since<Settle)
-                {
-                    const auto A=CellArea(Grid,N,L.G,W,H);
-                    const float Left=1-Since/Settle;
-                    if (Rank(*I)>=ShadyportFieldGrid::Epic) B.Panel(A.X,A.Y,A.W,A.H,Shade(*I,.55f*Left),3*S);
-                    Outline(B,A,Shade(*I,Left),2.5f*S,3*S);
-                }
+            }
+        }
+        if (!Personal)
+        {
+            for (const auto& Reel:V.Reels) DrawReel(B,V,L,Reel);
+            // The final price lifts off the item and fades.
+            for (const auto& I:Items)
+            {
+                if (!I.Id || I.Price<=0 || I.Arrival<0 || I.Arrival>=ShadyportLootReveal::Paid) continue;
+                const float T=FMath::Square(I.Arrival/float(ShadyportLootReveal::Paid));
+                DrawPrice(B,CellArea(Grid,I.Cell,L.G,I.Width,I.Height),S,I.Price,1,40*T,1-T);
             }
         }
 
@@ -774,22 +914,6 @@ namespace
         }
         const bool Hover=V.bTakingAll || (Over.Zone==EZone::Action && Over.Cell==0);
         KeyCap(B,L,L.Actions[0].X,TEXT("1×"),TEXT("Take all"),Hover);
-    }
-
-    // Items on their way from the open furniture to their cells, on an arc.
-    void DrawFlights(const FClay& B,const FView& V,const FLayout& L)
-    {
-        for (const auto& I:V.External)
-        {
-            if (!I.Id || !I.Flying()) continue;
-            const float T=FMath::Clamp(I.Arrival/float(ShadyportLootReveal::Flight),0.f,1.f), E=T*T*(3-2*T);
-            const FArea End=CellArea(L.ExternalGrid,I.Cell,L.G,I.Width,I.Height);
-            const FVector2D From=V.FlightFrom, To(End.CX(),End.CY());
-            const FVector2D Top(From.X+(To.X-From.X)*.35,FMath::Min(From.Y,To.Y)-64);
-            const FVector2D At=From*((1-E)*(1-E))+Top*(2*E*(1-E))+To*(E*E);
-            const float Size=.5f+.5f*E;
-            Tile(B,V,L,{float(At.X)-End.W*Size*.5f,float(At.Y)-End.H*Size*.5f,End.W*Size,End.H*Size},I,false,false);
-        }
     }
 
     void DrawEquipment(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
@@ -976,11 +1100,6 @@ namespace
     }
 }
 
-bool FItem::Flying() const
-{
-    return Arrival>=0 && Arrival<ShadyportLootReveal::Flight;
-}
-
 FLinearColor RarityColour(int32 Rarity)
 {
     return Paint(Rarities[FMath::Clamp(Rarity,0,int32(ShadyportFieldGrid::Legendary))]);
@@ -1006,7 +1125,6 @@ void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,f
         DrawEquipment(Board,View,Layout,Over);
         DrawGrid(Board,View,Layout,EZone::Pack,Over);
         if (View.Mode!=EMode::Player) DrawGrid(Board,View,Layout,EZone::External,Over);
-        if (View.Mode==EMode::Loot) DrawFlights(Board,View,Layout);
         if (View.PendingDelete)
         {
             const auto* Item=Visible(View,View.PendingDelete);

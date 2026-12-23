@@ -38,6 +38,8 @@ void AShadyportPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProp
     DOREPLIFETIME(AShadyportPlayerController,FieldPouch);
     DOREPLIFETIME(AShadyportPlayerController,FieldShortcuts);
     DOREPLIFETIME(AShadyportPlayerController,FieldExternal);
+    DOREPLIFETIME(AShadyportPlayerController,FieldClosed);
+    DOREPLIFETIME(AShadyportPlayerController,FieldPace);
     DOREPLIFETIME(AShadyportPlayerController,FieldTitle);
     DOREPLIFETIME(AShadyportPlayerController,FieldSubtitle);
     DOREPLIFETIME(AShadyportPlayerController,FieldContainerCells);

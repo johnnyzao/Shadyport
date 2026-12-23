@@ -12,13 +12,13 @@ using namespace ShadyportLootReveal;
 static double Run(EShape Kind,const std::vector<int>& Rarities,bool bBag,double Frame,int* Drawers=nullptr)
 {
     const int Steps=Stages(Kind),Count=int(Rarities.size());
-    double Total=Flight;
+    double Total=0;
     int Last=-1;
     for (int I=0;I<Count;++I)
     {
         const int Step=StageOf(I,Count,Steps);
         CHECK(Step>=Last && Step<Steps);
-        Total+=WaitFor(Rarities[I])+(Step!=Last ? Pull : 0);
+        Total+=WaitFor(Rarities[I])+(Step!=Last ? Ready : 0);
         Last=Step;
     }
     FClock Clock;
@@ -36,7 +36,7 @@ static double Run(EShape Kind,const std::vector<int>& Rarities,bool bBag,double 
         CHECK(Time<30);
     }
     if (Drawers) *Drawers=Drawn;
-    return Time+Flight*Clock.Pace;
+    return Time;
 }
 
 int main(int Count,char** Args)
@@ -46,26 +46,56 @@ int main(int Count,char** Args)
 
     int Opened=0;
     const double Plain=Run(EShape::Drawers,{0,0,1,1,0},false,1/60.,&Opened);
-    CHECK(Opened==3 && std::abs(Plain-(3*Pull+5*.3+Flight))<.12);
+    CHECK(Opened==3 && std::abs(Plain-(3*Ready+5*.28))<.12);
     const double Rich=Run(EShape::Drawers,{1,2,3,4,5},false,1/60.);
     CHECK(Rich>Plain && Rich<=Longest+.1);
     CHECK(Run(EShape::Fixed,std::vector<int>(30,0),false,1/60.)<=Longest+.1);
     CHECK(Run(EShape::Drawers,std::vector<int>(12,5),false,1/30.)<=Longest+.1);
-    CHECK(std::abs(Run(EShape::Fixed,{0,0,3},true,1/60.)-.5*(Pull+1.2+Flight))<.08);
+    CHECK(std::abs(Run(EShape::Fixed,{0,0,3},true,1/60.)-.5*(Ready+1.21))<.08);
     // The frame rate changes nothing but the last frame.
     CHECK(std::abs(Run(EShape::Drawers,{1,2,3,4,5},false,1/20.)-Rich)<.12);
 
-    // Closing halfway starts the item in progress over, and the glow waits for the drawer.
+    // Closing halfway starts the item in progress over, and the count waits for the drawer.
     FClock Clock;
     int Drawn=0;
-    CHECK(!Clock.Reveal(0,5,Drawn) && Drawn==1 && !Clock.Glows(5));
-    Clock.Spent=Pull+1.;
-    CHECK(!Clock.Reveal(0,5,Drawn) && Clock.Glows(5) && Clock.Glows(2) && !Clock.Glows(1));
+    CHECK(!Clock.Reveal(0,5,Drawn) && Drawn==1 && !Clock.Counts());
+    Clock.Spent=Ready+1.;
+    CHECK(!Clock.Reveal(0,5,Drawn) && Clock.Counts());
     Clock.Pause();
     Clock.Spent=1.;
     CHECK(!Clock.Reveal(0,5,Drawn));
     Clock.Spent=1.2;
     CHECK(Clock.Reveal(0,5,Drawn));
+
+    // The count only goes up, passes every rarity up to the real one and ends on the exact price.
+    for (int Rarity=0;Rarity<6;++Rarity)
+    {
+        CHECK(Climb(-1,Rarity).Step==0 && PriceAt(Climb(0,Rarity),Rarity,3200)==0);
+        int Step=0,Price=0;
+        for (int I=0;I<=600;++I)
+        {
+            const auto At=Climb(I/500.,Rarity);
+            const int Now=PriceAt(At,Rarity,3200);
+            CHECK(At.Step>=Step && At.Step<=Step+1 && At.Ease>=0 && At.Ease<=1 && Now>=Price);
+            Step=At.Step;
+            Price=Now;
+        }
+        CHECK(Step==Rarity && Price==3200 && PriceAt(Climb(1,Rarity),Rarity,50000)==50000);
+        CHECK(Rarity<FirstReel || ReelSound[Rarity]<=WaitFor(Rarity));
+        CHECK(!Rarity || Spin(Rarity)<Spin(Rarity-1));
+    }
+    // A reel starts above the window, never sinks below its cell, bounces twice and ends straight and still.
+    int Bounces=0;
+    double High=-1;
+    for (int I=0;I<=700;++I)
+    {
+        const double T=I/1000.,Now=FallAt(T);
+        CHECK(Now>=-1 && Now<=1e-9 && std::abs(Now-High)<.01 && LeanAt(T)>=-1e-9 && LeanAt(T)<=26);
+        if (T>.3 && Now<-1e-4 && High>=-1e-4) ++Bounces;
+        High=Now;
+    }
+    CHECK(Bounces==2 && FallAt(Falls)==0 && LeanAt(Falls)==0 && std::abs(FallAt(Fall))<1e-9);
+    CHECK(SlipAt(0)==-1.2 && SlipAt(Lock)==0 && std::abs(SlipAt(.55*Lock)-.14)<1e-6 && std::abs(SlipAt(.8*Lock)+.05)<1e-6);
 
     // Closed is untouched. Doors stay ajar, passages open fully and the bottom drawer stays furthest out.
     for (const EShape Kind:{EShape::Drawer,EShape::Door,EShape::Doors,EShape::Drawers,EShape::Passage})

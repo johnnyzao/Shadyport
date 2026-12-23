@@ -64,6 +64,10 @@ public:
     // Server: moves the reveal on. Called for every player looking inside; it stops when nobody is.
     void Search();
     bool IsHidden(int32 Item) const { return Hidden.Contains(Item); }
+    // Server: what a player may know of the items still closed in the open drawers.
+    TArray<FShadyportClosedItem> Closed() const;
+    bool HidesCell(int32 Cell) const;
+    float Tempo() const { return SearchPace; }
     void Reveal(int32 Item) { Hidden.Remove(Item); }
     void RevealAll();
     // Items still to appear. Which ones and how many stays on the server.
@@ -108,7 +112,6 @@ public:
 
     // What this machine already knows of the search, for the sound of each stage.
     uint8 StagesOpen() const { return Drawn; }
-    uint8 RarityLit() const { return Glow; }
 
 private:
     UPROPERTY(ReplicatedUsing=OnRep_Shown)
@@ -141,9 +144,16 @@ private:
     // Drawers opened so far, from the bottom up. One for anything else that is open.
     UPROPERTY(ReplicatedUsing=OnRep_Furniture)
     uint8 Drawn=0;
-    // Rarity plus one of the item about to leave, from Rare up. Zero is dark.
+    // Rarity plus one of the item that is counting. Each machine climbs to it by itself. Zero is dark.
     UPROPERTY(ReplicatedUsing=OnRep_Furniture)
     uint8 Glow=0;
+    // Changes with each count, since two items in a row can share a rarity.
+    UPROPERTY(ReplicatedUsing=OnRep_Furniture)
+    uint8 CountTurn=0;
+    UPROPERTY(Replicated)
+    float SearchPace=1.f;
+    uint8 TurnSeen=0;
+    double LitAt=0;
 
     // Server side of the search.
     TArray<int32> Hidden;
@@ -151,8 +161,10 @@ private:
     ShadyportLootReveal::FClock Clock;
     double SearchedAt=-1;
     bool bSearched=false;
+    // Item whose count was last published.
+    int32 Counted=0;
     void BeginSearch();
-    void Publish(int32 Opened,uint8 Lit);
+    void Publish(int32 Opened,uint8 Lit,int32 Item=0);
 
     // Each machine draws the travel. Slid goes from 0 to 1 and ends at Goal.
     static constexpr int32 Groups=ShadyportLootReveal::MostStages;
