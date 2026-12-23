@@ -8,12 +8,34 @@ Extra garage car, variant 11, slug `tartan`. A white five-door hot hatch, withou
 
 ~~~powershell
 python -B Tools/Atelier/CarBody/build.py tartan --install
+python -B Tools/Atelier/CarBody/game_car.py tartan --install
+powershell -File Tools/Atelier/CarBody/import_atlas.ps1 tartan
 blender -b --factory-startup -P Tools/Atelier/CarBody/export.py -- tartan
 ~~~
 
-The first command draws the body from the lines in `Tools/Atelier/CarBody/cars/tartan/`, runs `Tests/tartan_uv.py`, looks for holes, keeps the undressed FVC files in `Plain/` and lets [the shared surfaces](../Surface/README.md) write the textured ones in `Content/Shadyport/Fleet`. The second refreshes `Tartan.blend` and `Tartan.glb`, for looking at. The game reads only the FVC files. The method is in [shadyport-vehicles](../../../.agents/skills/shadyport-vehicles/SKILL.md).
+The first command draws the body from the lines in `Tools/Atelier/CarBody/cars/tartan/`, runs `Tests/tartan_uv.py`, looks for holes, and keeps the undressed FVC files in `Plain/`. The second makes the light game files from them, and the third brings their texture into Unreal. The fourth refreshes `Tartan.blend` and `Tartan.glb`, for looking at. The game reads only the FVC files. The method is in [shadyport-vehicles](../../../.agents/skills/shadyport-vehicles/SKILL.md).
 
-## Body
+## Light car, 23 December 2026
+
+The approved shape with 24 % fewer triangles, its own drawn texture, clear coat, new lamps that switch on, wheels drawn again and three far levels. The method and the lessons are in [the light car](../../../.agents/skills/shadyport-vehicles/references/light.md).
+
+| Level | Full car | Light car |
+| --- | ---: | ---: |
+| LOD0 | 54 552 | 41 234 |
+| LOD1 | 36 336 | 25 694 |
+| LOD2 | 23 716 | 12 614 |
+| LOD3 | 11 294 | 8 695 |
+
+- Texture: one 2048 atlas in `Atlas/`, drawn by `cars/tartan/drawing.py`. The grille is a drawn honeycomb, and the seats and door inserts carry a plaid in their own dark colour.
+- Headlamps: clear cover, dark housing, two light guides on the curves of the full car and two projectors.
+- Tail lamps: three red bands with dark grooves. The upper and lower are the tail light and the middle one is the brake light. The inner lower corner is the reversing light: its lens is slightly red and it shines white. The inner half opens with the tailgate.
+- Wheels: the same ten blades, disc and hub, 1 972 triangles each. Still no calipers.
+
+Checked without the game: `Tests/tartan_uv.py`, which also runs `Tests/car_light.py tartan`. `look_for_holes.py`: 0 holes and 0 specks beyond the places in `cars/tartan/known_light.txt`. `see_through.py`: pass. Blender pictures in white, red and blue, with lamps on, as chrome beside the full car, and of every level.
+
+**Not seen in the game**: look of the lacquer and lamps, the tailgate opening with its half of the lamps, change of levels, bullet dents and frame time. In the third far level the edges of the bumper lip and the wheel arches are ragged from close. It is only used when the car takes about 7 % of the screen.
+
+## Body of the full car
 
 | | LOD0 | LOD1 | LOD2 |
 | --- | ---: | ---: | ---: |
@@ -44,35 +66,3 @@ Results of 22 December 2026, Development editor:
 - Glass and damage: 11 of 11 shots through the panes. The six failures of `TestDamageZones` are the two motorcycles and were there before the Golf.
 - `Shadyport.TestSteering` still prints FAIL, as it does for the Urus: the fingers sink 1.9 cm into the rim and the limit is 1.2. Wheel angle, both hands and seat height are inside their limits.
 - Frame time beside the Golf in both cities was no higher than beside the Bica or the Urus. Editor samples with other Unreals open: only good for comparing. A packaged game was not measured.
-
-## Shared surfaces, 22 December 2026
-
-The eight game files are the accepted car with the [shared surfaces](../Surface/README.md). Geometry, normals and order are identical. The undressed source is in `Plain/`, equal to the committed files of the day. The finishes are in `Assets/Vehicles/Surface/cars/tartan.json`:
-
-- Metal: rim, blades, hub cap, brake disc, exhausts, mirror glass and the bright trims. Gloss: lamps and displays. Rubber: tyres, shut lines and wheel wells.
-- Plastic: grilles, window frames, underside, linings and plates. Suede: seat centres. Leather: seat sides, dashboard, door inserts and steering wheel.
-
-The `places` block of the same finish file gives the engine and the wheels their own finish for a shared colour, without touching the geometry: the engine cover, vents and ribs are plastic, the red cap gloss and the struts metal. Seen in Blender only, not yet in the game. In the main file some slots still hold two different things:
-
-| Slot | Finish | Also covers |
-| --- | --- | --- |
-| `Bay252D38` | leather | parcel shelf |
-| `Bay414D59` | suede | cabin vents, central screen and sills |
-| `BayB7252C` | plastic | grille line and wing badge outside, seat piping inside |
-| `Bay242932` | plastic | roof lining, luggage tub and engine bay lining |
-
-Checked:
-
-- `Tests/tartan_uv.py` reads `Plain/` and then runs `dress.py tartan --check`: pass, 121 132 dressed triangles in 8 files.
-- `look_for_holes.py tartan`: 0 holes and 0 specks before and after.
-- Surfaces with the panes apart, counted in the files: 96 slots to 24 in the car, 15 to 5 in the bay. These are not draw calls.
-- Unreal Development, TestZone: white, and red with broken panes and flat tyres (`CarSurface.ps1`), and `Tartan.ps1 -Mode Far` in white, compared with the captures of the undressed car. The paint covers the body and nothing else. The hub cap and the brake disc are less bright than before, because they are now metal.
-- Blender, flat colours without the textures: the five colours change only the painted parts. On red, the tail lamps and the red trims stand out little.
-
-Not checked in the game. The player asked on 22 December 2026 for no more test runs and opens the game later:
-
-- Black, grey and midnight blue, and red with the glass whole.
-- Close views of the cabin, engine bay and luggage room with the textures.
-- Doors, bonnet and boot with the dressed files: `Tartan.ps1 -Mode Panels`, `Drive` and `Sides`. `CarSurface.ps1 -Doors` tests only the Lambo.
-- Draw calls and GPU time before and after: `python Tools/RunTest.py -n 4 -- Tests/CarSurface.ps1 -Car tartan -Compare`. No performance claim can be made until it runs.
-- The two cities, network and a packaged game with the dressed files.

@@ -59,8 +59,8 @@ def main():
             np.testing.assert_allclose(lower[key].pivot, part.pivot, atol=.01, err_msg=str(key))
             assert not lower[key].sections.keys() - part.sections.keys(), (lod, key)
         count = fewer
-    if folder == plain("tartan"):  # the installed game files are these with shared surfaces
-        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "tartan", "--check"], check=True)
+    if folder == plain("tartan"):  # the installed game files are a light version of these with their own texture
+        subprocess.run([sys.executable, "-B", str(ROOT / "Tests/car_light.py"), "tartan"], check=True)
     print("TARTAN_FVC PASS")
 
 

@@ -1,0 +1,35 @@
+# Places the look for holes may skip, each one seen and accepted. kind x y z radius reason
+hole 128 -86 32 25 bright spokes and hub over the dark dish of the front wheel
+hole -135 -85 32 25 bright spokes and hub over the dark dish of the rear wheel
+speck 128 -77 18 12 brake disc between two spokes
+speck -135 -76 18 12 brake disc between two spokes
+hole 204 0 66 14 bright strip and ring of the plain disc in the grille
+hole 203 -25 61 12 bright strip of the grille
+hole -206 -53 27 14 bright exhaust pipe against the ground
+hole -205 0 91 9 ring of the plain disc on the tailgate
+hole 52 -96 100 10 mirror glass in its painted shell
+hole 63 -86 96 5 open air under the mirror
+hole 181 -79 35 8 fog lamps in their dark recess
+speck -108 -85 85 6 dark recess behind the rear door handle
+speck -8 -87 83 6 dark recess behind the front door handle
+speck -192 -66 89 14 dark band of the tail lamp
+speck 199 -52 58 6 dark return round the headlamp
+speck -177 -74 92 6 dark return round the tail lamp
+speck -211 -26 48 6 edge of the number plate
+hole 97 -85 33 5 ground seen between tyre and arch from above
+hole -168 -84 29 9 ground seen between tyre and arch from above
+speck 164 -80 71 4 light guide of the headlamp
+speck 150 -88 64 5 end of the drawn joint between bumper and wing at the arch
+# The lamps of the light car were drawn again. Seen enlarged beside the full car on 23 December 2026. kind x y z radius reason
+through 184 -67 66 30 headlamp drawn again, with real depth behind a clear cover
+through 200 -47 60 10 inner end of the headlamp drawn again
+through -193 -65 84 22 tail lamp drawn again, red bands in a pocket of 1.5 cm
+through 184 67 66 30 headlamp drawn again, with real depth behind a clear cover
+through 200 47 60 10 inner end of the headlamp drawn again
+through -193 65 84 22 tail lamp drawn again, red bands in a pocket of 1.5 cm
+speck -175 -77 83 4 dark groove between two red bands of the tail lamp
+speck -203 -40 83 4 dark groove between two red bands of the tail lamp
+through 103 2 97 5 lower edge of the cowl lining against the sky, moved back 6 mm
+through 95 -62 97 5 lower edge of the pillar lining against the sky, moved back 6 mm
+through 95 63 97 5 lower edge of the pillar lining against the sky, moved back 6 mm
+through 101 -42 97 5 lower edge of the cowl lining against the sky, moved back 6 mm
