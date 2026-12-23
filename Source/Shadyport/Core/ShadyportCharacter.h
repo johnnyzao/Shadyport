@@ -17,6 +17,7 @@
 #include "ShadyportRoadAck.h"
 #include "ShadyportLootGesture.h"
 #include "ShadyportDrink.h"
+#include "ShadyportUnlock.h"
 #include "ShadyportGesture10.h"
 #include "ShadyportCharacter.generated.h"
 
@@ -47,6 +48,17 @@ public:
     // ADREX and ORVEX, drunk with the free hand (ShadyportDrink.cpp).
     FShadyportDrink Drink;
     bool Drinking() const { return Drink.Start>=0. && Drink.bOwns; }
+    // Opening a locked piece of loot with the pick (ShadyportUnlock.cpp). Zero while nothing is being opened.
+    UPROPERTY(Replicated) double UnlockStart=0;
+    UPROPERTY(Replicated) double UnlockEnd=0;
+    // The handle of the piece, which the body turns to.
+    UPROPERTY(Replicated) FVector_NetQuantize UnlockAt=FVector::ZeroVector;
+    FShadyportUnlock Unlock;
+    // Server only.
+    void BeginUnlock(const FVector& Handle,double Seconds);
+    void EndUnlock();
+    // A supply or a lock has both hands, and the weapon is away.
+    bool HandsTaken() const { return ShowConsumeGesture() || Unlock.bHands; }
     double ShownShotAt() const { return IsLocallyControlled() ? LastShotAt : RemoteAt; }
     // The weapon is over the left shoulder, so the right arm is free.
     bool LeftHold() const { return bLeftHold; }

@@ -85,6 +85,19 @@ class SliceBank(unittest.TestCase):
             self.assertIn(f'TEXT("{name}")', feedback)
         self.assertIn('Audio/KillBone/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
 
+    def test_unlock(self):
+        """Lock pins, the pick that breaks and the lock that gives: one sound per take, matching their packages."""
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Destrancar loot']
+        names = {f'Unlock_{name}_{take}' for name, takes in (('Pin', 4), ('Snap', 3), ('Open', 3)) for take in range(1, takes + 1)}
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, names)
+        for row in rows:
+            package = ROOT / row['Pacote Unreal']
+            self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+                self.assertEqual(self.sounds(clip.readframes(clip.getnframes())), 1)
+
     @staticmethod
     def sounds(pcm, gap=1440):
         """Separate sounds, split wherever at least 30 ms are true zeros."""

@@ -131,6 +131,8 @@ Every piece that opens asks for the key held down, with a lockpick, crowbar, key
 
 Display cases, street crates, ATMs, deposit boxes, the shipping container, the gun cabinets and the large drilled safe keep their own times. In the TestZone town no piece asks for a tool and none takes more than 5 s.
 
+While the key is held, the character puts the weapon away and works the lock with a pick and a tension wrench. From 3 s up the pick breaks once and the spare comes from between the teeth. It is one gesture for every piece that holds loot, whatever opens it. Other players see it. Letting go returns the weapon at once, and a shot cancels the opening. There is no gesture for drills, panels, switches or waits under 0.95 s. See [ShadyportUnlock.h](../Source/Shadyport/Visuals/Characters/ShadyportUnlock.h).
+
 **Where the value is.** The best items sit where people lock things up: safes, lockers, display cases and gun cabinets. Unlocked drawers and wardrobes give one about once in twenty. The average of each site did not change. The house wardrobe is the exception: silk one time in five.
 
 ## Which furniture holds loot

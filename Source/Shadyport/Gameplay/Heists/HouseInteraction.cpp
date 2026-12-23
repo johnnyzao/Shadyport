@@ -11,6 +11,7 @@
 void AShadyportPlayerController::ReleaseFurniture()
 {
     GetWorldTimerManager().ClearTimer(FurnitureTimer);
+    if (auto* Runner=OpeningRunner.Get()) Runner->EndUnlock();
     if (auto* Box=OpeningFurniture.Get())
     {
         if (Box->FurnitureIndex==INDEX_NONE && Box->OpeningBy.Get()==this)
@@ -62,6 +63,7 @@ void AShadyportPlayerController::AdvanceFurniture()
         {
             Box->OpeningBy=this;
             Box->SetOpening(Now+Box->OpenSeconds());
+            if (Box->HoldsLoot()) Runner->BeginUnlock(Box->Handle(),Box->OpenSeconds());
         }
         if (!Box->FurnitureState && Now<Box->OpeningUntil) return;
         if (!Box->FurnitureState) Box->SetFurnitureState(Box->Stock.IsEmpty() ? 2 : 1);
@@ -127,6 +129,8 @@ void AShadyportPlayerController::AdvanceFurniture()
         if (!Box->OpeningUntil)
         {
             Box->SetOpening(Now+Spec.OpenSeconds-Lock.Progress);
+            // A drill does the work by itself, and panels and switches have no lock to pick.
+            if (!Box->bDrilling && Spec.RequiredItem!=BayHeists::DrillKind && Box->HoldsLoot()) Runner->BeginUnlock(Box->Handle(),Spec.OpenSeconds-Lock.Progress);
         }
         // The first second mounts the drill. The site owns the rest of the cycle.
         if (Spec.RequiredItem==BayHeists::DrillKind && Lock.Progress>=1)

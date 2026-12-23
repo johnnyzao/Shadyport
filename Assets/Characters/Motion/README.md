@@ -11,3 +11,5 @@ python -B Tools/Atelier/RetargetDriver.py --new output/driver.json
 ```
 
 The converter fixes the pelvis height, the pace of the steps, the hand contacts, the pill toss and the cash. Do not edit the results by hand. `output/driver.json` comes from a licensed pack and stays out of Git.
+
+`Unlock.bin` is the exception. `node Tools/Atelier/BakeUnlock.mjs` solves it directly on the joints of the game's driver, for both bodies, and writes the same file here and in `Content/Shadyport/Motion`. Do not convert it. `--check` compares without writing and `python Tests/unlock.py` checks the clock.

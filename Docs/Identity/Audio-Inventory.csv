@@ -644,6 +644,16 @@ Troca de arma;Tecla 1;Content/Shadyport/Audio/WeaponSwap/Swap_Key_1.uasset;Asset
 Troca de arma;Tecla 2;Content/Shadyport/Audio/WeaponSwap/Swap_Key_2.uasset;Assets/Shared/Audio/WeaponSwap/Swap_Key_2.wav;0.1600;Não;171224157162bacf85b91dba5ff2b12a5452056ecc3f2878f3620bafd50a93e3
 Troca de arma;Tecla 3;Content/Shadyport/Audio/WeaponSwap/Swap_Key_3.uasset;Assets/Shared/Audio/WeaponSwap/Swap_Key_3.wav;0.1600;Não;e9c5d0f9bcb0d575a0013b06028d8acfdf8b444147826c4ccedb9f3f64894e80
 Troca de arma;Tecla 4;Content/Shadyport/Audio/WeaponSwap/Swap_Key_4.uasset;Assets/Shared/Audio/WeaponSwap/Swap_Key_4.wav;0.1600;Não;e185aa4978c7e19b378b5471f7c46cba35437bf788bc6f8988a2bda93373390e
+Destrancar loot;Pino 1;Content/Shadyport/Audio/Unlock/Unlock_Pin_1.uasset;Assets/Shared/Audio/Unlock/Unlock_Pin_1.wav;0.0828;Não;5334bf2cb4530117b02b97f8b61eb935d85b76c667850a30de623e8df8362f3a
+Destrancar loot;Pino 2;Content/Shadyport/Audio/Unlock/Unlock_Pin_2.uasset;Assets/Shared/Audio/Unlock/Unlock_Pin_2.wav;0.0870;Não;7cc0b029da310e1413c6f7e195498bd6d2f073351e3ece451c07a5e9cec9f356
+Destrancar loot;Pino 3;Content/Shadyport/Audio/Unlock/Unlock_Pin_3.uasset;Assets/Shared/Audio/Unlock/Unlock_Pin_3.wav;0.0870;Não;a127b8ac9c5cf2b57662c34125677d5707b8b7c839995e184cacb94db02927de
+Destrancar loot;Pino 4;Content/Shadyport/Audio/Unlock/Unlock_Pin_4.uasset;Assets/Shared/Audio/Unlock/Unlock_Pin_4.wav;0.0870;Não;e8a4ff34381487618a9f43623632872a02493def01ce8370fe2378203bbbce1e
+Destrancar loot;Gazua a partir 1;Content/Shadyport/Audio/Unlock/Unlock_Snap_1.uasset;Assets/Shared/Audio/Unlock/Unlock_Snap_1.wav;0.1270;Não;e3b17dafc221597fd13978ba450a088cf37194b85b47c0e330ab9134a41c7eb0
+Destrancar loot;Gazua a partir 2;Content/Shadyport/Audio/Unlock/Unlock_Snap_2.uasset;Assets/Shared/Audio/Unlock/Unlock_Snap_2.wav;0.1270;Não;c94dfff5e65723edba774b53567fc7ca245b5475b14fc9e68a334a11ed0acc05
+Destrancar loot;Gazua a partir 3;Content/Shadyport/Audio/Unlock/Unlock_Snap_3.uasset;Assets/Shared/Audio/Unlock/Unlock_Snap_3.wav;0.1270;Não;c426c977bcef7faf8851c6fcc3f80b966082504d07a42be15df18eaf0969b5c7
+Destrancar loot;Fechadura a ceder 1;Content/Shadyport/Audio/Unlock/Unlock_Open_1.uasset;Assets/Shared/Audio/Unlock/Unlock_Open_1.wav;0.1870;Não;9fa4cfd5b32062568bcd6e0e5eed80be1d313cef4a45a72e8e43c43c700886a1
+Destrancar loot;Fechadura a ceder 2;Content/Shadyport/Audio/Unlock/Unlock_Open_2.uasset;Assets/Shared/Audio/Unlock/Unlock_Open_2.wav;0.1870;Não;1841fb64ae0ac303725038874acb67fcdf35929317039c46c751001d8eb910d3
+Destrancar loot;Fechadura a ceder 3;Content/Shadyport/Audio/Unlock/Unlock_Open_3.uasset;Assets/Shared/Audio/Unlock/Unlock_Open_3.wav;0.1870;Não;80c2ad06ca61acb6aa509cbee4ac15d41828fee7f1fc23ec4d7c5f27cdf735fc
 Guitarra;Música do menu · Music_MenuOpening;Content/Shadyport/Audio/Music/Music_MenuOpening.uasset;Assets/Interface/Menu/Music/Music_MenuOpening.wav;12.63;Sim;16d23e6c4d86c5e219bf33b05887ac7d2f2dea9558b6639d5628053780503d4f
 Guitarra;Música do menu · Music_MenuTheme;Content/Shadyport/Audio/Music/Music_MenuTheme.uasset;Assets/Interface/Menu/Music/Music_MenuTheme.wav;63.15;Sim;486370a3f763f816adc4b5046d2c1c8c6a3d8479a6eb84a48eedb61a8dc932c4
 Cave;Menu da cave · Cave_Coin;Content/Shadyport/Audio/Menu/Cave_Coin.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Coin.wav;0.43;Não;f11169f6bf14f7fb1b181555e1cdf66a2c0c9d740e148ac6ce2ed4ef057f54c4
