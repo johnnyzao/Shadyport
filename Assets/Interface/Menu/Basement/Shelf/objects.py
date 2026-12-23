@@ -291,3 +291,6 @@ mark('violino')
 # ---- the crown of the auction, on its ring in the dust
 import crown
 mark('coroa')
+# ---- the bronze horse that came in with a shipment
+import statuette
+mark('estatueta')

@@ -15,8 +15,8 @@ D, S, C = bpy.data, bpy.context.scene, bpy.context
 CHECK = 'check' in sys.argv
 # name: triangles, share of the sheet, how far the light mesh may be from the detail
 THINGS = dict(farol=(1900, 1.45, .006), camara=(1700, 1.1, .004), velas=(1900, 1.3, .005), colar=(1100, 1.0, .004), garrafa=(620, .95, .003),
-              ouro=(100, .8, .003), moedas=(760, .8, .003), relogio=(1000, .85, .003), violino=(2100, 1.25, .004), prova=(420, 1.05, .006), coroa=(3500, 1.5, .0038))
-ENGLISH = dict(farol='Lighthouse', camara='Camera', velas='Sails', colar='Necklace', garrafa='Bottle', ouro='Gold', moedas='Coins', relogio='Watch', violino='Violin', prova='Evidence', coroa='Crown')
+              ouro=(100, .8, .003), moedas=(760, .8, .003), relogio=(1000, .85, .003), violino=(2100, 1.25, .004), prova=(420, 1.05, .006), coroa=(3500, 1.5, .0038), estatueta=(1445, 1.35, .0032))
+ENGLISH = dict(farol='Lighthouse', camara='Camera', velas='Sails', colar='Necklace', garrafa='Bottle', ouro='Gold', moedas='Coins', relogio='Watch', violino='Violin', prova='Evidence', coroa='Crown', estatueta='Statuette')
 
 
 def only(*os_):
@@ -82,6 +82,7 @@ def low_of(key):
         m = D.meshes.new('sides'); m.from_pydata(vs, [], fs); o = D.objects.new('sides', m); S.collection.objects.link(o); made.append(o); parts = [o for o in parts if o is not big]
     if key == 'ouro': parts = [o for o in parts if o.type != 'FONT']      # the stamp is only drawn
     if key == 'coroa': made = full.crown.light(); parts = []
+    if key == 'estatueta': made = full.statuette.light(count); parts = []
     dep = C.evaluated_depsgraph_get(); size = []
     for o in parts:
         e = o.evaluated_get(dep); me = e.to_mesh(); s = o.matrix_world.median_scale; a = sum(p.area for p in me.polygons) * s * s; size.append((max(a, 1e-9) ** .5) * (1 + math.log10(1 + len(me.polygons)))); e.to_mesh_clear()
@@ -94,9 +95,11 @@ def low_of(key):
     if key != 'coroa':        # the crown comes unfolded, with the same drawing on its eight sides
         while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
         o.data.uv_layers.new(name='UVMap')
-    o.data.shade_smooth()
+    if key != 'estatueta': o.data.shade_smooth()
     # Nothing behind the pictures or under the objects is seen, but an object turns in the hand: every side stays.
-    only(o); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38 if key != 'coroa' else 62)); return o
+    only(o)
+    if key != 'estatueta': bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38 if key != 'coroa' else 62))
+    return o
 
 
 for o in D.objects: o.hide_render = True
@@ -153,7 +156,7 @@ def flat(name, pieces):
 
 
 # Tape on the edge of the board under each object, on the wall for the picture that hangs. The cells follow ShadyportRecord::ETrophy, two in each row.
-TAPE = {0: (-.60, 0, .6), 1: (-.185, 0, -1), 3: (.13, 0, -.5), 4: (.42, 0, .8), 6: (-.77, 1, -.7), 7: (-.505, 1, .5), 8: (-.25, 1, 1.2), 9: (-.025, 1, -.6), 10: (.385, 1, -.5), 11: (.80, 1, .4)}
+TAPE = {0: (-.60, 0, .6), 1: (-.185, 0, -1), 3: (.13, 0, -.5), 4: (.42, 0, .8), 5: (.74, 0, -.7), 6: (-.77, 1, -.7), 7: (-.505, 1, .5), 8: (-.25, 1, 1.2), 9: (-.025, 1, -.6), 10: (.385, 1, -.5), 11: (.80, 1, .4)}
 SPOT = {i: ((x, WY - LAY[row]['H'] - .0008, (ZU, ZL)[row] - .0425), turn) for i, (x, row, turn) in TAPE.items()}; SPOT[2] = ((-.165, WY - .0025, 1.625), 1)
 low['labels'] = flat('SM_ShelfLabels', [(at, .168, .042, turn, (i % 2 / 2, 1 - (i // 2 + 1) / 6, 1 / 2, 1 / 6)) for i, (at, turn) in sorted(SPOT.items())])
 low['mark'] = flat('SM_ShelfMark', [((.13, WY - .0015, 1.515), .56, .448, 0, (0, 0, 1, 1))])
@@ -250,4 +253,4 @@ if CHECK:
     lamp('SPOT', (-1.5, 1.75, 2.55), (-.06, WY - .1, 1.17), (1, .76, .50), 520, .022, 42); lamp('AREA', (1.7, 2.2, 2.2), (0, WY, 1.2), (.42, .62, 1), 7, .9)
     cam = D.cameras.new('c'); co = D.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
     def shoot(name, eye, to, fov): co.location = eye; co.rotation_euler = (Vector(to) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler(); cam.angle = math.radians(fov); S.render.filepath = HERE + f'check-{name}.png'; bpy.ops.render.render(write_still=True)
-    shoot('crown', (-.05, 3.2, 1.62), (.13, WY - .135, 1.452), 28); shoot('shelf', (0, 1.25, 2.25), (0, WY - .06, 1.312), 40); shoot('left', (-.45, 2.9, 1.65), (-.45, WY - .1, 1.2), 42); shoot('right', (.45, 2.9, 1.65), (.45, WY - .1, 1.2), 42)
+    shoot('statuette', (.45, 3.25, 1.66), (.745, WY - .135, 1.478), 28); shoot('crown', (-.05, 3.2, 1.62), (.13, WY - .135, 1.452), 28); shoot('shelf', (0, 1.25, 2.25), (0, WY - .06, 1.312), 40); shoot('left', (-.45, 2.9, 1.65), (-.45, WY - .1, 1.2), 42); shoot('right', (.45, 2.9, 1.65), (.45, WY - .1, 1.2), 42)

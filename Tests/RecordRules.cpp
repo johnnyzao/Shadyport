@@ -135,9 +135,9 @@ int main()
         N.Escape(Far); N.Escape(Far); assert(Sum(N,Rare)==Necklace+Ingot);
         N.Take(Loot(34,3,1,131)); N.Arrest(); N.Escape(Far);
         N.Take(Loot(34,3,1,131)); N.Fall(); N.Escape(Far); assert(Sum(N,Rare)==Necklace+Ingot);
-        const int Kinds[TrophyCount][2]={{136,3},{116,29},{135,0},{132,30},{120,32},{0,0},{112,34},{130,36},{122,30},{65,5},{131,34},{133,35}};
-        for (int I=0;I<TrophyCount;++I) assert(I==Statuette || TrophyOf(Kinds[I][0],Kinds[I][1])==I);
-        assert(TrophyOf(132,33)<0 && TrophyOf(127,33)<0);
+        const int Kinds[TrophyCount][2]={{136,3},{116,29},{135,0},{132,30},{120,32},{127,33},{112,34},{130,36},{122,30},{65,5},{131,34},{133,35}};
+        for (int I=0;I<TrophyCount;++I) assert(TrophyOf(Kinds[I][0],Kinds[I][1])==I);
+        assert(TrophyOf(132,33)<0 && TrophyOf(127,34)<0);
     }
     {   // Burning: a full file, one object stays, and those that survived before.
         FFile F;

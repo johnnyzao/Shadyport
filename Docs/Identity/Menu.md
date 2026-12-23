@@ -65,7 +65,7 @@ Phone, Newspaper, Police File and Shelf were approved as playable previews on 22
 | Phone | In the game, see [Phone](#phone--ksum). It still waits for the other contacts and for the first reward |
 | Newspaper | The week's results of the server, and its front page |
 | Police File | In the game, see [Police File](#police-file) |
-| Shelf | In the game, see [Shelf](#shelf). The statuette waits for its model |
+| Shelf | In the game, see [Shelf](#shelf). |
 
 # Phone · Ksum
 
@@ -103,10 +103,10 @@ Written on 23 December 2026 from the preview approved on 22 December 2026. **Not
 - **Page.** Two boards on the right wall with room for 12 rare objects. The mouse, the arrows or WASD choose one. **E** or **Enter** picks it up: it comes to the hand, turns with **A** and **D** or the mouse, and shows its name, where and when it was taken and its story. **E** or **Esc** puts it back.
 - **What is missing** leaves a clean shape in the dust and a hint of where it is. There is no count and no progress bar.
 - **How one is won.** The server sees the player take the object and leave: 200 m away from the place without falling. Falling or being arrested first loses it. Only the first one of each kind stays, with its place and date. A new one is already in the hand when the page opens, and its label is written when it reaches the board.
-- **One is missing.** The statuette has no model yet, so it cannot be won and only its shape is on the board. The crown is the lot of Auction Night and counts only when it is taken from the Pawn Shop.
+- **The two lots.** The crown is the lot of Auction Night and counts only when it is taken from the Pawn Shop. The bronze horse is the lot of the Shipment and counts only when it is taken from the Dock Warehouse: the statuettes of the yacht are common loot.
 - **Burning the police file.** Holding **F** for about a second on one object burns the file. The lamp goes out, and when it comes back only the kept objects are there. The player loses the money, trust, weapons and equipment of the vault and all the charges. Fame, the kept object and the ones that survived earlier files stay, with a scorched label. If the vault is busy nothing burns. **Changed from the preview:** there the objects left one by one, here they leave while it is dark.
 - **Proof.** Saved with the police file on the player's computer: **nothing in the city may depend on it until the server checks it.** Automatic runs never touch the vault.
-- **Weight.** 13 543 triangles in 14 pieces, two shared sets of textures and one 1024 x 768 picture with the labels, written when the page opens or an object arrives and released on leaving. Outside the page the objects are hidden.
+- **Weight.** 14 984 triangles in 15 pieces, with the limit at 15 000: a new object has to take them from another one. It has two shared sets of textures and one 1024 x 768 picture with the labels, written when the page opens or an object arrives and released on leaving. Outside the page the objects are hidden.
 
 The rules are in `Core/ShadyportRecordRules.h`, what the server watches in `Gameplay/Heists/ShadyportCaseWatch.h/.cpp`, the page in `UI/ShadyportShelf.h/.cpp` and the camera, lamps and hand in `UI/ShadyportMenuSceneShelf.cpp`. The objects are in [their folder](../../Assets/Interface/Menu/Basement/Shelf/README.md). Tests without the game: `python Tests/record_rules.py` and `python Tests/shelf_page.py`.
 

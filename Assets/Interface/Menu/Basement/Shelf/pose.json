@@ -11,8 +11,9 @@
   "SM_ShelfViolin": 1880,
   "SM_ShelfEvidence": 413,
   "SM_ShelfCrown": 3423,
+  "SM_ShelfStatuette": 1439,
   "SM_ShelfBoards": 158,
-  "SM_ShelfLabels": 22,
+  "SM_ShelfLabels": 24,
   "SM_ShelfMark": 2
  },
  "at": {
@@ -70,6 +71,11 @@
    13.0,
    13.5,
    145.23
+  ],
+  "SM_ShelfStatuette": [
+   74.0,
+   13.5,
+   148.1
   ],
   "SM_ShelfBoards": [
    0.0,
@@ -143,6 +149,11 @@
    20.64,
    18.36
   ],
+  "SM_ShelfStatuette": [
+   21.97,
+   12.54,
+   24.21
+  ],
   "SM_ShelfBoards": [
    186.0,
    38.0,
@@ -159,5 +170,5 @@
    44.8
   ]
  },
- "total": 13543
+ "total": 14984
 }
