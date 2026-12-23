@@ -160,6 +160,12 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
     if (!bFieldReady) BeginField(Runner);
     UpdateMarketVest(Runner,Lookout,true);
     Runner.Armor=ShadyportRules::PlateCapacity(Runner.PlateVest);
+    // A stack kept on the hotbar is filled there. Anything else added goes to the backpack and would split the supply in two.
+    if (bFill)
+        for (const auto& Supply : Kit)
+            if (auto* Held=FieldPack.FindByPredicate([&](const FShadyportFieldItem& Entry)
+                { return Entry.bPersonal && Entry.Kind==Supply.Key && Entry.Cell==ShadyportFieldGrid::HotbarCell; }))
+                Held->Count=FMath::Max<int32>(Held->Count,FMath::Min<int32>(Amount(Wallet.Carry,uint8(Supply.Key)),ShadyportFieldGrid::StackLimit(uint8(Supply.Key))));
     SyncFieldPack(Runner);
     // Bind the kit's supplies to their keys, but never move a shortcut the player chose.
     for (const uint8 Kind : {uint8(Plate),uint8(MedicKit)})
