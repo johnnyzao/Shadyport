@@ -29,7 +29,7 @@ The approved shape, with 27 % fewer triangles near, its own drawn texture, clear
 | LOD3 | 8 560 |
 
 - The grey brake caliper is gone, at the user's request. The perforated disc stays.
-- The headlamps and the tail are on while somebody drives with the engine running. The third brake light sits on the engine cover, which the game does not drive as a lamp, so it is a red lens that does not light. The amber lenses are drawn and do not light either.
+- The headlamps and the tail are on while somebody drives with the engine running. The third brake light sits on the engine cover and lights with the other two. The amber lenses are drawn and do not light.
 - The backing sheet of the old headlamp lens and a dark dash above the tail lamps, which the full car also had, are gone.
 - The glass beside the back seat stays on its side of the 109.4 cm limit in the four levels. In LOD3 the frame covers part of it.
 

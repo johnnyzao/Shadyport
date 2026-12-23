@@ -62,6 +62,9 @@ def steady(m, slots, parts):
     border = np.isin(at, pair[uses == 1])
     L.sink(m, edge, np.isin(m["slot"], [slots.index(k) for k in OUTSIDE if k in slots]), .5)
     m["p"][edge] = np.where(border[..., None], p, m["p"][edge])
+    # the third brake lamp opens with the lid and lights with the others
+    slots.append("LampBrake")
+    m["slot"][(m["slot"] == slots.index("ruby")) & (m["part"] == parts.index("Boot"))] = slots.index("LampBrake")
     return int(boxes.sum())
 
 
