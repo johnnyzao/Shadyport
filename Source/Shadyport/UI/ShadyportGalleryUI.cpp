@@ -390,6 +390,11 @@ int32 UShadyportGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G
             for (int32 I=0;I<ShadyportPhone::PointCount && Phone.bSpots;++I) Phone.bSpots=P->Basement->Where(ShadyportPhone::EPoint(I),Phone.Spot[I]);
             Layer=ShadyportPhone::Paint(Phone,G,Out,Layer);
         }
+        if (const auto& Dossier=P->Dossier;Dossier.View.Fly>0 && !P->bBase)
+        {
+            Dossier.bSpot=P->Basement && P->Basement->FileEdge(Dossier.Spot);
+            Layer=ShadyportPoliceFile::Paint(Dossier,G,Out,Layer);
+        }
         if (const auto& Cabinet=P->Cabinet;Cabinet.View.Fly>0 && !P->bBase)
         {
             using namespace ShadyportGuildCabinet;
@@ -608,6 +613,11 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
     if (P->Phone.bOpen && P->View==EGalleryView::Menu)
     {
         ShadyportPhone::MouseDown(P->Phone,V);
+        return FReply::Handled();
+    }
+    if (P->Dossier.bOpen && P->View==EGalleryView::Menu)
+    {
+        ShadyportPoliceFile::MouseDown(P->Dossier,V);
         return FReply::Handled();
     }
     if (P->Store.bOpen && P->View==EGalleryView::Menu)

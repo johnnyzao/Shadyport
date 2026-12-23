@@ -2,6 +2,7 @@
 #include "ShadyportMaps.h"
 #include "Heists/ShadyportHouse.h"
 #include "Heists/Missions/HeistMissions.h"
+#include "Heists/ShadyportCaseWatch.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportGameMode.h"
@@ -206,6 +207,7 @@ void AShadyportGameMode::CityAction(AShadyportCharacter* Player,int32 Choice)
                 {
                     const int32 Value=Other->Goods().Value()+Other->FieldLootValue(false);
                     UHeistMissions::Arrested(PC,Suspect,Value);
+                    if (auto* Dossier=UShadyportCaseWatch::Of(Other)) Dossier->Night.Arrest();
                     // Only goods that ClearJob is about to confiscate can enter evidence.
                     for (TActorIterator<AShadyportHouse> It(GetWorld());It;++It)
                         if (It->SiteId==35)

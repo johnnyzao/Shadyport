@@ -1,0 +1,40 @@
+{
+ "triangles": {
+  "SM_FileBack": 158,
+  "SM_FileCover": 92,
+  "SM_FileLeft": 336,
+  "SM_FilePhoto": 80,
+  "SM_FileClips": 160,
+  "SM_FileStamp": 2,
+  "SM_FileRight": 864,
+  "SM_FileLighter": 608
+ },
+ "total": 3164,
+ "hinge": [
+  0,
+  0.0,
+  0.98
+ ],
+ "sheet": [
+  13.3,
+  0.0,
+  0.94
+ ],
+ "sheet_turn": 0.35,
+ "sheet_size": [
+  23.200000000000003,
+  31.15
+ ],
+ "half": [
+  26.200000000000003,
+  34.2
+ ],
+ "photo": [
+  17.599999999999998,
+  10.0
+ ],
+ "stamp": [
+  15.0,
+  10.05
+ ]
+}

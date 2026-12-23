@@ -26,6 +26,8 @@ public:
     void Lockdown();
     void ResetSecurity();
     bool Permitted(AShadyportCharacter& Runner) const;
+    // Runners inside right now, at the places with a guarded door.
+    int32 Entered() const { return Admitted.Num(); }
     bool DoorOpen(int32 Side) const;
     bool CameraIntact(int32 Index) const;
     bool UseVault(AShadyportCharacter& Runner,AShadyportFieldCache* Panel);

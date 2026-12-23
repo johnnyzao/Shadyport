@@ -1,6 +1,7 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportMaps.h"
 #include "Heists/Security/HeistSecurity.h"
+#include "Heists/ShadyportCaseWatch.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportGameMode.h"
@@ -981,6 +982,7 @@ void AShadyportCharacter::ResolveAttempt(FRotator View,float Third,float Shoulde
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);
     TraceAttempt(View,Third,ShoulderAim,Side,Sequence,false,Seen);
+    if (auto* Dossier=UShadyportCaseWatch::Of(*this)) Dossier->Night.Shot();
 }
 
 double ShadyportRewind::Seconds(const AShadyportCharacter& Shooter)

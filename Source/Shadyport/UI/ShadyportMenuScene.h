@@ -7,6 +7,7 @@
 #include "GameFramework/Actor.h"
 #include "ShadyportGuildCabinet.h"
 #include "ShadyportPhone.h"
+#include "ShadyportPoliceFile.h"
 #include "ShadyportSettingsWall.h"
 #include "ShadyportStoreCase.h"
 #include "ShadyportStreet.h"
@@ -95,6 +96,10 @@ public:
     // The unit of the panel under a point of the 1280 by 720 menu.
     bool OnPanel(FVector2D At,FVector2D& Unit) const;
     bool FromPanel(FVector2D Unit,FVector2D& At) const;
+    // The folder of the POLICE FILE page (ShadyportMenuSceneFile.cpp), its printed papers and the lower edge of its right side.
+    ShadyportPoliceFile::FView Dossier;
+    void FilePapers(const ShadyportPoliceFile::FDossier& Page);
+    bool FileEdge(FVector2D& At) const;
 
 private:
     struct FClip
@@ -137,12 +142,17 @@ private:
     void MoveSettings();
     void FilmSettings(FVector& Eye,FVector& Target,double& Roll,double& Angle) const;
     void FocusSettings(const FVector& Eye,FPostProcessSettings& Picture) const;
+    void FindFile(AActor& Item,UStaticMeshComponent& Part);
+    void MoveFile();
+    void FilmFile(FVector& Eye,FVector& Target,double& Angle,double Way) const;
+    void FocusFile(const FVector& Eye,FPostProcessSettings& Picture,double Way) const;
     bool Project(const FVector& Place,FVector2D& At) const;
     int32 NextScene() const;
     UStaticMeshComponent* Thing(const FString& Path,bool bShadow);
     FTransform ThingAt(const FClip& Clip,int32 Index) const;
 
     UPROPERTY() TObjectPtr<ULevelStreamingDynamic> Level;
+    void Join();
     UPROPERTY() TObjectPtr<ACameraActor> Camera;
     UPROPERTY() TObjectPtr<USkeletalMeshComponent> Rig;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Held;
@@ -183,6 +193,11 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SettingsFace;
     TWeakObjectPtr<UTexture> SettingsWritten;
     bool bSettingsRests=false;
+    // Pieces in the order of MenuFile::Tags, then the ink of each picture, what the page has now and what is on the paper.
+    TArray<TWeakObjectPtr<UStaticMeshComponent>> FilePart;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> FileInk;
+    TWeakObjectPtr<UTexture> FilePaper[ShadyportPoliceFile::PictureCount],FileShown[ShadyportPoliceFile::PictureCount];
+    bool bFileRests=false;
     TWeakObjectPtr<UTexture> Written;
     float Lifted=-1;
     FVector Push=FVector::ZeroVector;

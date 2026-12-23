@@ -7,8 +7,11 @@ Tags that start with Phone are the pieces of the phone that the menu moves, and 
 Tags that start with Guild are the pieces of the key cabinet. One of each key stays hidden: the menu hangs copies of it.
 Tags that start with Store are the pieces of the hard case of the STORE page. The weapon in it is made by the menu.
 Tags that start with Settings are the pieces of the electrical panel of the SETTINGS page.
+Tags that start with File are the pieces of the folder of the POLICE FILE page, with its bench.
 
     python Tools/RunTest.py -n 1 -- UnrealEditor-Cmd.exe <Shadyport.uproject> /Engine/Maps/Entry "-ExecCmds=py <this file>" -RenderOffscreen -unattended -nosplash -NoSound
+
+With MENU_ONLY=police_file in the environment only that page is built again, in the level as it is.
 """
 import json
 import math
@@ -528,6 +531,74 @@ def settings():
     tag = ''
 
 
+FOLDER, LEAN = V(-60, 410, 78.05), 2.5  # middle of the fold of the police file, on its own bench by the right wall
+
+
+def ink_only(name):
+    """Print of the game straight on the card: the dark part of the picture stays, the white part is not there."""
+    lib, path = u.MaterialEditingLibrary, f'{ART}/{name}'
+    m = u.load_asset(path) if u.EditorAssetLibrary.does_asset_exist(path) else \
+        u.AssetToolsHelpers.get_asset_tools().create_asset(name, ART, u.Material, u.MaterialFactoryNew())
+    lib.delete_all_material_expressions(m)
+    page, bare = (lib.create_material_expression(m, c) for c in (u.MaterialExpressionTextureSampleParameter2D, u.MaterialExpressionOneMinus))
+    page.set_editor_property('texture', load('/Engine/EngineResources/WhiteSquareTexture'))
+    page.set_editor_property('parameter_name', 'Page')
+    tone, rough = (lib.create_material_expression(m, c) for c in (u.MaterialExpressionConstant3Vector, u.MaterialExpressionConstant))
+    tone.set_editor_property('constant', u.LinearColor(.022, .020, .020, 1))
+    rough.set_editor_property('r', .85)
+    m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED)
+    lib.connect_material_expressions(page, 'R', bare, '')
+    for part, where in ((bare, 'OPACITY_MASK'), (tone, 'BASE_COLOR'), (rough, 'ROUGHNESS')):
+        assert lib.connect_material_property(part, '', getattr(u.MaterialProperty, 'MP_' + where))
+    lib.recompile_material(m)
+    assert u.EditorAssetLibrary.save_loaded_asset(m, False)
+    return m
+
+
+def police_file():
+    """The folder of the POLICE FILE page, light version of the still approved on 2026-12-22. Assets/Interface/Menu/Basement/File."""
+    global tag
+    tag = 'FileBench'
+    prop(GAME + 'Equipment/Cash/SM_CashTable', -60, 414, 0)
+    tag = ''
+    pose = json.load(open(os.path.join(SOURCE, 'File/pose.json')))
+    skin, blank = bring('File/T_File.png', 'T_File'), load('/Engine/EngineResources/WhiteSquareTexture')
+    assert u.EditorAssetLibrary.save_loaded_asset(skin, False)
+    card, steel = surface('M_File', .85, skin), surface('M_FileSteel', .32, skin, metal=True)
+    paper_tone = (.50, .46, .37)
+    dress = dict(Back=card, Cover=card, Clips=steel, Lighter=steel, Left=surface('M_FilePage', .9, blank, tone=paper_tone, page=True),
+                 Right=surface('M_FileSheet', .9, blank, tone=paper_tone, page=True, lift=True),
+                 Photo=surface('M_FilePhoto', .36, blank, tone=(.62, .60, .56), page=True), Stamp=ink_only('M_FileStamp'))
+    assert set(dress) == {name[len('SM_File'):] for name in pose['triangles']}
+    tool = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+    for short, material in dress.items():
+        mesh = bring(f'File/fbx/SM_File{short}.fbx', f'SM_File{short}')
+        build = tool.get_lod_build_settings(mesh, 0)
+        for k, v in dict(generate_lightmap_u_vs=False, use_full_precision_u_vs=short in ('Left', 'Right'), recompute_normals=False).items():
+            build.set_editor_property(k, v)
+        tool.set_lod_build_settings(mesh, 0, build)
+        mesh.set_material(0, material)
+        assert u.EditorAssetLibrary.save_loaded_asset(mesh, False)
+        # The menu puts every piece that moves in its place on the first picture. The sheet below is the same mesh.
+        for name in (short, 'Under') if short == 'Right' else (short,):
+            tag = 'File' + name
+            a = spawn(u.StaticMeshActor, FOLDER, rot(0, 180 + LEAN, 0))
+            c = a.static_mesh_component
+            c.set_mobility(u.ComponentMobility.STATIC if name in ('Back', 'Lighter') else u.ComponentMobility.MOVABLE)
+            c.set_static_mesh(mesh)
+            c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+            c.set_editor_property('force_mip_streaming', True)
+            if name in ('Stamp', 'Under'):
+                c.set_cast_shadow(False)
+            if name == 'Under':
+                c.set_visibility(False)
+            if short == 'Right':
+                c.set_editor_property('bounds_scale', 2)
+        size = mesh.get_bounding_box()
+        u.log(f'MENU_FILE {short} uv={tool.get_num_uv_channels(mesh, 0)} low={size.min} high={size.max}')
+    tag = ''
+
+
 def tube(a, b, thick=2.4):
     a, b = V(*a), V(*b)
     t = spawn(u.StaticMeshActor, (a + b) * .5, u.MathLibrary.make_rot_from_z(b - a), True)
@@ -629,8 +700,20 @@ SCENES = {
 }
 
 
+def one_page():
+    assert u.EditorLoadingAndSavingUtils.load_map(MAP)
+    for a in actors.get_all_level_actors():
+        if a.tags and str(a.tags[0]).startswith('File'):
+            actors.destroy_actor(a)
+    police_file()
+    assert u.EditorLoadingAndSavingUtils.save_map(u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world(), MAP)
+    u.log(f'MENU_BASEMENT saved actors={len(actors.get_all_level_actors())}')
+
+
 def main():
     global tag
+    if os.environ.get('MENU_ONLY') == 'police_file':
+        return one_page()
     u.EditorLoadingAndSavingUtils.new_blank_map(False)
     world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
     assert '/Game/' not in world.get_path_name(), world.get_path_name()  # never build inside a game map
@@ -640,6 +723,7 @@ def main():
     guild()
     store()
     settings()
+    police_file()
     lights()
     camera()
     for tag, pieces in SCENES.items():

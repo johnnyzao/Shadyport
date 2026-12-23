@@ -1,6 +1,7 @@
 #include "ShadyportConnection.h"
 #include "ShadyportSCView.h"
 #include "Heists/Missions/HeistMissions.h"
+#include "Heists/ShadyportCaseWatch.h"
 #include "ShadyportChatComponent.h"
 #include "ShadyportVoiceComponent.h"
 #include "ShadyportText.h"
@@ -237,6 +238,7 @@ void AShadyportPlayerController::ServerTestZonePractice_Implementation(EShadypor
 AShadyportPlayerController::AShadyportPlayerController()
 {
     CreateDefaultSubobject<UHeistMissions>(TEXT("HeistMissions"));
+    CreateDefaultSubobject<UShadyportCaseWatch>(TEXT("CaseWatch"));
     CreateDefaultSubobject<UShadyportVoiceComponent>(TEXT("SquadVoice"));
     Chat=CreateDefaultSubobject<UShadyportChatComponent>(TEXT("MatchChat"));
 }

@@ -10,6 +10,7 @@
 #include "Security/HeistSecurity.h"
 #include "ShadyportTradeRules.h"
 #include "Missions/HeistMissions.h"
+#include "ShadyportCaseWatch.h"
 #include "Net/UnrealNetwork.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
@@ -214,6 +215,12 @@ bool AShadyportHouse::AdminCommand(int32 Action,AShadyportCharacter& Runner)
     return true;
 }
 
+bool AShadyportHouse::Emptied() const
+{
+    for (const auto& Box : Boxes) if (!Box.IsValid() || Box->Stock.Num()) return false;
+    return true;
+}
+
 void AShadyportHouse::DisableControl()
 {
     if (SiteId==29)
@@ -254,6 +261,7 @@ void AShadyportHouse::Check()
         if (SiteId==32 || SiteId==35) Cycle.Alert.State=BayHeists::Alarm::Loud;
         if (SiteId>=31) CloseAt=Now+60;
         Publish(2);
+        UShadyportCaseWatch::Raised(*this);
         for (TActorIterator<AShadyportPlayerController> It(GetWorld());It;++It)
         {
             const auto* Officer=It->GetPlayerState<AShadyportPlayerState>();

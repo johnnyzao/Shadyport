@@ -9,6 +9,7 @@
 #include "Components/VolumetricCloudComponent.h"
 #include "Engine/AssetManager.h"
 #include "Engine/GameInstance.h"
+#include "Engine/SkinnedAsset.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/Texture.h"
@@ -226,19 +227,46 @@ void AShadyportIntro::Await(AShadyportMenuScene* Set, bool bAlready)
     Scene = Set;
     bEntered = bAlready;
     if (bEntered) return;
-    const TArray<FSoftObjectPath> Needs = AShadyportMenuScene::Needs();
-    if (!Needs.IsEmpty()) Character = UAssetManager::GetStreamableManager().RequestAsyncLoad(Needs);
+    Wants = AShadyportMenuScene::Needs();
+    // The hair is the last of the list, after the body and its pose. The light cuts are plain meshes and do not need it.
+    if (Wants.Num() > 2 && !Wants.Last().GetAssetName().StartsWith(TEXT("SM_")))
+        Springs = UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(TEXT("/HairStrands/Emitters/StableSpringsSystem.StableSpringsSystem")));
+    Fetch();
+}
+
+void AShadyportIntro::Fetch()
+{
+    if (Wants.IsEmpty() || !Settled(Springs)) return;
+    Character = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Wants));
+    Wants.Reset();
+}
+
+// Loaded and, in the editor, finished building. Using a mesh before that waits for it with the picture stopped.
+bool AShadyportIntro::Settled(const TSharedPtr<FStreamableHandle>& Item)
+{
+    if (!Item.IsValid()) return true;
+    if (Item->IsLoadingInProgress()) return false;
+#if WITH_EDITOR
+    TArray<UObject*> Assets;
+    Item->GetLoadedAssets(Assets);
+    for (const UObject* Asset : Assets)
+    {
+        if (const auto* Skin = Cast<USkinnedAsset>(Asset); Skin && Skin->IsCompiling()) return false;
+        if (const auto* Mesh = Cast<UStaticMesh>(Asset); Mesh && Mesh->IsCompiling()) return false;
+    }
+#endif
+    return true;
 }
 
 // What the first picture of the menu and the first match need: the weapons, the character and the basement.
 float AShadyportIntro::Measure()
 {
-    const auto Loaded = [](const TSharedPtr<FStreamableHandle>& Item) { return !Item.IsValid() || !Item->IsLoadingInProgress(); };
     const auto& Arsenal = GetGameInstance()->GetSubsystem<UShadyportConnection>()->Arsenal;
     int32 Ready = 0;
-    for (const auto& Item : Arsenal) Ready += Loaded(Item);
+    for (const auto& Item : Arsenal) Ready += Settled(Item);
     // Dressing waits two frames, so the bench is on screen before it.
-    if (!bEntered && Scene.IsValid() && Time > .05 && Loaded(Character))
+    if (!bEntered) Fetch();
+    if (!bEntered && Scene.IsValid() && Time > .05 && Wants.IsEmpty() && Settled(Character))
     {
         bEntered = true;
         Scene->Enter();

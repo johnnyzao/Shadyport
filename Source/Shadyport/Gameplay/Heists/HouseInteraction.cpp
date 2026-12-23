@@ -1,6 +1,7 @@
 #include "ShadyportConnection.h"
 #include "ShadyportHouse.h"
 #include "Missions/HeistMissions.h"
+#include "ShadyportCaseWatch.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportFieldCache.h"
 #include "ShadyportFieldInventoryUI.h"
@@ -143,6 +144,11 @@ void AShadyportPlayerController::AdvanceFurniture()
         return;
     }
     Box->SetFurnitureState(Box->Stock.IsEmpty() ? 2 : 1);
+    if (auto* Dossier=UShadyportCaseWatch::Of(this))
+    {
+        Dossier->Night.Open(Home->SiteId,Index,Home->LootCycle);
+        if (Home->SiteId==29 && BayHeists::IsControl(29,Index)) Dossier->Night.SwitchCameras();
+    }
     if (Home->SiteId==32 && Index<4)
         if (auto* Board=FindComponentByClass<UHeistMissions>()) Board->Opened(Home->SiteId,Index);
     Home->Crime(*Runner);

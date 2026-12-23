@@ -33,6 +33,8 @@ public:
     TWeakPtr<FHeistMissionReservation> MissionProp;
     bool AdminCommand(int32 Action,AShadyportCharacter& Runner);
     void DisableControl();
+    // Nothing is left in any container.
+    bool Emptied() const;
     bool AddEventLoot(int32 Index,uint8 Kind,int32 Count);
     void RefreshCode();
     bool GrantCode(AShadyportCharacter& Runner);

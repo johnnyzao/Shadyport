@@ -5,6 +5,7 @@
 #include "Heists/Security/HeistSecurity.h"
 #include "Heists/Events/HeistEvents.h"
 #include "Heists/Missions/HeistMissions.h"
+#include "Heists/ShadyportCaseWatch.h"
 #include "TimerManager.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportBlock.h"
@@ -1198,6 +1199,7 @@ int32 AShadyportPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8
                     {
                         Original=FMath::Min(Count,*Left);
                         *Left-=Original;
+                        if (auto* Dossier=UShadyportCaseWatch::Of(this)) Dossier->Took(*Home,*Box,Kind);
                         if (Missions && Home->SiteId<BayHeists::SiteCount)
                             Missions->Record(Home->SiteId,Kind,Original,IsValuable(Kind) ? Describe(Kind).Value*Original : 0,ItemId,IntoId);
                     }
@@ -1526,6 +1528,7 @@ int32 AShadyportPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8
         }
         ClientStatement(Wallet.Encode(),-2,0);
     }
+    if (Vehicle && !bUnderSeat) if (auto* Dossier=UShadyportCaseWatch::Of(this)) Dossier->Stowed(*Vehicle);
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
     FieldDefaultWeapon(*Runner);
     ForceNetUpdate();

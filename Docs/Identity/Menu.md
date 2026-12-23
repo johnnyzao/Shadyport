@@ -6,12 +6,12 @@ Approved by the player on 22 December 2026. The main menu shows the player's own
 - **Five scenes.** Pistol, grenade, rifle, cash and rifle on the shoulder. All five pass before any repeats and the same one never comes twice in a row.
 - **Light.** One hard side light with half of the face in shadow. Do not soften it.
 - **Title.** The name from the [entry](Entry.md), with the whole coin as its O, in the lower left corner. The player asked to keep it on 22 December 2026. Since 23 December 2026 it is the coin that rolls in the opening.
-- **Interface.** One centred line at the top, approved in the preview on 22 December 2026 and **not yet seen in the game**: PLAY a little larger, then PHONE, WARDROBE, GUILD, STORE, SETTINGS and QUIT. Left and right move, the mouse too. The focus is gold `#FFC01A` with no plate or icon. Nothing else covers the room and the room does not react to the mouse. The SC balance only shows inside the Store. The money joins it there with the new Store page.
+- **Interface.** One centred line at the top, approved in the preview on 22 December 2026 and **not yet seen in the game**: PLAY a little larger, then PHONE, POLICE FILE, WARDROBE, GUILD, STORE, SETTINGS and QUIT. Left and right move, the mouse too. The focus is gold `#FFC01A` with no plate or icon. Nothing else covers the room and the room does not react to the mouse. The SC balance only shows inside the Store. The money joins it there with the new Store page.
 - **TestZone, temporary.** Since 22 December 2026 it is the fourth destination of the world map (PLAY, key `4`) and has no row in the menu, at the player's request.
 - **Map.** PLAY takes the camera across the basement to a paper map on the wall bench. See [World map](#world-map--table).
 - **Music.** One theme for the opening and every page, [Guitarra](../../Assets/Interface/Menu/Music/README.md), with its own **Music** volume. Never in a match, the city or My Base. The sounds of the menu sit beside it, not above it.
 - **Sound.** Every page is the same basement: one background, `Cave_Room`, that only steps back a little inside a page. Every 22 to 48 seconds the building is heard above. No other places, no hiss and no camera whoosh. Sources in [the sound folder](../../Assets/Interface/Menu/Basement/Audio/README.md).
-- **Data.** Only what exists. The phone entered the bar with its data. Newspaper, Police File and Shelf enter when the game has theirs. See [The four pages](#the-four-pages--light-recipe).
+- **Data.** Only what exists. The phone and the police file entered the bar with their data. Newspaper and Shelf enter when the game has theirs. See [The four pages](#the-four-pages--light-recipe).
 - **Weight.** The player's rule on 22 December 2026: the menu must be light. See the same section.
 
 ## How it is made
@@ -64,7 +64,7 @@ Phone, Newspaper, Police File and Shelf were approved as playable previews on 22
 |---|---|
 | Phone | In the game, see [Phone](#phone--ksum). It still waits for the other contacts and for the first reward |
 | Newspaper | The week's results of the server, and its front page |
-| Police File | The list of charges and when each was earned |
+| Police File | In the game, see [Police File](#police-file). Burning it waits for the Shelf |
 | Shelf | The rare items the player owns |
 
 # Phone · Ksum
@@ -80,6 +80,21 @@ Written on 22 December 2026 from the approved preview. **Not yet seen, heard or 
 - **Handwriting.** The words of the page are a picture (`T_PhoneInk`), made by `textures.py` with a font of this PC that does not go into the game. A new or changed line means running it again.
 
 The rules are in `Core/ShadyportTrustRules.h` and `Core/ShadyportTrust.h/.cpp`, the page in `UI/ShadyportPhone.h/.cpp`, the camera, lamps and moving parts in `ShadyportMenuScene.cpp` and the link with the city in `HeistMissions.cpp`. The objects are in [their folder](../../Assets/Interface/Menu/Basement/Phone/README.md). Tests without the game: `python Tests/trust_rules.py` and `python Tests/phone_page.py`.
+
+# Police File
+
+Written on 23 December 2026 from the preview approved on 22 December 2026. **Not yet seen, heard or measured in the game.**
+
+- **Page.** A folder on its own bench by the right wall. The cover opens by itself when the camera arrives. The left side has the photograph and the totals, the right side has 24 charges on three sheets. **Q** and **E**, the arrows, the wheel or a click turn the sheet. **Esc** shuts the folder and goes back.
+- **Charges, never levels.** Part of each charge is blacked out until it is proven. The page opens on the sheet with something new, and there the bar goes away, the cross is typed and the date is written. That happens once for each charge.
+- **Photograph.** The one of the Wardrobe with the hair the character has now, twice, the second mirrored. Without its file the frame stays white.
+- **Changed from the preview.** Four charges depended on things the game does not have and were replaced: 12 deposit boxes in one night, ten jobs, the bank and the jewelry store in one night, and leaving with no armour. The two of the bridge can only be earned in Porto/Gaia.
+- **Left out.** Burning the file, and the scraps of the burned ones, wait for the Shelf. The lighter is only an object.
+- **Proof.** Only the server decides that something happened. It is saved on the player's computer, like trust: **nothing in the city may depend on it until the server checks it.**
+- **Weight.** 3 164 triangles in eight pieces and one texture. The papers are pictures written when the page opens or a sheet turns, and every frame only while a new charge is typed. They are released on leaving.
+- **Typewriter.** Courier Prime Bold, under the SIL Open Font License, with its licence beside it in `Content/Slate/Fonts`. Only this page uses it. The Courier of Windows must not go into the game.
+
+The rules are in `Core/ShadyportRecordRules.h` and `Core/ShadyportRecord.h/.cpp`, what the server watches in `Gameplay/Heists/ShadyportCaseWatch.h/.cpp`, the page in `UI/ShadyportPoliceFile.h/.cpp` and the camera and moving parts in `UI/ShadyportMenuSceneFile.cpp`. The objects are in [their folder](../../Assets/Interface/Menu/Basement/File/README.md). Tests without the game: `python Tests/record_rules.py` and `python Tests/file_page.py`.
 
 # Wardrobe · Photos
 

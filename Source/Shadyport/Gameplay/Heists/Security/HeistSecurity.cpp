@@ -1,5 +1,6 @@
 #include "HeistSecurity.h"
 #include "Heists/Missions/HeistMissions.h"
+#include "Heists/ShadyportCaseWatch.h"
 #include "Heists/Events/HeistEvents.h"
 #include "Heists/ShadyportHouse.h"
 #include "Heists/TierThreeLayout.h"
@@ -429,6 +430,7 @@ bool AHeistSecurity::Enter(AShadyportCharacter& Runner,int32 Side)
         const auto Entry=BayHeists::TierFourEntry::For(SiteId,Side);
         if (Entry.Pass && !PC->SpendHeistTool(uint8(Entry.Pass))) return false;
         Admitted.Add(&Runner);
+        if (Entry.Pass) if (auto* Dossier=UShadyportCaseWatch::Of(PC)) Dossier->Night.Enter(SiteId);
         auto& Alert=Home->Cycle.Alert;
         // Arm before Crime so the house can cancel the alarm during a blackout.
         // A second entrant never resets the deadline or replaces the offender.

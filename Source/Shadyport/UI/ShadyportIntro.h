@@ -80,7 +80,11 @@ private:
     float RollGain = 0, RollPitch = 1;
 
     TWeakObjectPtr<AShadyportMenuScene> Scene;
-    TSharedPtr<struct FStreamableHandle> Character;
+    // Strand hair loads its simulation in one go and stops the picture, so that comes in first, a little per frame.
+    void Fetch();
+    static bool Settled(const TSharedPtr<struct FStreamableHandle>& Item);
+    TSharedPtr<struct FStreamableHandle> Springs, Character;
+    TArray<FSoftObjectPath> Wants;
     bool bEntered = false;
 
     TArray<TWeakObjectPtr<USceneComponent>> Outside;

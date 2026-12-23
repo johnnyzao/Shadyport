@@ -191,8 +191,10 @@ void AShadyportMenuScene::BeginPlay()
     Super::BeginPlay();
     SetActorLocation(MenuScene::Origin);
     bool bOk=false;
-    Level=ULevelStreamingDynamic::LoadLevelInstanceBySoftObjectPtr(this,
-        TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Shadyport/Maps/MenuBasement.MenuBasement"))),MenuScene::Origin,FRotator::ZeroRotator,bOk);
+    // It joins the world in Tick, once its meshes are ready.
+    ULevelStreamingDynamic::FLoadLevelInstanceParams Basement(GetWorld(),TEXT("/Game/Shadyport/Maps/MenuBasement"),FTransform(MenuScene::Origin));
+    Basement.bInitiallyVisible=false;
+    Level=ULevelStreamingDynamic::LoadLevelInstance(Basement,bOk);
     if (!bOk) UE_LOG(LogTemp,Warning,TEXT("SHADYPORT_MENU basement missing"));
 }
 
@@ -246,6 +248,8 @@ TArray<FSoftObjectPath> AShadyportMenuScene::Needs()
     };
     const bool bRaven=Now[Sex]==1 && RavenAvailable(),bHush=!bRaven && IsHush(Now);
     Add(bRaven ? FString(TEXT("/FitLab/SK_Raven")) : Folder+(bHush ? TEXT("SK_Hush") : TEXT("SK_Street_M")));
+    // The body starts in this pose. The hair stays last: the opening looks at it.
+    Add(TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle"));
     if (bRaven && !Now[HideHair]) Add(FString(TEXT("/FitLab/"))+RavenCuts[RavenCutAvailable(Now[Cut]) ? Now[Cut] : 0].Id);
     if (bHush && HushCutAvailable(Now[Cut]-1)) Add(Folder+TEXT("Hair/")+HushCuts[Now[Cut]-1].Id);
     return Out;
@@ -330,7 +334,7 @@ void AShadyportMenuScene::Furnish()
     for (AActor* Item : Level->GetLoadedLevel()->Actors)
         if (Item && !Item->Tags.IsEmpty() && !Item->Tags[0].ToString().StartsWith(TEXT("Map")) &&
             !Item->Tags[0].ToString().StartsWith(TEXT("Phone")) && !Item->Tags[0].ToString().StartsWith(TEXT("Guild")) && !Item->Tags[0].ToString().StartsWith(TEXT("Store")) &&
-            !Item->Tags[0].ToString().StartsWith(TEXT("Settings")))
+            !Item->Tags[0].ToString().StartsWith(TEXT("Settings")) && !Item->Tags[0].ToString().StartsWith(TEXT("File")))
             Item->SetActorHiddenInGame(!Item->ActorHasTag(MenuScene::Names[Scene]));
 }
 
@@ -395,11 +399,12 @@ void AShadyportMenuScene::Show(bool bShow)
 void AShadyportMenuScene::Lamps()
 {
     using namespace ShadyportWorldMap;
-    // The same two lamps serve the map, the phone, the key cabinet, the store and the panel: only one of them can be open.
+    // The same two lamps serve the map, the phone, the key cabinet, the store, the panel and the police file: only one of them can be open.
+    const bool bFile=Dossier.Fly>0;
     const bool bSettings=Settings.Fly>FMath::Max(FMath::Max3(Map.Fly,Phone.Fly,Guild.Fly),Store.Fly);
     const bool bStore=!bSettings && Store.Fly>FMath::Max3(Map.Fly,Phone.Fly,Guild.Fly);
     const bool bGuild=!bSettings && !bStore && Guild.Fly>FMath::Max(Map.Fly,Phone.Fly),bPhone=!bSettings && !bStore && !bGuild && Phone.Fly>Map.Fly;
-    const float Fly=bSettings ? Settings.Fly : bStore ? Store.Fly : bGuild ? Guild.Fly : bPhone ? Phone.Fly : Map.Fly;
+    const float Fly=bFile ? Dossier.Fly : bSettings ? Settings.Fly : bStore ? Store.Fly : bGuild ? Guild.Fly : bPhone ? Phone.Fly : Map.Fly;
     // Entering: only the destination stays lit.
     const float Dark=Map.Entering==INDEX_NONE ? 1.f : 1.f-.92f*(1.f-FMath::Exp(-4.f*Map.Enter));
     const float Down=(1.f-.85f*FMath::SmoothStep(.62f,1.1f,Fly))*Dark;
@@ -422,6 +427,13 @@ void AShadyportMenuScene::Lamps()
         const float Cone=Light->IntensityUnits==ELightUnits::Lumens ? Spread(Outer)/Spread(Lamp.Outer) : 1.f;
         return Candela/FMath::Max(1.e-6f,Lamp.Candela)*Cone;
     };
+    if (bFile)
+    {
+        // One hard lamp from the right, over the far edge of the folder.
+        Set(Key,Strike(Fly-LampAt)*Seat(Key,{-138,436,194},{-60,410,78},22,8,1.05f*Key.Candela));
+        Set(Spot,0);
+        return;
+    }
     if (bSettings)
     {
         // One hard lamp from the left shows the shut door on the way and strikes when the panel gets its power. Its face has its own light.
@@ -626,9 +638,24 @@ bool AShadyportMenuScene::Project(const FVector& Place,FVector2D& At) const
     return true;
 }
 
+// Adding the room with meshes still being built stops the picture until the last one is done.
+void AShadyportMenuScene::Join()
+{
+    if (!IsValid(Level) || Level->GetShouldBeVisibleFlag() || !Level->GetLoadedLevel()) return;
+#if WITH_EDITOR
+    for (const AActor* Item : Level->GetLoadedLevel()->Actors)
+    {
+        const auto* Part=Item ? Item->FindComponentByClass<UStaticMeshComponent>() : nullptr;
+        if (Part && Part->GetStaticMesh() && Part->GetStaticMesh()->IsCompiling()) return;
+    }
+#endif
+    Level->SetShouldBeVisible(true);
+}
+
 void AShadyportMenuScene::Tick(float Dt)
 {
     Super::Tick(Dt);
+    if (!bReady) Join();
     if (!bReady && IsValid(Level) && Level->IsLevelVisible() && Level->GetLoadedLevel())
     {
         GuildPart.SetNum(UE_ARRAY_COUNT(MenuScene::GuildParts));
@@ -651,6 +678,7 @@ void AShadyportMenuScene::Tick(float Dt)
                 else if (Item->ActorHasTag(TEXT("PhonePage"))) Sheet=Part->CreateDynamicMaterialInstance(0);
                 FindStore(*Item,*Part);
                 FindSettings(*Item,*Part);
+                FindFile(*Item,*Part);
                 for (int32 I=0;I<GuildPart.Num();++I)
                 {
                     if (!Item->ActorHasTag(MenuScene::GuildParts[I].Tag)) continue;
@@ -688,7 +716,7 @@ void AShadyportMenuScene::Tick(float Dt)
     }
     if (!Camera || !bShown) return;
     // Over the bench the character is behind the camera: it rests and costs nothing.
-    const bool bThere=Map.There(),bAway=bThere || Phone.There() || Guild.There() || Store.There() || Settings.There();
+    const bool bThere=Map.There(),bAway=bThere || Phone.There() || Guild.There() || Store.There() || Settings.There() || Dossier.There();
     if (bDressed && Rig->IsVisible()==bAway)
     {
         Rig->SetVisibility(!bAway,true);
@@ -737,6 +765,9 @@ void AShadyportMenuScene::Tick(float Dt)
     }
     double Angle=FMath::Lerp(FMath::Lerp(FMath::Lerp(FMath::Lerp(36.,MenuScene::OverAngle,Way),FMath::Lerp(MenuScene::DeskAngle,MenuScene::PadAngle,Turned),Walk),
         GuildShot([](const auto& S) { return S.Angle; }),Go),StoreNow.Angle,Deal),Roll=0;
+    // The police file lies on its own bench, nearer to the start than the store.
+    const double Read=MenuScene::Ease(Dossier.Fly/ShadyportWorldMap::Length);
+    FilmFile(Eye,Target,Angle,Read);
     FilmSettings(Eye,Target,Roll,Angle);
     FRotator Turn=UKismetMathLibrary::FindLookAtRotation(Eye,Target);
     Turn.Roll+=Roll;
@@ -779,11 +810,13 @@ void AShadyportMenuScene::Tick(float Dt)
         Picture.DepthOfFieldFstop=FMath::Lerp(double(Picture.DepthOfFieldFstop),4.5,Hand);
     }
     FocusSettings(Eye,Lens->PostProcessSettings);
+    FocusFile(Eye,Lens->PostProcessSettings,Read);
     Sharpness=FMath::FInterpConstantTo(Sharpness,bSharp ? 1.f : 0.f,Dt,2.5f);
     if (Sharpness>0) Lens->PostProcessSettings.DepthOfFieldFstop*=FMath::Pow(24.f,FMath::SmoothStep(0.f,1.f,Sharpness));
     MoveGuild();
     MoveStore();
     MoveSettings();
+    MoveFile();
 }
 
 void AShadyportMenuScene::Seat()

@@ -6,6 +6,7 @@
 #include "ShadyportRoles.h"
 #include "Heists/HouseRules.h"
 #include "Heists/Missions/HeistMissions.h"
+#include "Heists/ShadyportCaseWatch.h"
 #include "ShadyportSfx.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportPlayerState.h"
@@ -357,6 +358,7 @@ void AShadyportGameMode::TradeStep()
         // include the dock credit even if persistence fails before the next RPC.
         It->Wallet.Credits+=Sale;
         if (auto* Missions=It->FindComponentByClass<UHeistMissions>()) Missions->Sale(Sale);
+        if (auto* Dossier=UShadyportCaseWatch::Of(*It)) Dossier->Sold(Sale);
         ClearJob(Runner);
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);
         It->ClientStatement(It->Wallet.Encode(),ShadyportCity::Thief,Sale);
