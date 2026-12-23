@@ -390,8 +390,12 @@ void AShadyportHUD::DrawHUD()
     if (!bFlashed && !bMap && P->ScopeView()) DrawScope(*Canvas,ShadyportPerspective::ScopeBlend(P->Aim));
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
     if (!bFlashed && !bInSmoke && !bMap) ShadyportNametags::Draw(HazeBoard,*PC,*P);
-    // A flash can outlast the entire feed entry. Only the feed sits above the occlusion layer.
-    if (!bMap && !Menu->Trading() && !Menu->FieldOpen()) DrawKillFeed(HazeBoard,GS->Kills,World->GetTimeSeconds());
+    // Draw after the global Haze shading, including on early returns during a flash.
+    ON_SCOPE_EXIT
+    {
+        if (!bMap && !Menu->Trading() && !Menu->FieldOpen())
+            DrawKillFeed(HazeBoard,GS->Kills,World->GetTimeSeconds());
+    };
     if (bFlashed) return;
     ON_SCOPE_EXIT
     {

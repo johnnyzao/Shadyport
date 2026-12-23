@@ -534,6 +534,16 @@ void AShadyportPlayerController::Probe()
         if (Verb==TEXT("haze") && FParse::Param(FCommandLine::Get(),TEXT("ShadyportHUDProbe")))
         {
             const auto Tap=[&](FKey K){ Key(K,true); Key(K,false); };
+            // Outline 01 reference, oldest first, local to the HUD capture probe.
+            if (Arg==TEXT("killfeed"))
+            {
+                const double Now=World->GetTimeSeconds();
+                GS->Kills={
+                    {TEXT("Pardal"),TEXT("Lince"),{},TEXT("RAI"),TEXT("FAR"),{},0x586,0x212,-1,0,1,0,false,false,false,false,5,Now-.6},
+                    {TEXT("Sal"),TEXT("Bruma"),TEXT("Duarte"),TEXT("FOZ"),TEXT("ANC"),TEXT("LOT"),0x465,0x104,0x371,2,0,1,false,false,true,true,3,Now-.4},
+                    {TEXT("Vilar"),TEXT("Jota"),{},TEXT("GVT"),TEXT("RAI"),{},0x123,0x586,-1,1,0,0,true,true,false,false,2,Now-.2},
+                    {TEXT("Mar\u00e9Alta"),TEXT("Castro"),TEXT("Norte"),TEXT("FAR"),TEXT("LOT"),TEXT("ANC"),0x212,0x371,0x104,0,1,2,true,false,false,false,0,Now}};
+            }
             if (Arg==TEXT("testzone") && AdminMode() && GS->Block && GS->Block->Shop.bLab)
             {
                 auto* Runner=CastChecked<AShadyportCharacter>(GetPawn());

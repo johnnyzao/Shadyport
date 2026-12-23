@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [switch]$DebugGame,[switch]$City,[switch]$Marina,[switch]$Reload,
+    [switch]$DebugGame,[switch]$City,[switch]$Marina,[switch]$Reload,[switch]$KillFeed,
     [Parameter(Mandatory)][string]$CaptureDirectory,
     [int]$Width=1280,[int]$Height=720,
     [string]$EngineRoot=$env:UE_ROOT
@@ -62,6 +62,15 @@ try {
         Wait-HUD 'SHADYPORT_TESTZONE_STATE .*bots=12 .*ms=[1-9][0-9]{2,}' 150
         Send-HUD 'haze testzone'
         Wait-HUD 'SHADYPORT_HUD .*ammo=30 design=0'
+    }
+    if ($KillFeed) {
+        Save-HUD 'Before'
+        Send-HUD 'haze killfeed' 800
+        Save-HUD 'Outline'
+        Start-Sleep -Seconds 4
+        Save-HUD 'Expired'
+        Write-Output "Kill feed captures saved at ${Width}x$Height"
+        return
     }
     if ($Reload) {
         foreach ($view in 'terceira','primeira') {

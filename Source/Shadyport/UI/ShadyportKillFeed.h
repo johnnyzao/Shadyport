@@ -16,81 +16,124 @@ namespace ShadyportHUDCanvas
         const float DPI=B.Canvas.Canvas->GetDPIScale();
         const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
         const auto Face=ShadyportType::EFace::Label;
-        auto WidthOf=[&](const FString& S,float Size)
+        // Outline 01 uses the actual Barlow pixel size, without the menu label multiplier.
+        const auto FeedFont=[&](float Size)
         {
             FSlateFontInfo Font=ShadyportType::Font(Face,1.f);
-            Font.Size=FMath::Max(10,FMath::RoundToInt(Size*B.Scale*ShadyportType::Fit(Face)))*.75f/DPI;
-            return FMath::Min(132.f,float(Measure->Measure(S,Font,DPI).X)/B.Scale);
+            Font.Size=FMath::Max(9.f,Size*B.Scale)*.75f/DPI;
+            Font.LetterSpacing=Size==15.f ? 20 : 0;
+            return Font;
         };
-        // The top right corner belongs to the feed: the place name and the pockets sit under the minimap.
-        float Y=32;
-        for (const auto& K:Rows)
+        const auto WidthOf=[&](const FString& S,float Size)
         {
+            return float(Measure->Measure(S,FeedFont(Size),DPI).X)/B.Scale;
+        };
+        // The server appends events. Keep the latest ones below the performance line.
+        constexpr int32 MaxRows=4;
+        constexpr float Pitch=34.f, NameSize=19.f, TagSize=15.f;
+        float Y=26.f;
+        for (int32 Index=Rows.Num()-1;Index>=FMath::Max(0,Rows.Num()-MaxRows);--Index)
+        {
+            const auto& K=Rows[Index];
             const float Age=float(NowSeconds-K.At);
             if (Age<0 || Age>=3.89f) continue;
-            const float Step=39*(1-FMath::SmoothStep(3.58f,3.89f,Age));
-            if (Age>=3.74f) { Y+=Step; continue; }
-            const float Slide=FMath::Pow(1-FMath::Min(Age/.3f,1.f),3.f);
-            const float Out=FMath::SmoothStep(3.44f,3.74f,Age);
-            const float Alpha=(1-Slide)*(1-Out);
-            const float Right=B.Canvas.SizeX/B.Scale-32+55*Slide+31*Out;
+            const float Progress=FMath::Min(1.f,Age/.12f);
+            const float Enter=1-FMath::Cube(1-Progress);
+            const float Alpha=Enter*(1-FMath::SmoothStep(3.59f,3.89f,Age));
+            const float Right=B.Canvas.SizeX/B.Scale-32+12*(1-Enter);
             const auto Role=[Alpha](int32 Job)
             {
-                return Paint(Job==ShadyportCity::Thief ? 0xff5252 : Job==ShadyportCity::Police ? 0x9ccbfd : 0xffffff,Alpha);
+                return Paint(Job==ShadyportCity::Thief ? 0xff7973 : Job==ShadyportCity::Police ? 0xa5d2ff : 0xffffff,Alpha);
             };
-            // The guild emblem and sigla lead each name, as on the nametag stamp.
-            constexpr float Mark=20, MarkGap=4;
-            const auto MarkW=[&](int32 Look){ return Look>=0 ? Mark+MarkGap : 0.f; };
-            const FString HelperName=(K.AssistTag.IsEmpty()?FString():K.AssistTag+TEXT(" "))+K.Assist;
-            const float KT=K.KillerTag.IsEmpty()?0:WidthOf(K.KillerTag,16)+5, VT=K.VictimTag.IsEmpty()?0:WidthOf(K.VictimTag,16)+5;
-            const float KN=WidthOf(K.Killer,20), VN=WidthOf(K.Victim,20);
-            const float KE=MarkW(K.KillerLook), VE=MarkW(K.VictimLook), AE=K.Assist.IsEmpty()?0:MarkW(K.AssistLook);
-            const float Plus=K.Assist.IsEmpty()?0:WidthOf(TEXT("+"),18)+5;
-            const float A=KE+KT+KN, H=K.Assist.IsEmpty()?0:Plus+AE+WidthOf(HelperName,18)+5;
-            const float V=FMath::Max(47.f,VE+VT+VN);
+            const float Mid=Y+15;
+            constexpr float Mark=22, Gap=4, Padding=9;
+            const auto Shadow=Paint(0,Alpha*.85f);
+            struct FParticipant
+            {
+                FString Name;
+                const FString& Tag;
+                int32 Look,Job;
+                float Size,Width;
+            };
+            const auto Participant=[&](FString Name,const FString& Tag,int32 Look,int32 Job,float Size)
+            {
+                constexpr float Limit=145.f;
+                if (WidthOf(Name,Size)>Limit)
+                {
+                    do
+                    {
+                        Name.LeftChopInline(1);
+                        if (!Name.IsEmpty() && StringConv::IsHighSurrogate(Name[Name.Len()-1])) Name.LeftChopInline(1);
+                    } while (!Name.IsEmpty() && WidthOf(Name+TEXT("..."),Size)>Limit);
+                    Name+=TEXT("...");
+                }
+                const float Width=(Look>=0 ? Mark+Gap : 0)+(Tag.IsEmpty()?0:WidthOf(Tag,TagSize)+Gap)+WidthOf(Name,Size);
+                return FParticipant{MoveTemp(Name),Tag,Look,Job,Size,Width};
+            };
+            const auto Killer=Participant(K.Killer,K.KillerTag,K.KillerLook,K.KillerJob,NameSize);
+            const auto Victim=Participant(K.Victim,K.VictimTag,K.VictimLook,K.VictimJob,NameSize);
+            const auto Helper=Participant(K.Assist,K.AssistTag,K.AssistLook,K.AssistJob,17);
+            const float Plus=K.Assist.IsEmpty()?0:WidthOf(TEXT("+"),18)+12;
             const int32 Count=int32(K.Head)+K.Smoke+K.Blind+K.FlashAssist;
-            const float W=46+A+H+27+55+FMath::Max(0,23*Count-5)+V+16;
+            const float Effects=Count>0 ? Count*23-4+6 : 0;
+            const float WeaponWidth=K.WeaponId>=0x80 ? 22.f : 55.f;
+            const float W=Killer.Width+(Plus>0 ? Plus+Helper.Width : 0)+2*Padding+WeaponWidth+Effects+Victim.Width;
             const float Left=Right-W;
-            B.Fade(Left,Y,W*.2f,35,0,Alpha*.91f,true);
-            B.Box(Left+W*.2f,Y,W*.8f,35,Paint(0x08111e,Alpha*.91f));
-            B.Box(Right-3,Y,3,35,Role(K.VictimJob));
-            const auto Shadow=Paint(0x000000,Alpha*.85f);
-            float X=Left+46;
-            const auto TagInk=[&](int32 Job){ return Role(Job).CopyWithNewOpacity(.75f*Alpha); };
-            // One colour with a dark offset, the same mono stamp the nametag draws.
-            const auto Emblem=[&](int32 Look,const FString& Tag,int32 Job,float CX)
+            // Keep player names literal. Contrast follows the glyphs, never the row.
+            const auto Label=[&](const FString& Value,float Start,float Size,FLinearColor Color)
             {
-                if (Look<0) return;
-                ShadyportGuildEmblem::FDesign D;
-                ShadyportGuildEmblem::UnpackLook(uint32(Look),D);
-                D.Tag=Tag;
-                ShadyportGuildEmblem::Draw(B,D,CX+1,Y+18.5f,Mark,Shadow,Shadow,true);
-                ShadyportGuildEmblem::Draw(B,D,CX,Y+17.5f,Mark,Role(Job),Role(Job),true);
+                auto Font=FeedFont(Size);
+                const auto Extent=Measure->Measure(Value,Font,DPI);
+                const FVector2D Pos(FMath::RoundToFloat(Start*B.Scale)/DPI,
+                    FMath::RoundToFloat(Mid*B.Scale-Extent.Y*.5f)/DPI);
+                FCanvasTextStringViewItem Item(Pos,FStringView(Value),UEngine::GetMediumFont(),Color);
+                Item.SlateFontInfo=Font;
+                Item.bOutlined=true;
+                Item.OutlineColor=Shadow;
+                Item.EnableShadow(Shadow,FVector2D(0,FMath::Max(1.f,2.f*B.Scale)/DPI));
+                B.Canvas.DrawItem(Item);
             };
-            Emblem(K.KillerLook,K.KillerTag,K.KillerJob,X+Mark*.5f);
-            if (KT>0) B.DrawLabel(K.KillerTag,X+KE,Y+17.5f,16,TagInk(K.KillerJob),132,0,Face,0,Shadow);
-            B.DrawLabel(K.Killer,X+KE+KT,Y+17.5f,20,Role(K.KillerJob),132,0,Face,0,Shadow);
-            if (H>0)
+            const auto DrawParticipant=[&](const FParticipant& P,float Start)
             {
-                const float HX=X+A+5;
-                B.DrawLabel(TEXT("+"),HX,Y+17.5f,18,Role(K.AssistJob),132,0,Face,0,Shadow);
-                Emblem(K.AssistLook,K.AssistTag,K.AssistJob,HX+Plus+Mark*.5f);
-                B.DrawLabel(HelperName,HX+Plus+AE,Y+17.5f,18,Role(K.AssistJob),132,0,Face,0,Shadow);
+                const auto Tint=Role(P.Job);
+                if (P.Look>=0)
+                {
+                    ShadyportGuildEmblem::FDesign D;
+                    ShadyportGuildEmblem::UnpackLook(uint32(P.Look),D);
+                    D.Tag=P.Tag;
+                    for (const FVector2D Offset : {FVector2D(-1,1),FVector2D(1,1),FVector2D(0,-1)})
+                        ShadyportGuildEmblem::Draw(B,D,Start+Mark*.5f+Offset.X,Mid+Offset.Y,Mark,Shadow,Shadow,true);
+                    ShadyportGuildEmblem::Draw(B,D,Start+Mark*.5f,Mid,Mark,Tint,Tint,true);
+                    Start+=Mark+Gap;
+                }
+                if (!P.Tag.IsEmpty())
+                {
+                    Label(P.Tag,Start,TagSize,Tint.CopyWithNewOpacity(.88f*Alpha));
+                    Start+=WidthOf(P.Tag,TagSize)+Gap;
+                }
+                Label(P.Name,Start,P.Size,Tint);
+            };
+            float X=Left;
+            DrawParticipant(Killer,X);
+            X+=Killer.Width;
+            if (Plus>0)
+            {
+                Label(TEXT("+"),X+6,18,Paint(0xeeeeee,Alpha));
+                X+=Plus;
+                DrawParticipant(Helper,X);
+                X+=Helper.Width;
             }
-            B.DrawLabel(K.Victim,Right-16,Y+17.5f,20,Role(K.VictimJob),132,2,Face,0,Shadow);
-            if (VT>0) B.DrawLabel(K.VictimTag,Right-16-VN-5,Y+17.5f,16,TagInk(K.VictimJob),132,2,Face,0,Shadow);
-            Emblem(K.VictimLook,K.VictimTag,K.VictimJob,Right-16-VN-VT-MarkGap-Mark*.5f);
-            X+=A+H+9;
+            DrawParticipant(Victim,Right-Victim.Width);
+            X+=Padding;
             const auto White=Paint(0xffffff,Alpha);
             static_assert(Shipyard::Count==9,"Add a kill icon for each new weapon");
-            for (const auto& R:ShadyportKillIcons::Weapon(K.WeaponId))
-                B.Box(X+R.X,Y+6.5f+R.Y,R.W,R.H,White);
+            auto Silhouette=ShadyportKillIcons::Weapon(K.WeaponId);
             // Utility damage can arrive long after the thrower changed weapons.
             if (K.WeaponId>=0x80)
             {
                 // Approved 22 px silhouettes: segmented grenade, flame and respirator.
                 using FSpan=ShadyportKillIcons::FSpan;
-                TConstArrayView<FSpan> Glyph;
+
                 static constexpr FSpan Grenade[]={
                     {4,0,1,1},{2,1,4,1},{1,2,2,3},{5,2,10,1},{5,3,11,1},{5,4,12,1},
                     {1,5,12,1},{15,5,3,1},{3,6,3,1},{16,6,3,1},{6,7,3,2},{11,7,3,1},
@@ -114,49 +157,61 @@ namespace ShadyportHUDCanvas
                 };
                 switch (K.WeaponId & 0x7f)
                 {
-                case Caldera::Shock: Glyph=MakeArrayView(Grenade); break;
-                case Caldera::Fire: Glyph=MakeArrayView(Flame); break;
-                case Caldera::Gas: Glyph=MakeArrayView(Respirator); break;
-                default: B.Box(X+21,Y+17,12,2,White); break;
+                case Caldera::Shock: Silhouette=MakeArrayView(Grenade); break;
+                case Caldera::Fire: Silhouette=MakeArrayView(Flame); break;
+                case Caldera::Gas: Silhouette=MakeArrayView(Respirator); break;
+                default: B.Box(X+4,Mid-2,14,5,Shadow); B.Box(X+5,Mid-1,12,2,White); break;
                 }
-                for (const auto& R:Glyph)
-                    B.Box(X+16+R.X,Y+6.5f+R.Y,R.W,R.H,White);
             }
-            X+=64;
-            const auto Stroke=[&](std::initializer_list<FVector2D> Points)
+            for (const auto& R:Silhouette)
+                B.Box(X+R.X-1,Mid-12+R.Y,R.W+2,R.H+3,Shadow);
+            for (const auto& R:Silhouette)
+                B.Box(X+R.X,Mid-11+R.Y,R.W,R.H,White);
+            if (Count>0)
             {
-                FVector2D Prev=FVector2D::ZeroVector;
-                bool First=true;
-                for (auto P:Points)
+                const float FirstEffect=X+WeaponWidth+6;
+                for (const bool Outline : {true,false})
                 {
-                    const FVector2D Q=FVector2D(X,Y+8.5)+P*.75;
-                    if (!First) B.Line(Prev.X,Prev.Y,Q.X,Q.Y,Paint(0xedf4ff,Alpha),1.45f);
-                    Prev=Q; First=false;
+                    X=FirstEffect;
+                    auto EffectInk=Outline ? Shadow : Paint(0xf3f2ea,Alpha);
+                    const float Weight=Outline ? 3.6f : 1.6f;
+                    const auto Stroke=[&](std::initializer_list<FVector2D> Points)
+                    {
+                        FVector2D Prev=FVector2D::ZeroVector;
+                        bool First=true;
+                        for (auto P:Points)
+                        {
+                            const FVector2D Q=FVector2D(X,Mid-9.5f)+P*(19./24.);
+                            if (!First) B.Line(Prev.X,Prev.Y,Q.X,Q.Y,EffectInk,Weight);
+                            Prev=Q; First=false;
+                        }
+                    };
+                    if (K.FlashAssist)
+                    {
+                        Stroke({{12,1},{14,9},{22,12},{14,14},{12,23},{10,15},{2,12},{10,10},{12,1}});
+                        Stroke({{4,3},{6,5}}); Stroke({{18,18},{20,20}}); Stroke({{4,20},{6,18}}); Stroke({{18,6},{20,4}});
+                        X+=23;
+                    }
+                    if (K.Blind)
+                    {
+                        Stroke({{2,12},{7,7},{12,5},{17,7},{22,12},{17,17},{12,19},{7,17},{2,12}});
+                        Stroke({{3,21},{21,3}});
+                        B.Ring(X+9.5f,Mid,2.375f,EffectInk,Weight,10);
+                        X+=23;
+                    }
+                    if (K.Smoke)
+                    {
+                        Stroke({{6,19},{3,18},{1,14},{2,11},{6,9},{8,4},{12,3},{16,5},{18,9},{22,11},{23,14},{21,18},{18,19},{10,19}});
+                        Stroke({{2,14},{18,14},{15,11}}); Stroke({{18,14},{15,17}});
+                        X+=23;
+                    }
+                    if (K.Head)
+                    {
+                        if (!Outline) EffectInk=Sand.CopyWithNewOpacity(Alpha);
+                        Stroke({{8,21},{8,18},{5,15},{4,11},{5,7},{8,4},{12,3},{16,4},{19,7},{20,11},{19,15},{16,18},{16,21},{8,21}});
+                        Stroke({{12,1},{12,7}}); Stroke({{1,11},{7,11}}); Stroke({{17,11},{23,11}}); Stroke({{12,10},{12,12}});
+                    }
                 }
-            };
-            if (K.FlashAssist)
-            {
-                Stroke({{12,1},{14,9},{22,12},{14,14},{12,23},{10,15},{2,12},{10,10},{12,1}});
-                Stroke({{4,3},{6,5}}); Stroke({{18,18},{20,20}}); Stroke({{4,20},{6,18}}); Stroke({{18,6},{20,4}});
-                X+=23;
-            }
-            if (K.Blind)
-            {
-                Stroke({{2,12},{7,7},{12,5},{17,7},{22,12},{17,17},{12,19},{7,17},{2,12}});
-                Stroke({{3,21},{21,3}});
-                B.Ring(X+9,Y+17.5f,2.25f,Paint(0xedf4ff,Alpha),1.4f,10);
-                X+=23;
-            }
-            if (K.Smoke)
-            {
-                Stroke({{6,18},{2,16},{1,12},{2,9},{5,8},{8,4},{12,3},{16,5},{18,9},{22,11},{23,15},{21,18},{18,19},{9,19}});
-                Stroke({{2,14},{20,14},{16,11}}); Stroke({{20,14},{16,17}});
-                X+=23;
-            }
-            if (K.Head)
-            {
-                Stroke({{6,17},{4,12},{4,8},{7,4},{12,3},{17,4},{20,8},{20,12},{18,17},{16,18},{16,21},{8,21},{8,18},{6,17}});
-                Stroke({{12,1},{12,7}}); Stroke({{1,11},{7,11}}); Stroke({{17,11},{23,11}}); Stroke({{12,10},{12,12}});
             }
 #if !UE_BUILD_SHIPPING
             if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillNet")) && Age>=.3f && Age<.8f)
@@ -170,7 +225,7 @@ namespace ShadyportHUDCanvas
                 }
             }
 #endif
-            Y+=Step;
+            Y+=Pitch*Progress;
         }
     }
 }
