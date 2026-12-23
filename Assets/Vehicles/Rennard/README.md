@@ -8,14 +8,36 @@ White two-door coupe with the engine behind, luggage in the nose, black roof and
 
 ## Rebuilding
 
-The lines are in `Tools/Atelier/CarBody/cars/rennard/`. The first command builds, checks, keeps the undressed files in `Plain/` and lets [the shared surfaces](../Surface/README.md) write the textured ones in `Content/Shadyport/Fleet`. The second refreshes the editable copy:
+The lines are in `Tools/Atelier/CarBody/cars/rennard/`. The first command builds the full car, checks it and keeps it undressed in `Plain/`. The second refreshes the editable copy of the full car. The third makes the light car from `Plain/`, draws its texture into `Atlas/` and installs the files the game reads. The fourth brings the texture into Unreal, and must follow the third at once:
 
 ~~~powershell
 python -B Tools/Atelier/CarBody/build.py rennard --install
 blender -b --factory-startup -P Tools/Atelier/CarBody/export.py -- rennard output/rennard-body/carfleet Assets/Vehicles/Rennard
+python -B Tools/Atelier/CarBody/game_car.py rennard --install
+powershell -File Tools/Atelier/CarBody/import_atlas.ps1 rennard
 ~~~
 
-## Body
+## Light car, 23 December 2026
+
+The approved shape, with 27 % fewer triangles near, its own drawn texture, clear coat, new lamps, wheels drawn again and three far levels. The method is in [the light car](../../../.agents/skills/shadyport-vehicles/references/light.md).
+
+| Level | Triangles |
+| --- | ---: |
+| LOD0 | 41 816 |
+| LOD1 | 27 656 |
+| LOD2 | 12 766 |
+| LOD3 | 8 560 |
+
+- The grey brake caliper is gone, at the user's request. The perforated disc stays.
+- The headlamps and the tail are on while somebody drives with the engine running. The third brake light sits on the engine cover, which the game does not drive as a lamp, so it is a red lens that does not light. The amber lenses are drawn and do not light either.
+- The backing sheet of the old headlamp lens and a dark dash above the tail lamps, which the full car also had, are gone.
+- The glass beside the back seat stays on its side of the 109.4 cm limit in the four levels. In LOD3 the frame covers part of it.
+
+Checked without the game: `Tests/rennard_uv.py` (the full car, the panes of both cars and `Tests/car_light.py rennard`), `look_for_holes.py` with the accepted places in `cars/rennard/known_light.txt`, `see_through.py`, and pictures in Blender with the lamps on, in red and blue and with everything open.
+
+**Not seen in the game**: look of the lacquer and lamps, change of levels, the five colours, opening parts, bullet dents, two players and frame time.
+
+## Full car
 
 | | LOD0 | LOD1 | LOD2 |
 | --- | ---: | ---: | ---: |
@@ -30,7 +52,9 @@ blender -b --factory-startup -P Tools/Atelier/CarBody/export.py -- rennard outpu
 - Seen in Blender from every side, from below, with everything open and in the three levels.
 - `Tests/Rennard.ps1` in Unreal Development: see the results in `output/porsche-911/Notes.md`.
 
-## Shared surfaces, 22 December 2026
+## Shared surfaces, 22 December 2026 (replaced)
+
+Kept as a record. Since 23 December the car wears its own texture instead.
 
 The car wears the [shared surfaces](../Surface/README.md) in its four levels, main and bay. `Plain/` holds the undressed car, identical to the accepted files. The finish of each slot is in `../Surface/cars/rennard.json`:
 

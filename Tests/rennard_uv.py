@@ -13,7 +13,7 @@ ROOT = next(p for p in Path(__file__).resolve().parents if (p / "Tests/auroch_uv
 sys.path.insert(0, str(ROOT / "Tests"))
 sys.path.insert(0, str(ROOT / "Tools/Atelier/CarBody"))
 import auroch_uv as shared  # noqa: E402
-from fvc import plain  # noqa: E402
+from fvc import plain, read  # noqa: E402
 
 DOORS = ("Front-1", "Front1")
 MAIN = ("Body", *shared.WHEELS, "Hood", *DOORS, "Boot")
@@ -53,6 +53,30 @@ def boot_clearance(main):
                 worst, where = gap.min(), (angle, q[gap.argmin()].round(1).tolist())
     print("boot clearance", "none needed," if worst == 1e9 else f"{worst:.1f} cm at", where)
     return worst
+
+
+QUARTER = 109.4  # the limit of DrawnCar in ShadyportFleetMeshes.cpp
+
+
+def panes(folder):
+    """The game tells the glass beside the back seat from the rear window by |Y| + Z/2 of each face. A coarser level may not move a face across, or half a window breaks alone."""
+    for lod in range(4):
+        body = dict(read(folder / f"rennard{f'LOD{lod}' if lod else ''}.fvc")["Body"][1])
+        p = body["window"][:, :3].reshape(-1, 3, 3).astype(float)
+        c = p.mean(1)
+        reach = abs(c[:, 1]) + c[:, 2] / 2
+        behind = c[:, 0] <= 0
+        # where each pane really is, without the limit: the rear window lies on the roof, the others stand on the flank
+        flank = behind & (abs(p[..., 1]).min(1) > 52.5)
+        rear = behind & ~flank
+        assert (~behind).any() and rear.any() and all((flank & (np.sign(c[:, 1]) == s)).any() for s in (-1, 1)), (lod, "a pane is missing")
+        # no face may join two panes, and every pane keeps its size. In LOD3, used from about 70 m, the frame covers part of the small window
+        assert p[~behind][..., 0].min() > 0 and abs(p[rear][..., 1]).max() < 52.5, (lod, "a face joins two panes")
+        assert reach[flank].min() > QUARTER > reach[rear].max(), (lod, reach[flank].min(), reach[rear].max())
+        area = [np.linalg.norm(np.cross(p[k][:, 1] - p[k][:, 0], p[k][:, 2] - p[k][:, 0]), axis=1).sum() / 2 for k in (~behind, rear, flank)]
+        whole = area if not lod else whole
+        assert all(abs(a / b - 1) < (.06, .06, .15, .5)[lod] for a, b in zip(area, whole)), (lod, area, whole)
+        print(f"panes LOD{lod}: rear window up to {reach[rear].max():.1f}, side glass from {reach[flank].min():.1f} cm, limit {QUARTER}")
 
 
 def level(folder, lod):
@@ -97,8 +121,10 @@ def main():
             assert not lower[key].sections.keys() - part.sections.keys(), (lod, key)
         count = fewer
     assert clearance > .5, "the boot lid or its wing goes through the fixed skin"
-    if folder == plain("rennard"):  # the installed game files are these with shared surfaces
-        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "rennard", "--check"], check=True)
+    panes(folder)
+    if folder == plain("rennard"):  # the installed game files are a light version of these with their own texture
+        panes(ROOT / "Content/Shadyport/Fleet")
+        subprocess.run([sys.executable, "-B", str(ROOT / "Tests/car_light.py"), "rennard"], check=True)
     print("RENNARD_FVC PASS")
 
 

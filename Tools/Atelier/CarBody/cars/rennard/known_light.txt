@@ -1,0 +1,23 @@
+# Places the looks may skip on the light Rennard, each one seen enlarged on 23 December 2026. kind x y z radius reason
+through 170 -70 72 24 headlamp drawn again, with real depth behind a clear cover
+through -213 0 77 22 tail band drawn again, with real depth behind a clear cover
+through -213 -30 76 22 tail band drawn again, with real depth behind a clear cover
+through -200 -58 75 22 tail band drawn again, with real depth behind a clear cover
+through -178 -79 75 22 tail band drawn again, with real depth behind a clear cover
+# Accepted on the full car already
+hole -200 -20 99 24 daylight between the blade of the wing and its painted base, as on the real car
+hole 32 -83 91 4 daylight between the mirror and the side window
+speck 172 -84 57 14 joint of the front bumper, a drawn line
+speck 204 -46 56 9 joint of the front bumper beside the front lid, a drawn line
+speck -145 -92 77 12 joint of the rear bumper above the arch, a drawn line
+speck -183 -20 95 24 louvres and dark mesh of the engine cover seen between the wing and the lid
+speck 183 -86 23 4 painted tail between the side intake and the black corner
+speck -128 -89 45 5 edge of a wheel spoke
+speck 45 -75 90 6 black foot of the mirror and lower frame of the window
+speck 215 -53 41 5 running light in the side intake
+speck 184 -61 63 5 dark edge of the headlamp
+hole 180 -89 14 4 dark back of the front corner seen under its lower edge
+hole -160 -95 49 10 dark lining beside the dark lip of the rear arch, black on black
+hole 218 -33 34 4 end of a dark blade of the front mouth against dark lining
+speck 120 -77 24 5 brake disc between two spokes, as on the full car
+speck -118 -89 38 5 dark side of a wheel spoke
