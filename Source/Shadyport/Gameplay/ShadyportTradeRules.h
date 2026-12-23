@@ -32,7 +32,7 @@ namespace ShadyportTrade
     // Cocaine: the approved Back of the hand gesture lasts 3.2 s while running; the sprint boost lasts 10 s.
     constexpr double CocaineSeconds=3.2;
     constexpr double CocaineBoost=10.;
-    constexpr double CocaineWait=30.;
+    constexpr double CocaineWait=12.;
     constexpr int Limit=2000000000;
     // Units of one supply that share the same space, in the grid and in the cargo. One means it never stacks.
     constexpr int Stack(int Id)
