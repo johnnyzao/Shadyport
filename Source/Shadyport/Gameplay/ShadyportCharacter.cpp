@@ -658,6 +658,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     TumbleTick();
     if (!OnFootNow())
     {
+        DrawClock={};
         HolsteredModel=INDEX_NONE;
         bHeldForRedraw=false;
         VerticalRecoil={};
@@ -692,6 +693,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         if (Downed() || Tumbling()) UpdateRig(DeltaSeconds);
         return;
     }
+    TickDrawClock(DeltaSeconds);
     const double Now=Clock();
     if (HasAuthority() && ReloadUntil>0 && (HasCase() || Now>=ReloadUntil))
     {

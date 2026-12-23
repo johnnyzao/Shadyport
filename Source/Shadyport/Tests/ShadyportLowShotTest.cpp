@@ -45,6 +45,8 @@ struct FShadyportLowShotTest
             Runner->Charge=Runner->Capacity();
             Runner->SelectDesign(Runner->DesignIndex(),true);
             const bool Stowed=Runner->bHolstered;
+            // No frames run here: let the holster gesture finish.
+            Runner->DrawClock.Tick(INDEX_NONE,1.);
             Runner->SelectDesign(Runner->DesignIndex(),true);
             const double Delay=Runner->EquipUntil-Runner->Clock();
             const int32 Loaded=Runner->Ammo();
@@ -53,7 +55,7 @@ struct FShadyportLowShotTest
             Runner->EquipUntil=Runner->Clock();
             Runner->ResolveAttempt(FRotator::ZeroRotator,1,0,1);
             const bool Ready=Runner->Ammo()==Loaded-1;
-            const bool Redraw=Stowed && !Runner->bHolstered && FMath::IsNearlyEqual(Delay,.15,.0001) && Blocked && Ready;
+            const bool Redraw=Stowed && !Runner->bHolstered && FMath::IsNearlyEqual(Delay,Runner->DrawClock.Remaining(Runner->DesignIndex()),.0001) && Delay>.4 && Blocked && Ready;
             bPassed&=Redraw;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REDRAW %s delay=%.3f blocked=%d ready=%d"),
                 Redraw ? TEXT("PASS") : TEXT("FAIL"),Delay,int(Blocked),int(Ready));

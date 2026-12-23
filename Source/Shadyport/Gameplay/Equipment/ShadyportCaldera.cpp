@@ -194,13 +194,13 @@ void AShadyportCharacter::ServerUtility_Implementation(uint8 Slot)
     if ((Slot && !Caldera::IsActive(Slot-1)) || Slot==Utility) return;
     const double Now=Clock();
     if (WindingUp()) return;
-    if (Slot && (!Eligible(*this) || (!Utility && EquipUntil>Now) || Now<UtilitySwitch+.075)) return;
+    if (Slot && (!Eligible(*this) || (!Utility && SwapLocked()) || Now<UtilitySwitch+.075)) return;
     if (const auto* Player=Cast<AShadyportPlayerController>(Controller); Slot && Player && !Player->CanSelectUtility(Slot)) return;
     PreparedUtility=HeldUtility=0;
     HoldStarted=-1.;
     UtilitySwitch=Now;
     Utility=Slot;
-    EquipUntil=Now+.25;
+    SwapReady=EquipUntil=Now+.25;
     ForceNetUpdate();
 }
 FVector AShadyportCharacter::GrenadeHandPosition() const

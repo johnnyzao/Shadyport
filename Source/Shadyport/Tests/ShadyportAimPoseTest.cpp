@@ -22,13 +22,15 @@ struct FShadyportAimPoseTest
         static bool Ok=true;
         if (Index>=6 || Now<At) return;
         const int32 Model=Index<3 ? 1 : 4;
+        // The first shot leaves when the draw gesture ends.
+        const double Draw=Shipyard::IsPistol(Model) ? .4816 : .56;
         const bool Cancel=Index%3==0;
         if (Phase==0)
         {
             if (!PC.FieldReady() && Now<5.) return;
             Ok&=PC.EquipTestZoneItem(R,Model);
             (R.bCompact ? R.SpareCharge : R.Charge)=R.Capacity();
-            At=Now+.6;
+            At=Now+.9;
             Phase=1;
             return;
         }
@@ -37,13 +39,15 @@ struct FShadyportAimPoseTest
             R.SelectDesign(Model,true);
             Ok&=R.bHolstered;
             if (Index%3==1) R.StartFire();
+            // Let the weapon reach the holster.
+            At=Now+.7;
             Phase=2;
             return;
         }
         if (Phase==2)
         {
             R.SelectDesign(Model,true);
-            Ok&=!R.bHolstered && FMath::IsNearlyEqual(R.EquipUntil-Now,.15,.001);
+            Ok&=!R.bHolstered && FMath::IsNearlyEqual(R.EquipUntil-Now,Draw,.001);
             if (Index%3!=1) R.StartFire();
             First=-1;
             At=Now;
@@ -55,13 +59,13 @@ struct FShadyportAimPoseTest
         if (Shots && First<0) First=Age;
         if (Cancel && Phase==3 && Age>=.06)
         {
-            Ok&=Age<.15;
+            Ok&=Age<Draw;
             R.ReleaseFire();
             Phase=4;
         }
-        if (Age<.5) return;
+        if (Age<1.) return;
         R.ReleaseFire();
-        const bool Pass=Cancel ? Shots==0 : First>=.149 && First<.20 && (Model==1 ? Shots==1 : Shots>1);
+        const bool Pass=Cancel ? Shots==0 : First>=Draw-.001 && First<Draw+.05 && (Model==1 ? Shots==1 : Shots>1);
         Ok&=Pass;
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_REDRAW_INPUT case=%d shots=%d first=%.3f ok=%d"),Index,Shots,First,int(Pass));
         Phase=0;

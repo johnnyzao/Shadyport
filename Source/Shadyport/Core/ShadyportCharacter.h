@@ -17,6 +17,7 @@
 #include "ShadyportRoadAck.h"
 #include "ShadyportLootGesture.h"
 #include "ShadyportDrink.h"
+#include "ShadyportGesture10.h"
 #include "ShadyportCharacter.generated.h"
 
 class UAudioComponent;
@@ -90,7 +91,14 @@ public:
     bool ShellFollows() const { return Ammo()+1<Capacity() && Reserve()>1; }
     // A shot may interrupt a reload that loads shell by shell. Bots always finish it.
     bool CanBreakReload() const;
+    // No shot or reload before this: the weapon is still coming out of the holster.
     UPROPERTY(Replicated) double EquipUntil = 0;
+    // The server's copy of the draw gesture, which decides EquipUntil. The body on screen runs the same one.
+    FShadyportGesture10 DrawClock;
+    void TickDrawClock(float Dt);
+    // Another weapon or a grenade may be chosen before the draw ends: the gesture turns back from where it is.
+    double SwapReady = 0;
+    bool SwapLocked() const { return Clock()<FMath::Min(EquipUntil,SwapReady); }
     int32 Capacity() const;
     int32 Ammo() const { return bCompact ? SpareCharge : Charge; }
     // Rounds left to reload with. Bots and modes without a backpack never run out.
@@ -338,6 +346,7 @@ private:
     TWeakObjectPtr<UAudioComponent> ReloadAudio, PumpAudio;
     FTimerHandle ReloadAudioStart;
     double ReloadAudioUntil=0;
+    double EquipSeen=0, EquipShown=0; // The draw on screen and the end of its body clip.
     double ReloadCycleUntil=0; // The cycle on screen, to notice each new shell.
     UPROPERTY() TObjectPtr<USoundBase> Click;
     FShadyportFootAudio FootAudio;
