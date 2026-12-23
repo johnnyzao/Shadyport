@@ -132,7 +132,8 @@ if __name__ == "__main__":
                 print("   travel, crossings, middle, from, to", *w)
             if worst:
                 failed.append(name)
-    if Path(fleet) == plain("ironhorn") and subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "ironhorn", "--check"]).returncode:
-        failed.append("the game files are not the dressed ones")
+    # The installed game files are a light version of these with their own texture.
+    if Path(fleet) == plain("ironhorn") and subprocess.run([sys.executable, "-B", str(ROOT / "Tests/car_light.py"), "ironhorn"]).returncode:
+        failed.append("the light game files")
     print("\n".join(["FAILED", *failed]) if failed else "all passed")
     sys.exit(bool(failed))

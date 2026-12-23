@@ -1,0 +1,22 @@
+# Places the look for holes may skip on the light pickup. kind x y z radius reason
+through 268 -85 112 34 headlamps drawn again, with real depth behind the clear cover
+through 279 -78 65 24 fog lamp drawn again, with blades in a recess
+through -283 -92 115 32 tail lamp drawn again, with a pocket behind the clear cover. The open air is only the old outline, that stands 3 mm further out
+through -78 0 192 26 high brake lamp drawn again
+speck 199 -97 41 10 bright nuts on the dark front hub
+speck -180 -97 41 10 bright nuts on the dark rear hub
+speck 247 -100 113 7 frame of the headlamp, seen edge on past the corner
+speck -273 -97 130 4 edge of the tail lamp, seen from the front
+speck -78 -5 185 5 dark strip between the rear window and the roof
+speck 298 -40 80 4 dark slit between bumper and grille bar, as on the full car
+hole -70 -95 118 6 dark return behind the edge of the rear door, as on the full car
+# Accepted on the full car already
+speck -260 -99 84 3 gap between the rear bumper and the bed
+speck 119 -120 142 4 lower glass of the towing mirror seen past its edge
+hole 131 -104 141 4 daylight between the mirror arm and its foot
+hole -79 -79 55 4 dark sill of the back wall in the gap between cab and bed
+hole -290 -81 112 5 sky seen past the tail lamp post along the tailgate gap
+hole 147 -85 39 4 daylight under the car behind the front wheel
+hole -283 -89 85 4 end of the slit between bed and bumper seen level, under 1 cm2
+hole -277 -97 85 4 the same slit between bed and bumper, 5 cm longer, under 2 cm2 and seen level only
+hole 32 -97 140 5 hairline between the frames of the two side windows, seen from straight above only, 1 cm2

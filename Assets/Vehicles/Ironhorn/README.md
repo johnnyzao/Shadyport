@@ -6,6 +6,36 @@ Crew cab pickup with an open bed, slug `ironhorn`. White, without logos. Car 18 
 
 `Ironhorn.blend` and `Ironhorn.glb` are copies for looking at. The game reads only the FVC files in `Content/Shadyport/Fleet`. They are made from the undressed ones in `Plain/`.
 
+## Light car, 23 December 2026
+
+The approved shape with 37 % fewer triangles, its own drawn texture (2048), clear coat, new lamps, lighter wheels and three far levels. The method is in [the light car](../../../.agents/skills/shadyport-vehicles/references/light.md).
+
+| Level | Triangles |
+| --- | ---: |
+| LOD0 | 41 867 |
+| LOD1 | 26 555 |
+| LOD2 | 10 500 |
+| LOD3 | 8 758 |
+
+- Head lamps and fog lamps: clear glass over a dark room with a side lamp and drawn reflectors. Tail lamps: a red body with a pocket for the brake light between two white reversing lights. The high brake lamp over the rear window is part of the body and lights too.
+- Tail and head lamps are on while somebody drives with the engine running, the brake lamps while slowing or with the handbrake, the white ones in reverse. They glow and do not light the road.
+- The amber corners and the white bed lamp in the middle of the high brake lamp are only drawn. The game has no indicators.
+- The bed counts as outside and keeps its ribs and rails in every level.
+- The game tells the rear window from the windscreen by the sign of X. In every level all faces of the rear window lie behind -77 cm and all of the windscreen in front of 106 cm.
+- The lining round the windows (`Pillar` in `look.py`) is never moved back, or slits open beside the glass.
+
+Rebuild with `python -B Tools/Atelier/CarBody/game_car.py ironhorn --install`, followed at once by `Tools/Atelier/CarBody/import_atlas.ps1 ironhorn`.
+
+Checked without the game: `Tests/ironhorn_uv.py`, `Tests/car_light.py ironhorn`, `see_through.py ironhorn` (LOD0, nothing), `look_for_holes.py` with the accepted places in `cars/ironhorn/known_light.txt`, and pictures in Blender of every level, two coats, lamps on and chrome. `see_through.py --level LOD1` is not a gate and lists 198 places, the largest of them on the roof seen almost level. Rays from above meet only paint on the roof in every level. LOD1 was looked at from the front and the rear corner only.
+
+Installed and imported on 23 December 2026: `IMPORT PASS ironhorn`, and both tests pass on the installed files. The movement of doors, bonnet and tailgate is swept on the undressed body, not on the light one.
+
+**Not seen in the game**: lacquer, lamps, change of levels, shadows in the far levels, bullet dents, broken windows, open doors and tailgate, frame time, packaged build.
+
+## Undressed body
+
+The files in `Plain`:
+
 | | LOD0 | LOD1 | LOD2 |
 | --- | ---: | ---: | ---: |
 | Triangles | 66 040 | 45 732 | 28 446 |
@@ -22,7 +52,7 @@ The lines are in `Tools/Atelier/CarBody/cars/ironhorn/`. Details of the integrat
 - Renders from every side, below, above and with everything open were reviewed in Blender.
 - `Tests/Ironhorn.ps1` in Unreal Development: every mode that applies passes, with both cities and two players. Results and limits in the local notes.
 
-## Shared surfaces, 22 December 2026
+## Shared surfaces, 22 December 2026 (replaced by the light car, kept as a record)
 
 The car wears the [shared surfaces](../Surface/README.md). `Plain/` holds the eight undressed files, byte for byte the accepted car. The finish of each slot is in `Surface/cars/ironhorn.json`.
 
@@ -41,7 +71,7 @@ The `places` block of the same finish file gives the engine and the wheels their
 Checked without the game:
 
 - `dress.py ironhorn --check`: 149 872 dressed triangles in 8 files, same solid as `Plain/`.
-- `Tests/ironhorn_uv.py`, which now reads `Plain/` and also runs that check: all passed.
+- `Tests/ironhorn_uv.py`, which then read `Plain/` and also ran that check: all passed.
 - `look_for_holes.py` on the installed LOD0: 0 holes, 0 specks, as before.
 - The five colours, the open bed and tailgate, the engine bay, the cabin and a wheel in Blender, with a copy of the material. Only the bodywork changes colour. On the red car the tail lamps stand out less.
 
