@@ -7,6 +7,8 @@
 - **Signals.** White arrow for the player, gold for the objective (held at the edge when it is outside the window), lime for allies.
 - **Under the map.** Mode and distance on one line, then the objective, its detail, the place, the city and the pockets, all aligned to the left. No dark band behind them.
 
+**Performance line · 23 December 2026.** The first look, a dark plate over the minimap, was rejected by the player the same day: only small letters, no plate, against the very top edge in the top right corner. This look was accepted by the player the same day. **Settings → Graphics → HUD and camera → Performance** has Off (default), FPS and Detailed. One line of 11 units with a thin dark edge on the letters. Detailed adds the 1% low of the last 1000 frames, the frame, game, render and GPU times and, in someone else's match, the ping and the packet loss. It updates twice per second, also shows in the menus and, when off, has no widget. The code is in `Source/Shadyport/UI/ShadyportPerformance.cpp`.
+
 **Drum in the match · 16 December 2026.** Approved by the player and made with Claude, with express authorisation to dispense with Astra 6.3. The HUD, the shops and the admin inventory use the language of the [entry](Entry.md) and the [menu](Menu.md). This section prevails over the following ones on colours and shapes.
 
 ![HUD on foot in the Bay](Drum/HUD.jpg)

@@ -6,6 +6,8 @@ namespace ShadyportVideo
 {
     void Initialize();
     float HudScale();
+    // Performance line (UI/ShadyportPerformance.h): 0 off, 1 only the FPS, 2 every reading.
+    int32 Statistics();
     const TCHAR* Label(EShadyportSetting Setting);
     FString Text(EShadyportSetting Setting);
     bool AtLimit(EShadyportSetting Setting,int32 Direction);

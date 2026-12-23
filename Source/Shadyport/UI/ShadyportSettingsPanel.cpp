@@ -32,7 +32,7 @@ namespace ShadyportSettingsPanel
             Sections[int32(EPage::Graphics)],
             {TEXT("Quality"),{18,19,20,21,22,23,24,25}},
             {TEXT("Image"),{28,27,33,29,26,30,31,32}},
-            {TEXT("HUD and camera"),{17,11,-1,-1,-1,-1,-1,-1}}
+            {TEXT("HUD and camera"),{17,11,47,-1,-1,-1,-1,-1}}
         };
         // Settings → General also holds the nametags and the guild emblem.
         constexpr FSection Match[]={
@@ -108,6 +108,8 @@ namespace ShadyportSettingsPanel
                 return TEXT("Blurs areas outside the camera's focal plane for a cinematic look.");
             case EShadyportSetting::HudScale:
                 return TEXT("Scales on-screen match elements such as health, ammo, and alerts without affecting menus.");
+            case EShadyportSetting::Statistics:
+                return TEXT("Shows FPS in the top right corner. Detailed adds the 1% low, CPU and GPU times and, online, ping and packet loss.");
             case EShadyportSetting::Shoulder:
                 return TEXT("Sets your default over-the-shoulder camera side. You can still swap sides mid-match with the switch shoulder key.");
             case EShadyportSetting::ScopeSensitivity:
@@ -121,7 +123,7 @@ namespace ShadyportSettingsPanel
         static_assert(General[11]==EShadyportSetting::Shoulder && General[12]==EShadyportSetting::Resolution && General[13]==EShadyportSetting::Borderless);
         static_assert(General[34]==EShadyportSetting::AutoReload && General[35]==EShadyportSetting::Language);
         static_assert(General[36]==EShadyportSetting::NametagNames && General[40]==EShadyportSetting::Guild && General[44]==EShadyportSetting::GuildColor);
-        static_assert(General[45]==EShadyportSetting::ScopeSensitivity);
+        static_assert(General[45]==EShadyportSetting::ScopeSensitivity && General[47]==EShadyportSetting::Statistics);
 
         EResult Result(ShadyportCrosshairPage::EAnswer Answer)
         {

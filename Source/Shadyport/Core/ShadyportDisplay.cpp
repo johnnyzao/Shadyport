@@ -1,5 +1,6 @@
 #include "ShadyportDisplay.h"
 #include "ShadyportVideo.h"
+#include "ShadyportPerformance.h"
 #include "ShadyportSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -217,13 +218,15 @@ void UShadyportDisplay::Initialize(FSubsystemCollectionBase& Collection)
         GConfig->GetInt(ShadyportSettings::Section,HeightKey,Height,GGameUserSettingsIni);
     }
     FViewport::ViewportResizedEvent.AddWeakLambda(this,[](FViewport*,uint32){ RefreshScale(); });
-    FCoreUObjectDelegates::PostLoadMapWithWorld.AddWeakLambda(this,[](UWorld*){ RefreshScale(); });
+    FCoreUObjectDelegates::PostLoadMapWithWorld.AddWeakLambda(this,[](UWorld*){ RefreshScale(); ShadyportPerformance::Refresh(); });
     if (!WindowFromCommandLine()) Apply();
     ShadyportVideo::Initialize();
+    ShadyportPerformance::Refresh();
 }
 
 void UShadyportDisplay::Deinitialize()
 {
+    ShadyportPerformance::Close();
     ShadyportSettings::Commit();
     FViewport::ViewportResizedEvent.RemoveAll(this);
     FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);

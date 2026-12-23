@@ -1,5 +1,6 @@
 #include "ShadyportVideo.h"
 #include "ShadyportSettings.h"
+#include "ShadyportPerformance.h"
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
 #include "HAL/IConsoleManager.h"
@@ -43,8 +44,9 @@ namespace ShadyportVideo
             {TEXT("Bloom"),TEXT("Bloom"),1,1},
             {TEXT("Dof"),TEXT("Depth of field"),1,1},
             {TEXT("Anisotropy"),TEXT("Anisotropic filtering"),4,4},
+            {TEXT("Statistics"),TEXT("Performance"),2,0},
         };
-        static_assert(UE_ARRAY_COUNT(Options)==int32(E::Anisotropy)+1-int32(E::VSync));
+        static_assert(UE_ARRAY_COUNT(Options)==int32(E::Statistics)+1-int32(E::VSync));
         FOption& Option(E Id) { return Options[int32(Id)-int32(E::VSync)]; }
         int32 Value(E Id) { return Option(Id).Value; }
         bool Ready=false;
@@ -116,6 +118,7 @@ namespace ShadyportVideo
     }
 
     float HudScale() { return .8f+.05f*Value(E::HudScale); }
+    int32 Statistics() { return Value(E::Statistics); }
     const TCHAR* Label(E Id) { return Option(Id).Title; }
     bool Enabled(E Id) { return Value(Id)!=0; }
     void Range(E Id,int32& Index,int32& Last)
@@ -136,6 +139,7 @@ namespace ShadyportVideo
         case E::Method: return Names[Index];
         case E::Anisotropy: return FString::Printf(TEXT("%d×"),1<<Index);
         case E::Sharpness: return FString::Printf(TEXT("%d%%"),Index*10);
+        case E::Statistics: return Index==0 ? TEXT("Off") : Index==1 ? TEXT("FPS") : TEXT("Detailed");
         case E::Blur: return Index ? FString::Printf(TEXT("%d%%"),Index*10) : TEXT("Off");
         default: return Option(Id).Max==1 ? (Index ? TEXT("On") : TEXT("Off")) : Levels[Index];
         }
@@ -163,7 +167,8 @@ namespace ShadyportVideo
         if (Id==E::Preset)
             for (int32 I=int32(E::Texture);I<=int32(E::AntiAliasing);++I)
                 Option(E(I)).Value=Item.Value;
-        if (Id!=E::HudScale) Apply(*User);
+        if (Id==E::Statistics) ShadyportPerformance::Refresh();
+        else if (Id!=E::HudScale) Apply(*User);
         for (const auto& Entry : Options)
             GConfig->SetInt(Section,Entry.Key,Entry.Value,GGameUserSettingsIni);
         User->SaveSettings();

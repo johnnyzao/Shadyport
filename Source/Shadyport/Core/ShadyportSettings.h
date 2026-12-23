@@ -8,7 +8,7 @@ enum class EShadyportSetting : uint8
     Fov, Sensitivity, Confirmation, Volume, AimBehavior, Shoulder, AutoReload, ScopeSensitivity,
     ConfirmDelete, Resolution, Borderless, Language,
     Environment, Weapons, Impacts, Eliminations, Effects, Interface,
-    VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy,
+    VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy, Statistics,
     // Nametags and the guild emblem (UI/ShadyportNametags.cpp), General page.
     NametagNames, ColorVision, FriendColor, EnemyColor, Guild, GuildShape, GuildSymbol, GuildAccent, GuildColor, Count
 };
