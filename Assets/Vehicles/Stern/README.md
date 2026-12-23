@@ -12,14 +12,35 @@ White four-door luxury saloon modelled from the shape of a Mercedes S-Class, wit
 
 ~~~powershell
 python -B Tools/Atelier/CarBody/build.py stern --install
+python -B Tools/Atelier/CarBody/game_car.py stern --install
+powershell -File Tools/Atelier/CarBody/import_atlas.ps1 stern
 blender -b --factory-startup -P Tools/Atelier/CarBody/export.py -- stern output/stern-body/carfleet Assets/Vehicles/Stern
 ~~~
 
-The first command runs `Tests/stern_uv.py`, looks for holes and copies the FVC files to `Plain`, the undressed source, and `Surface/dress.py` writes the game files in `Content/Shadyport/Fleet` from them. The detector reads the inner parts from `Tools/Atelier/CarBody/cars/stern/inner.txt`, because bright metal is outside trim here, and the accepted places from `known.txt`.
+The first command runs `Tests/stern_uv.py`, looks for holes and copies the FVC files to `Plain`, the undressed source. The second makes the light game files in `Content/Shadyport/Fleet` from them and the third brings their texture into Unreal: without it the car wears pieces of another place. The detector reads the inner parts from `Tools/Atelier/CarBody/cars/stern/inner.txt`, because bright metal is outside trim here, and the accepted places from `known.txt`.
 
-## Shared textures, 22 December 2026
+## Light car, 23 December 2026
 
-The car wears the [shared surfaces](../Surface/README.md). Geometry and normals are the accepted ones, only the UVs changed. The finish of every slot is in `../Surface/cars/stern.json`.
+The approved shape with its own drawn 2048 texture, clear coat, lamps with depth that switch on, wheels drawn again and three far levels. The method and the lessons are in [the light car](../../../.agents/skills/shadyport-vehicles/references/light.md).
+
+| Level | Full car | Light car |
+| --- | ---: | ---: |
+| LOD0 | 59 810 | 41 857 |
+| LOD1 | 39 706 | 26 895 |
+| LOD2 | 27 414 | 12 838 |
+| LOD3 | none | 8 418 |
+
+- Headlamps: the long brow and the two hooks stay in their places, behind clear glass, with two projectors that are new. Tail lamps: the three hooks stay, with a line above, a brake light below and a white reversing lamp on the lid, also new. The part on the lid opens with it and has no glass of its own, because the game takes glass on that part for the rear window.
+- Wheels: the same ten pairs of spokes. The bright grooved disc, the dark caliper and the wheel bolts are new.
+- Drawn in the texture: diamond seams on the seats, studs behind the grille, slats in the lower mouths, tread and side of the tyres.
+- The digits of the plates are also drawn flat under the raised ones, and the two reflectors count as lamps, so the far levels keep both.
+- The lining above the belt has a slot of its own, `Bay242933`, that keeps its edges: the eye goes past them through the windows.
+
+Checked without the game: `Tests/stern_uv.py` (undressed car, then `Tests/car_light.py`), `look_for_holes.py` and `see_through.py` with the accepted places in `cars/stern/known_light.txt`, and pictures in Blender. **Not seen in the game**: look of the lacquer and lamps, lamps switching with the driving, doors, bonnet and boot moving, change of levels, dents and broken glass, frame time, two players and a packaged game.
+
+## Shared textures, 22 December 2026 (replaced by the light car)
+
+The car wore the [shared surfaces](../Surface/README.md). Geometry and normals are the accepted ones, only the UVs changed. The finish of every slot is in `../Surface/cars/stern.json`.
 
 | Finish | Where |
 | --- | --- |

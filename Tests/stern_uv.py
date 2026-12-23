@@ -80,5 +80,5 @@ if __name__ == "__main__":
     folder = a.parse_args().fleet
     for lod in BUDGET:
         level(folder, lod)
-    if folder == plain("stern"):  # the installed game files are these with shared surfaces
-        subprocess.run([sys.executable, "-B", str(ROOT / "Assets/Vehicles/Surface/dress.py"), "stern", "--check"], check=True)
+    if folder == plain("stern"):  # the installed game files are a light version of these with their own texture
+        subprocess.run([sys.executable, "-B", str(ROOT / "Tests/car_light.py"), "stern"], check=True)
