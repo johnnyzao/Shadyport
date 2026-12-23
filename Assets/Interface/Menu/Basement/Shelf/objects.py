@@ -288,3 +288,6 @@ for u,s_ in((.516,1),(.539,1),(.516,-1),(.539,-1)):
 for k in range(4):y=(k-1.5);line([(.097+X0,y*.0085,.0635),(.160+X0,y*.0105,.0785-.0011*y*y),(.488+X0,y*.0050,.0630),(.520+X0,y*.003,.050)],.00042,steel)
 ch=lathe([(0,.007),(.030,.0085),(.040,.012),(.043,.0105),(.040,.004),(0,.0)],dk,48,1,.70);ch.location=(.044+X0,-.058,.049);ch.rotation_euler=(math.radians(5),0,math.radians(25));p(ch)
 mark('violino')
+# ---- the crown of the auction, on its ring in the dust
+import crown
+mark('coroa')

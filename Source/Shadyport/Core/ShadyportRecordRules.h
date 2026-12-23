@@ -34,7 +34,7 @@ namespace ShadyportRecord
     // Rare objects, in the order of the shelf. The order is saved: new ones go to the end.
     enum ETrophy : int { Lighthouse, OldCamera, RedSails, Crown, Necklace, Statuette, Bottle, Ingot, OldCoins, GoldWatch, Violin, EvidenceBag, TrophyCount };
     // The object that this kind gives in this place, or -1. Common things only count where they mean something.
-    // The crown of the auction (132) and the statuette (127) have their place on the shelf and wait for a model.
+    // The statuette (127) has its place on the shelf and waits for a model.
     constexpr int TrophyOf(int Kind,int Site)
     {
         switch (Kind)
@@ -43,6 +43,7 @@ namespace ShadyportRecord
         case 135: return RedSails;
         case 131: return Violin;
         case 133: return EvidenceBag;
+        case 132: return Site==30 ? Crown : -1;       // the lot of the auction
         case 116: return Site==29 ? OldCamera : -1;
         case 120: return Site==32 ? Necklace : -1;
         case 112: return Site==34 ? Bottle : -1;

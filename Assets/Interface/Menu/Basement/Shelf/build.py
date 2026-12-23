@@ -15,8 +15,8 @@ D, S, C = bpy.data, bpy.context.scene, bpy.context
 CHECK = 'check' in sys.argv
 # name: triangles, share of the sheet, how far the light mesh may be from the detail
 THINGS = dict(farol=(1900, 1.45, .006), camara=(1700, 1.1, .004), velas=(1900, 1.3, .005), colar=(1100, 1.0, .004), garrafa=(620, .95, .003),
-              ouro=(100, .8, .003), moedas=(760, .8, .003), relogio=(1000, .85, .003), violino=(2100, 1.25, .004), prova=(420, 1.05, .006))
-ENGLISH = dict(farol='Lighthouse', camara='Camera', velas='Sails', colar='Necklace', garrafa='Bottle', ouro='Gold', moedas='Coins', relogio='Watch', violino='Violin', prova='Evidence')
+              ouro=(100, .8, .003), moedas=(760, .8, .003), relogio=(1000, .85, .003), violino=(2100, 1.25, .004), prova=(420, 1.05, .006), coroa=(3500, 1.5, .0038))
+ENGLISH = dict(farol='Lighthouse', camara='Camera', velas='Sails', colar='Necklace', garrafa='Bottle', ouro='Gold', moedas='Coins', relogio='Watch', violino='Violin', prova='Evidence', coroa='Crown')
 
 
 def only(*os_):
@@ -81,7 +81,7 @@ def low_of(key):
         fs = [(e * 2 * q + k, e * 2 * q + k + 1, e * 2 * q + q + k + 1, e * 2 * q + q + k) for e in range(4) for k in range(q - 1)]
         m = D.meshes.new('sides'); m.from_pydata(vs, [], fs); o = D.objects.new('sides', m); S.collection.objects.link(o); made.append(o); parts = [o for o in parts if o is not big]
     if key == 'ouro': parts = [o for o in parts if o.type != 'FONT']      # the stamp is only drawn
-    if key == 'camara': pass
+    if key == 'coroa': made = full.crown.light(); parts = []
     dep = C.evaluated_depsgraph_get(); size = []
     for o in parts:
         e = o.evaluated_get(dep); me = e.to_mesh(); s = o.matrix_world.median_scale; a = sum(p.area for p in me.polygons) * s * s; size.append((max(a, 1e-9) ** .5) * (1 + math.log10(1 + len(me.polygons)))); e.to_mesh_clear()
@@ -91,10 +91,12 @@ def low_of(key):
     only(*made)
     if len(made) > 1: bpy.ops.object.join()
     o = C.object; o.name = o.data.name = 'SM_Shelf' + ENGLISH[key]
-    while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
-    o.data.uv_layers.new(name='UVMap'); o.data.shade_smooth()
+    if key != 'coroa':        # the crown comes unfolded, with the same drawing on its eight sides
+        while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
+        o.data.uv_layers.new(name='UVMap')
+    o.data.shade_smooth()
     # Nothing behind the pictures or under the objects is seen, but an object turns in the hand: every side stays.
-    only(o); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38)); return o
+    only(o); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38 if key != 'coroa' else 62)); return o
 
 
 for o in D.objects: o.hide_render = True
@@ -151,7 +153,7 @@ def flat(name, pieces):
 
 
 # Tape on the edge of the board under each object, on the wall for the picture that hangs. The cells follow ShadyportRecord::ETrophy, two in each row.
-TAPE = {0: (-.60, 0, .6), 1: (-.185, 0, -1), 4: (.42, 0, .8), 6: (-.77, 1, -.7), 7: (-.505, 1, .5), 8: (-.25, 1, 1.2), 9: (-.025, 1, -.6), 10: (.385, 1, -.5), 11: (.80, 1, .4)}
+TAPE = {0: (-.60, 0, .6), 1: (-.185, 0, -1), 3: (.13, 0, -.5), 4: (.42, 0, .8), 6: (-.77, 1, -.7), 7: (-.505, 1, .5), 8: (-.25, 1, 1.2), 9: (-.025, 1, -.6), 10: (.385, 1, -.5), 11: (.80, 1, .4)}
 SPOT = {i: ((x, WY - LAY[row]['H'] - .0008, (ZU, ZL)[row] - .0425), turn) for i, (x, row, turn) in TAPE.items()}; SPOT[2] = ((-.165, WY - .0025, 1.625), 1)
 low['labels'] = flat('SM_ShelfLabels', [(at, .168, .042, turn, (i % 2 / 2, 1 - (i // 2 + 1) / 6, 1 / 2, 1 / 6)) for i, (at, turn) in sorted(SPOT.items())])
 low['mark'] = flat('SM_ShelfMark', [((.13, WY - .0015, 1.515), .56, .448, 0, (0, 0, 1, 1))])
@@ -160,12 +162,15 @@ FIXED = ('boards', 'labels', 'mark')
 things = [low[k] for k in THINGS]
 for key in THINGS:
     o = low[key]; only(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0, area_weight=.2, correct_aspect=False); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+    if key != 'coroa': bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0, area_weight=.2, correct_aspect=False)
+    if key != 'coroa': bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode='OBJECT')
     me = o.data; uv = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); area = 0
     for p in me.polygons: q = uv[list(p.loop_indices)]; area += abs(sum(q[i][0] * q[i - 1][1] - q[i - 1][0] * q[i][1] for i in range(len(q)))) / 2
     uv *= THINGS[key][1] / math.sqrt(area); me.uv_layers[0].data.foreach_set('uv', uv.ravel())
 only(*things); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=.0022, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
+full.crown.around(low['coroa'])
 
 # ---- the detail as pictures
 S.render.engine = 'CYCLES'
@@ -176,6 +181,9 @@ glass, plastic = D.materials['glass'], D.materials['plastic']
 t = glass.node_tree; N, L = t.nodes.new, t.links.new; g = N('ShaderNodeNewGeometry'); s = N('ShaderNodeSeparateXYZ'); L(g.outputs['Position'], s.inputs[0]); r = N('ShaderNodeMapRange'); L(s.outputs[2], r.inputs[0])
 level = ZL + .118 * 1.12; r.inputs[1].default_value = level - .001; r.inputs[2].default_value = level + .001; x = N('ShaderNodeMix'); x.data_type = 'RGBA'; L(r.outputs[0], x.inputs[0])
 x.inputs[6].default_value = (.062, .015, .003, 1); x.inputs[7].default_value = (.030, .022, .015, 1); L(x.outputs[2], t.nodes['Principled BSDF'].inputs['Base Color']); t.nodes['Principled BSDF'].inputs['Roughness'].default_value = .06
+# The game has no sheen: the velvet of the crown takes it as a lighter colour.
+for n in D.materials['crown velvet'].node_tree.nodes:
+    if n.type == 'MIX': n.inputs[6].default_value = (.003, .006, .045, 1); n.inputs[7].default_value = (.014, .032, .19, 1)
 b = plastic.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.23, .245, .27, 1); b.inputs['Roughness'].default_value = .2; b.inputs['Alpha'].default_value = 1
 for m in D.materials:
     if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes: m.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = 0
@@ -242,4 +250,4 @@ if CHECK:
     lamp('SPOT', (-1.5, 1.75, 2.55), (-.06, WY - .1, 1.17), (1, .76, .50), 520, .022, 42); lamp('AREA', (1.7, 2.2, 2.2), (0, WY, 1.2), (.42, .62, 1), 7, .9)
     cam = D.cameras.new('c'); co = D.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
     def shoot(name, eye, to, fov): co.location = eye; co.rotation_euler = (Vector(to) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler(); cam.angle = math.radians(fov); S.render.filepath = HERE + f'check-{name}.png'; bpy.ops.render.render(write_still=True)
-    shoot('shelf', (0, 1.25, 2.25), (0, WY - .06, 1.312), 40); shoot('left', (-.45, 2.9, 1.65), (-.45, WY - .1, 1.2), 42); shoot('right', (.45, 2.9, 1.65), (.45, WY - .1, 1.2), 42)
+    shoot('crown', (-.05, 3.2, 1.62), (.13, WY - .135, 1.452), 28); shoot('shelf', (0, 1.25, 2.25), (0, WY - .06, 1.312), 40); shoot('left', (-.45, 2.9, 1.65), (-.45, WY - .1, 1.2), 42); shoot('right', (.45, 2.9, 1.65), (.45, WY - .1, 1.2), 42)

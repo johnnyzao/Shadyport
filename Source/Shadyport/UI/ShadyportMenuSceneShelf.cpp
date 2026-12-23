@@ -32,6 +32,7 @@ namespace MenuShelf
         {Lighthouse,TEXT("ShelfLighthouse"),{-60.0,7.63,154.37},46.87,3,false},
         {OldCamera,TEXT("ShelfCamera"),{-17.65,18.62,141.0},23.49,8,false},
         {RedSails,TEXT("ShelfSails"),{12.96,2.04,174.11},39.15,3,false},
+        {Crown,TEXT("ShelfCrown"),{13.0,13.5,145.23},20.64,9,false},
         {Necklace,TEXT("ShelfNecklace"),{42.0,8.58,148.16},24.25,4,false},
         {Bottle,TEXT("ShelfBottle"),{-77.0,19.13,103.94},27.89,5,false},
         {Ingot,TEXT("ShelfGold"),{-50.5,22.5,91.85},25.5,22,false},

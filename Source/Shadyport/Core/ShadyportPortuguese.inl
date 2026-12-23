@@ -1698,6 +1698,8 @@
 {TEXT("Something wide leaned here.|It hangs in a small house."),TEXT("Aqui encostou-se uma coisa larga.|Está pendurada numa casa pequena.")},
 {TEXT("It is in a shop window,|with no price on it."),TEXT("Está numa montra,|sem preço.")},
 {TEXT("A clean patch and a nail.|Someone ordered the wrong painting."),TEXT("Uma parede limpa e um prego.|Alguém encomendou o quadro errado.")},
+{TEXT("Bahia Crown"),TEXT("Coroa da Bahia")},
+{TEXT("Sold that night to a gentleman in the third row. He is still waiting for the delivery."),TEXT("Vendida nessa noite a um senhor da terceira fila. Ainda está à espera da entrega.")},
 {TEXT("A ring in the dust.|It only shows up on auction night."),TEXT("Um círculo no pó.|Só aparece em noite de leilão.")},
 {TEXT("The jewelry store|still has this one."),TEXT("Este ainda está|na ourivesaria.")},
 {TEXT("Something heavy stood here.|It came in with a shipment."),TEXT("Aqui esteve uma coisa pesada.|Veio num carregamento.")},
