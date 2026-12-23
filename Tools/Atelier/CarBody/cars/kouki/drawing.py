@@ -60,7 +60,7 @@ def draw(s, slot, first, finish, part, pivot):
     height[m] = rows(along, .8, .05)[m]
     m = (name == "BayD8DFE4") & body & (x > 188) & (x < 214) & (z < 40)  # clear lamp in the bumper
     height[m], rough[m] = rows(along, 1.1, .06)[m], .14
-    m = (name == "ruby") & (part == "Boot")
+    m = (name == "LampBrake") & (part == "Boot")
     height[m], rough[m] = rows(y, .9, .05)[m], .2
     m = name == "LampHead"
     d = np.linalg.norm(s.p - s.p[m].mean(0), axis=2)

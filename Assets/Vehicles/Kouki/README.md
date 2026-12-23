@@ -30,7 +30,7 @@ The approved shape with 23 % fewer triangles, its own drawn texture (2048), clea
 
 - Head lamps: clear glass over three rooms with a side lamp, a projector and a fluted reflector. Tail lamps: clear glass over the brake, tail, reversing and amber blocks.
 - Tail and head lamps are on while somebody drives with the engine running, the brake lamps while slowing or with the handbrake, the white ones in reverse. They glow and do not light the road.
-- The amber lenses and the lamps in the bumper are only drawn: the game has no indicators. The third brake lamp stays drawn too, because the game lights only lamps of the body and this one opens with the boot.
+- The amber lenses and the lamps in the bumper are only drawn: the game has no indicators. The third brake lamp sits on the boot lid and lights with the other two.
 - The glass beside the back seat stays in the body. The game tells it from the rear window by a limit at 117 cm, and `Tests/kouki_uv.py` checks every pane in every level. In LOD2 the nearest face is .1 cm from that limit, so check it again after any change of the panes.
 - The lining beside the back seat (`Pillar` in `look.py`) is never moved back, or slits open beside the windows. From LOD1 on it crosses the skin by millimetres, seen from behind only. Blender draws its shadow as grey stains on the paint. With the shadows off they are gone. The game material is one sided.
 

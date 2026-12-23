@@ -31,6 +31,9 @@ def steady(m, slots, parts):
     # beside the back seat the sheets meet in steps, all in sight through the window: there it stays down to the floor
     k = (m["slot"] == slots.index("Bay242932")) & (m["part"] == parts.index("Body")) & ((high > PILLAR) | (high > 40) & (x < -45) & (x > -180))
     m["slot"][k] = slots.index("Pillar")
+    # the third brake lamp opens with the lid and lights with the others
+    slots.append("LampBrake")
+    m["slot"][(m["slot"] == slots.index("ruby")) & (m["part"] == parts.index("Boot"))] = slots.index("LampBrake")
     return int(k.sum())
 
 
