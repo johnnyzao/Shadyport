@@ -13,7 +13,7 @@ namespace ShadyportConsume
     bool RepairGASP();
     FVector RepairShift(float Phase);
     EGesture For(int32 Item);
-    // Plates and the medkit: opening fire cancels the use and its progress, and the item is kept.
+    // Opening fire cancels the use and its progress, and the item is kept.
     bool ShotCancels(int32 Item);
 
     // Progress through the use, 0..1, and the weight that eases the gesture in and out.

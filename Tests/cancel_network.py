@@ -12,7 +12,7 @@ from economy import bay, state
 from plates_network import check, mark, quick, seen
 
 PLATE, KIT = 19, 17
-KEYS = {PLATE: "Three", KIT: "Four"}  # Atalhos do equipamento da sala Alpha
+KEYS = {PLATE: "Three", KIT: "Six"}  # Atalhos do equipamento da sala Alpha
 
 
 def wait(test, message, seconds=6):
@@ -91,7 +91,7 @@ def exercise():
             "sg.PostProcessQuality=0,sg.EffectsQuality=0"]
     # The Alpha room gives vest, plates and kits to everyone. The side alternates: host, opposite observer and owner.
     bay.start("police", "/Game/Shadyport/Maps/TestZone?listen?Alpha?MaxPlayers=4", f"-port={bay.args.port}",
-              "-MULTIHOME=127.0.0.1", *opts)
+              "-MULTIHOME=127.0.0.1", *opts, render=True)
     bay.wait("police", "SHADYPORT_TESTZONE_STATE .*humans=1 ", 300)
     bay.start("civil", bay.endpoint + "?Alpha", *opts, render=True)
     bay.wait("civil", "SHADYPORT_TESTZONE_STATE .*humans=2 ", 300)
@@ -134,6 +134,7 @@ if __name__ == "__main__":
         except Exception:
             for role in bay.sessions:
                 lines = bay.tail(role)
+                print(*[s for s in lines if "Fatal error" in s or "Assertion failed" in s or "UnrealEditor-Shadyport" in s][-16:], sep="\n")
                 print(role, *[s for s in lines if re.search("SHADYPORT_|TRADE_STATE|PLATE_WATCH|Error:|Fatal|Login|Travel", s)][-12:], *lines[-4:], sep="\n")
             raise
         finally:

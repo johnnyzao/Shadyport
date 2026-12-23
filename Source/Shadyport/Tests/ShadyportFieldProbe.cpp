@@ -988,6 +988,81 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         Check(TEXT("respawn"),!Runner->Out() && IdOf(Worn,PouchBase+2) && Units(Pouch,Plate)==3 && !Controller.Wallet.Carry &&
             !IdOf(Pack,MedicKit) && !IdOf(Pack,Syringe));
     }
+    else if (Verb==TEXT("dosecheck") && Parts.Num()==3 && Controller.FieldReady())
+    {
+        using namespace ShadyportTrade;
+        const int32 Step=FCString::Atoi(*Parts[2]);
+        auto& Pack=FShadyportFieldProbeAccess::Pack(Controller);
+        auto& Keys=FShadyportFieldProbeAccess::Keys(Controller);
+        if (Step==0 && Keys.IsValidIndex(2))
+        {
+            Controller.Wallet.Carry=0;
+            Pack.Reset();
+            Pack.Add({940001,MedicKit,ShadyportFieldGrid::HotbarCell,false});
+            Keys[2]=940001;
+            Runner->HP=10;
+            const double Now=Runner->Clock();
+            Runner->TemporaryUntil=Now+AdrenalineDuration;
+            Runner->AdrenalineReady=Now+AdrenalineCooldown;
+            float Length=0;
+            bOk=Runner->RecoveryWait(Adrenaline,Now,Length)>0 && Runner->RecoveryWait(Regenerator,Now,Length)==0;
+            Runner->RegeneratorStart=Now;
+            Runner->RegeneratorGranted=0;
+            bOk&=Runner->RecoveryWait(Pills,Now,Length)==0 && Runner->RecoveryWait(Regenerator,Now,Length)>0;
+            Runner->StartPainkillerRecovery(Now);
+            bOk&=Runner->RecoveryWait(Pills,Now,Length)>0 && Runner->RecoveryWait(MedicKit,Now,Length)==0;
+            Controller.CityMessage.Reset();
+        }
+        else if (Step==1)
+        {
+            const auto View=Controller.FieldView();
+            bOk=!Controller.Applying && !Runner->Consuming && Controller.CityMessage.IsEmpty() &&
+                View.ReturnProgress>=0 && View.ReturnedItem.Id==940001 &&
+                View.Hotbar.ContainsByPredicate([](const FItem& Entry){return Entry.Id==940001 && Entry.Count==1 && Entry.Wait==0;});
+        }
+    }
+    else if (Verb==TEXT("dosebar") && Parts.Num()==3 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        const int32 Step=FCString::Atoi(*Parts[2]);
+        auto& Keys=FShadyportFieldProbeAccess::Keys(Controller);
+        if (Step==0 && Keys.IsValidIndex(2))
+        {
+            Controller.Wallet.Carry=0;
+            auto& Pack=FShadyportFieldProbeAccess::Pack(Controller);
+            Pack.Reset();
+            FShadyportFieldProbeAccess::Pouch(Controller).Reset();
+            Pack.Add({930003,ShadyportTrade::Plate,ShadyportFieldGrid::HotbarCell,false});
+            Keys[2]=930003;
+            Runner->Armor=100;
+            Controller.CityMessage.Reset();
+            Controller.ServerFieldUse(930003);
+            const bool bKeptPlate=!Controller.Applying && Controller.CityMessage.IsEmpty() &&
+                Pack.Num()==1 && Pack[0].Count==1 && Runner->Armor==100;
+            Pack.Reset();
+            Pack.Add({930001,ShadyportTrade::Pills,ShadyportFieldGrid::HotbarCell,false});
+            Pack.Add({930002,ShadyportTrade::Pills,0,false});
+            Keys[2]=930001;
+            Runner->HP=100;
+            Controller.CityMessage.Reset();
+            Controller.ServerFieldUse(930001);
+            bOk=bKeptPlate && !Controller.Applying && Controller.CityMessage.IsEmpty() && Pack.Num()==2;
+            Runner->HP=30;
+        }
+        else
+        {
+            const auto View=Controller.FieldView();
+            const auto* Slot=View.Hotbar.FindByPredicate([](const FItem& Entry){return Entry.Cell==2;});
+            bOk=Slot && Slot->Id==930002 && Slot->Count==1 && !Controller.Applying;
+            if (Step==1)
+            {
+                Controller.CityMessage.Reset();
+                Controller.ServerFieldUse(930002);
+                bOk=bOk && Slot->Wait>0 && Slot->Wait<=4 && Slot->WaitDuration==4 &&
+                    !Controller.Applying && Controller.CityMessage.IsEmpty();
+            }
+            else bOk=bOk && Slot->Wait==0;
+        }
+    }
     else if (Verb==TEXT("pouchheal") && Parts.Num()==3 && Controller.FieldReady() && !Controller.FieldOpen())
     {
         // Uses from the pouch, with nothing in the backpack: pills by their id and the syringe while knocked.

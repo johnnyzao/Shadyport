@@ -402,7 +402,7 @@ namespace
     void Cooldown(const FClay& B,const FArea& A,const FItem& Item)
     {
         const float Wait=Item.Wait;
-        const float Share=FMath::Clamp(Wait/float(ShadyportTrade::CocaineWait),0.f,1.f);
+        const float Share=FMath::Clamp(Wait/Item.WaitDuration,0.f,1.f);
         B.Panel(A.X+2,A.Y+2,A.W-4,(A.H-4)*Share,Paint(0x0c1726,.70f),3);
         B.Label(FString::Printf(TEXT("%d s"),FMath::CeilToInt32(Wait)),A.CX(),A.CY()-4,17,ShadyportHUDCanvas::Sand,A.W-6,true);
     }
@@ -506,6 +506,24 @@ namespace
         const float Total=Columns*Rows,Share=FMath::Clamp(V.UsedCells/Total,0.f,1.f);
         B.Panel(Bag.X+15*U,Bag.Y+Bag.H-7*U,22*U,3*U,Paint(0xffffff,.25f),1.5f*U);
         if (Share>0) B.Panel(Bag.X+15*U,Bag.Y+Bag.H-7*U,22*U*Share,3*U,Share>=1 ? Paint(0xff6b3d) : White,1.5f*U);
+        if (V.ReturnProgress>=0)
+        {
+            const FItem* Bound=Find(V.Hotbar,V.ReturnedItem.Id);
+            const FArea& A=Bound ? L.Keys[Bound->Cell] : Bag;
+            const float T=V.ReturnProgress;
+            const float Lift=FMath::Sin(PI*FMath::Pow(T,.65f));
+            const float Size=(26+10*Lift)*U;
+            const float Y=A.CY()-Lift*62*U;
+            const float Alpha=FMath::Min(1.f,(1-T)*4);
+            const auto Signal=Paint(0xff6b3d,Alpha);
+            if (Bound) Outline(B,A,Signal,2*U,3*U);
+            const float X=A.CX()+FMath::Sin(4*PI*T)*(1-T)*4*U;
+            const FArea Badge{X-Size*.5f,Y-Size*.5f,Size,Size};
+            Box(Badge,Paint(0x171514,.88f*Alpha));
+            if (V.ReturnedItem.Icon) Fit(B,V.ReturnedItem.Icon,Badge,White.CopyWithNewOpacity(Alpha));
+            B.Label(TEXT("×"),Badge.X+Size,Badge.Y+4*U,21*U,Signal,22*U,true);
+        }
+
         Key(Bag.CX(),Bag.Y+Bag.H+6*U,ShadyportKeys::Name(EShadyportAction::Inventory),White,1.f);
     }
 

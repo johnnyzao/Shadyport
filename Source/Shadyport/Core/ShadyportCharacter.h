@@ -123,9 +123,11 @@ public:
     UPROPERTY(Replicated) bool bBotEast = false;
     UPROPERTY(Replicated) int32 HP = 100;
     UPROPERTY(Replicated) int32 TemporaryHP = 0;
-    double TemporaryUntil=0.;
-    double AdrenalineReady=0.;
-    bool bRegeneratorRecovery=false;
+    UPROPERTY(Replicated) double TemporaryUntil=0.;
+    UPROPERTY(Replicated) double AdrenalineReady=0.;
+    UPROPERTY(Replicated) double RegeneratorStart=-1.;
+    int32 RegeneratorGranted=0;
+    double RecoveryWait(int32 Id,double Now,float& Duration) const;
     int32 EffectiveHealth();
     void ApplyEffectiveDamage(int32 Remaining,int32 Protection);
     UPROPERTY(Replicated) int32 Armor = 0;
@@ -282,7 +284,7 @@ public:
     void KnockOver(const FVector& Direction);
     UFUNCTION(NetMulticast,Reliable) void Tumble(FVector_NetQuantizeNormal Direction);
 private:
-    double PainkillerRecoveryStart=-1.;
+    UPROPERTY(Replicated) double PainkillerRecoveryStart=-1.;
     int32 PainkillerRecoveryGranted=0;
     void LoadMatchSettings();
     ShadyportPerspective::FShoulder Shoulder;

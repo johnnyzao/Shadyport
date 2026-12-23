@@ -285,7 +285,7 @@ void AShadyportCharacter::StartLife(FVector Where,FRotator Facing)
     TemporaryHP=0;
     TemporaryUntil=AdrenalineReady=0.;
     HP=100;
-    PainkillerRecoveryStart=-1.;
+    PainkillerRecoveryStart=RegeneratorStart=-1.;
     Armor=0;
     // Every target in TestZone returns with a full vest.
     if (const auto* GS=GetWorld()->GetGameState<AShadyportGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab)

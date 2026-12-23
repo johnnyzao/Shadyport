@@ -172,7 +172,7 @@ void AShadyportCharacter::Knock()
     BleedCarry=0;
     TemporaryHP=0;
     HP=0;
-    PainkillerRecoveryStart=-1.;
+    PainkillerRecoveryStart=RegeneratorStart=-1.;
     ReloadUntil=EquipUntil=UseStart=0;
     bFiring=bAiming=false;
     ForceNetUpdate();

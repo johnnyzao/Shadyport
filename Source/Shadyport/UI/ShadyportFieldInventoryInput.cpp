@@ -121,8 +121,16 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     if (!bFieldReady) return V;
     if (GetWorld()->GetTimeSeconds()<MessageUntil && FieldOpen()) V.Notice=CityMessage;
     const auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    const double Age=GetWorld()->GetTimeSeconds()-InterruptedAt;
+    if (InterruptedKind && Age>=0. && Age<.55)
+    {
+        V.ReturnProgress=float(Age/.55);
+        V.ReturnedItem=Card({InterruptedItemId,InterruptedKind});
+    }
     V.SlotCount=FMath::Clamp(FieldShortcuts.Num(),2,6);
     V.UtilityCapacity=FMath::Min(3,V.SlotCount-2);
+    const auto* State=GetWorld()->GetGameState();
+    const double Now=State ? State->GetServerWorldTimeSeconds() : 0.;
     const int32 Active=Runner ? Runner->DesignIndex() : INDEX_NONE;
     for (int32 I=0;I<FieldShortcuts.Num();++I)
     {
@@ -131,9 +139,13 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         if (!Item) continue;
         auto Shortcut=Card(*Item);
         Shortcut.Cell=I;
-        if (Item->Kind==ShadyportTrade::Cocaine)
-            if (const auto* State=GetWorld()->GetGameState())
-                Shortcut.Wait=FMath::Max(0.f,float(CocaineReady-State->GetServerWorldTimeSeconds()));
+        if (State && Item->Kind==ShadyportTrade::Cocaine)
+        {
+            Shortcut.Wait=FMath::Max(0.f,float(CocaineReady-Now));
+            Shortcut.WaitDuration=float(ShadyportTrade::CocaineWait);
+        }
+        else if (State && Runner)
+            Shortcut.Wait=float(Runner->RecoveryWait(Item->Kind,Now,Shortcut.WaitDuration));
         if (IsUtility(Item->Kind))
         {
             ++V.UtilityCount;

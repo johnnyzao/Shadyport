@@ -659,7 +659,7 @@ bool AShadyportPlayerController::ConsumeFieldSupply(int32 Kind)
     }
     auto& Holder=Find(FieldPouch,Id) ? FieldPouch : FieldPack;
     auto* P=Find(Holder,Id);
-    if (!P || P->Kind!=Kind || (!bGrenade && P->bPersonal)) return false;
+    if (!P || P->Kind!=Kind) return false;
     if (!bGrenade) FieldApplying=0;
     if (P->Count>1)
     {
@@ -669,7 +669,7 @@ bool AShadyportPlayerController::ConsumeFieldSupply(int32 Kind)
     }
     // Keep the countdown on the same shortcut while another stack is carried.
     const auto Carried=FieldCarried();
-    const FShadyportFieldItem* Next=(bGrenade || Kind==ShadyportTrade::Cocaine) ? Carried.FindByPredicate([&](const FShadyportFieldItem& Item)
+    const FShadyportFieldItem* Next=FieldShortcuts.Contains(Id) ? Carried.FindByPredicate([&](const FShadyportFieldItem& Item)
         { return Item.Kind==Kind && Item.Id!=Id && !FieldShortcuts.Contains(Item.Id); }) : nullptr;
     const int32 NextId=Next ? Next->Id : 0;
     for (int32& Key : FieldShortcuts) if (Key==Id) Key=NextId;

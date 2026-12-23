@@ -104,6 +104,10 @@ void AShadyportCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME(AShadyportCharacter,bBotEast);
     DOREPLIFETIME(AShadyportCharacter,HP);
     DOREPLIFETIME(AShadyportCharacter,TemporaryHP);
+    DOREPLIFETIME_CONDITION(AShadyportCharacter,TemporaryUntil,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(AShadyportCharacter,AdrenalineReady,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(AShadyportCharacter,RegeneratorStart,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(AShadyportCharacter,PainkillerRecoveryStart,COND_OwnerOnly);
     DOREPLIFETIME(AShadyportCharacter,Armor);
     DOREPLIFETIME(AShadyportCharacter,PlateVest);
     DOREPLIFETIME(AShadyportCharacter,KOs);

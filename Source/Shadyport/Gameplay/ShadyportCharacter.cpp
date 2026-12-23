@@ -46,7 +46,7 @@ void AShadyportCharacter::ApplyEffectiveDamage(int32 Remaining,int32 Protection)
 void AShadyportCharacter::SetHealthAfterDamage(int32 Health,int32 Protection)
 {
     if (!HasAuthority()) return;
-    if (Health<HP || Protection<Armor) PainkillerRecoveryStart=-1.;
+    if (Health<HP || Protection<Armor) PainkillerRecoveryStart=RegeneratorStart=-1.;
     HP=Health;
     Armor=Protection;
 }

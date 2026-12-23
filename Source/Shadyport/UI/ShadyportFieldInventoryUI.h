@@ -50,8 +50,8 @@ namespace ShadyportFieldInventoryUI
         bool bPistol=false;
         FShadyportAmmoCard Ammo{};
         int32 UtilityIndex=INDEX_NONE;
-        // Seconds until the next cocaine dose. Zero hides the countdown.
-        float Wait=0;
+        // Seconds until the next dose of this item. Zero hides the countdown.
+        float Wait=0, WaitDuration=0;
         // Vests only: protection left, 0 to 100. -1 for anything else.
         int32 Armor=-1;
         // Units in the stack.
@@ -69,6 +69,8 @@ namespace ShadyportFieldInventoryUI
     struct FView
     {
         EMode Mode=EMode::Closed;
+        float ReturnProgress=-1.f;
+        FItem ReturnedItem;
         TArray<FItem> Pack, External, Equipment, Hotbar, Pouch;
         // Spaces of the pouch worn, 0 without one.
         int32 PouchSpaces=0;

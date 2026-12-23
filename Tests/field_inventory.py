@@ -266,10 +266,9 @@ def exercise_consumables(probe, capture):
         finally:
             probe.key("right", False)
 
-    def finish(kind, state, shot=False):
-        # After a shot the weapon goes back first. A short use can end before the gesture returns.
-        state = probe.until(lambda s: s["meshes"] == 1 or shot and not s["applying"], "visible supply")
-        assert shot or state["gesture"] == state["applying"] == kind and state["meshes"] == 1, state
+    def finish(kind, state):
+        state = probe.until(lambda s: s["meshes"] == 1, "visible supply")
+        assert state["gesture"] == state["applying"] == kind and state["meshes"] == 1, state
         if capture and not state["view"]:
             time.sleep(.35)
             probe.screenshot(capture, f"orbit-{kind}")
@@ -324,12 +323,11 @@ def exercise_consumables(probe, capture):
     probe.key("SpaceBar", False)
     probe.key("Three", False)
     assert start["vz"] and start["applying"] == PILLS, start
-    probe.key("left", True)
-    try:
-        probe.until(lambda s: s["ammo"] < start["ammo"] and s["applying"] == PILLS, "attack during use")
-    finally:
-        probe.key("left", False)
-    finish(PILLS, start, shot=True)
+    interrupt_dose(probe, start, capture, "Pills")
+    time.sleep(.6)
+    start = probe.tap("Three")
+    assert start["applying"] == PILLS, start
+    finish(PILLS, start)
     exercise_healing(probe, start["hp"])
 
     probe.run("fieldbox")
@@ -357,6 +355,52 @@ def exercise_consumables(probe, capture):
     probe.tap("Three")
     probe.tap("Escape")
     assert finish(13, probe.tap("Three"))["integrity"] == 100
+
+    exercise_dose_bar(probe, capture)
+
+
+def interrupt_dose(probe, start, capture, name):
+    probe.until(lambda s: s["meshes"] and s["applying"], "visible item before firing")
+    probe.key("left", True)
+    try:
+        if name == "Medkit":
+            stopped = probe.run("dosecheck 1")
+        else:
+            stopped = probe.until(lambda s: s["ammo"] < start["ammo"] and not s["applying"], "fire cancels use")
+        probe.screenshot(capture, f"{name}-Interrupted")
+    finally:
+        probe.key("left", False)
+    assert stopped["ammo"] < start["ammo"] and not stopped["applying"], stopped
+    assert stopped["hot3"] == start["hot3"] and stopped["hot3"], stopped
+    probe.until(lambda s: not s["gesture"] and not s["meshes"], "item removed from hand")
+
+
+def exercise_dose_bar(probe, capture):
+    probe.run("state", timeout=180)
+    probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
+    time.sleep(1)
+    probe.run("dosebar 0")
+    assert probe.tap("Three")["applying"] == PILLS
+    probe.until(lambda s: not s["applying"], "shortcut replacement", 6)
+    probe.run("dosebar 1")
+    probe.screenshot(capture, "Pills-Recovery")
+    probe.run("health 10")
+    probe.run("dosebar 2")
+    probe.run("arm 4 30 0")
+    time.sleep(.65)
+    pills = probe.tap("Three")
+    assert pills["applying"] == PILLS, pills
+    interrupt_dose(probe, pills, capture, "Pills")
+    time.sleep(.7)
+    probe.run("dosecheck 0")
+    kit = probe.tap("Three")
+    assert kit["applying"] == 17, kit
+    interrupt_dose(probe, kit, capture, "Medkit")
+    time.sleep(.65)
+    again = probe.tap("Three")
+    assert again["applying"] == 17 and again["hot3"] == kit["hot3"], again
+    print("PASS / independent waits, medkit interrupted by fire, retained and reusable", flush=True)
+    print("PASS / silent refusals, spare stack, shortcut countdown and damage reset", flush=True)
 
 
 def exercise_supply_keys(probe):
@@ -809,6 +853,7 @@ def exercise_sweep(probe):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--journey", action="store_true", help="Use the separate saved profile and mask flow")
+    parser.add_argument("--dose-bar", action="store_true", help="Check silent refusals and shortcut recovery")
     parser.add_argument("--consumables", action="store_true", help="Exercise inventory use and cleanup after zoom")
     parser.add_argument("--capture", type=capture_directory)
     parser.add_argument("--editor", type=Path, help="Override the Unreal Editor command-line executable")
@@ -839,7 +884,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         # The tagged FieldTestHouse used by the pouch, drag and stack tests is spawned in Bahia.
-        testzone = args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
+        testzone = args.dose_bar or args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
         if not testzone and args.journey:
             journey_profile.seed(folder, "field", rifle=True, utility=True)
         command = [
@@ -949,6 +994,8 @@ def main():
                 exercise_fast_move(probe)
             elif args.sweep:
                 exercise_sweep(probe)
+            elif args.dose_bar:
+                exercise_dose_bar(probe, args.capture)
             elif args.consumables:
                 exercise_consumables(probe, args.capture)
             else:
