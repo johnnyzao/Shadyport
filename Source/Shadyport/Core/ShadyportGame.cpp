@@ -852,17 +852,18 @@ void AShadyportGameMode::DropCase(bool bRecover)
     Publish();
 }
 
-void AShadyportGameMode::Interact(AShadyportCharacter* Player,int32 ExpectedRevision,bool bDrop)
+void AShadyportGameMode::Interact(AShadyportCharacter* Player,int32 ExpectedRevision,bool bDrop,AActor* Target)
 {
     auto* GS = GetGameState<AShadyportGameState>();
-    if (!bDrop && GS->Elapsed()>=0 && SquadInteract(Player)) return;
+    if (!Target && !bDrop && GS->Elapsed()>=0 && SquadInteract(Player)) return;
     if (!Player || !Player->OnFootNow() || ExpectedRevision != Rules.Revision ||
         GS->Elapsed()<0) return;
     if (GS->bCity)
     {
         auto* PS=Player->GetPlayerState<AShadyportPlayerState>();
         if (!PS) return;
-        if (!GS->Block && TradeAction(Player,bDrop)) return;
+        if (!GS->Block && TradeAction(Player,bDrop,Target)) return;
+        if (Target && Target!=GS) return;
         if (!bDrop && (PS->Profile!=ShadyportCity::Thief || GS->bLocked))
         {
             CityAction(Player,0);
@@ -885,7 +886,8 @@ void AShadyportGameMode::Interact(AShadyportCharacter* Player,int32 ExpectedRevi
     {
         if (AShadyportCar::Near(Player,true)!=GS->Cargo || FMath::Abs(GS->Cargo->Speed)>=60) return;
     }
-    else if (FVector::DistSquared(Player->GetActorLocation(),GS->Bag) > FMath::Square(235.0)) return;
+    else if ((GS->bCity && (!GS->Block || GS->Block->Shop.bLab) && !Player->IsBot() && Target!=GS) ||
+        FVector::DistSquared(Player->GetActorLocation(),GS->Bag)>FMath::Square(235.0)) return;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(BagPickup),false,Player);
     if (!GS->Cargo && GetWorld()->LineTraceTestByChannel(Player->GetPawnViewLocation(),GS->Bag,ECC_Visibility,Params))
         return;

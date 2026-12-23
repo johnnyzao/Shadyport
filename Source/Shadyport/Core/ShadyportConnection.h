@@ -179,6 +179,7 @@ public:
     // Any carried field item of this kind (ShadyportSquad.cpp).
     bool FieldCarries(uint8 Kind) const;
     bool ConsumeFieldSupply(int32 Kind);
+    UFUNCTION(Server,Reliable) void ServerUseLoose(int32 Revision,AActor* Target);
     UFUNCTION(Server,Reliable) void ServerFieldAccess(int32 Request,uint8 Mode,AActor* Target);
     UFUNCTION(Server,Reliable) void ServerFieldDelete(int32 Request,int32 Item);
     // One press empties a shelf into the backpack, armful by armful.

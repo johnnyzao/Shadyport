@@ -18,6 +18,7 @@ public:
     AShadyportConsignment();
     // Server only. No account data, outfit, purchase or personal item lives on a drop.
     ShadyportTrade::Goods Contents;
+    bool CanTake(const AShadyportCharacter& Runner) const;
     static AShadyportConsignment* Nearby(AShadyportCharacter* Runner);
 };
 

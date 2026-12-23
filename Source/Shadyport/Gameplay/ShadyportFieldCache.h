@@ -35,7 +35,7 @@ public:
     static AShadyportFieldCache* Nearby(const AShadyportCharacter& Runner);
     static AShadyportFieldCache* Create(UWorld& World, EKind Kind, const FVector& Position,
         const FString& Name, TArray<FShadyportFieldItem> Contents, FRotator Rotation=FRotator::ZeroRotator);
-    // Point the reach is measured to. Standalone pieces stand on the ground, so theirs is raised to mid height.
+    // Gesture anchor for opening. Reach is measured against the visible surfaces.
     FVector Handle() const;
     // Where an item lies inside its open drawer. False for furniture without drawn drawers. Server only.
     bool LootPoint(FVector& Point,int32 Item) const;

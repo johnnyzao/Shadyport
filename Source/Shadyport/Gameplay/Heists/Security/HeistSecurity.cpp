@@ -273,15 +273,16 @@ int32 AHeistSecurity::TestVaultSymbol(int32 Step) const
 }
 #endif
 
-bool AHeistSecurity::UseVault(AShadyportCharacter& Runner,int32 Index)
+bool AHeistSecurity::UseVault(AShadyportCharacter& Runner,AShadyportFieldCache* Panel)
 {
+    if (!IsValid(Panel) || !Panel->CanReach(Runner)) return true;
+    const int32 Index=Panel->FurnitureIndex;
     if (SiteId!=36 || (Index!=13 && Index!=14 && (Index<17 || Index>19))) return false;
     if (!Permitted(Runner) || Runner.Out()) return true;
     auto* PC=Cast<AShadyportPlayerController>(Runner.GetController());
     auto* Home=Cast<AShadyportHouse>(GetOwner());
-    auto* Panel=AShadyportFieldCache::Nearby(Runner);
-    if (!Home || Home->Security.Get()!=this || !PC || PC->GetPawn()!=&Runner || !Panel ||
-        Panel->GetOwner()!=Home || Panel->HeistSite!=SiteId || Panel->FurnitureIndex!=Index) return true;
+    if (!Home || Home->Security.Get()!=this || !PC || PC->GetPawn()!=&Runner ||
+        Panel->GetOwner()!=Home || Panel->HeistSite!=SiteId) return true;
 
     if (GoldReady())
     {

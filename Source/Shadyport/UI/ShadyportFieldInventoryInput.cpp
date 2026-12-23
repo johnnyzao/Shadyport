@@ -2,6 +2,7 @@
 #include "ShadyportBlock.h"
 #include "ShadyportKeys.h"
 #include "ShadyportFieldCache.h"
+#include "ShadyportInteraction.h"
 #include "Heists/HeistCapacity.h"
 #include "ShadyportLootReveal.h"
 #include "ShadyportRoles.h"
@@ -645,6 +646,22 @@ bool AShadyportPlayerController::FieldInput(const FInputKeyEventArgs& Args,AShad
             }
             RequestField(Mode(EMode::Loot),Box);
             return true;
+        }
+        if (!FieldOpen() && !Runner.HasCase())
+        {
+            if (!State->Block && ShadyportRoles::CanRob(Runner))
+                if (auto* Goods=AShadyportConsignment::Nearby(&Runner))
+                {
+                    ServerUseLoose(State->Revision,Goods);
+                    return true;
+                }
+            if (!State->Cargo && State->Carrier<0 &&
+                FVector::DistSquared(Runner.GetActorLocation(),State->Bag)<=FMath::Square(235.) &&
+                FShadyportInteractionRay(Runner).Score(State->Bag,FVector(32,25,24))<DBL_MAX)
+            {
+                ServerUseLoose(State->Revision,GetWorld()->GetGameState<AShadyportGameState>());
+                return true;
+            }
         }
         if (auto* Car=FieldNearbyBoot(Runner))
         {

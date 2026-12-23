@@ -1,4 +1,5 @@
 #include "ShadyportBlockShop.h"
+#include "ShadyportInteraction.h"
 #include "TimerManager.h"
 #include "ShadyportHomeMode.h"
 #include "ShadyportKeys.h"
@@ -76,14 +77,17 @@ bool FShadyportBlockShop::Near(const AShadyportCharacter& P)
     const auto* GS=P.GetWorld() ? P.GetWorld()->GetGameState<AShadyportGameState>() : nullptr;
     const auto* Shop=GS && GS->Block && !P.IsBot() ? &GS->Block->Shop : nullptr;
     if (Shop && Shop->bLab)
-        return FVector::Dist(P.GetActorLocation(),FShadyportBlock::Origin+EquipmentDesk+FVector(0,0,95))<340;
+        return FVector::Dist(P.GetActorLocation(),FShadyportBlock::Origin+EquipmentDesk+FVector(0,0,95))<340 &&
+        FShadyportInteractionRay(P).Score(FShadyportBlock::Origin+EquipmentDesk+FVector(0,0,80),FVector(125,52,80))<DBL_MAX;
     const FVector Local=P.GetActorLocation()-FShadyportBlock::Origin-Counter;
-    return Local.X<=0 && Local.X>=-288 && FMath::Abs(Local.Y)<164 && FMath::Abs(Local.Z-95)<105;
+    return Local.X<=0 && Local.X>=-288 && FMath::Abs(Local.Y)<164 && FMath::Abs(Local.Z-95)<105 &&
+        FShadyportInteractionRay(P).Score(FShadyportBlock::Origin+Counter+FVector(0,0,80),FVector(48,155,80))<DBL_MAX;
 }
 
 bool FShadyportBlockShop::AtCars(const AShadyportCharacter& P) const
 {
-    return bLab && FVector::Dist(P.GetActorLocation(),FShadyportBlock::Origin+CarDesk+FVector(0,0,95))<340;
+    return bLab && FVector::Dist(P.GetActorLocation(),FShadyportBlock::Origin+CarDesk+FVector(0,0,95))<340 &&
+        FShadyportInteractionRay(P).Score(FShadyportBlock::Origin+CarDesk+FVector(0,0,80),FVector(125,52,80))<DBL_MAX;
 }
 
 void FShadyportBlockShop::ClearFleet()

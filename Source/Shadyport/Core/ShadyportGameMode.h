@@ -23,7 +23,7 @@ public:
     virtual void ChangeName(AController* Controller,const FString& NewName,bool bNameChange) override;
     void CityAction(AShadyportCharacter* Player, int32 Choice);
     void CityTick(float Dt);
-    bool TradeAction(AShadyportCharacter* Player,bool Drop);
+    bool TradeAction(AShadyportCharacter* Player,bool Drop,AActor* Target);
     int32 AllocateFieldItem() { return NextFieldItem++; }
     void SpawnFieldCaches();
     void NoteBayConflict(FVector From,FVector To);
@@ -41,7 +41,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void Logout(AController* Exiting) override;
     virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
-    void Interact(AShadyportCharacter* Player, int32 ExpectedRevision, bool bDrop);
+    void Interact(AShadyportCharacter* Player, int32 ExpectedRevision, bool bDrop,AActor* Target=nullptr);
     // Back to an entrance. A runner who is still alive keeps health, plates, knock and supplies:
     // only a death or an explicit practice restart (bNewLife) begins a new life.
     void ResetRunner(AShadyportCharacter* Player,bool bNewLife=false);

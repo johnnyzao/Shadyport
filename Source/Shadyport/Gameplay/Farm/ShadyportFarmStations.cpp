@@ -46,11 +46,12 @@ namespace ShadyportFarm
     FVector FStations::Locker() const { return FVector(865,Look==5 ? 205. : -205.,0); }
     FVector FStations::Panel() const { return FVector(-878,310,0); }
 
-    FFocus FStations::Find(const State& Farm,FVector Position,FVector Direction,bool Inside) const
+    FFocus FStations::Find(const State& Farm,FVector Position,FVector Direction,bool Inside,const FShadyportInteractionRay* Ray,const FFocus* Held) const
     {
         if (!Inside)
         {
-            if (FVector::Dist2D(Position,Hatch())<=200 && FMath::Abs(Position.Z-Hatch().Z)<185)
+            if (FVector::Dist2D(Position,Hatch())<=200 && FMath::Abs(Position.Z-Hatch().Z)<185 &&
+                (!Ray || Ray->Score(Hatch(),FVector(75,75,15))<DBL_MAX))
                 return {EStation::Hatch,0,Hatch()};
             return {};
         }
@@ -59,11 +60,14 @@ namespace ShadyportFarm
         double Best=DBL_MAX;
         auto Offer=[&](EStation Station,int Index,FVector Target,double Reach)
         {
+            if (Held && (Held->Station!=Station || Held->Index!=Index)) return;
             const FVector Delta=Target-Position;
             const double Distance=Delta.Size2D();
             if (Distance>Reach || FMath::Abs(Delta.Z)>120) return;
-            // Keep adjacent pots targetable from the same spot by turning slightly.
-            const double Score=Distance-62.*FVector::DotProduct(Direction,Delta.GetSafeNormal2D());
+            const FVector Size=Station==EStation::Planter ? FVector(19,19,32) :
+                Station==EStation::Processing ? FVector(52,36,35) : FVector(38,42,65);
+            const double Score=Ray ? Ray->Score(Floor()+Target,Size) :
+                Distance-62.*FVector::DotProduct(Direction,Delta.GetSafeNormal2D());
             if (Score<Best)
             {
                 Best=Score;
@@ -201,7 +205,8 @@ void FShadyportBunker::Tick(AShadyportPlayerController& PC,float Dt)
         Focus={};
         return;
     }
-    const auto Point=Layout.Find(Farm.View(),Player->GetActorLocation(),PC.GetControlRotation().Vector().GetSafeNormal2D(),Inside);
+    const FShadyportInteractionRay Ray(*Player);
+    const auto Point=Layout.Find(Farm.View(),Player->GetActorLocation(),PC.GetControlRotation().Vector().GetSafeNormal2D(),Inside,Panel.IsOpen() ? nullptr : &Ray,Panel.IsOpen() ? &Focus : nullptr);
     if (Panel.IsOpen())
     {
         // A teleport or a failed save also aborts a pending manual hold.

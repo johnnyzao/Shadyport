@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ShadyportInteraction.h"
 #include "ShadyportFarmApi.h"
 
 namespace ShadyportFarm
@@ -30,6 +31,6 @@ namespace ShadyportFarm
         FVector Shelf() const;
         FVector Locker() const;
         FVector Panel() const;
-        FFocus Find(const State& Farm,FVector Position,FVector Direction,bool Inside) const;
+        FFocus Find(const State& Farm,FVector Position,FVector Direction,bool Inside,const FShadyportInteractionRay* Ray=nullptr,const FFocus* Held=nullptr) const;
     };
 }

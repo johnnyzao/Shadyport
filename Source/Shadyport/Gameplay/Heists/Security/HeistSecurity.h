@@ -28,7 +28,7 @@ public:
     bool Permitted(AShadyportCharacter& Runner) const;
     bool DoorOpen(int32 Side) const;
     bool CameraIntact(int32 Index) const;
-    bool UseVault(AShadyportCharacter& Runner,int32 Index);
+    bool UseVault(AShadyportCharacter& Runner,AShadyportFieldCache* Panel);
     bool GateReady() const;
     bool GoldReady() const;
     bool DrillJammed() const;

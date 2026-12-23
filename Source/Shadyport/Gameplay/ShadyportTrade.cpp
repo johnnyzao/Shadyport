@@ -1,4 +1,5 @@
 #include "ShadyportTrade.h"
+#include "ShadyportInteraction.h"
 #include "ShadyportMaps.h"
 #include "ShadyportCar.h"
 #include "ShadyportVault.h"
@@ -40,21 +41,33 @@ AShadyportConsignment::AShadyportConsignment()
     InitialLifeSpan=120;
 }
 
+bool AShadyportConsignment::CanTake(const AShadyportCharacter& Runner) const
+{
+    if (!Runner.OnFootNow() || FVector::DistSquared(Runner.GetActorLocation(),GetActorLocation())>FMath::Square(185.)) return false;
+    FCollisionQueryParams Trace(SCENE_QUERY_STAT(TradeParcel),false,&Runner);
+    return !GetWorld()->LineTraceTestByChannel(Runner.GetPawnViewLocation(),GetActorLocation(),ECC_Visibility,Trace);
+}
+
 AShadyportConsignment* AShadyportConsignment::Nearby(AShadyportCharacter* Runner)
 {
-    double Best=FMath::Square(185.);
+    const FShadyportInteractionRay Ray(*Runner);
+    double Best=DBL_MAX;
     AShadyportConsignment* Found=nullptr;
     for (TActorIterator<AShadyportConsignment> It(Runner->GetWorld());It;++It)
     {
-        const double Distance=FVector::DistSquared(Runner->GetActorLocation(),It->GetActorLocation());
-        if (Distance>=Best || !IsValid(*It)) continue;
-        FCollisionQueryParams Trace(SCENE_QUERY_STAT(TradeParcel),false,Runner);
-        if (Runner->GetWorld()->LineTraceTestByChannel(Runner->GetPawnViewLocation(),It->GetActorLocation(),
-            ECC_Visibility,Trace)) continue;
+        const double Score=Ray.Score(It->GetActorLocation(),FVector(21.5,18,12.5),It->GetActorQuat());
+        if (Score>=Best || !It->CanTake(*Runner)) continue;
         Found=*It;
-        Best=Distance;
+        Best=Score;
     }
     return Found;
+}
+
+void AShadyportPlayerController::ServerUseLoose_Implementation(int32 Revision,AActor* Target)
+{
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    auto* GM=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
+    if (Runner && GM && IsValid(Target)) GM->Interact(Runner,Revision,false,Target);
 }
 
 void AShadyportPlayerController::ClientAskBase_Implementation()
@@ -232,7 +245,7 @@ void AShadyportPlayerController::LoseGoods(AShadyportCharacter* Runner,bool Drop
     RepairTarget.Reset();
 }
 
-bool AShadyportGameMode::TradeAction(AShadyportCharacter* Player,bool Drop)
+bool AShadyportGameMode::TradeAction(AShadyportCharacter* Player,bool Drop,AActor* Target)
 {
     using namespace ShadyportCity;
     auto* PC=Cast<AShadyportPlayerController>(Player->GetController());
@@ -246,13 +259,13 @@ bool AShadyportGameMode::TradeAction(AShadyportCharacter* Player,bool Drop)
         return true;
     }
     if (!PC->bHasBase) return true;
-    if (ShadyportMaps::AtMarket(GetWorld(),Here))
+    if (!Target && ShadyportMaps::AtMarket(GetWorld(),Here))
     {
         PC->ClientMarket();
         return true;
     }
     if (PS->Profile!=Thief) return false;
-    if (auto* Box=AShadyportConsignment::Nearby(Player))
+    if (auto* Box=Cast<AShadyportConsignment>(Target); Box && Box->CanTake(*Player))
     {
         // Simulate the same insertion order as SyncFieldPack, including fragmented rows.
         PC->FieldTick(*Player);

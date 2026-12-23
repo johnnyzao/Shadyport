@@ -91,6 +91,13 @@
         Probe.Deadline=ProbeTime+30.;
         return;
     }
+    // Converge from the shoulder camera. A fixed pitch can miss the money at arm's length.
+    if (!Probe.bStarted && !bCashNear)
+    {
+        const FShadyportInteractionRay View(Runner);
+        const FVector AimAt=CashDesk->GetActorTransform().TransformPosition(FVector(12,0,4));
+        SetControlRotation((AimAt-View.Origin).Rotation());
+    }
     if (ProbeTime>Probe.Deadline)
     {
         Fail(TEXT("timed out waiting for the interaction"));
