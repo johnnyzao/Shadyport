@@ -64,25 +64,26 @@ class SliceBank(unittest.TestCase):
                 self.assertEqual(self.sounds(clip.readframes(38400)), 1)
         self.assertIn('Audio/Furniture/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
 
-    def test_kill_grunts(self):
-        """Two short grunts per victim, one sound each, matching their packages and reachable from the code."""
+    def test_kill_cue(self):
+        """Two stereo takes, matching their packages and reachable from the code."""
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
-            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Kill grunts']
-        names = {f'Series13_{who}_{take}' for who in ('Hush', 'Raven') for take in 'AB'}
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Kill cue']
+        names = {'Series13_Bone_A', 'Series13_Bone_B'}
         self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, names)
         for row in rows:
             package = ROOT / row['Pacote Unreal']
             self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
             with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
-                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
-                self.assertLess(clip.getnframes(), 19200)
+                self.assertEqual(clip.getparams()[:3], (2, 2, 48000))
+                self.assertEqual(clip.getnframes(), 64800)
                 pcm = clip.readframes(clip.getnframes())
-                self.assertEqual(pcm[:2] + pcm[-2:], bytes(4))
-                self.assertEqual(self.sounds(pcm), 1, package.stem)
+                self.assertEqual(pcm[:4] + pcm[-4:], bytes(8))
+                self.assertLess(max(abs(v) for v in memoryview(pcm).cast('h')), 32000)
+                self.assertNotEqual(pcm[0::4], pcm[2::4], 'both sides are the same')
         feedback = (ROOT / 'Source/Shadyport/UI/ShadyportHitFeedback.cpp').read_text(encoding='utf-8')
         for name in names:
             self.assertIn(f'TEXT("{name}")', feedback)
-        self.assertIn('Audio/KillGrunts/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
+        self.assertIn('Audio/KillBone/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
 
     @staticmethod
     def sounds(pcm, gap=1440):

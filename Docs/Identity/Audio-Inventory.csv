@@ -490,10 +490,8 @@ Gesto e arma;Reparação · 6,5 s · B;Content/Shadyport/Audio/WeaponGesture/Rep
 Gesto e arma;Reparação · 6,5 s · C;Content/Shadyport/Audio/WeaponGesture/RepairKit_65_C.uasset;Assets/Shared/Audio/WeaponGesture/RepairKit_65_C.wav;6,5;Não;0df2681b6bc1214083fab6915a1541cee53fab69b81d412fbd1f2ced01ef568a
 Mobiliário;Abrir a gaveta · A;Content/Shadyport/Audio/Furniture/Drawer_A.uasset;Assets/Shared/Audio/Furniture/Drawer_A.wav;0.8;Não;d0b8800865dc3020974a3fa45e147103cf4201966085acd926ae2ffb5906cdc8
 Mobiliário;Abrir a gaveta · B;Content/Shadyport/Audio/Furniture/Drawer_B.uasset;Assets/Shared/Audio/Furniture/Drawer_B.wav;0.8;Não;da449e9d5832a3e62f8bd4b357a3d426800da388f130aa63eafb338d16c978b7
-Kill grunts;Hush eliminated · A;Content/Shadyport/Audio/KillGrunts/Series13_Hush_A.uasset;Assets/Shared/Audio/KillGrunts/Series13_Hush_A.wav;0.320;Não;333d7191c09ea0e16eb933a12e6d3612ece37829c0214f33cad821f2979e797a
-Kill grunts;Hush eliminated · B;Content/Shadyport/Audio/KillGrunts/Series13_Hush_B.uasset;Assets/Shared/Audio/KillGrunts/Series13_Hush_B.wav;0.304;Não;ecf95fd0a9502fea8baa7e1004a15735361f3718ddd23dc164da3cdd416c322c
-Kill grunts;Raven eliminated · A;Content/Shadyport/Audio/KillGrunts/Series13_Raven_A.uasset;Assets/Shared/Audio/KillGrunts/Series13_Raven_A.wav;0.330;Não;99d2307b49ed367b52e2ed69a088f17b1c8eaeebc01b07ab5e50300294b4c0b4
-Kill grunts;Raven eliminated · B;Content/Shadyport/Audio/KillGrunts/Series13_Raven_B.uasset;Assets/Shared/Audio/KillGrunts/Series13_Raven_B.wav;0.347;Não;f8e5d25a99704cf179da90419b9e92713d02558d1550b1f13d0233add6c28084
+Kill cue;Elimination · A;Content/Shadyport/Audio/KillBone/Series13_Bone_A.uasset;Assets/Shared/Audio/KillBone/Series13_Bone_A.wav;1.350;Não;9bbf3230f1f4072ac1542fb35133a8fa4a03a8102fa1558f906e0f8ae6ac6dcd
+Kill cue;Elimination · B;Content/Shadyport/Audio/KillBone/Series13_Bone_B.uasset;Assets/Shared/Audio/KillBone/Series13_Bone_B.wav;1.350;Não;c045cd8ae36d3f5d4d3b846f3b6fb6ede6ee05f51234499a9847bcf21ef926b0
 Caldeira;Lançamento de granadas;Content/Shadyport/Caldera/S_Pin_1.uasset;Assets/Grenades/Caldera/Audio/Throw/S_Pin_1.wav;0.3;Não;9f76b3a7097b2eebb8e24c46fcc71727730ca93262afbe172d6e9b7060cd5937
 Caldeira;Lançamento de granadas;Content/Shadyport/Caldera/S_Pin_2.uasset;Assets/Grenades/Caldera/Audio/Throw/S_Pin_2.wav;0.3;Não;a93327d66df1423acea44a6eccb7b9105cb2b471e89a13dcfd5784e04f81738d
 Caldeira;Lançamento de granadas;Content/Shadyport/Caldera/S_Pin_3.uasset;Assets/Grenades/Caldera/Audio/Throw/S_Pin_3.wav;0.3;Não;4e542cf858c731f6e3b2905f70cd6abf9cd240992db81d5c1ae96259fa231c3e

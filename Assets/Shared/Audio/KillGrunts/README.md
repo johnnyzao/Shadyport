@@ -1,5 +1,7 @@
 # Kill grunts
 
+**Retired on 23 December 2026:** the user found them out of place and chose the [bone cue](../KillBone/README.md). The game no longer plays them and the importer no longer covers this bank. The text below is history.
+
 Chosen by the user on 22 December 2026 to replace `Series13_Safe` as the kill cue: a short, dry "oof" in a retro finish. The voice follows the character that died.
 
 | Files | Victim |
