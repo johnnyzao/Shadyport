@@ -12,7 +12,7 @@ struct FShadyportBlockShop
 {
     inline static const FVector Counter{-1500,555,0};
     // Cars is the catalogue on its page. Showroom looks at the turntable, see ShadyportTurntable.h.
-    enum class EView : uint8 { Closed, Shop, Inventory, Cars, Showroom };
+    enum class EView : uint8 { Closed, Shop, Inventory, Cars, Showroom, CombatKits };
     bool bLab=false;
     inline static const FVector EquipmentDesk{-3850,825,0};
     // Kiosk of the car dealer, in front of the turntable.
@@ -46,6 +46,8 @@ struct FShadyportBlockShop
     void Reset(AShadyportPlayerController& PC,AShadyportCharacter& P);
     void Select(int32 Id,AShadyportCharacter& P);
     bool Input(AShadyportPlayerController& PC,const FKey& Key);
+    int32 HoverKit(const AShadyportPlayerController& PC) const;
+    int32 LastKitHover=INDEX_NONE;
     void Page(const AShadyportPlayerController& PC,ShadyportStore::FPage& Out) const;
     void DrawGear(const ShadyportHUDCanvas::FHaze& B,const AShadyportCharacter& P) const;
 };

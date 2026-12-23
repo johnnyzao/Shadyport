@@ -1,4 +1,6 @@
 // European Portuguese (pt-PT). Left: the English text used in the source. Right: what the player reads.
+{TEXT("Combat kits"),TEXT("Kits de combate")},
+{TEXT("Included in every kit"),TEXT("Incluído em todos os kits")},
 {TEXT("Pick up cash"),TEXT("Pegar no dinheiro")},
 {TEXT("Finishes"),TEXT("Acabamentos")},
 {TEXT("Finish sets"),TEXT("Conjuntos de acabamentos")},

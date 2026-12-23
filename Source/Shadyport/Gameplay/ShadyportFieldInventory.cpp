@@ -9,6 +9,7 @@
 #include "TimerManager.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportBlock.h"
+#include "ShadyportCombatKits.h"
 #include "ShadyportFieldCache.h"
 #include "ShadyportLootReveal.h"
 #include "ShadyportBay.h"
@@ -196,6 +197,53 @@ void AShadyportPlayerController::ResetTestZoneInventory(AShadyportCharacter& Run
     GiveTestZoneGrenades(*GetWorld(),FieldPack);
     bFieldReady=true;
     SyncFieldPack(Runner);
+}
+
+bool AShadyportPlayerController::ChooseCombatKit(AShadyportCharacter& Runner,int32 Choice)
+{
+    namespace Kits=ShadyportCombatKits;
+    auto* Game=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
+    auto* Shop=FShadyportBlockShop::For(Runner);
+    if (!Game || !Shop || !Shop->bLab || Shop->View!=FShadyportBlockShop::EView::CombatKits ||
+        GetNetMode()!=NM_Standalone || !AdminMode() || GetPawn()!=&Runner || !bFieldReady ||
+        Choice<0 || Choice>=Kits::Count || FieldShortcuts.Num()<2) return false;
+
+    // Stage against the actual entry pack. Keep grenade stacks, supplies, vest and shortcut IDs.
+    const auto Pair=Kits::Choices[Choice];
+    auto Gear=FieldEquipment;
+    auto Pack=FieldPack;
+    auto Carry=Wallet.Carry;
+    Pack.RemoveAll([](const FShadyportFieldItem& Item){return IsAmmo(Item.Kind);});
+    const auto Allocate=[Game]{return Game->AllocateFieldItem();};
+    for (const uint8 Kind:Kits::Supplies)
+    {
+        const int32 Target=Kits::SupplyCount(Kind);
+        const int32 Missing=Target-Units(Pack,Kind);
+        const bool Trial=ShadyportTrade::TrialKit(Kind);
+        if (Missing<0 || (Missing && !AddUnits(Pack,Kind,Missing,!Trial,Allocate))) return false;
+        if (!Trial) Carry=Carry-ShadyportTrade::Unit(Kind)*ShadyportTrade::Amount(Carry,Kind)+ShadyportTrade::Unit(Kind)*Target;
+    }
+    for (int32 Slot=0;Slot<2;++Slot)
+    {
+        const int32 Design=Slot ? Pair.Sidearm : Pair.Primary;
+        auto* Weapon=Find(Gear,FieldShortcuts[Slot]);
+        if (!Weapon || Weapon->Cell!=Slot || !IsWeapon(Weapon->Kind)) return false;
+        Weapon->Kind=uint8(WeaponBase+Design);
+        Weapon->Loaded=INDEX_NONE;
+        if (!AddUnits(Pack,AmmoOf(Design),Kits::Reserve(Design),false,Allocate)) return false;
+    }
+    FieldEquipment=MoveTemp(Gear);
+    FieldPack=MoveTemp(Pack);
+    Wallet.Carry=Carry;
+    MagazineItem[0]=MagazineItem[1]=0;
+    Runner.PrimaryDesign=Pair.Primary;
+    Runner.SidearmDesign=Pair.Sidearm;
+    Runner.SelectDesign(Pair.Primary);
+    SyncMagazines(Runner);
+    SyncFieldPack(Runner);
+    Runner.ForceNetUpdate();
+    ForceNetUpdate();
+    return true;
 }
 
 bool AShadyportPlayerController::EquipTestZoneItem(AShadyportCharacter& Runner,int32 Design,int32 Rarity)

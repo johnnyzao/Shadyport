@@ -1,4 +1,7 @@
 #include "ShadyportBlock.h"
+#include "ShadyportCombatKits.h"
+#include "ShadyportShipyard.h"
+#include "UnrealClient.h"
 #include "ShadyportNametags.h"
 #include "ShadyportAlpha.h"
 #include "ShadyportKeys.h"
@@ -165,6 +168,14 @@ void FShadyportBlock::Reset(AShadyportGameMode& GM,bool Cycle)
         Shop.Reset(*PC,*P);
         GM.ResetRunner(P,true);
         PC->ResetTestZoneInventory(*P);
+        if (World->GetNetMode()==NM_Standalone && World->URL.HasOption(TEXT("Kit")) &&
+            !World->URL.GetOption(TEXT("SCTrial="),nullptr) && PC->AdminMode() && PC->FieldReady() &&
+            (!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest"))))
+        {
+            Shop.SetView(*PC,FShadyportBlockShop::EView::CombatKits);
+            Shop.Row=0;
+            Shop.LastKitHover=INDEX_NONE;
+        }
         for (auto& Agent:Agents) if (Agent.Pawn.IsValid()) GM.ResetRunner(Agent.Pawn.Get(),true);
         ResetRig(GM);
         Falls=0;
@@ -348,6 +359,72 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
             {
                 PC->TradeTick(P);
                 PC->FieldTick(*P);
+#if !UE_BUILD_SHIPPING
+                if (Shop.View==FShadyportBlockShop::EView::CombatKits && World->GetTimeSeconds()>3 &&
+                    FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest")))
+                {
+                    namespace Kits=ShadyportCombatKits;
+                    namespace Grid=ShadyportFieldGrid;
+                    static bool Captured=false;
+                    FString Shot;
+                    if (!Captured && FParse::Value(FCommandLine::Get(),TEXT("KitShot="),Shot))
+                    {
+                        FScreenshotRequest::RequestScreenshot(Shot,false,false);
+                        Captured=true;
+                        return;
+                    }
+                    if (World->GetTimeSeconds()<5) return;
+                    bool Passed=PC->bShowMouseCursor;
+                    Shop.Input(*PC,EKeys::Escape);
+                    Passed&=!Shop.Open() && !PC->bShowMouseCursor;
+                    TSet<int32> TestedDesigns;
+                    for (int32 I=0;I<=Kits::Count;++I)
+                    {
+                        const int32 Pick=I%Kits::Count;
+                        PC->ResetTestZoneInventory(*P);
+                        Shop.SetView(*PC,FShadyportBlockShop::EView::CombatKits);
+                        Shop.Row=0;
+                        for (int32 J=0;J<Pick;++J) Shop.Input(*PC,EKeys::Down);
+                        Passed&=Shop.Row==Pick && PC->bShowMouseCursor &&
+                            Kits::Hit({0,Kits::Top+Kits::Pitch*Pick+40})==Pick;
+                        Shop.Input(*PC,EKeys::Enter);
+                        PC->FieldTick(*P);
+                        const auto Pair=Kits::Choices[Pick];
+                        Passed&=!Shop.Open() && !PC->bShowMouseCursor && !PC->ChooseCombatKit(*P,Pick) &&
+                            P->DesignIndex()==Pair.Primary && P->SidearmDesign==Pair.Sidearm;
+                        for (int32 D : {Pair.Primary,Pair.Sidearm})
+                        {
+                            TestedDesigns.Add(D);
+                            Passed&=PC->FieldOwnsDesign(D) && PC->FieldReserve(D)==Kits::Reserve(D);
+                        }
+                        for (uint8 Kind:Kits::Supplies)
+                            Passed&=Grid::Units(PC->SeizablePack(),Kind)==Kits::SupplyCount(Kind);
+                        const auto& Pack=PC->SeizablePack();
+                        int32 PlateStacks=0;
+                        TSet<int32> Ids;
+                        for (const auto& Item:Pack)
+                        {
+                            if (Item.Kind==ShadyportTrade::Plate)
+                            {
+                                ++PlateStacks;
+                                Passed&=Item.Count==5;
+                            }
+                            Passed&=!Ids.Contains(Item.Id) && !Grid::IsWeapon(Item.Kind) && Item.Count>0 &&
+                                Item.Count<=Grid::StackLimit(Item.Kind) &&
+                                (Item.Cell==Grid::HotbarCell || Grid::CanPlace(Pack,Item,Item.Cell,Item.Id));
+                            Ids.Add(Item.Id);
+                        }
+                        Passed&=PlateStacks==4;
+                        UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT choice=%d primary=%d sidearm=%d reserves=%d/%d plates=%d stacks=%d cells=%d/%d ok=%d"),
+                            Pick,int32(P->DesignIndex()),int32(P->SidearmDesign),PC->FieldReserve(Pair.Primary),PC->FieldReserve(Pair.Sidearm),
+                            Grid::Units(Pack,ShadyportTrade::Plate),PlateStacks,
+                            Grid::Used(Pack),Grid::Capacity,int32(Passed));
+                    }
+                    for (int32 D=0;D<Shipyard::Count;++D) Passed&=TestedDesigns.Contains(D);
+                    UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT %s"),Passed ? TEXT("PASS") : TEXT("FAIL"));
+                    FPlatformMisc::RequestExit(false);
+                }
+#endif
             }
         }
         TendRig(*World);

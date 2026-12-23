@@ -130,6 +130,7 @@ public:
     ShadyportFieldInventoryUI::FView FieldView() const;
     void FieldTick(AShadyportCharacter& Runner);
     void ResetTestZoneInventory(AShadyportCharacter& Runner);
+    bool ChooseCombatKit(AShadyportCharacter& Runner,int32 Choice);
     // Rarity is ShadyportFieldGrid::ERarity; INDEX_NONE keeps the weapon's own rarity.
     bool EquipTestZoneItem(AShadyportCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE);
     // Full kit of an Alpha-Tester room, on arrival and after every knockout.

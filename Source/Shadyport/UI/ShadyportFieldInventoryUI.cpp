@@ -1,4 +1,5 @@
 #include "ShadyportFieldInventoryUI.h"
+#include "ShadyportCombatKits.h"
 #include "ShadyportText.h"
 #include "ShadyportTide.h"
 #include "ShadyportKeys.h"
@@ -1109,6 +1110,47 @@ FHit Hit(const FView& View,float Width,float Height,FVector2D Position)
 {
     if (Width<=0 || Height<=0) return {};
     return FLayout(View,Width,Height).Locate(View,Position);
+}
+
+void DrawCombatKits(const ShadyportHUDCanvas::FClay& B,float Width,float Height,int32 Row)
+{
+    namespace Kits=ShadyportCombatKits;
+    const FView V{};
+    const FLayout L(V,Width,Height);
+    const float X=Width*.5f+Kits::Left,Y=Height*.5f+Kits::Top;
+    B.Panel(0,0,Width,Height,Paint(0x060d18,.58f),0);
+    B.Panel(X-14,Y-56,Kits::Width+28,Kits::PanelHeight,Paint(0x141414,.94f),4);
+    B.DrawLabel(Caps(TEXT("Combat kits")),X,Y-28,22,White,460,0,EFace::Title,0);
+    B.DrawLabel(TEXT("TESTZONE"),X+Kits::Width,Y-28,16,Gold,190,2,EFace::Label,0);
+    for (int32 I=0;I<Kits::Count;++I)
+    {
+        const auto Pair=Kits::Choices[I];
+        const float Top=Y+I*Kits::Pitch;
+        const FArea Area{X,Top,Kits::Width,Kits::Height};
+        const bool Active=Row==I;
+        B.Panel(X,Top,Area.W,Area.H,Paint(Active ? 0x40392c : 0x242424),3);
+        for (int32 Slot=0;Slot<2;++Slot)
+        {
+            const int32 Design=Slot ? Pair.Sidearm : Pair.Primary;
+            const float Start=X+8+Slot*340;
+            const auto Gun=KitCard(uint8(ShadyportFieldGrid::WeaponBase+Design),1);
+            Tile(B,V,L,{Start,Top+4,164,52},Gun,false,false);
+            B.DrawLabel(Shipyard::Designs[Design].Name,Start+176,Area.CY(),18,White,105,0,EFace::Label,0);
+            B.DrawLabel(FString::Printf(TEXT("×%d"),Kits::Reserve(Design)),Start+326,Area.CY(),16,Pale,44,2,EFace::Label,0);
+        }
+        if (Active) Outline(B,Area,Gold,2,3);
+    }
+    const float Footer=Y+Kits::ListHeight;
+    B.DrawLabel(Caps(TEXT("Included in every kit")),X,Footer+20,16,Pale,660,0,EFace::Label,0);
+    for (int32 I=0;I<int32(UE_ARRAY_COUNT(Kits::Supplies));++I)
+    {
+        const uint8 Kind=Kits::Supplies[I];
+        const int32 Amount=Kits::SupplyCount(Kind);
+        const auto Item=KitCard(Kind,Amount);
+        const float Start=X+116*I;
+        Tile(B,V,L,{Start,Footer+38,110,66},Item,false,false,FString(),FString::FromInt(Amount));
+        B.DrawLabel(ShadyportText::Show(Item.Name),Start+55,Footer+119,14,White,110,1,EFace::Label,0);
+    }
 }
 
 void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,float Height)

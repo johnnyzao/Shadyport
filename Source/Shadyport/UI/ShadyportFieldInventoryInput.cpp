@@ -100,6 +100,14 @@ namespace
     }
 }
 
+ShadyportFieldInventoryUI::FItem ShadyportFieldInventoryUI::KitCard(uint8 Kind,int32 Count)
+{
+    FShadyportFieldItem Item{1,Kind,0,true};
+    Item.Rarity=ShadyportFieldGrid::Legendary;
+    Item.Count=Count;
+    return Card(Item);
+}
+
 bool AShadyportPlayerController::FieldMouse(FVector2D& Position,float& Width,float& Height) const
 {
     int32 W=0,H=0;
