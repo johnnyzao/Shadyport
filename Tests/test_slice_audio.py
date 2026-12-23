@@ -17,10 +17,10 @@ class SliceBank(unittest.TestCase):
             self.assertEqual(list((ROOT / 'Content/Shadyport/Audio' / folder).glob('*.uasset')), [])
 
     def test_plate_and_medkit(self):
-        """Clean takes for plate, medkit, pills and the ADREX/ORVEX vial: exact length, main actions only, digital silence between them."""
+        """Clean takes for plate, medkit, pills, the ADREX/ORVEX vial and the syringe: exact length, main actions only, digital silence between them."""
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Consumíveis limpos']
-        expected = {f'{name}_{t}_{take}': t * 4800 for name, t in (('Plate', 20), ('Kit', 50), ('Kit', 55), ('Pills', 20), ('Pills', 25), ('Drink', 25))
+        expected = {f'{name}_{t}_{take}': t * 4800 for name, t in (('Plate', 20), ('Kit', 50), ('Kit', 55), ('Pills', 20), ('Pills', 25), ('Drink', 25), ('Syringe', 40))
                     for take in 'ABC'}
         self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(expected))
         for row in rows:
@@ -31,8 +31,8 @@ class SliceBank(unittest.TestCase):
                 self.assertEqual(clip.getnframes(), expected[package.stem])
                 pcm = clip.readframes(clip.getnframes())
                 self.assertEqual(pcm[:2] + pcm[-2:], bytes(4))
-                self.assertEqual(self.sounds(pcm), {'Plate': 2, 'Kit': 4, 'Pills': 3, 'Drink': 2}[package.stem.split('_')[0]], package.stem)
-        self.bank_in_table('Consumables', 6)
+                self.assertEqual(self.sounds(pcm), {'Plate': 2, 'Kit': 4, 'Pills': 3, 'Drink': 2, 'Syringe': 2}[package.stem.split('_')[0]], package.stem)
+        self.bank_in_table('Consumables', 7)
         self.bank_in_table('PlateKit', 0)
 
     def test_gestures_with_the_weapon(self):

@@ -1,0 +1,40 @@
+{
+ "raw": "raw",
+ "seconds": 4.0,
+ "loudness": -21,
+ "name": "Syringe_40",
+ "actions": [
+  {
+   "at": 1.66,
+   "files": [
+    "pat2",
+    "pat3",
+    "pat4"
+   ],
+   "db": -2,
+   "post": 0.12
+  },
+  {
+   "at": 1.66,
+   "files": [
+    "jab1"
+   ],
+   "db": -5,
+   "post": 0.08
+  },
+  {
+   "at": 2.09,
+   "files": [
+    "inject1",
+    "inject2",
+    "inject3"
+   ],
+   "db": -2,
+   "pre": 0.17,
+   "post": 0.22
+  }
+ ],
+ "versions": {
+  "direto": {}
+ }
+}

@@ -18,6 +18,8 @@ namespace
         {ShadyportTrade::RepairKit,60,5,TEXT("RepairKit"),TEXT("WeaponGesture")}, {ShadyportTrade::RepairKit,65,5,TEXT("RepairKit"),TEXT("WeaponGesture")},
         // ADREX and ORVEX: the cap between the teeth and the gulp.
         {ShadyportTrade::Adrenaline,25,3,TEXT("Drink"),TEXT("Consumables")},
+        // Syringe while knocked: the needle and the plunger. A new hold resumes from the saved progress.
+        {ShadyportTrade::Syringe,40,1,TEXT("Syringe"),TEXT("Consumables")},
         {ShadyportTrade::Plate,20,6,TEXT("Plate"),TEXT("Consumables")}, {ShadyportTrade::Harbor,20,7,TEXT("Vest"),TEXT("WeaponGesture")}
     };
 }
