@@ -17,6 +17,7 @@
 #include "ShadyportContact.h"
 #include "ShadyportDents.h"
 #include "ShadyportDriving.h"
+#include "ShadyportBody.h"
 #include "ShadyportDrivingPose.h"
 #include "ShadyportPassengerPose.h"
 #include "ShadyportFleetHeight.h"
@@ -650,6 +651,21 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
         UE_LOG(LogTemp,Display,TEXT("NCONTACT from=%s to=%s air=%d road=%d %s %s idx=%d point=%s normal=%s depth=%.2f"),*From.ToString(),*To.ToString(),bAirborne,RoadContact(Hit),*GetNameSafe(Hit.GetActor()),*GetNameSafe(Hit.GetComponent()),Hit.Item,*Hit.ImpactPoint.ToString(),*Hit.Normal.ToString(),Hit.PenetrationDepth);
 #endif
     const FVector Normal=Hit.Normal.GetSafeNormal2D();
+    // A corner that turned into a wall slides out along it. Stopping dead would hold the car there.
+    if (Hit.bStartPenetrating && !IsMotorcycle() && !bTumbling && !Normal.IsNearlyZero() && FMath::Abs(Hit.Normal.Z)<.5 && Hit.PenetrationDepth<25.f &&
+        !Cast<APawn>(Hit.GetActor()) && !Cast<AShadyportCar>(Hit.GetActor()))
+    {
+        const FVector Out=From+Normal*(Hit.PenetrationDepth+.5);
+        const FVector Along=Velocity-Normal*FMath::Min(0.,Velocity.Dot(Normal));
+        FHitResult Clear;
+        const bool Blocked=Sweep(Clear,Out,Out+Along*Step+Normal*.01);
+        if (!Blocked || !Clear.bStartPenetrating)
+        {
+            Speed=Along.Dot(DriveDirection);
+            ContactVelocity=Along-DriveDirection*Speed;
+            return Blocked ? Clear.Location : Out+Along*Step;
+        }
+    }
     if (Normal.IsNearlyZero() || Hit.bStartPenetrating)
     {
         Speed=Rack=Slip=0;
@@ -719,6 +735,199 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
     if (!Tangent.IsNearlyZero() && Sweep(Corner,Safe,End))
         return Corner.bStartPenetrating ? Safe : Corner.Location;
     return End;
+}
+
+// Height, pitch and roll of a car come from its four springs, its shell and gravity. The tyre model
+// has already moved it over the ground. Roads keeps the hub index: X is height, Y its vertical speed.
+void AShadyportCar::AdvanceBody(float Step,const FVector& From,FVector& To,FRotator& Face,const FHitResult& Ground,
+    const FVector& Motion,TArrayView<FVector2D> Roads)
+{
+    const UWorld& World=*GetWorld();
+    const int32 Count=FMath::Min(Roads.Num(),6);
+    const auto Spec=ShadyportBody::Car(FleetVariant);
+    const auto Shapes=CollisionShapes(FleetVariant);
+    const FRotator Heading(0,Face.Yaw,0);
+    const FQuat Now=GetActorQuat();
+    // Spawn, teleport and the end of a rollover have no springs yet. Start on the road plane.
+    const bool Seed=WheelTravel.Num()!=Count && !bAirborne;
+    const bool Loose=bAirborne || !bFullSupport || WheelTravel.Num()!=Count;
+    if (WheelTravel.Num()!=Count) WheelTravel.Init(bAirborne ? -Spec.Down : 0.f,Count);
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(CarBody),false,this);
+    FVector Base=Ground.ImpactNormal;
+    FTransform Span;
+    if (Base.Z<.82 && BayDeck(Ground,&Span)) Base=Span.GetRotation().GetUpVector();
+    if (Base.Z<.5) Base=FVector::UpVector;
+    double Belly=BIG_NUMBER;
+    for (const auto& Shape:Shapes) Belly=FMath::Min(Belly,Shape.Centre.Z-Shape.Extent.Z+73.);
+    const double Moved=FVector::Dist2D(From,To);
+    // How far a wheel or a panel can sink into the road during this step.
+    const double Sink=(FMath::Max(0.,-VerticalSpeed)+250.*(FMath::Abs(PitchRate)+FMath::Abs(RollRate)))*Step;
+
+    ShadyportBody::Wheel Wheels[6];
+    bool DifferentPlanes=false;
+    double Side[2]={}, Track[2]={}, Axle[2]={}, Reach[2]={};
+    int32 Sides[2]={}, Axles[2]={}, Found=0;
+    for (int32 I=0;I<Count;++I)
+    {
+        const FVector Hub=WheelHub(I);
+        auto& Wheel=Wheels[I];
+        Wheel.X=Hub.X;
+        Wheel.Y=Hub.Y;
+        const FVector Offset=Heading.RotateVector(FVector(Hub.X,Hub.Y,0));
+        const FVector Probe=Ground.ImpactPoint+Offset;
+        const double Foot=From.Z+Now.RotateVector(FVector(Hub.X,Hub.Y,-73.)).Z;
+        const double Tyre=Seed ? Ground.ImpactPoint.Z : Foot+WheelTravel[I];
+        // Whatever the shell clears, the wheel climbs. Anything taller is for the shell to hit.
+        const double Climb=FMath::Max(13.,Belly+3.)+Sink;
+        const double Top=(Seed ? Ground.ImpactPoint.Z+(BayDeck(Ground) ? 275. : 65.) : Tyre+Climb+Moved*.7);
+        FHitResult Road;
+        const bool Hit=World.LineTraceSingleByChannel(Road,FVector(Probe.X,Probe.Y,Top),
+            FVector(Probe.X,Probe.Y,Top-500.),ECC_WorldStatic,Query);
+        const double Rise=Hit ? Road.ImpactPoint.Z-Tyre : 0.;
+        const bool Steep=Hit && Road.ImpactNormal.Z<.9 && (Road.ImpactNormal.Z<.82 || !BayDeck(Road));
+        const bool Someone=Hit && (Cast<APawn>(Road.GetActor()) || Cast<AShadyportCar>(Road.GetActor()));
+        FVector Normal=Base;
+        double Level=Ground.ImpactPoint.Z-(Base.X*Offset.X+Base.Y*Offset.Y)/Base.Z;
+        if (!Hit || (Steep && Rise<=0. && !Road.bStartPenetrating)) continue;
+        // Inside a wall, over a person or against a steep face the wheel stays on the floor beside it.
+        if (Road.bStartPenetrating || Someone || Steep) Level=FMath::Min(Level,Tyre);
+        else { Normal=Road.ImpactNormal; Level=Road.ImpactPoint.Z; }
+        // A round tyre rolls up a step instead of jumping onto it.
+        if (!Seed) Level=FMath::Min(Level,Tyre+2.+Sink+Moved);
+        Wheel.Road=true;
+        Wheel.Level=Level;
+        Wheel.Rise=-Normal.Dot(Motion)/Normal.Z;
+        const FVector Local=Heading.UnrotateVector(Normal);
+        Wheel.SlopeX=-Local.X/Local.Z;
+        Wheel.SlopeY=-Local.Y/Local.Z;
+        Roads[I]=FVector2D(Level,Wheel.Rise);
+        DifferentPlanes|=FMath::Abs(Base.Dot(FVector(Offset.X,Offset.Y,Level-Ground.ImpactPoint.Z)))>4.;
+        const int32 S=Hub.Y>0, A=Hub.X>0;
+        Side[S]+=Level; Track[S]+=Hub.Y; ++Sides[S];
+        Axle[A]+=Level; Reach[A]+=Hub.X; ++Axles[A];
+        ++Found;
+    }
+    const auto Grade=[](const double (&Level)[2],const double (&At)[2],const int32 (&Num)[2])
+    {
+        return Num[0] && Num[1] ? (Level[1]/Num[1]-Level[0]/Num[0])/(At[1]/Num[1]-At[0]/Num[0]) : 0.;
+    };
+    const double Across=Grade(Side,Track,Sides);
+    bSplitSupport=!bAirborne && DifferentPlanes && (FMath::Abs(Across)>.12 || !Sides[0]!=!Sides[1]);
+
+    ShadyportBody::State S;
+    S.Z=From.Z;
+    S.Pitch=FMath::DegreesToRadians(FRotator::NormalizeAxis(GetActorRotation().Pitch));
+    S.Roll=FMath::DegreesToRadians(FRotator::NormalizeAxis(GetActorRotation().Roll));
+    S.Fall=VerticalSpeed;
+    S.PitchRate=PitchRate;
+    S.RollRate=RollRate;
+    if (Seed)
+    {
+        const double Along=Found>=3 ? Grade(Axle,Reach,Axles) : 0.;
+        const double Lateral=Found>=3 ? FMath::Clamp(Across,-.55,.55) : 0.;
+        S.Pitch=FMath::Atan(Along);
+        S.Roll=-FMath::Atan2(Lateral,FMath::Sqrt(1.+Along*Along));
+        S.Z=Ground.ImpactPoint.Z+73.*FMath::Sqrt(1.+Along*Along+Lateral*Lateral);
+        S.Fall=-Base.Dot(Motion)/Base.Z;
+        S.PitchRate=S.RollRate=0;
+    }
+
+    // The middle of the floor and, whenever a wheel hangs, the lowest corner of each quarter.
+    ShadyportBody::Skid Skids[5];
+    int32 Points=1;
+    Skids[0]={0.,0.,Belly-73.,Ground.ImpactPoint.Z+2.,-Base.Dot(Motion)/Base.Z};
+    if (Loose)
+    {
+        const FQuat Pose=FRotator(FMath::RadiansToDegrees(S.Pitch),Face.Yaw,FMath::RadiansToDegrees(S.Roll)).Quaternion();
+        for (double X : {-1.,1.})
+        for (double Y : {-1.,1.})
+        {
+            FVector Corner=FVector::ZeroVector;
+            double Low=BIG_NUMBER;
+            for (const auto& Shape:Shapes)
+            {
+                const FVector P=Shape.Centre+FVector(X*Shape.Extent.X,Y*Shape.Extent.Y,-Shape.Extent.Z);
+                const double Height=Pose.RotateVector(P).Z;
+                if (P.X*X>0. && Height<Low) { Low=Height; Corner=P; }
+            }
+            if (Low==BIG_NUMBER) continue;
+            const FVector At=FVector(To.X,To.Y,S.Z)+Pose.RotateVector(Corner);
+            FHitResult Floor;
+            // A wall beside the panel is above this start and stays with the hull sweep.
+            if (!World.LineTraceSingleByChannel(Floor,At+FVector(0,0,8.+Sink+Moved*.6),At-FVector(0,0,300.),ECC_WorldStatic,Query) ||
+                Floor.bStartPenetrating || Floor.ImpactNormal.Z<.82 ||
+                Cast<APawn>(Floor.GetActor()) || Cast<AShadyportCar>(Floor.GetActor())) continue;
+            Skids[Points++]={Corner.X,Corner.Y,Corner.Z,Floor.ImpactPoint.Z+2.,-Floor.ImpactNormal.Dot(Motion)/Floor.ImpactNormal.Z};
+        }
+    }
+
+    const bool Tyres=Driver && !bAirborne && RoadState.Rolling;
+    const double Ahead=Tyres ? RoadState.Ax*100. : 0., Sideways=Tyres ? RoadState.Ay*100. : 0.;
+    const bool Still=ShadyportBody::Advance(S,Spec,Wheels,Count,Skids,Points,Ahead,Sideways,Speed,Step);
+
+    int32 Down=0, Rears=0;
+    bool Resting=false;
+    for (int32 I=0;I<Points;++I) Resting|=Skids[I].Hit;
+    for (int32 I=0;I<Count;++I)
+    {
+        const auto& Wheel=Wheels[I];
+        WheelTravel[I]=float(Wheel.Travel);
+        Down+=Wheel.Down;
+        const int32 Right=Wheel.Y>0;
+        const int32 Corner=Wheel.X>0 ? Right : 2+Right+(Rears++>=2 ? 2 : 0);
+        RoadState.Load[Corner]=Wheel.Down ? float(FMath::Clamp(Wheel.Load,.15,1.8)) : 0.f;
+    }
+    bFullSupport=Down==Count;
+    bSpringsMoving=!Still;
+    // On its belly the car is not flying, and the shell scrapes in place of the tyres that hang.
+    bAirborne=!Down && !Resting;
+    if (Resting && Down<Count) Speed=FMath::FInterpConstantTo(Speed,0.f,Step,600.f*(Count-Down)/Count);
+    SuspensionTravel=0;
+    SuspensionTilt=FVector2D::ZeroVector;
+    VerticalSpeed=S.Fall;
+    PitchRate=float(S.PitchRate);
+    RollRate=S.RollRate;
+    Face.Pitch=FMath::RadiansToDegrees(S.Pitch);
+    Face.Roll=FMath::RadiansToDegrees(S.Roll);
+    To.Z=S.Z;
+}
+
+// The hull sweep only decides the way ahead. Height and tilt belong to the springs, so a wall
+// or a rough floor under the shell can never leave a car hanging.
+void AShadyportCar::SettleBody(FVector& To,const FRotator& Swept,FRotator& Face,double Height,float Step)
+{
+    Face.Yaw=Swept.Yaw;
+    const double Gap=To.Z-Height;
+    if (FMath::Abs(Gap)<.01 && Swept.Equals(Face,.01)) { HullHold=0; return; }
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(CarSettle),false,this);
+    const FQuat Pose=Face.Quaternion();
+    bool Free=true;
+    for (const auto& Shape:CollisionShapes(FleetVariant))
+    {
+        const FVector Offset=Pose.RotateVector(Shape.Centre);
+        FHitResult Hit;
+        if (GetWorld()->SweepSingleByChannel(Hit,FVector(To.X,To.Y,FMath::Max(To.Z,Height)+1.)+Offset,FVector(To.X,To.Y,Height)+Offset,
+            Pose,ECC_WorldDynamic,FCollisionShape::MakeBox(Shape.Extent-FVector(1.)),Query) && !Cast<APawn>(Hit.GetActor()) &&
+            !(Hit.GetComponent() && Hit.GetComponent()->ComponentHasTag(TEXT("RampSide"))))
+        {
+            Free=false;
+            break;
+        }
+    }
+    if (Free) { To.Z=Height; HullHold=0; return; }
+    Face=Swept;
+    if (Gap>0.) VerticalSpeed=FMath::Max(0.,VerticalSpeed);
+    PitchRate=0;
+    RollRate=0;
+    // Something under the shell that no probe saw. Put the wheels on the road plane, as on a spawn.
+    HullHold=bFullSupport ? 0.f : HullHold+Step;
+    if (HullHold>.12f)
+    {
+        HullHold=0;
+        bAirborne=false;
+        bSpringsMoving=true;
+        WheelTravel.Reset();
+    }
 }
 
 float AShadyportCar::WheelieAlpha() const
@@ -835,6 +1044,8 @@ void AShadyportCar::Tick(float Dt)
                 continue;
             }
             float Yaw=0.f;
+            // In the air nothing opposes a push, and after a pit the tyres have to answer it.
+            if (Driver && !IsMotorcycle() && (bAirborne || bTyresTakePush || RoadState.Pit>0)) TakePush();
             if (!bAirborne)
             {
                 if (bSlidingExit) ShadyportDriving::CoastSideways(Step,Speed,Rack,Slip);
@@ -861,6 +1072,7 @@ void AShadyportCar::Tick(float Dt)
                 if (Driver)
                 {
                     RoadState.Rolling=false;
+                    RoadState.Pit=FMath::Max(0.f,RoadState.Pit-Step);
                     Rack=0;
                     DriveMotion.Spin*=FMath::Exp(-.5f*Step);
                     Yaw=FMath::RadiansToDegrees(DriveMotion.Spin*Step);
@@ -891,7 +1103,7 @@ void AShadyportCar::Tick(float Dt)
                 Query.AddIgnoredActor(Ground.GetActor());
             }
             if (!bGround || Cast<AShadyportCharacter>(Ground.GetActor())
-                || Ground.ImpactPoint.Z<-1 || (Ground.ImpactPoint.Z>From.Z-42 && (!bSplitSupport || Ground.ImpactNormal.Z>.9999)) || ((!GS || !GS->bCity) && To.X>15600))
+                || Ground.ImpactPoint.Z<-1 || (Ground.ImpactPoint.Z>From.Z-(IsMotorcycle() ? 42 : 38) && (!bSplitSupport || Ground.ImpactNormal.Z>.9999)) || ((!GS || !GS->bCity) && To.X>15600))
             {
                 Speed=Slip=Rack=0;
                 ContactVelocity=FVector::ZeroVector;
@@ -905,10 +1117,23 @@ void AShadyportCar::Tick(float Dt)
             }
             To.Z=Ground.ImpactPoint.Z+73;
             TArray<FVector2D,TInlineAllocator<6>> Roads;
+            if (!IsMotorcycle() && FleetHubs.Num()>=4)
+            {
+                Roads.Init(FVector2D(-BIG_NUMBER,0.),FleetHubs.Num());
+                AdvanceBody(Step,From,To,Face,Ground,Travel*Speed+ContactVelocity,Roads);
+                const double Height=To.Z;
+                FRotator Swept=Face;
+                To=SweepDrive(From,To,Swept,Travel,Step);
+                SettleBody(To,Swept,Face,Height,Step);
+                SetActorLocationAndRotation(To,Face);
+                // Past the reach of the springs the free body takes over, with the speeds it had.
+                if (bSplitSupport || FMath::Abs(Face.Roll)>32. || FMath::Abs(Face.Pitch)>50. ||
+                    (bAirborne && (FMath::Abs(Face.Roll)>12. || FMath::Abs(RollRate)>.6))) CheckRollover(Roads);
+                DecayLent(FRotator(0,Face.Yaw+Slip,0).Vector()*Speed+ContactVelocity,Step);
+                continue;
+            }
             const double LandingRate=bAirborne ? VerticalSpeed : 0.;
-            const bool WasSplit=bSplitSupport;
-            bSplitSupport=false;
-            // Fit a support plane in yaw space. Keep the centre probe as a
+            // Two inline contacts give the pitch. Keep the centre probe as a
             // clearance constraint when the axles straddle a sharp crest.
             {
                 Face.Pitch=Face.Roll=0;
@@ -916,10 +1141,8 @@ void AShadyportCar::Tick(float Dt)
                 const int32 HubCount=FleetHubs.Num();
                 Roads.Init(FVector2D(-BIG_NUMBER,0.),HubCount);
                 TArray<FVector,TInlineAllocator<6>> Samples;
-                FVector Mean=FVector::ZeroVector;
                 int32 Count=0;
                 bool BlockedEdge=false;
-                bool DifferentPlanes=false;
                 // A newly parked car has no wheel pose yet. Use the road
                 // under its centre to seed the uphill probes, never a deck
                 // above a car approaching from the low side of a wall.
@@ -939,7 +1162,7 @@ void AShadyportCar::Tick(float Dt)
                         bAirborne ? Ground.ImpactPoint.Z+65. : Reach;
                     // A raised deck ignores the normal drive sweep. Stop at
                     // its lip when the tyre approaches from below, in either gear.
-                    if (!bAirborne && !WasSplit && Ground.ImpactNormal.Z>.9999 && !bBikeLanding)
+                    if (!bAirborne && Ground.ImpactNormal.Z>.9999 && !bBikeLanding)
                     {
                         FHitResult Lip;
                         if (GetWorld()->LineTraceSingleByChannel(Lip,Probe+FVector(0,0,275.),
@@ -964,16 +1187,12 @@ void AShadyportCar::Tick(float Dt)
                         Cast<AShadyportCar>(Road.GetActor())) continue;
                     P.Z=Road.ImpactPoint.Z-Ground.ImpactPoint.Z;
                     // Reject raised horizontal obstacles, even at a kerb.
-                    if (P.Z>(IsMotorcycle() ? 13. : 2.) && Road.ImpactNormal.Z>.9999) continue;
+                    if (P.Z>13. && Road.ImpactNormal.Z>.9999) continue;
                     if (Ground.ImpactNormal.Z>.9999 && (P.Z<-65 ||
                         (P.Z<-12 && Road.ImpactNormal.Z>.9999))) continue;
                     Roads[I]=FVector2D(Road.ImpactPoint.Z,-Road.ImpactNormal.Dot(Travel*Speed+ContactVelocity)/Road.ImpactNormal.Z);
-                    // A car crossing a single banked slab diagonally sees
-                    // different tyre heights but no unsupported side.
-                    DifferentPlanes|=FMath::Abs(Ground.ImpactNormal.Dot(Road.ImpactPoint-Ground.ImpactPoint))>4.;
                     Samples.Add(P);
                     ++Count;
-                    Mean+=P;
                 }
                 if (BlockedEdge)
                 {
@@ -984,7 +1203,7 @@ void AShadyportCar::Tick(float Dt)
                 // A tyre trace can miss at the seam between two inclined
                 // spans. Keep the bike on the centre plane in both directions
                 // so the uphill end cannot snap down into the asphalt.
-                if (IsMotorcycle() && Count<2 && !bAirborne && !WasSplit &&
+                if (Count<2 && !bAirborne &&
                     Ground.ImpactNormal.Z>.82 && Ground.ImpactNormal.Z<.9999 &&
                     BayDeck(Ground))
                 {
@@ -992,7 +1211,7 @@ void AShadyportCar::Tick(float Dt)
                     Face.Pitch=FMath::RadiansToDegrees(FMath::Atan(Grade));
                     To.Z+=73.*(FMath::Sqrt(1.+Grade*Grade)-1.);
                 }
-                else if (IsMotorcycle() && Count==2)
+                else if (Count==2)
                 {
                     // Two inline contacts define pitch, never a four-wheel roll plane.
                     const FVector Delta=Samples[1]-Samples[0];
@@ -1004,39 +1223,11 @@ void AShadyportCar::Tick(float Dt)
                             +73.*(FMath::Sqrt(1.+Grade*Grade)-1.);
                     }
                 }
-                else if (Count>=3)
-                {
-                    Mean/=Count;
-                    double XX=0,XY=0,YY=0,XZ=0,YZ=0;
-                    for (int32 I=0;I<Count;++I)
-                    {
-                        const FVector D=Samples[I]-Mean;
-                        XX+=D.X*D.X; XY+=D.X*D.Y; YY+=D.Y*D.Y;
-                        XZ+=D.X*D.Z; YZ+=D.Y*D.Z;
-                    }
-                    const double Det=XX*YY-XY*XY;
-                    if (Det>1.)
-                    {
-                        const double X=(XZ*YY-YZ*XY)/Det;
-                        const double CrossGrade=(YZ*XX-XZ*XY)/Det;
-                        bSplitSupport=DifferentPlanes && FMath::Abs(CrossGrade)>.12;
-                        const double Y=FMath::Clamp(CrossGrade,-.55,.55);
-                        Face.Pitch=FMath::RadiansToDegrees(FMath::Atan(X));
-                        Face.Roll=-FMath::RadiansToDegrees(FMath::Atan2(Y,FMath::Sqrt(1.+X*X)));
-                        double Support=Mean.Z-X*Mean.X-Y*Mean.Y;
-                        if (!bSplitSupport) Support=FMath::Max(0.,Support);
-                        // At full bump the high side carries the body. The low
-                        // wheels can then reach full droop and lose contact.
-                        for (const FVector& S:Samples)
-                            Support=FMath::Max(Support,S.Z-X*S.X-Y*S.Y-8.);
-                        To.Z+=Support+73.*(FMath::Sqrt(1.+X*X+Y*Y)-1.);
-                    }
-                }
             }
             // A bike follows both hubs over seams, and leaves a real crest
             // with the vertical velocity it gained on the approach.
             const bool FlatStep=Ground.ImpactNormal.Z>.9999 && From.Z>To.Z+12.;
-            if (!IsMotorcycle() || bAirborne || FlatStep || (Roads.Num()==2 &&
+            if (bAirborne || FlatStep || (Roads.Num()==2 &&
                 Roads[0].X>=-1. && Roads[1].X>=-1.))
             {
                 const double Gravity=GetWorld()->GetGravityZ();
@@ -1050,33 +1241,12 @@ void AShadyportCar::Tick(float Dt)
                     SurfaceNormal=RoadSpan.GetRotation().GetUpVector();
                 const double SurfaceRate=-SurfaceNormal.Dot(Travel*Speed+ContactVelocity)/
                     FMath::Max(.5,double(SurfaceNormal.Z));
-                const bool Launch=!bBikeLanding && !bSplitSupport && !bAirborne && VerticalSpeed>0 &&
+                const bool Launch=!bBikeLanding && !bAirborne && VerticalSpeed>0 &&
                     VerticalSpeed*VerticalSpeed>2.*FMath::Abs(Gravity)*4. &&
                     SurfaceRate<=0;
-                const bool Drop=!bAirborne && !bBikeLanding && !bSplitSupport && Ground.ImpactNormal.Z>.9999 &&
+                const bool Drop=!bAirborne && !bBikeLanding && Ground.ImpactNormal.Z>.9999 &&
                     FreeZ>RoadZ+12.;
-                // The last raised tyres can leave the side before the centre
-                // probe reaches the crest. Carry the body's rise across the gap.
-                const bool Edge=!bAirborne && WasSplit && VerticalSpeed>0 &&
-                    FreeZ>RoadZ+12. && FMath::Abs(Speed)>1200.f;
-                // Once the last loaded side runs out of road, the current
-                // wheel probes describe the landing, not the take-off.
-                const bool InFlight=bAirborne;
-                const bool Banked=FMath::Abs(GetActorRotation().Roll)>1.;
-                if (!IsMotorcycle() && ((WasSplit && (Drop || Edge || Launch)) || (Banked && (InFlight || Drop || Launch))))
-                {
-                    // Even a shallow bank must carry its angular momentum
-                    // until a tyre or body panel actually hits the ground.
-                    bAirborne=true;
-                    CheckRollover(Roads);
-                    if (bTumbling)
-                    {
-                        AdvanceRollover(Step);
-                        continue;
-                    }
-                    bAirborne=InFlight;
-                }
-                if (IsMotorcycle() && (Launch || Drop || bAirborne))
+                if (Launch || Drop || bAirborne)
                 {
                     if (!bAirborne)
                     {
@@ -1089,33 +1259,8 @@ void AShadyportCar::Tick(float Dt)
                     bAirborne=true;
                     bBikeLanding=false;
                 }
-                else if (Launch || Drop || Edge || (bAirborne && FreeZ>RoadZ))
-                {
-                    if (!bAirborne && !WasSplit) EdgeRollRate=0.;
-                    bAirborne=true;
-                    To.Z=FMath::Max(FreeZ,RoadZ);
-                    VerticalSpeed+=Gravity*Step;
-                    const FRotator Current=GetActorRotation();
-                    const double FlightAngle=FMath::RadiansToDegrees(FMath::Atan2(
-                        VerticalSpeed*FMath::Sign(Speed),FMath::Max(500.f,FMath::Abs(Speed))));
-                    const double RoadPitch=Face.Pitch;
-                    const double Pitch=FMath::FInterpConstantTo(Current.Pitch,FMath::Clamp(FlightAngle,-12.,12.),Step,24.);
-                    Face.Roll=Current.Roll+EdgeRollRate*Step;
-                    Face.Pitch=Pitch;
-                    if (VerticalSpeed<0)
-                    {
-                        // Limit nose and tail travel by the remaining clearance
-                        // as the leading axle meets the landing surface.
-                        const FVector Extent=CollisionExtent();
-                        const double Gap=FreeZ-RoadZ;
-                        const double Margin=FMath::RadiansToDegrees(FMath::Atan2(Gap,Extent.X));
-                        Face.Pitch=FMath::Clamp(Pitch,RoadPitch-Margin,RoadPitch+Margin);
-                    }
-                }
                 else
                 {
-                    // A change in the fitted support height (notably on three
-                    // axles) is suspension motion, not extra launch energy.
                     VerticalSpeed=SurfaceRate;
                     bAirborne=false;
                     // Spawn and teleport have no previous road pose. Start on
@@ -1129,25 +1274,9 @@ void AShadyportCar::Tick(float Dt)
                         Face.Pitch=FMath::FInterpConstantTo(GetActorRotation().Pitch,Face.Pitch,Step,PitchSpeed);
                         Face.Roll=FMath::FInterpConstantTo(GetActorRotation().Roll,Face.Roll,Step,110.);
                     }
-                    EdgeRollRate=0.;
-                    if (bSplitSupport && Roads.Num()>=4)
-                    {
-                        double Rise=0.;
-                        bool Complete=true;
-                        for (const FVector2D& Road:Roads)
-                        {
-                            if (Road.X<-1.) { Complete=false; break; }
-                            Rise+=Road.Y;
-                        }
-                        if (Complete)
-                        {
-                            VerticalSpeed=Rise/Roads.Num();
-                            EdgeRollRate=(Face.Roll-GetActorRotation().Roll)/Step;
-                        }
-                    }
                 }
             }
-            if (IsMotorcycle() && (bAirborne || bBikeLanding))
+            if (bAirborne || bBikeLanding)
             {
                 // Lift only as far as the first tyre requires. The second
                 // axle settles over subsequent steps at the suspension rate.
@@ -1183,26 +1312,14 @@ void AShadyportCar::Tick(float Dt)
                 if (!bAirborne) To.Z=FMath::Max(To.Z,Support);
             }
             const double TargetZ=To.Z;
-            // A long chassis can bottom out beyond a wheel when only one
-            // corner climbs. Keep the swept boxes clear of the TestZone floor.
-            if (!bAirborne && !IsMotorcycle() && FMath::Abs(Face.Roll)>.01)
-            {
-                const FVector LocalUp=Face.UnrotateVector(FVector::UpVector);
-                for (const auto& Shape:CollisionShapes(FleetVariant))
-                {
-                    const double Bottom=LocalUp.Dot(Shape.Centre)-LocalUp.GetAbs().Dot(Shape.Extent);
-                    To.Z=FMath::Max(To.Z,3.-Bottom);
-                }
-            }
             To=SweepDrive(From,To,Face,Travel,Step);
             if (bAirborne) To.Z=FMath::Max(To.Z,TargetZ);
             AdvanceSuspension(Step,Face,To.Z,Roads,LandingRate);
             SetActorLocationAndRotation(To,Face);
-            if (bSplitSupport && !bAirborne && !IsMotorcycle()) CheckRollover(Roads);
             DecayLent(FRotator(0,Face.Yaw+Slip,0).Vector()*Speed+ContactVelocity,Step);
         }
         LastRoadPosition=GetActorLocation();
-        if (!Speed && !bAirborne) VerticalSpeed=0;
+        if (!Speed && !bAirborne && (IsMotorcycle() || !bSpringsMoving)) VerticalSpeed=0;
         if (!Speed && ContactVelocity.IsZero()) Lent=FVector::ZeroVector;
     }
     if (HasAuthority())
@@ -1274,7 +1391,6 @@ void AShadyportCar::Tick(float Dt)
     UpdateLean(Dt);
     if ((!bTrunk || IsMotorcycle()) && !bTumbling && !bOnRoof)
     {
-        if (!IsMotorcycle()) BodyAngle.Pitch+=LeanPitch;
         BodyAngle.Roll+=LeanRoll;
     }
     if (!bTrunk && !bTumbling && !bOnRoof && ImpactAge<.42f)
@@ -1478,17 +1594,17 @@ void AShadyportCar::Tick(float Dt)
 void AShadyportCar::UpdateLean(float Dt)
 {
     if (Dt<=0) return;
+    // The springs already lean a car under its tyre forces.
+    if (!IsMotorcycle()) { LeanPitch=LeanRoll=0; return; }
     const double Yaw=Predicting ? SmoothYaw : GetActorRotation().Yaw;
     const float VisibleSpeed=DriverSpeed();
     // m/s². A crash or a teleport is not a suspension load.
     const float Along=FMath::Clamp((VisibleSpeed-LeanLastSpeed)*.01f/Dt,-22.f,22.f);
-    const float Across=FMath::Clamp(VisibleSpeed*.01f*float(FMath::DegreesToRadians(FRotator::NormalizeAxis(Yaw-LeanLastYaw)))/Dt,-26.f,26.f);
     LeanLastSpeed=VisibleSpeed;
     LeanLastYaw=Yaw;
-    // Squat under power, dive under braking and roll towards the outside of the bend.
+    // Squat under power and dive under braking.
     LeanPitch=FMath::FInterpTo(LeanPitch,Along*.075f,Dt,7.f);
     // A motorcycle banks into the turn. Smooth replicated heading steps as well.
-    if (IsMotorcycle())
     {
         const auto Arc=ShadyportBike::Curve(VisibleSpeed,Predicting ? Forecast.Rack : Rack,DriveTune(),ShadyportBike::Grip(TyreFlats()));
         const float Target=Driver && Running() ? Arc.Bank : 0.f;
@@ -1498,10 +1614,7 @@ void AShadyportCar::UpdateLean(float Dt)
         const float Deep=FMath::SmoothStep(30.f,48.f,FMath::Max(FMath::Abs(Target),FMath::Abs(LeanRoll)));
         const float Step=(FleetVariant==8 ? 345.f : 390.f)*(1.f+.32f*Deep)*Dt;
         LeanRoll+=FMath::Clamp((Target-LeanRoll)*(1.f-FMath::Exp(-Response*Dt)),-Step,Step);
-        return;
     }
-    const float Bank=-Across*.12f;
-    LeanRoll=FMath::FInterpTo(LeanRoll,Bank,Dt,7.f);
 }
 void AShadyportCar::PlaceCamera(const FShadyportCarLook& Look,FMinimalViewInfo& View) const
 {

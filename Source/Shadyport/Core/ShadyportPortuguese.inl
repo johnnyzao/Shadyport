@@ -457,7 +457,7 @@
 {TEXT("Group voice not available yet"),TEXT("Voz de grupo ainda indisponível")},
 {TEXT("ADREX"),TEXT("ADREX")},
 {TEXT("ORVEX"),TEXT("ORVEX")},
-{TEXT("25 HP + 25 temporary HP for 15 s"),TEXT("25 PV + 25 PV temporários durante 15 s")},
+{TEXT("40 HP + 25 temporary HP for 15 s"),TEXT("40 PV + 25 PV temporários durante 15 s")},
 {TEXT("Restores 80 HP over 8 s"),TEXT("Recupera 80 pontos de vida em 8 s")},
 {TEXT("Drink this in TestZone"),TEXT("Bebe isto na TestZone")},
 {TEXT("Put on a vest first"),TEXT("Veste primeiro um colete")},

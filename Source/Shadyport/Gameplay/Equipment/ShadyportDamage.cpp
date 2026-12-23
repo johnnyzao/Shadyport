@@ -1,4 +1,5 @@
 #include "ShadyportCar.h"
+#include "../Vehicles/ShadyportPit.h"
 
 #include "ShadyportRepair.h"
 #include "ShadyportDents.h"
@@ -211,6 +212,31 @@ float AShadyportCar::RotatePush(float Step)
     return Delta;
 }
 
+void AShadyportCar::TakePush()
+{
+    bTyresTakePush=false;
+    if (!YawKick && ContactVelocity.IsZero()) return;
+    const float Heading=GetActorRotation().Yaw;
+    const FVector V=FRotator(0,Heading+Slip,0).Vector()*Speed+ContactVelocity;
+    const FVector Nose=FRotator(0,Heading,0).Vector();
+    ShadyportPit::Take(V.Dot(Nose),V.Dot(FVector(-Nose.Y,Nose.X,0)),Speed,Slip,YawKick,DriveMotion);
+    ContactVelocity=FVector::ZeroVector;
+}
+
+void AShadyportCar::CheckPit(AShadyportCar& Ahead,const FVector& Arm,const FVector& AheadArm,float Closing,float Kick)
+{
+    if (!Driver || !Ahead.Driver || IsMotorcycle() || Ahead.IsMotorcycle() || bAirborne || Ahead.bAirborne ||
+        Ahead.bTumbling || Ahead.bOnRoof || Ahead.RoadState.Pit>0) return;
+    const FVector Nose=FRotator(0,GetActorRotation().Yaw,0).Vector();
+    const FVector Other=FRotator(0,Ahead.GetActorRotation().Yaw,0).Vector();
+    const float Shove=ShadyportPit::Strength(Closing,Nose.Dot(Other),Ahead.Speed,Speed,AheadArm.Dot(Other),
+        Ahead.CollisionBody().HalfLength,Arm.Dot(Nose),CollisionBody().HalfLength,Kick);
+    if (!Shove) return;
+    Ahead.RoadState.Pit=ShadyportPit::Duration;
+    Ahead.RoadState.Shove=Shove;
+    Ahead.bTyresTakePush=bTyresTakePush=true;
+}
+
 FVector AShadyportCar::ResolvePair(AShadyportCar& Other,const FHitResult& Hit,const FShadyportCarShape& Shape,
                              const FRotator& Facing,FVector Velocity,FVector Normal)
 {
@@ -239,6 +265,8 @@ FVector AShadyportCar::ResolvePair(AShadyportCar& Other,const FHitResult& Hit,co
     const FVector Push=Normal*Impulse.Normal+Tangent*Impulse.Tangent;
     ReceivePush(Velocity+Push*ModelA.InvMass(),ArmA,Push);
     Other.ReceivePush(Counter-Push*ModelB.InvMass(),ArmB,-Push);
+    CheckPit(Other,ArmA,ArmB,Closing,ShadyportDriving::SpinDegrees(Lever(ArmB,-Push),ModelB));
+    Other.CheckPit(*this,ArmB,ArmA,Closing,ShadyportDriving::SpinDegrees(Lever(ArmA,Push),ModelA));
     // Suppress repeated bumper pressure only between these two cars. A third
     // vehicle can take a separate hit in the very same simulation step.
     const bool Repeated=PairCooldowns.Contains(&Other) || Other.PairCooldowns.Contains(this);

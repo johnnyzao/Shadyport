@@ -1,4 +1,5 @@
 #include "ShadyportCar.h"
+#include "ShadyportBody.h"
 #include "Engine/World.h"
 
 void AShadyportCar::CheckRollover(TConstArrayView<FVector2D> Roads)
@@ -19,7 +20,8 @@ void AShadyportCar::CheckRollover(TConstArrayView<FVector2D> Roads)
     // unloads, before the fitted plane can lift the entire low axle.
     const bool SlowEdge=!bAirborne && FMath::Abs(Speed)<1500.f && FMath::Abs(Bank)>=19.;
     const bool Unsupported=!bAirborne && (SlowEdge || (Left!=Right && FMath::Abs(Bank)>24.));
-    const bool Released=bAirborne || Unsupported;
+    const bool Beyond=FMath::Abs(Bank)>32. || FMath::Abs(GetActorRotation().Pitch)>50.;
+    const bool Released=bAirborne || Unsupported || Beyond;
     if (!Released && (FMath::Abs(Bank)<21. || FMath::Abs(Speed)<100.)) return;
 
     // Measure both sides, including the middle axle. A missing probe is
@@ -51,9 +53,9 @@ void AShadyportCar::CheckRollover(TConstArrayView<FVector2D> Roads)
     const double Lift=FMath::Sqrt(Radius2)-Half*FMath::Sin(Angle)-Height*FMath::Cos(Angle);
     // d(atan(height difference / track))/dt, from the measured tyre planes.
     // With equal ramp velocities both sides rise together, with zero roll.
-    const double Omega=Released ? FMath::DegreesToRadians(EdgeRollRate) :
+    const double Omega=Released ? RollRate :
         Delta/Width*FMath::Square(FMath::Cos(Angle));
-    const double Gravity=FMath::Abs(GetWorld()->GetGravityZ());
+    const double Gravity=ShadyportBody::Gravity;
     // Allow for the four centimetres absorbed by suspension extension.
     if (!Released && .5*Radius2*Omega*Omega<Gravity*(Lift+4.)) return;
 
@@ -85,10 +87,11 @@ void AShadyportCar::CheckRollover(TConstArrayView<FVector2D> Roads)
         XX+=X*X;
         XRise+=X*(Roads[I].Y-MeanRise);
     }
-    const FVector InitialRollSpin=Released ? FVector(-Omega,0.,0.) :
+    const FVector InitialRollSpin=Released ? FVector(-Omega,-PitchRate,0.) :
         FVector(-Omega,-XRise/FMath::Max(1.,XX),0.);
-    TumbleMomentum=Q.RotateVector(TumbleInertia*(InitialRollSpin+Q.UnrotateVector(FVector::UpVector)*FMath::DegreesToRadians(double(YawKick))));
+    TumbleMomentum=Q.RotateVector(TumbleInertia*(InitialRollSpin+Q.UnrotateVector(FVector::UpVector)*(FMath::DegreesToRadians(double(YawKick))+DriveMotion.Spin)));
     ContactVelocity=FVector::ZeroVector;
+    DriveMotion.Spin=0;
     YawKick=Slip=0;
     TumbleRest=0.;
 #if !UE_BUILD_SHIPPING
@@ -141,7 +144,7 @@ void AShadyportCar::AdvanceRollover(float Step)
     const FQuat Mid=Rotate(Angular(Start,TumbleMomentum),Step*.5);
     const FQuat Q=Rotate(Angular(Mid,TumbleMomentum),Step);
     const FVector Up=Q.UnrotateVector(FVector::UpVector);
-    const FVector Gravity(0,0,GetWorld()->GetGravityZ());
+    const FVector Gravity(0,0,IsMotorcycle() ? GetWorld()->GetGravityZ() : -ShadyportBody::Gravity);
     FVector To=From+Start.RotateVector(TumbleCentre)-Q.RotateVector(TumbleCentre)
         +(TumbleVelocity+Gravity*(.5*Step))*Step;
     TumbleVelocity+=Gravity*Step;

@@ -19,8 +19,8 @@ namespace ShadyportTrade
     constexpr int Adrenaline=22, Regenerator=23;
     constexpr bool TrialKit(int Id) { return Id==Adrenaline || Id==Regenerator; }
     static_assert(Count<=Adrenaline);
-    constexpr double KitSeconds=2.5, AdrenalineDuration=15., AdrenalineCooldown=45., RegenDuration=8., PillsDuration=4.;
-    constexpr int AdrenalineHeal=25, AdrenalineBonus=25, RegenTotal=80;
+    constexpr double KitSeconds=2.5, AdrenalineDuration=15., AdrenalineCooldown=AdrenalineDuration, RegenDuration=8., PillsDuration=4.;
+    constexpr int AdrenalineHeal=40, AdrenalineBonus=25, RegenTotal=80;
 
     // First stock ID in legacy profiles.
     constexpr int FirstStock=RetiredRadio;

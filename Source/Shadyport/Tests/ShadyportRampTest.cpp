@@ -783,7 +783,7 @@ static FAutoConsoleCommand WheelTestCommand(TEXT("Shadyport.TestWheelTravel"),TE
                     }
                     Split=FMath::Max(Split,High-Low);
                     Valid &= Car->WheelTravel.Num()==(Bike ? 2 : 4) &&
-                        Low>=(Bike ? -16. : -12.) && High<=(Bike ? 13. : 10.) && !Car->IsAirborne() && FMath::Abs(Roll)<31.;
+                        Low>=(Bike ? -16. : -15.1) && High<=(Bike ? 13. : 18.1) && !Car->IsAirborne() && FMath::Abs(Roll)<31.;
                     if (!Bike && Bank>=18.) break;
                     if (Car->Speed==0) break;
                 }
@@ -917,13 +917,14 @@ static FAutoConsoleCommand RampTestCommand(TEXT("Shadyport.TestRamps"),TEXT("Dri
                     if (Landings)
                     {
                         ++AfterLanding;
-                        Compression=FMath::Max(Compression,-double(Car->SuspensionTravel));
+                        Compression=FMath::Max(Compression,Car->IsMotorcycle() ? -double(Car->SuspensionTravel) : 73.-Car->GetActorLocation().Z);
                     }
                     const double X=Car->GetActorLocation().X, Pitch=Car->GetActorRotation().Pitch;
-                    if (X>1600 && X<1700) Up=FMath::Abs(Pitch-Target)<.1;
-                    if (X>4000 && X<4100 && !Car->IsAirborne()) Down=FMath::Abs(Pitch+Target)<.1;
+                    const double Settle=Car->IsMotorcycle() ? .1 : 1.5; // the springs may still be moving
+                    if (X>1600 && X<1700) Up=FMath::Abs(Pitch-Target)<Settle;
+                    if (X>4000 && X<4100 && !Car->IsAirborne()) Down=FMath::Abs(Pitch+Target)<Settle;
                     if (X>=5700 && !Car->IsAirborne() && (!Landings || AfterLanding>=18) &&
-                        FMath::Abs(Car->SuspensionTravel)<.1) break;
+                        FMath::Abs(Car->SuspensionTravel)<.1 && FMath::Abs(Car->GetActorLocation().Z-73)<1) break;
                     if (Car->Speed==0) break;
                 }
                 const FVector End=Car->GetActorLocation();

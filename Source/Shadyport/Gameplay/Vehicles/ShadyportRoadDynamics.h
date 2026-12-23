@@ -9,6 +9,8 @@ namespace ShadyportRoad
     {
         float Load[6]={1,1,1,1,1,1}; // Front pair, rear pair, optional tandem pair. Bikes use slots 0 and 2.
         float WheelSpeed[6]={};
+        // A hit on the tail: seconds left and signed strength. See ShadyportPit.h.
+        float Pit=0, Shove=0;
         float Lock=0, Shift=0, Cooldown=0, Ax=0, Ay=0;
         int Gear=0;
         bool Rolling=false, Burnout=false;

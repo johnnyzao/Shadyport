@@ -59,6 +59,30 @@ Bodywork in contact with the ground dissipates horizontal speed according to the
 
 In the TestZone, Development 3570, 433 trials passed in `output/scrapeRamp4/patio.log`. The 42 SCRAPE cases of Shadyport.TestRollRecovery release the Lambo at 60, 80, 100, 110, 120, 130 and 140 km/h on both edges, at 30, 60 and 120 Hz, without pedals. The distance starts at the first impact recorded on a door or the roof and ends when the car stops or control returns to the wheels. Six passes did not record that impact. On the right edge at 60 Hz, the entry at 100 km/h gave 33.52 m to a stop, against 47.22 m in `output/scrapeRamp2/patio.log`.
 
+## Pit and push in flight · 23 December 2026
+
+At the player's request, a nose against the tail of a car ahead now turns it around. Damage, dents and collision sounds did not change. The rules are in `ShadyportPit.h`.
+
+- **When.** Both cars have a driver, stand on their wheels and go the same way, within 40°. The contact is on the last third of the car ahead and on the front of the other. Their speeds add up to at least 79 km/h and they close at 6 km/h or more. Motorcycles, empty cars, centred pushes and touches on the door or the nose keep the ordinary collision.
+- **What.** For 0.5 s the steering of the car ahead locks towards the side the hit turns it, and its rear tyres lose up to 60% of their side grip. In the next 0.5 s the player has the wheel back and the grip returns. The push goes into the speed, slip and spin that the tyres use, for both cars. A harder hit has more effect.
+- **Network.** The server decides. While it lasts, the driver of the car ahead sees the server's movement instead of the local prediction.
+- **In flight.** A push in the air no longer fades by itself, and the player has no control of a car in the air. Height and tilt follow the section below.
+
+`Tests/FleetPit.cpp` runs outside Unreal with the game's own headers. It passed 2400 pits with the ten cars at 30, 60 and 120 Hz. With the throttle held and the Stern as the car behind, a tap at 60 km/h turns the car 51° to 109° and one at 110 km/h turns it 82° to 145°. It covers one contact and not the two bodies pressing on each other. The pit and the network were not tested in the game.
+
+## Rigid body on four springs · 23 December 2026
+
+At the player's request, height, pitch and roll of the ten cars now come from one rigid body on four springs, in `ShadyportBody.h`. Speed, slip and steering still come from the tyre model. Motorcycles did not change.
+
+- **Springs.** Each car has its own stiffness, damping, travel, centre of mass and inertia. The tyres push below the centre of mass, so the car leans in bends and dives under braking by itself. The old visual lean of the cars was removed.
+- **Gravity.** 10 m/s² for cars, on the springs, in flight and in a rollover. Characters and motorcycles keep the gravity of the world.
+- **In flight.** The car leaves with the speeds it had and gravity acts on it while a wheel still touches. With a wheel off the ground the rotation loses 0.7 per second. The downforce also acts in the air.
+- **Contact.** The lowest corners of the shell push and turn the car until its wheels are down. The hull sweep no longer holds the height of a car. Before this, a car that landed on a bumper or a sill stayed there without brakes or steering.
+- **Rollover.** Past 32° of roll, or in the air with 12° of roll or 0.6 rad/s, the rollover calculation takes over with the same speeds.
+- **Walls.** A corner that turned into a wall slides out along it instead of stopping the car dead. Damage, dents and collision sounds did not change.
+
+`Tests/FleetBody.cpp` runs the same header outside Unreal, with 1280 cases of the ten cars: rest, drops, bends, braking, crests, ledges, side slopes, tilted landings, ramp sides and parking half over a step. After a tilted landing all four wheels were down for good in 0.33 s at most. It does not cover the engine traces, the hull sweep or the network, and the cars were not driven in the game with it.
+
 ## Control in flight and recovery on the move · 21 December 2026
 
 On both motorcycles, Shift raises the front and Ctrl lowers the front in flight. Shift keeps the same force with or without W. The two tilt keys together cancel each other out. W and S act on the pedals and A/D only allows turning with support on the ground. When moving on the ground, Shift asks for a wheelie when the speed allows it. The inputs use the rebindable driving actions. The angular velocity responds progressively according to the mass and the wheelbase. The tilt is limited to 34° longitudinally and 30° to each side. The trajectory of the centre follows the jump. On contact with the ground, the tyres and the ends of the fairing count.

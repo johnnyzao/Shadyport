@@ -70,18 +70,18 @@ with open(out/'stdout.log','wb') as stdout:
         time.sleep(1)
         probe.screenshot(out,"adrenaline")
         state=finish()
-        assert state["hp"]==55 and state["bonus"]==25,state
+        assert state["hp"]==70 and state["bonus"]==25,state
         check(22,0)
         probe.screenshot(out,"boost")
         check(22,"grant")
         assert not check(22,"use")["applying"]
         check(22,1)
         state=probe.until(lambda s:not s["bonus"],"expiry",120)
-        assert state["hp"]==55 and not check(22,"use")["applying"],state
-        print("PASS Adrenaline 30 to 55 + 25, expiry, cooldown",flush=True)
-        # Keep the same life and the same item while the server cooldown runs out.
+        assert state["hp"]==70,state
+        print("PASS Adrenaline 30 to 70 + 25, expiry, cooldown",flush=True)
+        # The cooldown ends with the bonus: same life, same item.
         probe.run("health 100")
-        deadline=time.monotonic()+180
+        deadline=time.monotonic()+20
         while not check(22,"use")["applying"]:
             assert time.monotonic()<deadline, "Adrenaline never became available"
             time.sleep(1)

@@ -1,5 +1,6 @@
 #pragma once
 #include "ShadyportRoadDynamics.h"
+#include "ShadyportPit.h"
 
 namespace ShadyportRoad
 {
@@ -30,7 +31,16 @@ namespace ShadyportRoad
             const float ratio=Cap(Abs(u)/(u<0 ? tune.ReverseSpeed*.01f : top),0.f,1.f);
             const float limit=LockLimit(u,ratio,car);
             const float rate=Degree*(154.f-76.f*ratio)*car.Steering;
-            q.Lock=Approach(q.Lock,steer*limit,h*rate);
+            // A hit on the tail takes the wheel for a moment, past the high-speed lock limit.
+            const bool forced=q.Pit>ShadyportPit::Recover;
+            const float pit=ShadyportPit::Weight(q.Pit,q.Shove);
+            if (forced)
+            {
+                const float full=Degree*ShadyportPit::Lock*car.Steering*pit, reach=full>limit ? full : limit;
+                q.Lock=Approach(q.Lock,q.Shove<0 ? -reach : reach,h*Degree*ShadyportPit::LockRate);
+            }
+            else q.Lock=Approach(q.Lock,steer*limit,h*rate);
+            q.Pit=Approach(q.Pit,0,h);
             rack=Cap(q.Lock/limit,-1.f,1.f)*(1.f-.65f*lift);
             // The rider cannot hold a curvature whose lateral demand exceeds
             // the two contact patches. Preserve full fork travel at low speed.
@@ -84,7 +94,7 @@ namespace ShadyportRoad
                 const float request=share*(q.Burnout ? (nose ? 0.f : 16.f) : drive*(nose ? car.Drive : 1.f-car.Drive));
                 const float grip=load*(bike ? gripScale : (nose ? car.FrontGrip : car.RearGrip))*(1-.64f*damage[i>=4 ? i-2 : i]);
                 const float mx=bike ? grip*1.86f : grip;
-                const float my=bike ? grip*(nose ? 1.73f : 1.84f) : grip;
+                const float my=bike ? grip*(nose ? 1.73f : 1.84f) : nose ? grip : grip*(1.f-ShadyportPit::RearLoss*pit);
                 float& w=q.WheelSpeed[i];
                 const float ref=Abs(along)+2.f;
                 const float target=along+ref*.12f*Cap(request/mx,-1.6f,1.6f);
@@ -128,7 +138,7 @@ namespace ShadyportRoad
                 spin+=h*18.f*(target+rear*correction-spin);
             }
             // Damp the return swing only while the rear is sliding away.
-            if (!bike && id!=7 && !hand && steer==0 && spin*v<0)
+            if (!bike && id!=7 && !hand && steer==0 && spin*v<0 && q.Pit<=0)
                 spin=Approach(spin,0,h*Abs(spin)*8.f*Cap(Abs(v)*.5f,0.f,1.f));
             const float angle=spin*h, f=u+ax*h, side=v+ay*h;
             u=f*Cos(angle)+side*Sin(angle);

@@ -4,7 +4,8 @@ void AShadyportCar::ResetSuspension()
 {
     WheeliePeak=0.f;
     VerticalSpeed=SuspensionTravel=0;
-    EdgeRollRate=0;
+    RollRate=0;
+    PitchRate=HullHold=0;
     BikePitchRate=BikeRollRate=FreeDriveSpeed=0.;
     bBikeLanding=false;
     bAirborne=bSpringsMoving=bSplitSupport=false;

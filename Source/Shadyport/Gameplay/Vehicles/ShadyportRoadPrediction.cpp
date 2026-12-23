@@ -44,7 +44,8 @@ bool AShadyportCar::AcceptRoadInput(uint32 Command,FShadyportRoadAck& Ack)
     Ack.Command=Command;
     const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
     Ack.Supported=GS && GS->Elapsed()>=0 && Now>=DriveReadyAt && bFullSupport &&
-        !bOpen && !bAirborne && !bTumbling && !bOnRoof && ImpactAge>.2f && ContactVelocity.IsNearlyZero(5.f);
+        !bOpen && !bAirborne && !bTumbling && !bOnRoof && ImpactAge>.2f && ContactVelocity.IsNearlyZero(5.f) &&
+        RoadState.Pit<=0;
     Ack.Position=GetActorLocation();
     Ack.Yaw=GetActorRotation().Yaw;
     Ack.Speed=Speed;

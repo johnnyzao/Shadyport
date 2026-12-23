@@ -278,6 +278,10 @@ private:
     uint64 VisibleSideFolds=0;
     uint8 VisibleIntegrity=100;
     float YawKick=0;
+    // The next driven step hands a pit push to the tyres.
+    bool bTyresTakePush=false;
+    void TakePush();
+    void CheckPit(AShadyportCar& Ahead,const FVector& Arm,const FVector& AheadArm,float Closing,float Kick);
     TMap<TWeakObjectPtr<AShadyportCar>,float> PairCooldowns;
     float BurstAge=10;
     float SmokeAge=0;
@@ -406,11 +410,16 @@ private:
     float SmoothYaw=0;
     bool bAirborne=false;
     double VerticalSpeed=0;
-    double EdgeRollRate=0; // degrees/s, carried from asymmetric support
+    float PitchRate=0; // radians/s of a car on its springs or in flight
+    float HullHold=0; // seconds held up by something under the shell
+    double RollRate=0; // radians/s
     double BikePitchRate=0.,BikeRollRate=0.;
     bool bBikeLanding=false;
     double FreeDriveSpeed=0.;
     void AdvanceBikeFlight(double Step,FRotator& Face);
+    void AdvanceBody(float Step,const FVector& From,FVector& To,FRotator& Face,const FHitResult& Ground,
+        const FVector& Motion,TArrayView<FVector2D> Roads);
+    void SettleBody(FVector& To,const FRotator& Swept,FRotator& Face,double Height,float Step);
     bool bSpringsMoving=false, bSplitSupport=false;
     FVector TumbleMomentum=FVector::ZeroVector; // world angular momentum / mass
     FVector TumbleVelocity=FVector::ZeroVector;

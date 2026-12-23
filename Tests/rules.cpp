@@ -804,6 +804,8 @@ extern "C" int RunTests()
         PlateStock.Pack=Duffel1;
         CHECK(Stack(Plate)==5 && Stack(MedicKit)==3 && Stack(RepairKit)==3 && Stack(Cocaine)==10 && Stack(Syringe)==1 && Stack(Pills)==6 &&
             Stack(Adrenaline)==5 && Stack(Regenerator)==5);
+        // ADREX is ready again when its bonus ends, as ORVEX is when its recovery ends.
+        static_assert(AdrenalineDuration==15. && AdrenalineCooldown==AdrenalineDuration);
         // Five plates fill one space and the sixth opens another. Twenty-nine goods leave room for a single stack.
         PlateStock.Credits=6*Price[Plate];
         for (int I=0;I<5;++I) CHECK(Order(PlateStock,Plate,29)==Ok && PlateStock.Used()==1);

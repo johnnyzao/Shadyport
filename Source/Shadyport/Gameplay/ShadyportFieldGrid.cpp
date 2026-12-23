@@ -89,7 +89,7 @@ namespace
         if (IsUtility(Kind)) return {TEXT("Utility"),2,1,1};
         if (IsAmmo(Kind)) return {TEXT("Ammunition"),Uncommon,1,1};
         if (IsPouch(Kind)) return {PouchDetails[Kind-PouchBase],uint8(Epic+Kind-PouchBase),1,1};
-        if (Kind==ShadyportTrade::Adrenaline) return {TEXT("25 HP + 25 temporary HP for 15 s"),Legendary,1,1};
+        if (Kind==ShadyportTrade::Adrenaline) return {TEXT("40 HP + 25 temporary HP for 15 s"),Legendary,1,1};
         if (Kind==ShadyportTrade::Regenerator) return {TEXT("Restores 80 HP over 8 s"),Legendary,1,1};
         if (ShadyportTrade::Valid(Kind)) return TradeTraits[Kind];
         if (IsWeapon(Kind))
