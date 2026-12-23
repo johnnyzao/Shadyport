@@ -260,12 +260,16 @@ namespace ShadyportTestTownParts
             Light->MaxDistanceFadeRange=800.f;
             Light->RegisterComponent();
         }
+        static UStaticMesh* Weapon(const TCHAR* Id)
+        {
+            for (const auto& Each : Shipyard::Designs)
+                if (FCString::Strcmp(Each.Id,Id)==0) return LoadObject<UStaticMesh>(nullptr,*Each.MeshPath());
+            return nullptr;
+        }
         // A weapon of the game lying on its side, with the middle of its silhouette at X,Y.
         void Gun(const TCHAR* Id,double X,double Y,double Z,double Yaw,bool bFlip)
         {
-            const Shipyard::FDesign* Design=nullptr;
-            for (const auto& Each : Shipyard::Designs) if (FCString::Strcmp(Each.Id,Id)==0) Design=&Each;
-            auto* Mesh=Design ? LoadObject<UStaticMesh>(nullptr,*Design->MeshPath()) : nullptr;
+            auto* Mesh=Weapon(Id);
             if (!Mesh) return;
             const double Side=bFlip ? -1. : 1.;
             const FQuat Lie=FRotator(0,Yaw,0).Quaternion()*FMatrix(FVector(Side,0,0),FVector(0,0,Side),FVector(0,-1,0),FVector::ZeroVector).ToQuat();
@@ -273,6 +277,18 @@ namespace ShadyportTestTownParts
             const FBox Laid=Bounds.TransformBy(FTransform(Lie));
             const FVector Middle=Lie.RotateVector(Bounds.GetCenter());
             Single(Mesh,FTransform(Lie,FVector(X-Middle.X,Y-Middle.Y,Z-Laid.Min.Z)),false,1800);
+        }
+        // The same, upright on a wall board: X,Y on its face, Z the middle of the silhouette. Its right side rests on the board.
+        void Hung(const TCHAR* Id,double X,double Y,double Z,double Yaw)
+        {
+            auto* Mesh=Weapon(Id);
+            if (!Mesh) return;
+            const FRotator Turn(0,Yaw,0);
+            const FBox Bounds=Mesh->GetBoundingBox();
+            const FVector Middle=Bounds.GetCenter();
+            // The dots of the board stand a millimetre out of it.
+            const FVector Touch=Turn.RotateVector(FVector(Middle.X,Bounds.Max.Y+.3,Middle.Z));
+            Single(Mesh,FTransform(Turn,FVector(X,Y,Z)-Touch),false,1800);
         }
         // The final mesh when it has been imported, with its own collision. Until then a plain block of the same size.
         void Prop(const TCHAR* Asset,double X,double Y,double Yaw,double Width,double Depth,double Height,const TCHAR* Finish)
@@ -321,6 +337,7 @@ void ShadyportTestTown::Build(AActor& Owner)
 #define TOWN_INTERIOR(Name,X,Y) Town.Interior(TEXT(#Name),X,Y);
 #define TOWN_LAMP(X,Y,Z,Reach,Candelas) Town.Lamp(X,Y,Z,Reach,Candelas);
 #define TOWN_GUN(Id,X,Y,Z,Yaw,Flip) Town.Gun(TEXT(#Id),X,Y,Z,Yaw,Flip!=0);
+#define TOWN_HUNG(Id,X,Y,Z,Yaw) Town.Hung(TEXT(#Id),X,Y,Z,Yaw);
 #define TOWN_PROP(Asset,X,Y,Yaw,W,D,H,Finish) Town.Prop(TEXT(#Asset),X,Y,Yaw,W,D,H,TEXT(#Finish));
 #include "ShadyportTestTownPlan.inl"
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TESTZONE town solids=%d paints=%d props=%d pieces=%d city=%d"),

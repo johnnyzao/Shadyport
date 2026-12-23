@@ -687,22 +687,7 @@ def car_picture(s, u, v, w=120, h=66, paint="salmon", back="pearl"):
             q(c, o, *[(x + r * math.cos(k * math.pi / 6), .25 + r * W / H * math.sin(k * math.pi / 6)) for k in range(12)])
 
 
-def long_gun(s, u, v, size=92, stock=WOOD, scope=False, kind=0):
-    """Outline of a rifle on two pegs, only shop decoration."""
-    k = size / 100
-    b = lambda mat, x0, y0, x1, y1, o=5: s.block(mat, u + (x0 - 50) * k, v + y0 * k, u + (x1 - 50) * k, v + y1 * k, 3, 3 + o)
-    b(DARK, 34, 0, 68, 7); b(DARK, 68, 2, 100, 5, 3); b(stock, 66 if kind else 60, -3, 84, 2, 6)
-    s.m.poly(stock, *[s.at(u + (x - 50) * k, v + y * k, 7) for x, y in ((0, -9), (8, -9), (34, 0), (34, 7), (0, 6))])
-    s.m.poly(stock, *[s.at(u + (x - 50) * k, v + y * k, 7) for x, y in ((36, -13), (42, -13), (45, 0), (39, 0))])
-    if kind:
-        b(DARK, 50, -15, 57, 0, 4)
-    if scope:
-        b(DARK, 42, 9, 62, 14, 4); b("Gloss:steel", 46, 7, 48, 9, 3); b("Gloss:steel", 57, 7, 59, 9, 3)
-    for x in (30, 72):
-        b("Gloss:brass", x, -4, x + 2, -1, 9)
-
-
-def pegboard(s, u, v, w, h, colour=F + "oat"):
+def pegboard(s, u, v, w, h, colour):
     s.block(OAK, u - w / 2 - 3, v - 3, u + w / 2 + 3, v + h + 3, 0, 2.4); s.block(colour, u - w / 2, v, u + w / 2, v + h, 2.4, 3)
     if s.m.level == 0:
         for i in range(int(w / 16)):
@@ -1127,6 +1112,32 @@ def market(m):
 GUNS = [("KA47", 26, -208, 82), ("MK4A", 26, -100, 98), ("MX7", 26, 0, 84), ("VX9", 26, 100, 96), ("GR12", 26, 205, 84),
         ("AWX", -36, -120, 90), ("R880", -36, 130, 90), ("PX9S", -40, -196, 60), ("DesertHawk", -40, 200, 118)]
 
+# The boards with weapons of the game, by wall: middle along the wall in room coordinates, base, width, height.
+BOARDS = {0: (0, 218, 560, 124), 1: (-230, 232, 340, 112), 3: (-190, 214, 420, 130)}
+# What hangs on them, at real size: name, wall, middle along the wall, height of the middle. TOWN_HUNG repeats it: change both.
+HUNG = [("KA47", 0, -185, 319), ("AWX", 0, 0, 319), ("MK4A", 0, 185, 319),
+        ("VX9", 0, -185, 280), ("R880", 0, 0, 280), ("GR12", 0, 185, 280),
+        ("PX9S", 0, -185, 241), ("MX7", 0, 0, 241), ("DesertHawk", 0, 185, 241),
+        ("AWX", 1, -148, 309), ("VX9", 1, -312, 309), ("R880", 1, -148, 267), ("MX7", 1, -312, 267),
+        ("AWX", 3, -290, 316), ("VX9", 3, -90, 316), ("R880", 3, -290, 272), ("MX7", 3, -90, 272), ("PX9S", 3, -290, 235), ("DesertHawk", 3, -90, 235)]
+# Measured on the meshes: length, height, how far the pegs stand out, and two places from the middle where they carry it.
+HELD = {"KA47": (88, 29.4, 10, ((-27, 1.8), (20, 5.4))), "MK4A": (84, 32.4, 10, ((-29, -.3), (19, 3.7))),
+        "MX7": (58.9, 32.8, 9, ((-19, 3.1), (11, 3.6))), "VX9": (84, 30.3, 10, ((-27.5, 5.4), (14.5, 4.4))),
+        "GR12": (84.2, 33, 15, ((-29, 1.3), (19, 2.3))), "AWX": (118, 29.6, 13, ((-50, -12.5), (27, -6.1))),
+        "R880": (97, 21, 9, ((-30, -4), (22, .1))), "PX9S": (37.1, 17.5, 7, ((-7.5, -1.1), (10, 4.4))),
+        "DesertHawk": (27, 15.8, 8, ((-2, -1.3), (8, 2.5)))}
+
+
+def weapon_board(r, side):
+    """Board with the pegs of its weapons. The weapons are the models of the game (HUNG), muzzle to the left."""
+    s, (along, base, w, h) = r.s[side], BOARDS[side]
+    pegboard(s, s.U(along), base, w, h, F + ("oat" if side == 3 else "garage"))
+    if s.m.level == 0:
+        for name, wall, x, z in HUNG:
+            if wall == side:
+                for dx, dz in HELD[name][3]:
+                    s.block("Gloss:brass", s.U(x) + dx - .6, z + dz - 1.2, s.U(x) + dx + .6, z + dz, 3, 3 + HELD[name][2])
+
 
 def ammo_box(p, colour, size=0, full=True):
     """Open box of rounds: 0 a metal can, 1 a carton of pistol rounds, 2 shotgun shells."""
@@ -1213,15 +1224,10 @@ def guns(m):
     r.shell("Wall:ivory", "Wall:shade", 120, beams=F + "walnut", cornice=F + "walnut", skirt=F + "walnut", rail=F + "walnut", frame=F + "walnut")
     r.boards(("deep1", "deep2", "deep3"))
     px, back, mx, front = r.s
-    pegboard(front, front.U(-190), 214, 420, 130)
-    for i in range(3):
-        for j in range(2):
-            long_gun(front, front.U(-190) + (j - .5) * 200, 232 + i * 42, 150 - i * 12, (WOOD, OAK, DARK)[(i + j) % 3], i == 1, (i + j) % 2)
+    weapon_board(r, 3)
     for x in (-350, -30):
         rack(front.put(x, 0), 100, 150, 40, 4, F + "walnut", "ammo", int(-x))
-    pegboard(back, back.U(-230), 232, 340, 112, F + "garage")
-    for j in range(2):
-        long_gun(back, back.U(-230) + (j - .5) * 164, 290, 146, WOOD if j else DARK, bool(j), 1 - j); long_gun(back, back.U(-230) + (j - .5) * 164, 250, 120, OAK if j else WOOD, False, j)
+    weapon_board(r, 1)
     for x, tone in ((-430, "tomato"),):
         s, u = back, back.U(x)
         s.block(OAK, u - 38, 130, u + 38, 214, 0, 2)
@@ -1242,9 +1248,7 @@ def guns(m):
     for i, (x, y) in enumerate(((-46, 58), (-40, 66), (-49, 70), (-34, 60), (-44, -226), (-36, -220), (-50, -218), (-46, 218), (-38, 224), (-50, 228))):
         round_down(q.to(x, y, 1.4, i * 67), 5.4 if i < 7 else 7.4)
     # Wall behind the seller
-    pegboard(px, px.U(0), 218, 560, 124, F + "garage")
-    for i, (u, v, size, kind) in enumerate(((-185, 322, 150, 0), (0, 322, 165, 1), (185, 322, 150, 0), (-185, 282, 140, 1), (0, 282, 150, 0), (185, 282, 140, 1), (-185, 242, 130, 0), (0, 242, 140, 1), (185, 242, 130, 0))):
-        long_gun(px, px.U(u), v, size, (WOOD, OAK, DARK)[i % 3], i % 4 == 1, kind)
+    weapon_board(r, 0)
     for x, seed in ((-150, 7), (150, 19)):
         k = r.at(440, x, 0, 180); k.box(WOOD, -34, -140, 2, 26, 140, 74, True); k.box(OAK, -34, -143, 74, 29, 143, 79, c=1); k.solid(-34, -143, 0, 29, 143, 79)
         for j in range(6):

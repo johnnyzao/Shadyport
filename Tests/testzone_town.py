@@ -175,7 +175,7 @@ missing = set(blocks) ^ {name for name in models if models[name]}
 if missing:
     fail("blocks and models differ:", sorted(missing))
 
-dressed, lamps, guns = [], [], []
+dressed, lamps, guns, hung = [], [], [], []
 solids, rooms, ground, buildings, skirts, obstacles = [], [], [], [], [], []   # name, rect, base, top
 for kind, v in entries:
     if kind == "GROUND":
@@ -219,6 +219,8 @@ for kind, v in entries:
         lamps.append(tuple(map(float, v[:3])))
     elif kind == "GUN":
         guns.append((v[0], float(v[1]), float(v[2])))
+    elif kind == "HUNG":
+        hung.append((v[0], *map(float, v[1:])))
     elif kind == "PROP":
         x, y, yaw, w, d, h = map(float, v[1:7])
         solids.append((f"prop {v[0]} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw), 0, h))
@@ -336,6 +338,40 @@ for x, y, z in lamps:
         fail("lamp outside a room", x, y)
 if sorted(g[0] for g in guns) != sorted(g[0] for g in interiors.GUNS):
     fail("the table does not hold the nine weapons")
+
+# The boards: the weapons of the plan stand on the face of the board where rooms.py puts their pegs, inside it and apart.
+shop = next((info for name, info in rooms if name.strip(chr(34)) == "GUN SHOP"), None)
+if not shop or not hung:
+    fail("the gun shop or its wall weapons are missing")
+else:
+    face = [shop[2] / 2 - 24, shop[3] / 2 - 24]   # wall 20, dressing 1, board 3
+    place = {0: lambda a: (face[0], a, -90), 1: lambda a: (a, face[1], 0), 3: lambda a: (a, -face[1], 180)}
+    want = [(n, shop[0] + place[s](a)[0], shop[1] + place[s](a)[1], z, place[s](a)[2]) for n, s, a, z in interiors.HUNG]
+    if sorted(hung) != sorted(want):
+        fail("wall weapons differ between the plan and rooms.py", sorted(set(hung) ^ set(want)))
+    if sorted(n for n, s, _, _ in interiors.HUNG if s == 0) != sorted(g[0] for g in interiors.GUNS):
+        fail("the large board does not show the nine weapons")
+    for side, (along, base, w, h) in interiors.BOARDS.items():
+        spots = [(n, (a - interiors.HELD[n][0] / 2, z - interiors.HELD[n][1] / 2, a + interiors.HELD[n][0] / 2, z + interiors.HELD[n][1] / 2))
+                 for n, s, a, z in interiors.HUNG if s == side]
+        for i, (n, r) in enumerate(spots):
+            if r[0] < along - w / 2 + 3 or r[2] > along + w / 2 - 3 or r[1] < base + 3 or r[3] > base + h - 3:
+                fail(n, "hangs out of its board", *[round(q, 1) for q in r])
+            # Nothing solid of the shop, such as the shelves under the boards, reaches the weapon
+            a, deep = (r[0] + r[2]) / 2, interiors.HELD[n][2] + 3
+            x, y, turn = place[side](a)
+            x, y = (x - deep / 2, y) if side == 0 else (x, y - math.copysign(deep / 2, y))
+            spot = rect(shop[0] + x, shop[1] + y, interiors.HELD[n][0], deep, turn)
+            inside = [("dressing", rect(shop[0] + (b[0] + b[3]) / 2, shop[1] + (b[1] + b[4]) / 2, b[3] - b[0], b[4] - b[1]), b[2], b[5]) for b in interiors.solids("Guns")]
+            for other, q, low, high in inside + [o for o in solids if not o[0].startswith(("room", "building"))]:
+                if low < r[3] and high > r[1] and hit(spot, q):
+                    fail(n, "on the board runs into", other)
+            # The EQUIPMENT plate of ShadyportBlockScene.cpp starts at 345.5
+            if side == 0 and r[3] > 342:
+                fail(n, "runs under the sign")
+            for other, q in spots[i + 1:]:
+                if hit(r, q, -3):
+                    fail(n, "is too close to", other, "on the board")
 
 steps = sorted(top for n, r, b, top in solids if n.startswith("solid -9510") and b == 0)
 if any(b - a > 45 for a, b in zip([0] + steps, steps)):

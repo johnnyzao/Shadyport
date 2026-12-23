@@ -9,7 +9,7 @@ Coordinates are centimetres from `FShadyportBlock::Origin`; +X points at the tar
 | Area | Contents |
 |---|---|
 | Centre | City blocks around the village crossroads and the middle street: four houses, a flat with a roof terrace and outside stairs, the market, a drive-in warehouse and closed city buildings between them |
-| Shops | GUN SHOP, with the nine weapons and ammunition on a table, and CAR DEALER, with a car on a turntable |
+| Shops | GUN SHOP, with the nine weapons and ammunition on a table and the same models on three wall boards, and CAR DEALER, with a car on a turntable |
 | Warehouse | Drive-in lane and, at the back wall facing the entrance, the loot test corner: the cash table and the chest of drawers |
 | Yard | Containers and crates behind the middle street, for close fights |
 | North avenue, west block | Closed buildings of both cities along a street with cover, behind the south ramps, with the tower near the village |

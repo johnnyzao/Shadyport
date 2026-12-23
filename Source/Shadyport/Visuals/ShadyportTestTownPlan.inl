@@ -3,6 +3,7 @@
 //
 // TOWN_GROUND(X,Y,SizeX,SizeY,Finish)                         painted ground, no collision
 // TOWN_INTERIOR(Name,X,Y)   TOWN_LAMP(X,Y,Z,Reach,Candelas)   TOWN_GUN(Id,X,Y,Z,Yaw,Flip)
+// TOWN_HUNG(Id,X,Y,Z,Yaw)                                     weapon on a wall board: middle of its silhouette on the face of the board, Yaw where the muzzle points
 // TOWN_ROOM(Sign,X,Y,SizeX,SizeY,Height,Door,DoorWidth,BackWidth,Wall,Trim)
 //           Door: side of the entrance, 0 +X, 1 +Y, 2 -X, 3 -Y. BackWidth opens the opposite side, 0 keeps it shut.
 // TOWN_SOLID(X,Y,Base,SizeX,SizeY,Height,Finish)              wall, step or cover
@@ -22,6 +23,9 @@
 #endif
 #ifndef TOWN_GUN
 #define TOWN_GUN(...)
+#endif
+#ifndef TOWN_HUNG
+#define TOWN_HUNG(...)
 #endif
 #ifndef TOWN_ROOM
 #define TOWN_ROOM(...)
@@ -458,11 +462,33 @@ TOWN_GUN(R880,-3906,955,90.6,90,0)
 TOWN_GUN(PX9S,-3910,629,90.6,60,1)
 TOWN_GUN(DesertHawk,-3910,1025,90.6,118,0)
 
+// The same models on the three boards of the shop, as in HUNG of rooms.py, which makes their pegs
+TOWN_HUNG(KA47,-3584,640,319,-90)
+TOWN_HUNG(AWX,-3584,825,319,-90)
+TOWN_HUNG(MK4A,-3584,1010,319,-90)
+TOWN_HUNG(VX9,-3584,640,280,-90)
+TOWN_HUNG(R880,-3584,825,280,-90)
+TOWN_HUNG(GR12,-3584,1010,280,-90)
+TOWN_HUNG(PX9S,-3584,640,241,-90)
+TOWN_HUNG(MX7,-3584,825,241,-90)
+TOWN_HUNG(DesertHawk,-3584,1010,241,-90)
+TOWN_HUNG(AWX,-4208,1301,309,0)
+TOWN_HUNG(VX9,-4372,1301,309,0)
+TOWN_HUNG(R880,-4208,1301,267,0)
+TOWN_HUNG(MX7,-4372,1301,267,0)
+TOWN_HUNG(AWX,-4350,349,316,180)
+TOWN_HUNG(VX9,-4150,349,316,180)
+TOWN_HUNG(R880,-4350,349,272,180)
+TOWN_HUNG(MX7,-4150,349,272,180)
+TOWN_HUNG(PX9S,-4350,349,235,180)
+TOWN_HUNG(DesertHawk,-4150,349,235,180)
+
 #undef TOWN_GROUND
 #undef TOWN_ROOM
 #undef TOWN_INTERIOR
 #undef TOWN_LAMP
 #undef TOWN_GUN
+#undef TOWN_HUNG
 #undef TOWN_SOLID
 #undef TOWN_PIECE
 #undef TOWN_CASH
