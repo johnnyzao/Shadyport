@@ -4,13 +4,14 @@
 #include "ShadyportKeys.h"
 #include "ShadyportSettings.h"
 #include "ShadyportCrosshairPage.h"
+#include "ShadyportSettingsPlane.h"
 
-class FSlateWindowElementList;
-struct FGeometry;
-
-// The Settings screen shared by the main menu and the match (Esc).
+// The Settings page shared by the main menu and the match (Esc): what is chosen and what the keys and the mouse do.
+// Positions are units of the panel (ShadyportSettingsPlane). ShadyportSettingsBoard draws it.
 namespace ShadyportSettingsPanel
 {
+    using ShadyportSettingsPlane::FControl;
+
     enum class EContext : uint8 { Menu, Match };
     enum class EResult : uint8 { None, Moved, Changed, Slid, Back, ExitToMenu };
 
@@ -54,87 +55,102 @@ namespace ShadyportSettingsPanel
         EShadyportSetting::GuildColor,
         EShadyportSetting::ScopeSensitivity,EShadyportSetting::ConfirmDelete
     };
-    inline constexpr int32 KeyExtras=2;
 
     enum class EPage : uint8 { General, Graphics, Controls, Audio, Keys, Crosshair, Count };
-    inline constexpr float TabTop=118,TabWidth=186,TabHeight=46;
-    inline float TabLeft(EPage Page) { return 80.f+TabWidth*int32(Page); }
-    inline constexpr float GeneralLeft=80,GeneralTop=226,GeneralStep=104,GeneralHeight=94,GeneralWidth=1120;
-    inline constexpr float StepperLeft=798,StepperCentre=940,StepperRight=1080,StepperButton=46;
-    // Continuous values: a click anywhere on the track jumps there and the drag follows the mouse.
-    inline constexpr float SliderLeft=620,SliderWidth=380,SliderGrip=14,SliderValue=1032;
-    inline constexpr float ExitTop=609,ExitHeight=44;
-    inline constexpr float KeyTop=199,KeyStep=24,KeyHeight=22,KeyWidth=548;
-    inline constexpr float ExtraTop=590,ExtraHeight=36,ExtraWidth=KeyWidth;
-    inline float ExtraLeft(int32 Slot) { return Slot ? 652.f : 80.f; }
-    inline constexpr int32 MaxScroll=16;
-    inline float KeyLeft(int32 I)
+    inline FBox2D SectionArea(EPage Page)
     {
-        return (I/15)%2 ? 652.f : 80.f;
+        using namespace ShadyportSettingsPlane;
+        return Box(186,BreakerTop+BreakerStep*int32(Page)-52,290,104);
     }
-    inline int32 KeyLine(int32 I)
-    {
-        return I%15+(I>=30 ? 17 : 0);
-    }
-    inline float KeyRowTop(int32 I) { return KeyTop+KeyLine(I)*KeyStep; }
-    inline float ChipLeft(float Left,bool Alt) { return Left+(Alt ? 398.f : 242.f); }
-    inline constexpr float ChipWidth=150.f;
-    inline float GeneralRowTop(int32 Row) { return GeneralTop+GeneralStep*Row; }
-    // Longer pages tighten the spacing so the last row clears "Leave to menu".
-    inline constexpr float TightStep=86,TightHeight=78,DenseStep=74,DenseHeight=68;
-    inline float GeneralRowTop(int32 Row,int32 Rows) { return GeneralTop+(Rows>4 ? DenseStep : Rows>3 ? TightStep : GeneralStep)*Row; }
-    inline float GeneralRowHeight(int32 Rows) { return Rows>4 ? DenseHeight : Rows>3 ? TightHeight : GeneralHeight; }
-    bool IsToggle(int32 Row);
-    bool IsSlider(int32 Row);
+    const TCHAR* SectionName(EPage Page);
 
-    // Converts a position inside a widget or viewport to the 1280 × 720 menu space.
-    inline FVector2D ToMenu(FVector2D Position,FVector2D Size)
+    // The sheet of the keys: four parts, two at a time in the menu and one in the match.
+    struct FKeyPart { const TCHAR* Name; int32 First,Last; };
+    inline constexpr int32 KeyParts=4;
+    const FKeyPart& KeyPart(int32 Part);
+
+    // A key and what it does, written at the foot of the sheet. It also answers to the mouse.
+    struct FPrompt { FString Key,Text; FKey Does; FBox2D Area=FBox2D(ForceInit); };
+    struct FFooter
     {
-        const double Scale=FMath::Max(.01,FMath::Min(Size.X/1280.,Size.Y/720.));
-        return (Position-Size*.5)/Scale+FVector2D(640,360);
-    }
+        FString Line;
+        float Px=19.5f;
+        FVector2D At=FVector2D::ZeroVector;     // left end, on the middle of the capitals
+        TArray<FPrompt> Prompts;
+    };
 
     struct FPanel
     {
         EContext Context=EContext::Menu;
         EPage Page=EPage::General;
-        uint8 VideoGroup=0;
-        bool OnKeys() const { return Page==EPage::Keys; }
-        bool OnCrosshair() const { return Page==EPage::Crosshair; }
-        void Select(EPage InPage);
-        int32 Count() const;
+        uint8 VideoGroup=0;             // group of the page, on any page that has them
         int32 Row=0;
+        bool bQuit=false;               // the breaker that leaves the match is selected
+        bool bLeaving=false;            // and it has been switched off
         ShadyportKeys::FEditor Keys;
-        int32 Scroll=0;
+        int32 KeyPage=0;
         bool bResetPrompt=false;
         ShadyportCrosshairPage::FEditor Crosshair;
 
-        // Applies a general preference: rows 0..SettingCount-1 follow General.
-        using FStep=TFunctionRef<bool(int32 Row,int32 Direction)>;
+        bool InMatch() const { return Context==EContext::Match; }
+        bool OnKeys() const { return Page==EPage::Keys; }
+        bool OnCrosshair() const { return Page==EPage::Crosshair; }
+        void Select(EPage InPage);
+        void Open(EContext InContext);
+        int32 Count() const;
+        bool ExitSelected() const { return bQuit; }
 
-        // Sets a slider row to a 0..1 position along its range.
+        // Applies a general preference: the rows follow General. Direction 0 on Guild pastes a code.
+        using FStep=TFunctionRef<bool(int32 Row,int32 Direction)>;
+        // Sets a continuous value to a 0..1 position along its range.
         using FSlide=TFunctionRef<bool(int32 Row,float Fraction)>;
         int32 DragRow=INDEX_NONE;
         bool Dragging() const { return DragRow!=INDEX_NONE || Crosshair.Drag!=INDEX_NONE; }
         // Ends the drag and writes the value to the settings file.
         EResult Release();
-
-        void Open(EContext InContext);
-        bool ExitSelected() const { return !OnKeys() && !OnCrosshair() && Row==Count(); }
         EResult Input(const FKey& Key,bool bRepeat,const ShadyportSettings::FValues& Prefs,FStep Step);
-        EResult Point(FVector2D Position,bool bClick,const ShadyportSettings::FValues& Prefs,FStep Step,FSlide Slide);
+        EResult Point(FVector2D P,bool bClick,const ShadyportSettings::FValues& Prefs,FStep Step,FSlide Slide);
+
+        // What is on the panel now.
+        int32 GroupCount() const;
+        FString GroupName(int32 Group) const;
+        FBox2D GroupArea(int32 Group) const;
+        void SetGroup(int32 Group);
+        TArray<FControl> Controls(const ShadyportSettings::FValues& Prefs) const;
+        // Index in General of a row of the page, or INDEX_NONE.
+        int32 Setting(int32 Index) const;
+        bool Selected(int32 Index,const FControl& Control) const;
+        float RowStep() const;
+        float RowY(int32 Index) const;
+        // The note of the selected row, in English.
+        const TCHAR* Note() const;
+
+        int32 KeyColumns() const { return InMatch() ? 1 : 2; }
+        int32 KeyPages() const { return KeyParts/KeyColumns(); }
+        FBox2D KeySheet() const;
+        float KeyColumnWide() const;
+        // Left end of a column and middle of a line of the sheet.
+        FVector2D KeyAt(int32 Action) const;
+        FBox2D KeyArea(int32 Action,bool bAlt) const;
+        FBox2D RestoreArea() const;
+        FBox2D FlipArea() const;
+        FFooter Footer() const;
+
+    private:
+        EResult MoveKey(int32 Across,int32 Along);
+        EResult FlipKeys(int32 Direction);
+        bool Jump(int32 Id,int32 Target,const ShadyportSettings::FValues& Prefs,FStep Step);
+        EResult Nudge(int32 Id,int32 Direction,const ShadyportSettings::FValues& Prefs,FStep Step);
+        uint8 GroupOf[int32(EPage::Count)]={},RowOf[int32(EPage::Count)]={};
+        double Flipped=0;
+
+        // State at the last sound, to know which part of the panel moved.
+        friend void Sound(const UObject* Owner,FPanel& Panel,EResult Result);
+        struct FHeard { EPage Page=EPage::General; uint8 Group=0; int32 KeyPage=0; bool bPicking=false; } Heard;
     };
 
-    struct FView
-    {
-        const FPanel& Panel;
-        const ShadyportSettings::FValues& Prefs;
-        FString Status;        // top-right line: round clock or "The Bay open" in the match
-        bool bVeil=false;      // the match draws over the live game
-    };
-
-    // Sound of an answer: chamber, tab, value or latch.
-    void Sound(const UObject* Owner,const FPanel& Panel,EResult Result);
-
-    int32 Paint(const FView& View,const FGeometry& Geometry,FSlateWindowElementList& Out,int32 Layer);
+    // Sound of an answer: breaker, button, lever, click, tape or paper.
+    void Sound(const UObject* Owner,FPanel& Panel,EResult Result);
+    // Plays one sound of the panel by its name, without the Cave_Panel prefix.
+    void Play(const UObject* Owner,const TCHAR* Name,float Volume,int32 Takes=1);
 }

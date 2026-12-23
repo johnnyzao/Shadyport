@@ -8,6 +8,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ShadyportSettingsPanel.h"
 #include "ShadyportSettingsWidget.h"
+#include "ShadyportSettingsWall.h"
 #include "ShadyportAdminMenu.h"
 #include "ShadyportPremiumStore.h"
 #include "ShadyportSCView.h"
@@ -269,6 +270,25 @@ bool ShadyportSettings::FValues::AtLimit(EShadyportSetting Setting,int32 Directi
     case EShadyportSetting::Volume: return Direction<0 ? Volume<=0 : Volume>=100;
     default: return false;
     }
+}
+
+bool ShadyportSettings::FValues::Range(EShadyportSetting Setting,int32& Index,int32& Last) const
+{
+    if (IsRange(Setting)) return false;
+    if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Range(Setting,Index,Last);
+    Last=1;
+    switch (Setting)
+    {
+    case EShadyportSetting::AimBehavior: Index=int32(bAimToggle); return true;
+    // From left to right, as on the screen.
+    case EShadyportSetting::Shoulder: Index=ShoulderMode==EShoulderMode::Right ? 1 : 0; return true;
+    case EShadyportSetting::Language: Index=int32(ShadyportText::Portuguese()); return true;
+    case EShadyportSetting::Resolution: ShadyportDisplay::Range(Index,Last); return true;
+    default: break;
+    }
+    if (Setting<EShadyportSetting::VSync) return false;
+    ShadyportVideo::Range(Setting,Index,Last);
+    return Last>1;
 }
 
 bool ShadyportSettings::FValues::IsRange(EShadyportSetting Setting)
@@ -724,8 +744,12 @@ bool AShadyportPlayerController::InputKey(const FInputKeyEventArgs& Args)
 
 void AShadyportPlayerController::SetSettingsOpen(bool bOpen)
 {
+    const bool bWas=bSettingsOpen;
     bSettingsOpen=bOpen;
-    SettingsPanel.Open(ShadyportSettingsPanel::EContext::Match);
+    // The page stays as it is while the door shuts over it.
+    if (bOpen) SettingsPanel.Open(ShadyportSettingsPanel::EContext::Match);
+    else SettingsPanel.Release();
+    if (bOpen!=bWas) ShadyportSettingsPanel::Play(this,bOpen ? TEXT("Latch") : TEXT("Shut"),.33f);
     if (bOpen && IsLocalController() && FApp::CanEverRender())
     {
         if (!SettingsView) SettingsView=CreateWidget<UShadyportSettingsWidget>(this,UShadyportSettingsWidget::StaticClass());
@@ -735,7 +759,6 @@ void AShadyportPlayerController::SetSettingsOpen(bool bOpen)
             SettingsView->AddToViewport(50);
         }
     }
-    else if (!bOpen && SettingsView) SettingsView->RemoveFromParent();
     if (bOpen)
     {
         TArray<FKey> Keys;
@@ -776,25 +799,27 @@ void AShadyportPlayerController::SettingsResult(ShadyportSettingsPanel::EResult 
     case EResult::Moved:
     case EResult::Changed:
     case EResult::Slid: ShadyportSettingsPanel::Sound(this,SettingsPanel,Result); break;
-    case EResult::Back:
-        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back);
-        SetSettingsOpen(false);
-        break;
+    case EResult::Back: SetSettingsOpen(false); break;
     case EResult::ExitToMenu:
-    {
-        SetSettingsOpen(false);
-        const auto* GS=GetWorld() ? GetWorld()->GetGameState<AShadyportGameState>() : nullptr;
-        if (GS && GS->bCity && !GS->Block)
-        {
-            if (GetNetMode()==NM_ListenServer)
-                CityNotice(TEXT("The host is keeping the city open"),true);
-            else UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Menu"),true,TEXT("Base"));
-        }
-        else UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Menu"));
+        // The breaker is seen and heard going off before the match ends.
+        ShadyportSettingsPanel::Sound(this,SettingsPanel,Result);
+        GetWorldTimerManager().SetTimer(LeavingMatch,this,&AShadyportPlayerController::LeaveMatch,.22f,false);
         break;
-    }
     default: break;
     }
+}
+
+void AShadyportPlayerController::LeaveMatch()
+{
+    SetSettingsOpen(false);
+    const auto* GS=GetWorld() ? GetWorld()->GetGameState<AShadyportGameState>() : nullptr;
+    if (GS && GS->bCity && !GS->Block)
+    {
+        if (GetNetMode()==NM_ListenServer)
+            CityNotice(TEXT("The host is keeping the city open"),true);
+        else UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Menu"),true,TEXT("Base"));
+    }
+    else UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/Menu"));
 }
 
 bool AShadyportPlayerController::SettingsStep(int32 Row,int32 Direction)
@@ -821,7 +846,13 @@ void AShadyportPlayerController::SettingsPoint(FVector2D MenuPosition,bool bClic
 {
     if (!bSettingsOpen) return;
     const auto Prefs=MatchPrefs();
-    SettingsResult(SettingsPanel.Point(MenuPosition,bClick,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); },
+    if (bClick && !SettingsPanel.Dragging() && ShadyportSettingsWall::OnMatchBack(MenuPosition))
+    {
+        if (auto* Runner=Cast<AShadyportCharacter>(GetPawn())) SettingsInput(*Runner,EKeys::Escape,false);
+        else SetSettingsOpen(false);
+        return;
+    }
+    SettingsResult(SettingsPanel.Point(ShadyportSettingsPlane::FromMatch(MenuPosition),bClick,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); },
         [this](int32 Row,float Fraction){ return SettingsSlide(Row,Fraction); }));
 }
 
@@ -831,7 +862,7 @@ bool AShadyportPlayerController::SettingsMouse(FVector2D& MenuPosition) const
     float MouseX=0,MouseY=0;
     GetViewportSize(W,H);
     if (W<=0 || H<=0 || !GetMousePosition(MouseX,MouseY)) return false;
-    MenuPosition=ShadyportSettingsPanel::ToMenu(FVector2D(MouseX,MouseY),FVector2D(W,H));
+    MenuPosition=(FVector2D(MouseX,MouseY)-FVector2D(W,H)*.5)/FMath::Min(W/1280.,H/720.)+FVector2D(640,360);
     return true;
 }
 
@@ -857,5 +888,6 @@ void AShadyportPlayerController::EndPlay(const EEndPlayReason::Type Reason)
     if (Admin && Admin->bOpen) Admin->SetOpen(*this,false);
     if (bMapOpen) SetMapOpen(false);
     if (bSettingsOpen) SetSettingsOpen(false);
+    if (SettingsView) SettingsView->RemoveFromParent();
     Super::EndPlay(Reason);
 }

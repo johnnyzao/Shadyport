@@ -13,6 +13,7 @@
 #include "../Commerce/ShadyportSCOutfits.h"
 #include "ShadyportConnection.h"
 #include "ShadyportGuild.h"
+#include "Engine/Texture2D.h"
 #include "Engine/GameInstance.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformFileManager.h"
@@ -345,6 +346,8 @@ void AShadyportGallery::EnterBase()
     // The base has no place in the world yet: the map shows an empty plot, and inside it keeps profiles, garage and vault.
     // Leaving the base returns to the map.
     if (!bMap) OpenMap(true);
+    // Only the base shows the bay: the menu does not carry it in memory.
+    if (!MenuArt) MenuArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Shadyport/Art/Menu/T_Bay.T_Bay"),nullptr,LOAD_NoWarn);
     bBase=true;
     BaseRow=BaseProfile;
     Status=Home.Load() ? TEXT("") : TEXT("Could not read the local vault.");

@@ -212,8 +212,8 @@ public:
     UFUNCTION(Server,Reliable) void ServerTestZoneAmmo(int32 Ammo);
     UFUNCTION(Server,Reliable) void ServerTestZoneCar(int32 Model,int32 Coat=-1);
     UFUNCTION(Server,Reliable) void ServerTestZonePractice(EShadyportTestZonePractice Action);
-    bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
-    bool CapturingKey() const { return SettingsPanel.Keys.bCapture; }
+    bool ControlsOpen() const { return bSettingsOpen && SettingsPanel.OnKeys(); }
+    bool CapturingKey() const { return bSettingsOpen && SettingsPanel.Keys.bCapture; }
     const ShadyportKeys::FEditor& Keys() const { return SettingsPanel.Keys; }
     int32 SettingsSelection() const { return SettingsPanel.Row; }
     const ShadyportSettingsPanel::FPanel& Settings() const { return SettingsPanel; }
@@ -323,6 +323,8 @@ public:
     UPROPERTY() TObjectPtr<class UShadyportStoreWidget> StoreView;
 private:
     void SettingsResult(ShadyportSettingsPanel::EResult Result);
+    void LeaveMatch();
+    FTimerHandle LeavingMatch;
     bool SettingsStep(int32 Row,int32 Direction);
     bool SettingsSlide(int32 Row,float Fraction);
     TSet<FKey> MenuKeys;

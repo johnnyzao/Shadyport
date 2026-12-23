@@ -1,0 +1,40 @@
+{
+ "triangles": {
+  "SM_GuildBody": 1742,
+  "SM_GuildDoor": 180,
+  "SM_GuildDoorHub": 538,
+  "SM_GuildDoorNone": 242,
+  "SM_GuildCardTape": 40,
+  "SM_GuildKey0": 436,
+  "SM_GuildKey1": 316,
+  "SM_GuildKey2": 532,
+  "SM_GuildKey3": 436,
+  "SM_GuildOfficer": 628,
+  "SM_GuildBlank": 204,
+  "SM_GuildLeader": 732,
+  "SM_GuildFob": 188,
+  "SM_GuildString": 412,
+  "SM_GuildPrintPaint": 2,
+  "SM_GuildPrintCard": 2,
+  "SM_GuildPrintHand": 2,
+  "SM_GuildPrintPanel": 52,
+  "SM_GuildPrintHub": 210,
+  "SM_GuildPrintNone": 152,
+  "SM_GuildPrintFobs": 40,
+  "SM_GuildPrintEdit": 20,
+  "SM_GuildPrintShut": 10
+ },
+ "total": 18160,
+ "sheet": [
+  2048,
+  1536
+ ],
+ "hinge": [
+  -9.65,
+  0.0,
+  0.0
+ ],
+ "open": 13,
+ "reach": 44.0,
+ "unit": 0.0271
+}

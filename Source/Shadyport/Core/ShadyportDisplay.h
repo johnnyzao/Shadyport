@@ -15,6 +15,10 @@ namespace ShadyportDisplay
     FIntPoint Resolution();
     bool AtLimit(int32 Direction);
     bool StepResolution(int32 Direction);
+    // Position of the resolution among the ones this screen offers, and the last position.
+    void Range(int32& Index,int32& Last);
+    FIntPoint Choice(int32 Index);
+    bool SetResolution(int32 Index);
     void ToggleBorderless();
 }
 

@@ -594,11 +594,11 @@ void AShadyportPlayerController::Probe()
                 const FIntPoint Size=View->GetSizeXY();
                 const bool bDrag=Arg==TEXT("drag"),bVolume=bDrag || Arg==TEXT("volume");
                 if (bVolume) SettingsPanel.Select(EPage::Audio);
-                const auto Track=[](float Fraction){ return FVector2D(GeneralLeft+SliderLeft+SliderWidth*Fraction,GeneralRowTop(0)+19); };
+                const auto Track=[this](float Fraction){ return ShadyportSettingsPlane::ToMatch(FVector2D(ShadyportSettingsPlane::TrackLeft+ShadyportSettingsPlane::TrackWide*Fraction,SettingsPanel.RowY(0))); };
                 const int32 Ping=int32(EShadyportAction::Ping);
                 const FVector2D Menu=bVolume ? Track(bDrag ? .7f : .95f) :
-                    Arg==TEXT("ping") ? FVector2D(KeyLeft(Ping)+60,KeyRowTop(Ping)+KeyHeight*.5f) :
-                    FVector2D(TabLeft(Arg==TEXT("controls") ? EPage::Keys : Arg==TEXT("crosshair") ? EPage::Crosshair : EPage::General)+60,TabTop+20);
+                    Arg==TEXT("ping") ? ShadyportSettingsPlane::ToMatch(SettingsPanel.KeyArea(Ping,false).GetCenter()) :
+                    ShadyportSettingsPlane::ToMatch(SectionArea(Arg==TEXT("controls") ? EPage::Keys : Arg==TEXT("crosshair") ? EPage::Crosshair : EPage::General).GetCenter());
                 const double Scale=FMath::Min(Size.X/1280.,Size.Y/720.);
                 const FGeometry Geo=View->GetCachedGeometry();
                 const auto Move=[&](FVector2D Target)

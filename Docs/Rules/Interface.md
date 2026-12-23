@@ -4,7 +4,7 @@ Apply [shadyport-ui](../../.agents/skills/shadyport-ui/SKILL.md) automatically f
 
 ## Menu interface
 
-- The main menu follows the approved [Basement](../../Docs/Identity/Menu.md): the live scene behind and text rows with no plates. Settings, the map and other pages keep the Drum language, with `ShadyportDrumMenu` and `ShadyportSfx::Menu`. Settings takes a full page, with General, Video, Controls, Audio, Keys and Crosshair.
+- The main menu follows the approved [Basement](../../Docs/Identity/Menu.md): the live scene behind and text rows with no plates. Settings is an electrical panel on its wall, with General, Graphics, Controls, Audio, Keys and Crosshair, and the same panel opens in a match. The pages that have not changed yet keep `ShadyportDrumMenu`.
 - Keep the title Shadyport on its own. Until the brand is explicitly approved, do not add graphics to the title, slogans, subtitles or secondary phrases. Avoid repeating the selection in cards or labels and never simulate status data. Keep necessary instructions, warnings and action feedback.
 
 ## Internal icons · Haze

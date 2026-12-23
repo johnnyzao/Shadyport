@@ -4,6 +4,7 @@
 #include "ShadyportConnection.h"
 #include "ShadyportNametags.h"
 #include "ShadyportGallery.h"
+#include "ShadyportGuildCabinet.h"
 #include "ShadyportMenu.h"
 #include "ShadyportSfx.h"
 #include "Engine/GameInstance.h"
@@ -15,124 +16,144 @@ using namespace ShadyportGuildPage;
 
 namespace
 {
+    // Keeps the choice on the same key or paper when the lists change around it.
+    FString Name(const UShadyportGuild& Guild,const FRow& Row)
+    {
+        const auto& S=Guild.State;
+        FString Id=FString::FromInt(Row.Index);
+        if (Row.Kind==ERow::Member && S.Members.IsValidIndex(Row.Index)) Id=S.Members[Row.Index].Id;
+        else if (Row.Kind==ERow::Result && Guild.Found.IsValidIndex(Row.Index)) Id=Guild.Found[Row.Index].Id;
+        else if (Row.Kind==ERow::BlockedPlayer && S.Blocked.IsValidIndex(Row.Index)) Id=S.Blocked[Row.Index].Player;
+        else if (Row.Kind==ERow::RecentPlayer && Guild.Recent.IsValidIndex(Row.Index)) Id=Guild.Recent[Row.Index].Player;
+        return FString::Printf(TEXT("%d %s"),int32(Row.Kind),*Id);
+    }
+    void FocusOn(FPage& Page,const TArray<FRow>& List,ERow Kind)
+    {
+        const int32 At=List.IndexOfByPredicate([Kind](const FRow& Row) { return Row.Kind==Kind; });
+        if (At!=INDEX_NONE) Page.Focus=At;
+        Page.Kept.Reset();
+    }
+    // Into the hand or to the cardboard, and back to what was chosen before.
+    void Enter(FPage& Page,EStep Step)
+    {
+        if (Page.Step==EStep::Hub || Page.Step==EStep::Setup) Page.Return=Page.Focus;
+        Page.Step=Step;
+        Page.Focus=0;
+        Page.Confirm=ERow::None;
+        Page.Kept.Reset();
+    }
+    void Leave(UShadyportGuild& Guild,FPage& Page)
+    {
+        Guild.Recovery.Reset();
+        Page.RecoveryCode.Reset();
+        Page.Step=EStep::Hub;
+        Page.Focus=Page.Return;
+        Page.Spray=0;
+        Page.bSaving=false;
+        Page.Confirm=ERow::None;
+        Page.Kept.Reset();
+    }
+
     bool IsBlocked(const UShadyportGuild& Guild,const FString& Player)
     {
         return Guild.State.Blocked.ContainsByPredicate([&](const ShadyportGuild::FSocial& S){ return S.Player==Player; });
     }
 }
 
+TArray<int32> ShadyportGuildPage::Order(const UShadyportGuild& Guild)
+{
+    const auto& Members=Guild.State.Members;
+    TArray<int32> Out;
+    for (int32 I=0;I<Members.Num();++I) Out.Add(I);
+    Out.StableSort([&Members](int32 A,int32 B){ return Members[A].bOnline>Members[B].bOnline; });
+    return Out;
+}
+
+int32 ShadyportGuildPage::Panels(const UShadyportGuild& Guild)
+{
+    return Guild.State.bGuild ? FMath::Clamp(FMath::DivideAndRoundUp(Guild.State.Members.Num(),PanelKeys),1,3) : 1;
+}
+
+const ShadyportGuild::FMember* ShadyportGuildPage::Selected(const UShadyportGuild& Guild,const FPage& Page)
+{
+    return Guild.State.Find(Page.SelectedMember);
+}
+
+const ShadyportGuild::FMember* ShadyportGuildPage::Recruited(const UShadyportGuild& Guild,const FPage& Page)
+{
+    const auto Free=Recruits(Guild);
+    return Free.IsEmpty() ? nullptr : Free[(Page.Recruit%Free.Num()+Free.Num())%Free.Num()];
+}
+
 TArray<FRow> ShadyportGuildPage::Rows(const UShadyportGuild& Guild,const FPage& Page)
 {
     TArray<FRow> Out;
     const auto& S=Guild.State;
-    const auto AddList=[&Out](ERow Kind,int32 Count,int32 Limit)
+    const auto AddList=[&Out](ERow Kind,int32 Count)
     {
-        for (int32 I=0;I<FMath::Min(Count,Limit);++I) Out.Add({Kind,I});
+        for (int32 I=0;I<Count;++I) Out.Add({Kind,I});
     };
-
-    if (Page.Step==EStep::Setup)
-    {
-        Out.Append({{ERow::Server},{ERow::Name},{ERow::Connect},{ERow::StartRestore},{ERow::Back}});
-        return Out;
-    }
-    if (Page.Step==EStep::Restore)
-    {
-        Out.Append({{ERow::RecoveryCode},{ERow::RestoreIdentity},{ERow::Cancel}});
-        return Out;
-    }
-    if (Page.Step==EStep::Recovery)
-    {
-        Out.Append({{ERow::GenerateRecovery},{ERow::RecoveryCode},{ERow::RestoreIdentity},{ERow::Cancel}});
-        return Out;
-    }
-    if (!Guild.Registered())
-    {
-        Out.Append({{ERow::Server},{ERow::Name},{ERow::Connect},{ERow::StartRestore},{ERow::Back}});
-        return Out;
-    }
+    if (Page.Step==EStep::Restore) return {{ERow::RecoveryCode},{ERow::RestoreIdentity}};
+    if (Page.Step==EStep::Recovery) return {{ERow::GenerateRecovery},{ERow::RecoveryCode},{ERow::RestoreIdentity}};
+    if (!Page.bInside || Page.Step==EStep::Setup) return {{ERow::Server},{ERow::Name},{ERow::Connect},{ERow::StartRestore}};
     if (Page.Step==EStep::Blocked)
     {
-        for (int32 I=0;I<S.Blocked.Num();++I) Out.Add({ERow::BlockedPlayer,I});
-        Out.Add({ERow::Back});
+        AddList(ERow::BlockedPlayer,S.Blocked.Num());
         return Out;
     }
-    if (!S.bGuild)
-    {
-        if (Page.Step==EStep::Create)
-        {
-            Out.Append({{ERow::GuildName},{ERow::GuildTag},{ERow::EmblemShape},{ERow::EmblemSymbol},
-                {ERow::EmblemAccent},{ERow::EmblemColor},{ERow::GuildOpen},{ERow::Create},{ERow::Cancel}});
-            return Out;
-        }
-        if (Page.Step==EStep::Find)
-        {
-            Out.Add({ERow::Search});
-            AddList(ERow::Result,Guild.Found.Num(),MaxResults);
-            Out.Add({ERow::Cancel});
-            return Out;
-        }
-        for (int32 I=0;I<S.Incoming.Num();++I) Out.Add({ERow::GuildInvite,I});
-        Out.Append({{ERow::StartCreate},{ERow::StartFind},{ERow::StartRecovery},{ERow::StartRestore},{ERow::StartBlocked},{ERow::Back}});
-        return Out;
-    }
-
+    if (Page.Step==EStep::Create)
+        return {{ERow::GuildName},{ERow::GuildTag},{ERow::GuildOpen},{ERow::EmblemShape},{ERow::EmblemSymbol},{ERow::EmblemAccent},{ERow::EmblemColor},{ERow::Create}};
     if (Page.Step==EStep::Edit)
-    {
-        Out.Append({{ERow::EmblemShape},{ERow::EmblemSymbol},{ERow::EmblemAccent},{ERow::EmblemColor},
-            {ERow::GuildOpen},{ERow::SaveEdit},{ERow::Cancel}});
-        return Out;
-    }
+        return {{ERow::GuildOpen},{ERow::EmblemShape},{ERow::EmblemSymbol},{ERow::EmblemAccent},{ERow::EmblemColor},{ERow::SaveEdit},{ERow::Dissolve}};
     if (Page.Step==EStep::Social)
     {
         Out.Append({{ERow::DirectPlayer},{ERow::InvitePlayer}});
-        AddList(ERow::RecentPlayer,Guild.Recent.Num(),50);
-        Out.Add({ERow::Back});
-        return Out;
-    }
-    if (Page.Step==EStep::Members)
-    {
-        TArray<int32> Order;
-        for (int32 I=0;I<S.Members.Num();++I) Order.Add(I);
-        Order.StableSort([&S](int32 A,int32 B){ return S.Members[A].bOnline>S.Members[B].bOnline; });
-        for (int32 I:Order) Out.Add({ERow::Member,I});
-        Out.Add({ERow::Back});
+        AddList(ERow::RecentPlayer,Guild.Recent.Num());
         return Out;
     }
     if (Page.Step==EStep::Manage)
     {
-        const ShadyportGuild::FMember* Target=S.Members.FindByPredicate([&](const ShadyportGuild::FMember& M){ return M.Id==Page.SelectedMember; });
-        if (Target)
-        {
-            if (S.Role==2 && Target->Id!=Guild.PlayerId)
-            {
-                if (Target->Role==0) Out.Add({ERow::Promote});
-                if (Target->Role==1) Out.Add({ERow::Demote});
-                Out.Append({{ERow::Kick},{ERow::Transfer}});
-            }
-            else if (S.Role==1 && Target->Role==0) Out.Add({ERow::Kick});
-            if (Target->Id!=Guild.PlayerId) Out.Add({IsBlocked(Guild,Target->Id) ? ERow::Unblock : ERow::Block});
-        }
-        Out.Add({ERow::Back});
+        const auto* Target=Selected(Guild,Page);
+        if (!Target) return Out;
+        if (Target->Id==Guild.PlayerId) return {{ERow::Availability},{ERow::LeaveGuild}};
+        if (S.bSquad && S.SquadLeader==Guild.PlayerId && S.SquadMembers.Num()+S.SquadPending.Num()<ShadyportGuild::MaxSquad && Recruits(Guild).Contains(Target))
+            Out.Add({ERow::InviteSquad});
+        if (S.Role==2 && Target->Role==0) Out.Add({ERow::Promote});
+        if (S.Role==2 && Target->Role==1) Out.Add({ERow::Demote});
+        if (S.Role==2) Out.Add({ERow::Transfer});
+        if (S.Role==2 || (S.Role==1 && Target->Role==0)) Out.Add({ERow::Kick});
+        Out.Add({IsBlocked(Guild,Target->Id) ? ERow::Unblock : ERow::Block});
         return Out;
     }
-    // Hub. Social activity and requests remain visible even when the member list is long.
-    AddList(ERow::GuildInvite,S.Incoming.Num(),8);
-    if (S.Role>=1) AddList(ERow::GuildRequest,S.Requests.Num(),S.Requests.Num());
-    AddList(ERow::GuildSent,S.Sent.Num(),S.Sent.Num());
-    if (!S.bSquad) Out.Append({{ERow::Side},{ERow::NewSquad}});
+    if (!S.bGuild)
+    {
+        Out.Add({ERow::StartCreate});
+        if (!S.Incoming.IsEmpty()) Out.Add({ERow::GuildInvite});
+        Out.Append({{ERow::StartRecovery},{ERow::StartBlocked},{ERow::Search}});
+        AddList(ERow::Result,FMath::Min(Guild.Found.Num(),MaxResults));
+        return Out;
+    }
+    // The door first, then the panel of keys and its tabs.
+    if (S.Role==2) Out.Add({ERow::StartEdit});
+    if (S.Role>=1 && !S.Requests.IsEmpty()) Out.Add({ERow::GuildRequest});
+    if (S.Role>=1) Out.Add({ERow::StartSocial});
+    if (S.Role>=1 && !S.Sent.IsEmpty()) Out.Add({ERow::GuildSent});
+    Out.Add({ERow::StartRecovery});
+    if (S.bSquad)
+    {
+        Out.Add({ERow::Enter});
+        if (S.SquadLeader==Guild.PlayerId && S.SquadMembers.Num()+S.SquadPending.Num()<ShadyportGuild::MaxSquad && !Recruits(Guild).IsEmpty())
+            Out.Add({ERow::Recruit});
+    }
     else
     {
-        if (S.SquadLeader==Guild.PlayerId && S.SquadMembers.Num()+S.SquadPending.Num()<ShadyportGuild::MaxSquad)
-            Out.Add({ERow::Recruit});
-        Out.Append({{ERow::Enter},{ERow::LeaveSquad}});
+        Out.Append({{ERow::Side},{ERow::NewSquad}});
+        if (!S.Invites.IsEmpty()) Out.Add({ERow::SquadInvite});
     }
-    Out.Add({ERow::Availability});
-    if (S.Role>=1) Out.Add({ERow::StartSocial});
-    Out.Append({{ERow::StartMembers},{ERow::StartBlocked},{ERow::StartRecovery}});
-    if (S.Role==2) Out.Add({ERow::StartEdit});
-    if (S.Role==2) Out.Add({ERow::Dissolve});
-    Out.Add({ERow::LeaveGuild});
-    Out.Add({ERow::Back});
+    Out.Add({ERow::StartBlocked});
+    const auto Hung=Order(Guild);
+    for (int32 I=Page.Panel*PanelKeys;I<FMath::Min((Page.Panel+1)*PanelKeys,Hung.Num());++I) Out.Add({ERow::Member,Hung[I]});
+    if (Panels(Guild)>1) AddList(ERow::Panel,Panels(Guild));
     return Out;
 }
 
@@ -165,6 +186,12 @@ FString* ShadyportGuildPage::Field(FPage& Page,ERow Kind)
     case ERow::RecoveryCode: return &Page.RecoveryCode;
     default: return nullptr;
     }
+}
+
+bool ShadyportGuildPage::Turns(ERow Kind)
+{
+    return Kind==ERow::Side || Kind==ERow::Recruit || Kind==ERow::Availability || Kind==ERow::GuildOpen ||
+        (Kind>=ERow::EmblemShape && Kind<=ERow::EmblemColor);
 }
 
 bool ShadyportGuildPage::Accepts(ERow Kind,TCHAR C,int32 Length)
@@ -238,22 +265,26 @@ void AShadyportGallery::OpenGuild()
     bMenuBootDone=true;
     bMap=bBase=false;
     auto* Guild=GetGameInstance()->GetSubsystem<UShadyportGuild>();
+    // Turning back before the door closed: it does not close first.
+    const bool bAjar=GuildPage.bInside && Cabinet.View.Door>0;
     GuildPage=FPage();
     GuildPage.bOpen=true;
+    GuildPage.bInside=bAjar;
     GuildPage.Server=Guild->Url;
     GuildPage.Name=Guild->Registered() ? Guild->Alias : DefaultName();
     GuildPage.Design=ShadyportNametags::Prefs().Guild;
     GuildPage.GuildName=GuildPage.Design.Name;
     GuildPage.GuildTag=GuildPage.Design.Tag;
-    GuildPage.bGuildOpen=false;
+    Status.Reset();
+    Guild->Error.Reset();
     if (Guild->Registered()) Guild->Refresh();
     else
     {
         Guild->Register(GuildPage.Name);
         GuildPage.bTried=true;
     }
-    Status.Reset();
-    Guild->Error.Reset();
+    GuildPage.bAsked=true;
+    ShadyportGuildCabinet::Open(Cabinet);
 }
 
 void AShadyportGallery::GuildType(const FString& Typed)
@@ -263,9 +294,11 @@ void AShadyportGallery::GuildType(const FString& Typed)
     if (!List.IsValidIndex(GuildPage.Focus)) return;
     const ERow Kind=List[GuildPage.Focus].Kind;
     FString* Text=Field(GuildPage,Kind);
-    if (!Text) return;
+    if (!Text || !Cabinet.View.There()) return;
+    const int32 Before=Text->Len();
     for (TCHAR C : Typed)
         if (Accepts(Kind,C,Text->Len())) Text->AppendChar(Kind==ERow::GuildTag ? FChar::ToUpper(C) : C);
+    if (Text->Len()!=Before) ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Value);
 }
 
 void AShadyportGallery::GuildGo()
@@ -287,6 +320,7 @@ void AShadyportGallery::GuildGo()
     Link->LastProfile=S.SquadSide;
     const FString Options=Guild->TravelOptions()+FString::Printf(TEXT("?Garagem=%d"),GarageCarIndex);
     ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Fire,true);
+    GuildPage.bAsked=false;
     if (S.SquadLeader==Guild->PlayerId)
     {
         Status=TEXT("Opening Porto/Gaia for your squad…");
@@ -302,232 +336,372 @@ void AShadyportGallery::GuildGo()
 
 void AShadyportGallery::GuildTick(float Dt)
 {
+    if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
     auto* Guild=GetGameInstance()->GetSubsystem<UShadyportGuild>();
     Guild->Poll(Dt,GuildPage.bOpen);
-    if (!GuildPage.bOpen) return;
-    if (!Guild->Registered() && GuildPage.bTried && !Guild->bBusy && !Guild->Error.IsEmpty() && GuildPage.Step!=EStep::Restore)
-        GuildPage.Step=EStep::Setup;
-    if (Guild->State.bGuild && (GuildPage.Step==EStep::Create || GuildPage.Step==EStep::Find || GuildPage.Step==EStep::Setup))
-        GuildPage.Step=EStep::Hub;
-    if (Guild->Registered() && GuildPage.Step==EStep::Setup) GuildPage.Step=EStep::Hub;
-    const int32 Count=Rows(*Guild,GuildPage).Num();
-    GuildPage.Focus=FMath::Clamp(GuildPage.Focus,0,FMath::Max(0,Count-1));
-    GuildPage.Scroll=FMath::Clamp(GuildPage.Scroll,0,FMath::Max(0,Count-VisibleRows));
-    if (GuildPage.Focus<GuildPage.Scroll) GuildPage.Scroll=GuildPage.Focus;
-    if (GuildPage.Focus>=GuildPage.Scroll+VisibleRows) GuildPage.Scroll=GuildPage.Focus-VisibleRows+1;
-    if (GuildPage.Step==EStep::Members)
+    if (GuildPage.bOpen) GuildFollow(Dt);
+    ShadyportGuildCabinet::Tick(Cabinet,*Guild,GuildPage,Status,Dt);
+    if (ShadyportSfx::CanPlay(GetWorld()))
+        for (const auto& Cue : Cabinet.Cues)
+            if (auto* Wave=ShadyportSfx::Load(*(Cue.Take==INDEX_NONE ? FString(Cue.Name) : FString::Printf(TEXT("%s%d"),Cue.Name,Cue.Take+1))))
+                UGameplayStatics::PlaySound2D(this,Wave,Cue.Gain);
+    Cabinet.Cues.Reset();
+}
+
+void AShadyportGallery::GuildPoint(FVector2D At,FKey Button)
+{
+    using namespace ShadyportGuildCabinet;
+    auto& Page=GuildPage;
+    const bool bLeft=Button==EKeys::LeftMouseButton,bRight=Button==EKeys::RightMouseButton;
+    if (bLeft && OnBack(At)) { GuildAction(EKeys::Escape); return; }
+    if (Button.IsValid() && !bLeft && !bRight) return;
+    auto* Guild=GetGameInstance()->GetSubsystem<UShadyportGuild>();
+    int32 Side=0;
+    const int32 Row=Under(Cabinet,*Guild,Page,At,Side);
+    if (Row==INDEX_NONE)
     {
-        const auto MemberRows=Rows(*Guild,GuildPage);
-        if (MemberRows.IsValidIndex(GuildPage.Focus) && MemberRows[GuildPage.Focus].Kind==ERow::Member &&
-            Guild->State.Members.IsValidIndex(MemberRows[GuildPage.Focus].Index))
-            GuildPage.SelectedMember=Guild->State.Members[MemberRows[GuildPage.Focus].Index].Id;
+        // Anywhere else puts back what is in the hand.
+        if (bLeft && Cabinet.View.There() && InHand(Page.Step) && !Cabinet.Box[Hand].IsInside(At)) GuildAction(EKeys::Escape);
+        return;
     }
-    if (GuildPage.bGo && Guild->State.bLaunch && !Guild->State.Launch.Address.IsEmpty())
+    const auto List=Rows(*Guild,Page);
+    if (!List.IsValidIndex(Row)) return;
+    if (Row!=Page.Focus)
     {
-        GuildPage.bFetchRequested=false;
+        Page.Focus=Row;
+        Page.Confirm=ERow::None;
+        Page.Waiting=FKey();
+        Page.Kept=Name(*Guild,List[Row]);
+        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Move);
+    }
+    if (bRight) GuildAction(EKeys::Delete);
+    else if (bLeft && Side) GuildAction(Side<0 ? EKeys::Left : EKeys::Right);
+    else if (bLeft && !IsField(List[Row].Kind)) GuildAction(EKeys::Enter);
+}
+
+// The page follows what the service answers.
+void AShadyportGallery::GuildFollow(float Dt)
+{
+    auto* Guild=GetGameInstance()->GetSubsystem<UShadyportGuild>();
+    auto& Page=GuildPage;
+    const auto& S=Guild->State;
+    if (!Page.bInside && Guild->Registered() && Guild->bReached && (!Guild->bBusy || S.bGuild))
+    {
+        Page.bInside=true;
+        Page.bAsked=false;
+        if (Page.Step==EStep::Setup) Page.Step=EStep::Hub;
+        Page.Focus=0;
+        // What the player most likely came for: the squad, or the first key.
+        if (Page.Step==EStep::Hub && S.bGuild) FocusOn(Page,Rows(*Guild,Page),S.bSquad ? ERow::Enter : ERow::Member);
+    }
+    if (Page.bInside && !Guild->Registered()) { Page.bInside=false; Page.Step=EStep::Hub; }
+    if (Page.bInside && !S.bGuild && !Page.bBrowsed && !Guild->bBusy)
+    {
+        Page.bBrowsed=true;
+        Guild->Browse(Page.Search);
+    }
+    if (!Guild->bBusy)
+    {
+        Page.bAsked=Page.bGo;
+        if (Page.bSaving)
+        {
+            Page.bSaving=false;
+            if (Guild->Error.IsEmpty() && S.bGuild)
+            {
+                Page.Spray=.001f;
+                Page.Confirm=ERow::None;
+            }
+        }
+        if (const FKey Key=Page.Waiting;Key.IsValid())
+        {
+            Page.Waiting=FKey();
+            GuildAction(Key);
+            if (!Page.bOpen) return;
+        }
+    }
+    if (Page.Spray>0)
+    {
+        const float Before=Page.Spray;
+        Page.Spray+=FMath::Min(Dt,.05f);
+        const auto Coats=[](float Time) { return FMath::Min(4,FMath::CeilToInt32(Time/Coat)); };
+        if (Before<.002f || Coats(Before)!=Coats(Page.Spray)) Cabinet.Cue(ShadyportGuildCabinet::ECue::Brush);
+        if (Before<Painted && Page.Spray>=Painted) Cabinet.Cue(ShadyportGuildCabinet::ECue::Card);
+        if (Page.Spray>=Fallen)
+        {
+            Leave(*Guild,Page);
+            Page.Panel=0;
+            FocusOn(Page,Rows(*Guild,Page),ERow::StartEdit);
+        }
+    }
+    // The person or the guild may be gone while the paper is in the hand.
+    else if ((Page.Step==EStep::Manage && !Selected(*Guild,Page)) || (Page.Step==EStep::Edit && S.Role!=2) ||
+        (Page.Step==EStep::Social && S.Role<1) || (Page.Step==EStep::Create && S.bGuild && !Page.bSaving))
+        Leave(*Guild,Page);
+    Page.Panel=FMath::Clamp(Page.Panel,0,Panels(*Guild)-1);
+    const auto List=Rows(*Guild,Page);
+    if (List.IsEmpty()) Page.Focus=0;
+    else
+    {
+        Page.Focus=FMath::Clamp(Page.Focus,0,List.Num()-1);
+        if (!Page.Kept.IsEmpty() && Name(*Guild,List[Page.Focus])!=Page.Kept)
+        {
+            const int32 At=List.IndexOfByPredicate([&](const FRow& Row) { return Name(*Guild,Row)==Page.Kept; });
+            if (At!=INDEX_NONE) Page.Focus=At;
+        }
+        Page.Kept=Name(*Guild,List[Page.Focus]);
+    }
+    if (Page.bGo && S.bLaunch && !S.Launch.Address.IsEmpty())
+    {
+        Page.bFetchRequested=false;
         GuildGo();
     }
-    else if (GuildPage.bGo && !Guild->bBusy && !Guild->Error.IsEmpty())
+    else if (Page.bGo && !Guild->bBusy && !Guild->Error.IsEmpty())
     {
-        GuildPage.bGo=false;
-        GuildPage.bFetchRequested=false;
+        Page.bGo=false;
+        Page.bFetchRequested=false;
     }
-    else if (GuildPage.bGo && Guild->State.bLaunch && Guild->State.Launch.Address.IsEmpty() &&
-        !Guild->bBusy && !GuildPage.bFetchRequested)
+    else if (Page.bGo && S.bLaunch && S.Launch.Address.IsEmpty() && !Guild->bBusy && !Page.bFetchRequested)
     {
         Guild->FetchLaunch();
-        GuildPage.bFetchRequested=true;
+        Page.bFetchRequested=true;
     }
 }
 
 void AShadyportGallery::GuildAction(FKey Key)
 {
+    using ShadyportGuildCabinet::ECue;
+    using EMenu=ShadyportSfx::EMenu;
     auto* Guild=GetGameInstance()->GetSubsystem<UShadyportGuild>();
-    auto List=Rows(*Guild,GuildPage);
-    if (List.IsEmpty()) return;
-    GuildPage.Focus=FMath::Clamp(GuildPage.Focus,0,List.Num()-1);
-    const FRow Row=List[GuildPage.Focus];
-    const bool bBack=Key==EKeys::Escape || (Key==EKeys::Enter && Row.Kind==ERow::Back);
-    if (bBack)
+    auto& Page=GuildPage;
+    const auto& S=Guild->State;
+    if (!Cabinet.View.There())
     {
-        if (GuildPage.Step==EStep::Create || GuildPage.Step==EStep::Find || GuildPage.Step==EStep::Setup ||
-            GuildPage.Step==EStep::Social || GuildPage.Step==EStep::Edit || GuildPage.Step==EStep::Members ||
-            GuildPage.Step==EStep::Manage || GuildPage.Step==EStep::Blocked || GuildPage.Step==EStep::Recovery || GuildPage.Step==EStep::Restore)
+        // On the way there: Esc turns back, a second press skips the shot.
+        if (Key==EKeys::Enter || Key==EKeys::SpaceBar) { Cabinet.View.Fly=ShadyportGuildCabinet::Length; return; }
+        if (Key!=EKeys::Escape) return;
+    }
+    if (Key==EKeys::Escape)
+    {
+        Page.Waiting=FKey();
+        if (Page.Spray>0) return;
+        if (Page.Step!=EStep::Hub && Page.Step!=EStep::Setup)
         {
-            Guild->Recovery.Reset(); GuildPage.RecoveryCode.Reset();
-            GuildPage.Step=EStep::Hub;
-            GuildPage.Focus=GuildPage.Scroll=0;
-            GuildPage.bConfirmLeave=GuildPage.bConfirmDissolve=GuildPage.bConfirmManage=false;
+            const EStep Was=Page.Step;
+            Leave(*Guild,Page);
+            if (!InHand(Was)) Cabinet.Cue(ECue::Card);
+            else if (Was==EStep::Manage || Was==EStep::Social) Cabinet.Cue(ECue::Key);
+            else ShadyportSfx::Menu(this,EMenu::Back);
         }
         else
         {
-            GuildPage.bOpen=false;
+            Page.bOpen=false;
+            Page.bGo=false;
             MenuRow=ShadyportMenu::Guild;
             Status.Reset();
+            ShadyportSfx::Menu(this,EMenu::Back);
         }
-        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back);
         return;
     }
-    if (Key==EKeys::Down || Key==EKeys::Up || Key==EKeys::Tab || Key==EKeys::MouseScrollDown || Key==EKeys::MouseScrollUp)
+    const auto List=Rows(*Guild,Page);
+    if (List.IsEmpty() || Page.Spray>0 || Page.bSaving) return;
+    Page.Focus=FMath::Clamp(Page.Focus,0,List.Num()-1);
+    const FRow Row=List[Page.Focus];
+    const auto Move=[&](int32 To)
     {
-        const bool bUp=Key==EKeys::Up || Key==EKeys::MouseScrollUp;
-        GuildPage.Focus=(GuildPage.Focus+(bUp ? List.Num()-1 : 1))%List.Num();
-        GuildPage.bConfirmLeave=GuildPage.bConfirmDissolve=GuildPage.bConfirmManage=false;
-        if (GuildPage.Step==EStep::Members && List.IsValidIndex(GuildPage.Focus) && List[GuildPage.Focus].Kind==ERow::Member &&
-            Guild->State.Members.IsValidIndex(List[GuildPage.Focus].Index))
-            GuildPage.SelectedMember=Guild->State.Members[List[GuildPage.Focus].Index].Id;
-        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Move);
+        if (To==Page.Focus || !List.IsValidIndex(To)) return;
+        Page.Focus=To;
+        Page.Confirm=ERow::None;
+        Page.Waiting=FKey();
+        Page.Kept=Name(*Guild,List[To]);
+        ShadyportSfx::Menu(this,EMenu::Move);
+    };
+    const auto Turn=[&](int32 To)
+    {
+        if (Page.Step!=EStep::Hub || To<0 || To>=Panels(*Guild) || To==Page.Panel) return;
+        Page.Panel=To;
+        if (Row.Kind==ERow::Member) FocusOn(Page,Rows(*Guild,Page),ERow::Member);
+        else Page.Kept=Name(*Guild,Row);
+        Cabinet.Cue(ECue::Bunch);
+    };
+    const bool bHub=Page.Step==EStep::Hub && Page.bInside,bUp=Key==EKeys::Up || Key==EKeys::MouseScrollUp;
+    if (Key==EKeys::PageUp || Key==EKeys::PageDown || (bHub && (Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown)))
+    {
+        Turn(Page.Panel+(Key==EKeys::PageUp || bUp ? -1 : 1));
+        return;
+    }
+    const bool bSide=Key==EKeys::Left || Key==EKeys::Right;
+    if (bSide && Turns(Row.Kind))
+    {
+        const int32 Way=Key==EKeys::Right ? 1 : -1;
+        if (Row.Kind==ERow::Side) Page.Side=(Page.Side+3+Way)%3;
+        else if (Row.Kind==ERow::Recruit) Page.Recruit+=Way;
+        else if (Row.Kind==ERow::Availability) Guild->SetAvailability((Guild->Availability+5+Way)%5);
+        else if (Row.Kind==ERow::GuildOpen) Page.bGuildOpen=!Page.bGuildOpen;
+        else CycleDesign(Page,Row.Kind,Way);
+        ShadyportSfx::Menu(this,EMenu::Value);
+        return;
+    }
+    if (Key==EKeys::Tab || !bHub)
+    {
+        // In the hand, on the cardboard and on the shut door the choices are one line.
+        const bool bBack=bUp || Key==EKeys::Left;
+        if (bUp || bSide || Key==EKeys::Down || Key==EKeys::Tab || Key==EKeys::MouseScrollDown)
+        {
+            Move((Page.Focus+(bBack ? List.Num()-1 : 1))%List.Num());
+            return;
+        }
+    }
+    else if (bSide || bUp || Key==EKeys::Down)
+    {
+        const int32 X=bSide ? (Key==EKeys::Right ? 1 : -1) : 0,Y=bSide ? 0 : bUp ? -1 : 1;
+        const int32 To=ShadyportGuildCabinet::Beside(*Guild,Page,List,X,Y);
+        if (To!=INDEX_NONE) Move(To);
+        else if (Row.Kind==ERow::Member && X>=0) Turn(Page.Panel+X+Y);
         return;
     }
     if (Key==EKeys::BackSpace)
     {
-        if (FString* Text=Field(GuildPage,Row.Kind); Text && !Text->IsEmpty()) Text->LeftChopInline(1);
+        if (FString* Text=Field(Page,Row.Kind); Text && !Text->IsEmpty()) Text->LeftChopInline(1);
         return;
     }
-    if (Key==EKeys::Left || Key==EKeys::Right)
+    if (Key!=EKeys::Enter && Key!=EKeys::Delete) return;
+    // The page asks for news every few seconds. A key pressed meanwhile waits for that answer.
+    const auto Busy=[&]
     {
-        const int32 Direction=Key==EKeys::Right ? 1 : -1;
-        if (Row.Kind==ERow::Side) GuildPage.Side=(GuildPage.Side+3+Direction)%3;
-        else if (Row.Kind==ERow::Recruit) GuildPage.Recruit+=Direction;
-        else if (Row.Kind==ERow::Availability) Guild->SetAvailability((Guild->Availability+5+Direction)%5);
-        else if (Row.Kind==ERow::GuildOpen) GuildPage.bGuildOpen=!GuildPage.bGuildOpen;
-        else { CycleDesign(GuildPage,Row.Kind,Direction); }
-        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Value);
-        return;
-    }
+        if (Guild->bBusy) { Page.Waiting=Key; Page.bAsked=true; }
+        return Guild->bBusy;
+    };
+    const auto Asked=[&](ECue Cue)
+    {
+        Page.bAsked=Guild->bBusy;
+        Cabinet.Cue(Cue);
+    };
     if (Key==EKeys::Delete)
     {
-        if (Row.Kind==ERow::GuildInvite && Guild->State.Incoming.IsValidIndex(Row.Index)) Guild->ReplyGuild(Guild->State.Incoming[Row.Index].Id,false);
-        else if (Row.Kind==ERow::SquadInvite && Guild->State.Invites.IsValidIndex(Row.Index)) Guild->Decline(Guild->State.Invites[Row.Index].Squad);
-        else if (Row.Kind==ERow::GuildRequest && Guild->State.Requests.IsValidIndex(Row.Index)) Guild->ReplyRequest(Guild->State.Requests[Row.Index].Player,false);
-        else if (Row.Kind==ERow::GuildSent && Guild->State.Sent.IsValidIndex(Row.Index)) Guild->CancelInvite(Guild->State.Sent[Row.Index].Id);
-        else return;
-        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back);
+        const bool bRefuses=(Row.Kind==ERow::GuildInvite && !S.Incoming.IsEmpty()) || (Row.Kind==ERow::SquadInvite && !S.Invites.IsEmpty()) ||
+            (Row.Kind==ERow::GuildRequest && !S.Requests.IsEmpty()) || Row.Kind==ERow::Enter;
+        if (!bRefuses || Busy()) return;
+        Guild->Error.Reset();
+        if (Row.Kind==ERow::GuildInvite) Guild->ReplyGuild(S.Incoming[0].Id,false);
+        else if (Row.Kind==ERow::SquadInvite) Guild->Decline(S.Invites[0].Squad);
+        else if (Row.Kind==ERow::GuildRequest) Guild->ReplyRequest(S.Requests[0].Player,false);
+        else { Page.bGo=false; Guild->LeaveSquad(); }
+        Page.bAsked=Guild->bBusy;
+        if (Row.Kind==ERow::Enter) Cabinet.Cue(ECue::Key);
+        else ShadyportSfx::Menu(this,EMenu::Back);
         return;
     }
-    if (Key!=EKeys::Enter) return;
-    if (Row.Kind==ERow::Search) { Guild->Browse(GuildPage.Search); return; }
-    if (IsField(Row.Kind)) { GuildPage.Focus=FMath::Min(GuildPage.Focus+1,List.Num()-1); return; }
-    if (Row.Kind==ERow::GuildInvite && Guild->State.Incoming.IsValidIndex(Row.Index))
-    {
-        Guild->ReplyGuild(Guild->State.Incoming[Row.Index].Id,true); return;
-    }
-    if (Row.Kind==ERow::SquadInvite && Guild->State.Invites.IsValidIndex(Row.Index))
-    {
-        Guild->Accept(Guild->State.Invites[Row.Index].Squad); return;
-    }
-    if (Row.Kind==ERow::GuildRequest && Guild->State.Requests.IsValidIndex(Row.Index))
-    {
-        Guild->ReplyRequest(Guild->State.Requests[Row.Index].Player,true); return;
-    }
-    if (Row.Kind==ERow::GuildSent && Guild->State.Sent.IsValidIndex(Row.Index))
-    {
-        Guild->CancelInvite(Guild->State.Sent[Row.Index].Id); return;
-    }
-    if (Guild->bBusy) return;
-    Guild->Error.Reset();
-    const auto& S=Guild->State;
+    if (IsField(Row.Kind) && Row.Kind!=ERow::Search && Row.Kind!=ERow::DirectPlayer) { Move((Page.Focus+1)%List.Num()); return; }
+    // What only changes the cabinet does not wait for the service.
     switch (Row.Kind)
     {
-    case ERow::Connect:
-        Guild->SetUrl(GuildPage.Server);
-        if (Guild->Registered()) Guild->Refresh(); else Guild->Register(GuildPage.Name);
-        GuildPage.bTried=true;
-        break;
-    case ERow::StartRestore: GuildPage.Step=EStep::Restore; GuildPage.Focus=GuildPage.Scroll=0; break;
+    case ERow::StartRestore: Enter(Page,EStep::Restore); Cabinet.Cue(ECue::Card); return;
+    case ERow::StartRecovery: Enter(Page,EStep::Recovery); Cabinet.Cue(ECue::Card); return;
+    case ERow::StartBlocked: Enter(Page,EStep::Blocked); Cabinet.Cue(ECue::Card); return;
+    case ERow::StartSocial: Enter(Page,EStep::Social); Cabinet.Cue(ECue::Bunch); return;
+    case ERow::Panel: Turn(Row.Index); return;
+    case ERow::Member:
+        if (!S.Members.IsValidIndex(Row.Index)) return;
+        Page.SelectedMember=S.Members[Row.Index].Id;
+        Enter(Page,EStep::Manage);
+        Cabinet.Cue(ECue::Key);
+        return;
     case ERow::StartCreate:
-        GuildPage.Step=EStep::Create; GuildPage.Focus=GuildPage.Scroll=0;
-        GuildPage.Design=ShadyportNametags::Prefs().Guild;
-        GuildPage.GuildName=GuildPage.Design.Name; GuildPage.GuildTag=GuildPage.Design.Tag;
-        GuildPage.bGuildOpen=false; break;
-    case ERow::StartFind: GuildPage.Step=EStep::Find; GuildPage.Focus=GuildPage.Scroll=0; Guild->Browse(GuildPage.Search); break;
-    case ERow::Create:
-        GuildPage.Design.Name=GuildPage.GuildName; GuildPage.Design.Tag=GuildPage.GuildTag;
-        if (ShadyportGuildEmblem::Valid(GuildPage.Design))
-            Guild->CreateGuild(GuildPage.GuildName,GuildPage.GuildTag,ShadyportGuildEmblem::Encode(GuildPage.Design),GuildPage.bGuildOpen);
-        else Guild->Error=TEXT("Check the guild name, tag and emblem.");
-        break;
-    case ERow::Result:
-        if (Guild->Found.IsValidIndex(Row.Index)) Guild->JoinGuild(Guild->Found[Row.Index].Id); break;
-    case ERow::Cancel:
-        if (GuildPage.Step==EStep::Recovery) Guild->Recovery.Reset();
-        GuildPage.Step=EStep::Hub; GuildPage.Focus=GuildPage.Scroll=0; break;
-    case ERow::Side: GuildPage.Side=(GuildPage.Side+1)%3; break;
-    case ERow::GuildOpen: GuildPage.bGuildOpen=!GuildPage.bGuildOpen; break;
+        Page.Design=ShadyportNametags::Prefs().Guild;
+        Page.GuildName=Page.Design.Name; Page.GuildTag=Page.Design.Tag; Page.bGuildOpen=false;
+        Enter(Page,EStep::Create);
+        Cabinet.Cue(ECue::Card);
+        return;
+    case ERow::StartEdit:
+        if (!ShadyportGuildEmblem::Decode(S.GuildEmblem,Page.Design)) Page.Design=ShadyportNametags::Prefs().Guild;
+        Page.GuildName=S.GuildName; Page.GuildTag=S.GuildTag; Page.bGuildOpen=S.bOpen;
+        Enter(Page,EStep::Edit);
+        Cabinet.Cue(ECue::Card);
+        return;
+    case ERow::Side:
+    case ERow::Availability:
+    case ERow::GuildOpen:
     case ERow::EmblemShape:
     case ERow::EmblemSymbol:
     case ERow::EmblemAccent:
-    case ERow::EmblemColor: CycleDesign(GuildPage,Row.Kind,1); break;
-    case ERow::NewSquad: Guild->CreateSquad(GuildPage.Side); break;
-    case ERow::Recruit:
-    {
-        const auto Free=Recruits(*Guild,S.bSquad ? S.SquadSide : GuildPage.Side);
-        if (!Free.IsEmpty()) Guild->Invite(Free[((GuildPage.Recruit%Free.Num())+Free.Num())%Free.Num()]->Id);
-        break;
-    }
-    case ERow::Enter:
-        if (S.SquadLeader==Guild->PlayerId) { Guild->Launch(HostAddress()); GuildPage.bGo=true; GuildPage.bFetchRequested=false; }
-        else if (S.bLaunch) GuildGo();
-        break;
-    case ERow::LeaveSquad: Guild->LeaveSquad(); break;
-    case ERow::Availability: Guild->SetAvailability((Guild->Availability+1)%5); break;
-    case ERow::StartSocial: GuildPage.Step=EStep::Social; GuildPage.Focus=GuildPage.Scroll=0; break;
-    case ERow::InvitePlayer:
-        if (!GuildPage.DirectPlayer.IsEmpty()) Guild->InviteGuild(GuildPage.DirectPlayer);
-        break;
-    case ERow::RecentPlayer:
-        if (Guild->Recent.IsValidIndex(Row.Index)) Guild->InviteGuild(Guild->Recent[Row.Index].Player);
-        break;
-    case ERow::StartEdit:
-        GuildPage.Step=EStep::Edit; GuildPage.Focus=GuildPage.Scroll=0; GuildPage.bGuildOpen=S.bOpen;
-        if (!ShadyportGuildEmblem::Decode(S.GuildEmblem,GuildPage.Design)) GuildPage.Design=ShadyportNametags::Prefs().Guild;
-        GuildPage.Design.Name=S.GuildName; GuildPage.Design.Tag=S.GuildTag;
-        break;
-    case ERow::SaveEdit:
-        GuildPage.Design.Name=S.GuildName; GuildPage.Design.Tag=S.GuildTag;
-        Guild->EditGuild(ShadyportGuildEmblem::Encode(GuildPage.Design),GuildPage.bGuildOpen);
-        break;
-    case ERow::StartMembers:
-        GuildPage.Step=EStep::Members; GuildPage.Focus=GuildPage.Scroll=0;
-        if (!S.Members.IsEmpty())
-        {
-            const auto MemberRows=Rows(*Guild,GuildPage);
-            if (!MemberRows.IsEmpty() && S.Members.IsValidIndex(MemberRows[0].Index))
-                GuildPage.SelectedMember=S.Members[MemberRows[0].Index].Id;
-        }
-        break;
-    case ERow::StartBlocked: GuildPage.Step=EStep::Blocked; GuildPage.Focus=GuildPage.Scroll=0; break;
-    case ERow::BlockedPlayer:
-        if (S.Blocked.IsValidIndex(Row.Index)) Guild->Block(S.Blocked[Row.Index].Player,false);
-        break;
-    case ERow::Member:
-        if (S.Members.IsValidIndex(Row.Index)) { GuildPage.SelectedMember=S.Members[Row.Index].Id; GuildPage.Step=EStep::Manage; GuildPage.Focus=GuildPage.Scroll=0; }
-        break;
-    case ERow::Promote: Guild->Manage(GuildPage.SelectedMember,TEXT("promote")); break;
-    case ERow::Demote: Guild->Manage(GuildPage.SelectedMember,TEXT("demote")); break;
-    case ERow::Kick:
+    case ERow::EmblemColor: GuildAction(EKeys::Right); return;
     case ERow::Transfer:
-        if (!GuildPage.bConfirmManage || GuildPage.ConfirmAction!=Row.Kind)
-        {
-            GuildPage.bConfirmManage=true; GuildPage.ConfirmAction=Row.Kind; break;
-        }
-        Guild->Manage(GuildPage.SelectedMember,Row.Kind==ERow::Kick ? TEXT("kick") : TEXT("transfer"));
-        GuildPage.bConfirmManage=false;
-        break;
-    case ERow::Block: Guild->Block(GuildPage.SelectedMember,true); break;
-    case ERow::Unblock: Guild->Block(GuildPage.SelectedMember,false); break;
-    case ERow::StartRecovery: GuildPage.Step=EStep::Recovery; GuildPage.Focus=GuildPage.Scroll=0; break;
-    case ERow::GenerateRecovery: Guild->GenerateRecovery(); break;
-    case ERow::RestoreIdentity: Guild->Restore(GuildPage.RecoveryCode); GuildPage.RecoveryCode.Reset(); break;
-    case ERow::Dissolve:
-        if (!GuildPage.bConfirmDissolve) GuildPage.bConfirmDissolve=true;
-        else { Guild->Dissolve(); GuildPage.bConfirmDissolve=false; }
-        break;
+    case ERow::Kick:
     case ERow::LeaveGuild:
-        if (!GuildPage.bConfirmLeave) GuildPage.bConfirmLeave=true;
-        else { Guild->LeaveGuild(); GuildPage.bConfirmLeave=false; }
+    case ERow::Dissolve:
+        if (Page.Confirm!=Row.Kind)
+        {
+            Page.Confirm=Row.Kind;
+            ShadyportSfx::Menu(this,EMenu::Back);
+            return;
+        }
         break;
     default: break;
     }
-    ShadyportSfx::MenuCue(this,true);
+    if (Busy()) return;
+    Page.Confirm=ERow::None;
+    Guild->Error.Reset();
+    Guild->AlertUntil=0;
+    Status.Reset();
+    ECue Cue=ECue::Key;
+    switch (Row.Kind)
+    {
+    case ERow::Connect:
+        Guild->SetUrl(Page.Server);
+        if (Guild->Registered()) Guild->Refresh(); else Guild->Register(Page.Name);
+        Page.bTried=true;
+        break;
+    case ERow::RestoreIdentity: Guild->Restore(Page.RecoveryCode); Page.RecoveryCode.Reset(); break;
+    case ERow::GenerateRecovery: Guild->GenerateRecovery(); Cue=ECue::Card; break;
+    case ERow::Search: Guild->Browse(Page.Search); Cue=ECue::Bunch; break;
+    case ERow::Result: if (Guild->Found.IsValidIndex(Row.Index)) Guild->JoinGuild(Guild->Found[Row.Index].Id); break;
+    case ERow::GuildInvite: if (!S.Incoming.IsEmpty()) Guild->ReplyGuild(S.Incoming[0].Id,true); break;
+    case ERow::GuildRequest: if (!S.Requests.IsEmpty()) Guild->ReplyRequest(S.Requests[0].Player,true); break;
+    case ERow::GuildSent: if (!S.Sent.IsEmpty()) Guild->CancelInvite(S.Sent[0].Id); break;
+    case ERow::SquadInvite: if (!S.Invites.IsEmpty()) Guild->Accept(S.Invites[0].Squad); break;
+    case ERow::Create:
+    case ERow::SaveEdit:
+        Page.Design.Name=Page.GuildName.TrimStartAndEnd();
+        Page.Design.Tag=Page.GuildTag;
+        if (!ShadyportGuildEmblem::Valid(Page.Design))
+        {
+            Guild->Error=TEXT("Check the guild name, tag and emblem.");
+            Guild->Alert(Guild->Error);
+            ShadyportSfx::Menu(this,EMenu::Back);
+            return;
+        }
+        if (Row.Kind==ERow::Create) Guild->CreateGuild(Page.Design.Name,Page.Design.Tag,ShadyportGuildEmblem::Encode(Page.Design),Page.bGuildOpen);
+        else Guild->EditGuild(ShadyportGuildEmblem::Encode(Page.Design),Page.bGuildOpen);
+        Page.bSaving=Page.bAsked=Guild->bBusy;
+        return;
+    case ERow::Dissolve: Guild->Dissolve(); break;
+    case ERow::LeaveGuild: Guild->LeaveGuild(); break;
+    case ERow::NewSquad: Guild->CreateSquad(Page.Side); break;
+    case ERow::Recruit: if (const auto* Mate=Recruited(*Guild,Page)) Guild->Invite(Mate->Id); break;
+    case ERow::InviteSquad:
+        Guild->Invite(Page.SelectedMember);
+        Leave(*Guild,Page);
+        break;
+    case ERow::Enter:
+        if (S.SquadLeader==Guild->PlayerId) { Guild->Launch(HostAddress()); Page.bGo=true; Page.bFetchRequested=false; }
+        else if (S.bLaunch) GuildGo();
+        else { ShadyportSfx::Menu(this,EMenu::Back); return; }
+        break;
+    case ERow::DirectPlayer:
+    case ERow::InvitePlayer:
+        if (Page.DirectPlayer.IsEmpty()) return;
+        Guild->InviteGuild(Page.DirectPlayer);
+        Page.DirectPlayer.Reset();
+        break;
+    case ERow::RecentPlayer: if (Guild->Recent.IsValidIndex(Row.Index)) Guild->InviteGuild(Guild->Recent[Row.Index].Player); break;
+    case ERow::BlockedPlayer: if (S.Blocked.IsValidIndex(Row.Index)) Guild->Block(S.Blocked[Row.Index].Player,false); break;
+    case ERow::Promote: Guild->Manage(Page.SelectedMember,TEXT("promote")); break;
+    case ERow::Demote: Guild->Manage(Page.SelectedMember,TEXT("demote")); break;
+    case ERow::Transfer: Guild->Manage(Page.SelectedMember,TEXT("transfer")); break;
+    case ERow::Kick: Guild->Manage(Page.SelectedMember,TEXT("kick")); break;
+    case ERow::Block: Guild->Block(Page.SelectedMember,true); break;
+    case ERow::Unblock: Guild->Block(Page.SelectedMember,false); break;
+    default: return;
+    }
+    Asked(Cue);
 }

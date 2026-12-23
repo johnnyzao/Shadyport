@@ -5,13 +5,16 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "ShadyportCity.h"
-#include "ShadyportGuildPage.h"
+#include "ShadyportGuildCabinet.h"
 #include "ShadyportKeys.h"
 #include "ShadyportSettings.h"
 #include "ShadyportSettingsPanel.h"
+#include "ShadyportSettingsWall.h"
 #include "ShadyportStreet.h"
 #include "ShadyportDrumMenu.h"
 #include "ShadyportWardrobeSet.h"
+#include "ShadyportPhone.h"
+#include "ShadyportStoreCase.h"
 #include "ShadyportWorldMap.h"
 #include "ShadyportGallery.generated.h"
 
@@ -76,30 +79,54 @@ private:
     double MenuOpenedAt=0;
     void SetMenuIdleLimit(bool Enable);
     bool bBase=false;
-    // Guild page: guild, squad and the squad's visit to the Bay. See ShadyportGuildPage.cpp.
+    // Guild page: guild, squad and the squad's visit to the Bay. See ShadyportGuildPage.cpp. It is a key cabinet on the wall.
     ShadyportGuildPage::FPage GuildPage;
+    ShadyportGuildCabinet::FCabinet Cabinet;
     void OpenGuild();
     void GuildAction(FKey Key);
     void GuildType(const FString& Typed);
     void GuildTick(float Dt);
+    // Pointer over the cabinet. The left button does what Enter does and the right one what Delete does.
+    void GuildPoint(FVector2D At,FKey Button);
+    void GuildFollow(float Dt);
     void GuildGo();
     // World map: replaces "Play Bay" and "My base" in the menu.
     bool bMap=false;
     ShadyportWorldMap::FMap WorldMap;
     void OpenMap(bool bAtOnce=false);
     void MapResult(ShadyportWorldMap::EResult Result);
+    // Ksum's calls and his page.
+    ShadyportPhone::FPhone Phone;
+    void OpenPhone();
+    void PhoneTick(float Dt);
+    // STORE: a hard case on its bench. See UI/ShadyportStorePage.cpp.
+    ShadyportStoreCase::FCase Store;
+    void OpenStore(int32 Finish=INDEX_NONE,bool bAtOnce=false);
+    void StoreTick(float Dt);
+    // How much of the bar is in place, and whether the camera is far from the menu.
+    float BarRows() const { return FMath::Min(FMath::Min3(WorldMap.Rows,Phone.Rows,Cabinet.Rows),FMath::Min(Store.Rows,SettingsWall.Rows)); }
+    bool Away() const { return FMath::Max(FMath::Max3(WorldMap.Fly,Phone.View.Fly,Cabinet.View.Fly),FMath::Max(Store.View.Fly,SettingsWall.View.Fly))>=ShadyportWorldMap::NearMenu; }
     void EnterBase();
-    // Settings of the main menu: general preferences and the key map.
+    // SETTINGS: an electrical panel on the wall. See UI/ShadyportSettingsWall.h. Without the basement it is drawn flat, as in the match.
     bool bSettings=false;
+    ShadyportSettingsWall::FWall SettingsWall;
+    ShadyportSettingsWall::FScreen Flat;
+    bool FlatSettings() const;
+    void SettingsTick(float Dt);
+    void CloseSettings();
     ShadyportSettingsPanel::FPanel SettingsPanel;
     ShadyportSettings::FValues Prefs;
     bool SettingsStep(int32 StepRow,int32 Direction);
     void OpenSettings();
     void SettingsAction(FKey Key);
     void SettingsPoint(FVector2D Position,bool bClick);
+    // The same in units of the panel.
+    void SettingsTouch(FVector2D Unit,bool bClick);
     void SettingsRelease();
 #if !UE_BUILD_SHIPPING
     void SettingsProbe(const FString& Path);
+    // Opens Settings with the camera already at the panel.
+    void ProbeSettings() { OpenSettings(); SettingsWall.View.At=.99f; }
     void MenuProbe(const FString& Folder);
     void BasementProbe(const FString& Folder);
     void DisplayProbe(const FString& Path);
@@ -120,6 +147,13 @@ private:
     ShadyportCity::FBase Home;
     void BaseAction(FKey Key);
     void SetCursorMode(bool bEnable);
+    // One background for the whole basement, and the building heard above it now and then.
+    enum class EPlaceSound : uint8 { None, Basement, Base };
+    EPlaceSound PlaceSound=EPlaceSound::None;
+    bool bPlaceNear=true;
+    float NextAbove=9;
+    int32 LastAbove=INDEX_NONE;
+    void MenuSound(float Dt);
     int32 MenuRow=0, ClipIndex=-1;
     FString Status;
     double Yaw=0, Zoom=1;
@@ -160,6 +194,8 @@ public:
         FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool Enabled) const override;
     virtual FReply NativeOnKeyChar(const FGeometry& Geometry, const FCharacterEvent& Event) override;
     virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
+    virtual FReply NativeOnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event) override;
+    virtual void NativeOnFocusLost(const FFocusEvent& Event) override;
     virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
     virtual FReply NativeOnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event) override;
     virtual FReply NativeOnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override;

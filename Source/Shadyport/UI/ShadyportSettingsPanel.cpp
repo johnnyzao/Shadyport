@@ -1,24 +1,20 @@
 #include "ShadyportSettingsPanel.h"
+#include "ShadyportDisplay.h"
 #include "ShadyportFonts.h"
-#include "ShadyportText.h"
+#include "ShadyportSettingsBoard.h"
 #include "ShadyportSfx.h"
-#include "ShadyportDrumMenu.h"
-#include "ShadyportTide.h"
-#include "ShadyportNametags.h"
-#include "Brushes/SlateRoundedBoxBrush.h"
-#include "Fonts/FontMeasure.h"
+#include "ShadyportText.h"
 #include "Framework/Application/SlateApplication.h"
-#include "Layout/Geometry.h"
-#include "Rendering/DrawElements.h"
-#include "Rendering/SlateRenderer.h"
-#include "Styling/CoreStyle.h"
+#include "Sound/SoundWave.h"
 
 namespace ShadyportSettingsPanel
 {
+    using namespace ShadyportSettingsPlane;
+    using ShadyportSettingsBoard::FPen;
+    using ShadyportType::EFace;
+
     namespace
     {
-        constexpr float BackWidth=128,BackHeight=56,BackTop=30;
-        constexpr float BackLeft=GeneralLeft+GeneralWidth-BackWidth;
         struct FSection
         {
             const TCHAR* Name;
@@ -26,7 +22,7 @@ namespace ShadyportSettingsPanel
         };
         constexpr FSection Sections[]={
             {TEXT("General"),{3,4,34,35,46,-1,-1,-1}},
-            {TEXT("VIDEO"),{12,13,14,15,16,-1,-1,-1}},
+            {TEXT("Graphics"),{12,13,14,15,16,-1,-1,-1}},
             {TEXT("Controls"),{1,45,4,34,-1,-1,-1,-1}},
             {TEXT("Audio"),{0,5,6,7,8,9,10,3}},
             {TEXT("Keys"),{-1,-1,-1,-1,-1,-1,-1,-1}},
@@ -50,16 +46,17 @@ namespace ShadyportSettingsPanel
             if (Page==EPage::General) return Match;
             return {};
         }
-        const TCHAR* GroupName(EPage Page,int32 I)
-        {
-            return I ? Groups(Page)[I].Name : Page==EPage::Graphics ? TEXT("Display") : TEXT("General");
-        }
-        constexpr float GroupWidth=220;
+        // In the match the sheet of the crosshair does not fit beside its rows.
+        constexpr const TCHAR* Sight[]={TEXT("Shape"),TEXT("Presets and code")};
+        constexpr FKeyPart Parts[KeyParts]={{TEXT("ON FOOT AND WEAPONS"),0,14},{TEXT("BAG, CAR AND MATCH"),14,29},
+            {TEXT("HOTBAR AND CIPHER"),29,44},{TEXT("TUNING AND PRACTICE"),44,59}};
+        static_assert(Parts[KeyParts-1].Last==ShadyportKeys::Count);
+        int32 PartOf(int32 Action) { for (int32 I=0;I<KeyParts;++I) if (Action<Parts[I].Last) return I; return KeyParts-1; }
+
+        // The approved balance of the page, at the level of the other menu sounds.
+        constexpr float Gain=.55f;
         EPage LastPage=EPage::General;
-        uint8 LastVideoGroup=0;
-        int32 InfoHover=INDEX_NONE;
-        int32 InfoPin=INDEX_NONE;
-        void ClearInfo() { InfoHover=INDEX_NONE; InfoPin=INDEX_NONE; }
+        uint8 LastGroup=0;
 
         const TCHAR* InfoText(EShadyportSetting Setting)
         {
@@ -120,61 +117,12 @@ namespace ShadyportSettingsPanel
             }
         }
 
-        struct FInfoBox { float X,Y,Size; };
-        FInfoBox InfoRect(int32 Index,int32 Count,EShadyportSetting Setting)
-        {
-            const bool Compact=Count>5;
-            const float Top=Compact ? GeneralTop+Index*40.f : GeneralRowTop(Index,Count);
-            const float Y=Top+(Compact ? -2.f : Count>4 ? 13.f : Count>3 ? 18.f : 26.f);
-            const float FontSize=Compact ? 15.f : 17.f;
-            const FString Label=ShadyportText::Show(ShadyportSettings::FValues::Label(Setting));
-            const auto Face=ShadyportType::Face(FName("Bold"));
-            const auto Font=ShadyportType::Font(Face,FontSize);
-            const float LabelW=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label,Font).X;
-            const float Size=Compact ? 17.f : 19.f;
-            const float LabelY=Compact ? Top+7.f : Y+6.f;
-            return {GeneralLeft+28.f+LabelW+10.f,LabelY+(Compact ? 2.f : 3.f),Size};
-        }
-
-        TArray<FString> WrapLines(const FString& Text,const FSlateFontInfo& Font,float MaxWidth)
-        {
-            auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-            TArray<FString> Words;
-            Text.ParseIntoArrayWS(Words);
-            TArray<FString> Lines;
-            FString Line;
-            for (const FString& Word : Words)
-            {
-                const FString Candidate=Line.IsEmpty() ? Word : Line+TEXT(" ")+Word;
-                if (!Line.IsEmpty() && Measure->Measure(Candidate,Font).X>MaxWidth)
-                {
-                    Lines.Add(Line);
-                    Line=Word;
-                }
-                else Line=Candidate;
-            }
-            if (!Line.IsEmpty()) Lines.Add(Line);
-            return Lines;
-        }
-        const FSection& Current(const FPanel& Panel)
-        {
-            const auto List=Groups(Panel.Page);
-            return Panel.VideoGroup<List.Num() ? List[Panel.VideoGroup] : Sections[int32(Panel.Page)];
-        }
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
         static_assert(General[11]==EShadyportSetting::Shoulder && General[12]==EShadyportSetting::Resolution && General[13]==EShadyportSetting::Borderless);
         static_assert(General[34]==EShadyportSetting::AutoReload && General[35]==EShadyportSetting::Language);
         static_assert(General[36]==EShadyportSetting::NametagNames && General[40]==EShadyportSetting::Guild && General[44]==EShadyportSetting::GuildColor);
         static_assert(General[45]==EShadyportSetting::ScopeSensitivity);
-        // Rows drawn as choice buttons: Ombro (Right, Left).
-        bool IsChoice(int32 Row)
-        {
-            return Row>=0 && Row<SettingCount && General[Row]==EShadyportSetting::Shoulder;
-        }
-        int32 Chosen(const ShadyportSettings::FValues& Prefs)
-        {
-            return int32(Prefs.ShoulderMode);
-        }
+
         EResult Result(ShadyportCrosshairPage::EAnswer Answer)
         {
             using ShadyportCrosshairPage::EAnswer;
@@ -183,724 +131,505 @@ namespace ShadyportSettingsPanel
             case EAnswer::Moved: return EResult::Moved;
             case EAnswer::Changed: return EResult::Changed;
             case EAnswer::Slid: return EResult::Slid;
-            case EAnswer::Exit: return EResult::ExitToMenu;
             default: return EResult::None;
             }
         }
+        FString Say(const FString& Text) { return ShadyportText::Show(Text); }
+
+        FControl Control(int32 Id,const ShadyportSettings::FValues& Prefs)
+        {
+            const EShadyportSetting S=General[Id];
+            FControl C;
+            C.Id=Id;
+            C.Name=Say(ShadyportSettings::FValues::Label(S));
+            C.Value=Say(Prefs.Text(S));
+            int32 Last=0;
+            if (ShadyportSettings::FValues::IsRange(S))
+            {
+                C.Kind=EControl::Fader;
+                C.At=Prefs.Fraction(S);
+                C.Marks=11;
+                C.bFirst=Prefs.AtLimit(S,-1);
+                C.bLast=Prefs.AtLimit(S,1);
+            }
+            else if (Prefs.Range(S,C.Index,Last))
+            {
+                // Short lists turn a knob. Longer ones and quantities slide.
+                C.Kind=S==EShadyportSetting::Resolution || (Last<6 && S!=EShadyportSetting::Blur) ? EControl::Knob : EControl::Fader;
+                C.At=FMath::Clamp(float(C.Index)/FMath::Max(1,Last),0.f,1.f);
+                C.Marks=Last<13 ? Last+1 : 11;
+                C.bFirst=C.Index==0;
+                C.bLast=C.Index==Last;
+            }
+            else C.At=Prefs.Enabled(S) ? 1.f : 0.f;
+            return C;
+        }
     }
 
-    bool IsToggle(int32 Row)
+    const TCHAR* SectionName(EPage Page) { return Sections[int32(Page)].Name; }
+    const FKeyPart& KeyPart(int32 Part) { return Parts[FMath::Clamp(Part,0,KeyParts-1)]; }
+
+    int32 FPanel::GroupCount() const { return OnCrosshair() && InMatch() ? UE_ARRAY_COUNT(Sight) : Groups(Page).Num(); }
+
+    FString FPanel::GroupName(int32 Group) const
     {
-        if (Row<0 || Row>=SettingCount) return false;
-        const EShadyportSetting Setting=General[Row];
-        return Setting==EShadyportSetting::ConfirmDelete || Setting==EShadyportSetting::Confirmation || Setting==EShadyportSetting::AimBehavior ||
-            Setting==EShadyportSetting::AutoReload || Setting==EShadyportSetting::Borderless ||
-            Setting==EShadyportSetting::VSync || Setting==EShadyportSetting::Bloom || Setting==EShadyportSetting::Dof ||
-            Setting==EShadyportSetting::NametagNames;
+        return ShadyportType::Upper(Say(OnCrosshair() ? Sight[Group] : Group ? Groups(Page)[Group].Name :
+            Page==EPage::Graphics ? TEXT("Display") : TEXT("General")));
     }
 
-    bool IsSlider(int32 Row)
+    FBox2D FPanel::GroupArea(int32 Group) const
     {
-        return Row>=0 && Row<SettingCount && ShadyportSettings::FValues::IsRange(General[Row]);
+        const auto Wide=[this](int32 I) { return FMath::Max(70.f,30.f+13.f*GroupName(I).Len()); };
+        float X=586;
+        for (int32 I=0;I<Group;++I) X+=Wide(I)+12;
+        return Box(X,129,Wide(Group),42);
     }
 
-    EResult FPanel::Release()
+    int32 FPanel::Setting(int32 Index) const
     {
-        if (Crosshair.Release()) return EResult::Changed;
-        if (!Dragging()) return EResult::None;
-        DragRow=INDEX_NONE;
-        ShadyportSettings::Save();
-        return EResult::Changed;
-    }
-
-    void FPanel::Select(EPage InPage)
-    {
-        Release();
-        ClearInfo();
-        Crosshair.Dismiss();
-        Page=InPage;
-        VideoGroup=0;
-        Row=0;
-        LastPage=Page;
-        LastVideoGroup=VideoGroup;
+        const auto List=Groups(Page);
+        const FSection& Section=VideoGroup<List.Num() ? List[VideoGroup] : Sections[int32(Page)];
+        return Index>=0 && Index<UE_ARRAY_COUNT(Section.Rows) ? Section.Rows[Index] : INDEX_NONE;
     }
 
     int32 FPanel::Count() const
     {
         int32 N=0;
-        for (int32 Id : Current(*this).Rows) if (Id>=0) ++N;
+        while (Setting(N)!=INDEX_NONE) ++N;
         return N;
+    }
+
+    TArray<FControl> FPanel::Controls(const ShadyportSettings::FValues& Prefs) const
+    {
+        if (OnCrosshair()) return Crosshair.Controls();
+        TArray<FControl> List;
+        for (int32 I=0;I<Count();++I) List.Add(Control(Setting(I),Prefs));
+        return List;
+    }
+
+    bool FPanel::Selected(int32 Index,const FControl& C) const
+    {
+        return !bQuit && (OnCrosshair() ? Crosshair.Focus==C.Id : Row==Index);
+    }
+
+    float FPanel::RowStep() const { return OnCrosshair() ? Crosshair.RowStep() : 78.f; }
+    float FPanel::RowY(int32 Index) const { return (OnCrosshair() ? Crosshair.RowTop() : GroupCount()>1 ? 226.f : 172.f)+RowStep()*Index; }
+
+    const TCHAR* FPanel::Note() const
+    {
+        const int32 Id=OnKeys() || OnCrosshair() ? INDEX_NONE : Setting(Row);
+        return Id!=INDEX_NONE ? InfoText(General[Id]) : nullptr;
+    }
+
+    // ---- The sheet of the keys
+
+    FBox2D FPanel::KeySheet() const { return InMatch() ? Box(496,131,806,850) : Box(503,131,1218,850); }
+    float FPanel::KeyColumnWide() const { return (float(KeySheet().GetSize().X)-70-35*(KeyColumns()-1))/KeyColumns(); }
+
+    FVector2D FPanel::KeyAt(int32 Action) const
+    {
+        const int32 Part=PartOf(Action);
+        const FBox2D Sheet=KeySheet();
+        return Sheet.Min+FVector2D(35+(Part%KeyColumns())*(KeyColumnWide()+35),52+35+45.5*(Action-Parts[Part].First)+22);
+    }
+
+    FBox2D FPanel::KeyArea(int32 Action,bool bAlt) const
+    {
+        const FVector2D At=KeyAt(Action);
+        return Box(At.X+KeyColumnWide()-(bAlt ? 123 : 253),At.Y-17,123,34);
+    }
+
+    FBox2D FPanel::RestoreArea() const
+    {
+        const FBox2D Sheet=KeySheet();
+        const float W=FPen::Width(EFace::Label,20,Say(TEXT("Restore defaults")))+29;
+        return Box(Sheet.Max.X-42-W,Sheet.Max.Y-56,W,37);
+    }
+
+    FBox2D FPanel::FlipArea() const { return Box(KeySheet().Min.X+(InMatch() ? 250 : 290),140,InMatch() ? 330 : 600,28); }
+
+    FFooter FPanel::Footer() const
+    {
+        FFooter F;
+        const auto Add=[&F](const TCHAR* Name,const TCHAR* Text,FKey Does) { F.Prompts.Add({Name,Say(Text),Does}); };
+        const bool bAsks=Keys.bConfirm || bResetPrompt;
+        if (bResetPrompt) F.Line=Say(TEXT("Reset all keys and remove the secondary bindings?"));
+        else if (!Keys.Notice.IsEmpty()) F.Line=Say(Keys.Notice);
+        else if (Keys.IsAction()) F.Line=ShadyportType::Upper(Say(ShadyportKeys::Label(Keys.Action())));
+        if (bAsks) { Add(TEXT("Enter"),TEXT("Confirm"),EKeys::Enter); Add(TEXT("Esc"),TEXT("Cancel"),EKeys::Escape); }
+        else if (Keys.bCapture) { if (Keys.Action()!=EShadyportAction::Menu) Add(TEXT("Esc"),TEXT("Cancel"),EKeys::Escape); }
+        else if (!Keys.IsAction()) Add(TEXT("Enter"),TEXT("Restore defaults"),EKeys::Enter);
+        else if (Keys.Notice.IsEmpty())
+        {
+            Add(TEXT("Enter"),TEXT("Edit"),EKeys::Enter);
+            Add(TEXT("Delete"),TEXT("Remove"),EKeys::Delete);
+            Add(TEXT("Backspace"),TEXT("Reset"),EKeys::BackSpace);
+        }
+        // The question stays above its keys where the sheet is narrow.
+        const bool bTwo=bAsks && InMatch();
+        const auto Wide=[](const FString& Text) { return Text.IsEmpty() ? 0.f : FPen::Width(EFace::Label,19.5f,Text); };
+        float Line=Wide(F.Line),All=0;
+        for (const FPrompt& P : F.Prompts) All+=13+14+Wide(P.Key)+6+Wide(P.Text);
+        const float Total=bTwo ? FMath::Max(Line,All) : Line+All,Room=float(RestoreArea().Min.X-KeySheet().Min.X)-42-24;
+        const float K=FMath::Min(1.f,Room/FMath::Max(1.f,Total));
+        F.Px*=K;
+        F.At=KeySheet().Min+FVector2D(42,850-37-(bTwo ? 28 : 0));
+        float X=float(F.At.X)+(bTwo ? -13*K : Line*K);
+        for (FPrompt& P : F.Prompts)
+        {
+            const float W=(14+Wide(P.Key)+6+Wide(P.Text))*K;
+            P.Area=Box(X+13*K,KeySheet().Min.Y+850-37-14,W,28);
+            X+=W+13*K;
+        }
+        return F;
+    }
+
+    EResult FPanel::MoveKey(int32 Across,int32 Along)
+    {
+        Keys.Notice.Reset();
+        Keys.bWarning=false;
+        const int32 Columns=KeyColumns();
+        int32& At=Keys.Row;
+        if (!Keys.IsAction())
+        {
+            if (!Along) return EResult::None;
+            At=Along>0 ? 0 : ShadyportKeys::Count-1;
+        }
+        else
+        {
+            const int32 Part=PartOf(At),Line=At-Parts[Part].First;
+            if (Across)
+            {
+                if (Keys.bAlt==(Across>0))
+                {
+                    const FKeyPart& Beside=Parts[Columns==1 ? Part : Part%2 ? Part-1 : Part+1];
+                    At=FMath::Min(Beside.First+Line,Beside.Last-1);
+                }
+                Keys.bAlt=!Keys.bAlt;
+            }
+            else if (Along>0 && At==Parts[Part].Last-1) At=Part+Columns<KeyParts ? Parts[Part+Columns].First : ShadyportKeys::Count;
+            else if (Along<0 && !Line) At=Part>=Columns ? Parts[Part-Columns].Last-1 : ShadyportKeys::Count;
+            else At+=Along;
+        }
+        if (Keys.IsAction()) KeyPage=PartOf(At)/Columns;
+        return EResult::Moved;
+    }
+
+    EResult FPanel::FlipKeys(int32 Direction)
+    {
+        KeyPage=(KeyPage+Direction+KeyPages())%KeyPages();
+        if (Keys.IsAction()) { Keys.Row=Parts[KeyPage*KeyColumns()].First; Keys.bAlt=false; }
+        Keys.Notice.Reset();
+        Keys.bWarning=false;
+        return EResult::Moved;
+    }
+
+    // ---- State
+
+    EResult FPanel::Release()
+    {
+        if (Crosshair.Release()) return EResult::Changed;
+        if (DragRow==INDEX_NONE) return EResult::None;
+        DragRow=INDEX_NONE;
+        ShadyportSettings::Save();
+        return EResult::Changed;
+    }
+
+    void FPanel::SetGroup(int32 Group)
+    {
+        Release();
+        Crosshair.Dismiss();
+        VideoGroup=uint8(Group);
+        Row=0;
+        bQuit=false;
+        LastGroup=VideoGroup;
+        if (OnCrosshair()) Crosshair.SetGroup(Group);
+    }
+
+    void FPanel::Select(EPage InPage)
+    {
+        GroupOf[int32(Page)]=VideoGroup;
+        RowOf[int32(Page)]=uint8(Row);
+        Keys.bCapture=Keys.bConfirm=Keys.bWarning=bResetPrompt=false;
+        Keys.Notice.Reset();
+        Crosshair.Notice.Reset();
+        Page=LastPage=InPage;
+        SetGroup(GroupOf[int32(Page)]);
+        Row=RowOf[int32(Page)];
     }
 
     void FPanel::Open(EContext InContext)
     {
         Release();
-        ClearInfo();
-        Crosshair.Dismiss();
+        *this=FPanel();
         Context=InContext;
         Page=LastPage;
-        VideoGroup=LastVideoGroup<Groups(Page).Num() ? LastVideoGroup : 0;
-        Row=0;
-        Scroll=0;
-        bResetPrompt=false;
         Keys.Open();
-        Crosshair.Open();
+        Crosshair.Open(InMatch());
+        SetGroup(LastGroup<GroupCount() ? LastGroup : 0);
+        Heard={Page,VideoGroup,KeyPage,false};
+    }
+
+    bool FPanel::Jump(int32 Id,int32 Target,const ShadyportSettings::FValues& Prefs,FStep Step)
+    {
+        // The window changes once, straight to the chosen size.
+        if (General[Id]==EShadyportSetting::Resolution) return ShadyportDisplay::SetResolution(Target);
+        bool bChanged=false;
+        for (int32 Guard=0;Guard<16;++Guard)
+        {
+            int32 Index=INDEX_NONE,Last=0;
+            if (!Prefs.Range(General[Id],Index,Last) || Index==Target || !Step(Id,Target>Index ? 1 : -1)) break;
+            bChanged=true;
+            if (Last==1) break;
+        }
+        return bChanged;
+    }
+
+    EResult FPanel::Nudge(int32 Id,int32 Direction,const ShadyportSettings::FValues& Prefs,FStep Step)
+    {
+        const FControl C=Control(Id,Prefs);
+        if (C.Kind!=EControl::Switch && (Direction<0 ? C.bFirst : C.bLast)) return EResult::None;
+        return Step(Id,Direction) ? EResult::Changed : EResult::None;
     }
 
     EResult FPanel::Input(const FKey& Key,bool bRepeat,const ShadyportSettings::FValues& Prefs,FStep Step)
     {
         Release();
+        if (bLeaving) return EResult::None;
         if (bResetPrompt)
         {
-            if (bRepeat) return EResult::None;
-            if (Key==EKeys::Escape) { bResetPrompt=false; return EResult::Moved; }
-            if (Key!=EKeys::Enter) return EResult::None;
+            if (bRepeat || (Key!=EKeys::Escape && Key!=EKeys::Enter)) return EResult::None;
             bResetPrompt=false;
+            if (Key==EKeys::Escape) return EResult::Changed;
             Keys.ResetAll();
             return EResult::Changed;
         }
         if (Keys.bCapture)
         {
             if (bRepeat) return EResult::None;
-            const bool bCancel=Key==EKeys::Escape && Keys.Action()!=EShadyportAction::Menu;
             Keys.Capture(Key);
-            return bCancel || Keys.bCapture || Keys.bWarning ? EResult::Moved : EResult::Changed;
+            return EResult::Changed;
         }
-        const bool bArrow=Key==EKeys::Up || Key==EKeys::Down || Key==EKeys::Left || Key==EKeys::Right;
-        if (bRepeat && !bArrow) return EResult::None;
+        const int32 Along=Key==EKeys::Down ? 1 : Key==EKeys::Up ? -1 : 0,Across=Key==EKeys::Right ? 1 : Key==EKeys::Left ? -1 : 0;
         const bool bConfirm=Key==EKeys::Enter || Key==EKeys::SpaceBar;
-        if (Key==EKeys::Escape)
+        if (bRepeat && !Along && !Across) return EResult::None;
+        if (Key==EKeys::Escape) return OnCrosshair() && Crosshair.Dismiss() ? EResult::Moved : EResult::Back;
+        const int32 Turn=Key==EKeys::PageDown ? 1 : Key==EKeys::PageUp ? -1 : 0;
+        if (Turn && OnKeys()) return FlipKeys(Turn);
+        if (Turn && GroupCount()>1)
         {
-            if (InfoPin!=INDEX_NONE) { InfoPin=INDEX_NONE; return EResult::Moved; }
-            return OnCrosshair() && Crosshair.Dismiss() ? EResult::Moved : EResult::Back;
-        }
-        if (Groups(Page).Num()>1 && (Key==EKeys::PageUp || Key==EKeys::PageDown))
-        {
-            const int32 N=Groups(Page).Num();
-            VideoGroup=(VideoGroup+N+(Key==EKeys::PageDown ? 1 : -1))%N;
-            LastVideoGroup=VideoGroup;
-            ClearInfo();
-            Row=0;
+            SetGroup((VideoGroup+GroupCount()+Turn)%GroupCount());
             return EResult::Moved;
         }
         if (Key==EKeys::Tab)
         {
-            Select(EPage((int32(Page)+1)%int32(EPage::Count)));
+            const bool bBack=FSlateApplication::IsInitialized() && FSlateApplication::Get().GetModifierKeys().IsShiftDown();
+            Select(EPage((int32(Page)+(bBack ? int32(EPage::Count)-1 : 1))%int32(EPage::Count)));
             return EResult::Moved;
         }
-        if (OnCrosshair()) return Result(Crosshair.Input(Key,bRepeat,Context==EContext::Match));
+        const int32 Wheel=Key==EKeys::MouseScrollDown ? 1 : Key==EKeys::MouseScrollUp ? -1 : 0;
+        if (Wheel)
+        {
+            // One turn of the wheel is one page, however many notches it sends.
+            const double Now=FPlatformTime::Seconds();
+            if (!OnKeys() || Now-Flipped<.18) return EResult::None;
+            Flipped=Now;
+            return FlipKeys(Wheel);
+        }
+        if (bQuit)
+        {
+            if (bConfirm) { bLeaving=true; return EResult::ExitToMenu; }
+            if (!Along) return EResult::None;
+            bQuit=false;
+            if (OnKeys())
+            {
+                Keys.Row=Along>0 ? 0 : ShadyportKeys::Count;
+                if (Along>0) KeyPage=0;
+            }
+            else if (OnCrosshair()) Crosshair.Enter(Along>0);
+            else Row=Along>0 ? 0 : Count()-1;
+            return EResult::Moved;
+        }
+        if (OnCrosshair())
+        {
+            if (InMatch() && Along && Crosshair.AtEdge(Along)) { bQuit=true; return EResult::Moved; }
+            return Result(Crosshair.Input(Key,bRepeat));
+        }
         if (OnKeys())
         {
-            if (Key==EKeys::MouseScrollDown || Key==EKeys::MouseScrollUp)
-            {
-                Scroll=FMath::Clamp(Scroll+(Key==EKeys::MouseScrollDown ? 2 : -2),0,MaxScroll);
-                if (Keys.IsAction() && (KeyLine(Keys.Row)<Scroll || KeyLine(Keys.Row)>=Scroll+16))
-                {
-                    Keys.Row=Scroll>=15 ? 30 : Scroll;
-                    Keys.bAlt=false;
-                }
-                return EResult::Moved;
-            }
-            if (bArrow)
-            {
-                Keys.Move(Key,KeyExtras);
-                if (Keys.IsAction()) Scroll=FMath::Clamp(Scroll,KeyLine(Keys.Row)-15,FMath::Min(MaxScroll,KeyLine(Keys.Row)));
-                return EResult::Moved;
-            }
+            if (InMatch() && Along>0 && !Keys.IsAction()) { bQuit=true; return EResult::Moved; }
+            if (Along || Across) return MoveKey(Across,Along);
             if (bConfirm)
             {
-                if (Keys.IsAction()) { Keys.Begin(); return EResult::Moved; }
-                if (Keys.Row==ShadyportKeys::Count) { bResetPrompt=!ShadyportKeys::IsDefault(); return EResult::Moved; }
-                return EResult::Back;
-            }
-            if ((Key==EKeys::BackSpace || Key==EKeys::Delete) && Keys.IsAction())
-            {
-                if (Key==EKeys::Delete) Keys.Clear();
-                else Keys.ResetRow();
+                if (Keys.IsAction()) Keys.Begin();
+                else if (ShadyportKeys::IsDefault()) Keys.Notice=TEXT("All keys restored to defaults.");
+                else bResetPrompt=true;
                 return EResult::Changed;
             }
-            return EResult::None;
+            if ((Key!=EKeys::BackSpace && Key!=EKeys::Delete) || !Keys.IsAction()) return EResult::None;
+            if (Key==EKeys::Delete) Keys.Clear();
+            else Keys.ResetRow();
+            return EResult::Changed;
         }
-        if (Key==EKeys::Up || Key==EKeys::Down)
+        if (Along)
         {
-            const int32 Total=Count()+(Context==EContext::Match ? 1 : 0);
-            Row=(Row+Total+(Key==EKeys::Down ? 1 : -1))%Total;
-            ClearInfo();
+            const int32 Next=Row+Along;
+            if (InMatch() && (Next<0 || Next>=Count())) bQuit=true;
+            else Row=(Next+Count())%Count();
             return EResult::Moved;
         }
-        if (ExitSelected()) return bConfirm ? EResult::ExitToMenu : EResult::None;
-        const int32 Id=Current(*this).Rows[Row];
-        if (Key==EKeys::I && Id>=0 && Id<SettingCount && InfoText(General[Id]))
-        {
-            InfoPin=InfoPin==Row ? INDEX_NONE : Row;
-            return EResult::Moved;
-        }
-        const bool bToggle=IsToggle(Id);
+        const int32 Id=Setting(Row);
+        if (Id==INDEX_NONE) return EResult::None;
+        const FControl C=Control(Id,Prefs);
+        if (Across) return bRepeat && C.Kind==EControl::Switch ? EResult::None : Nudge(Id,Across,Prefs,Step);
+        if (!bConfirm) return EResult::None;
         // Enter on Guild pastes a CLA1 code shared by another player.
-        if (bConfirm && Id>=0 && Id<SettingCount && General[Id]==EShadyportSetting::Guild)
-            return Step(Id,0) ? EResult::Changed : EResult::None;
-        int32 Direction=0;
-        if (Key==EKeys::Left) Direction=-1;
-        else if (Key==EKeys::Right || (bConfirm && (bToggle || IsChoice(Id)))) Direction=1;
-        if (!Direction || (bRepeat && (bToggle || IsChoice(Id)))) return EResult::None;
-        return Step(Id,Direction) ? EResult::Changed : EResult::None;
+        if (General[Id]==EShadyportSetting::Guild) return Step(Id,0) ? EResult::Changed : EResult::Moved;
+        if (C.Kind==EControl::Switch || C.Marks==2) return Nudge(Id,C.bLast ? -1 : 1,Prefs,Step);
+        return EResult::None;
     }
 
     EResult FPanel::Point(FVector2D P,bool bClick,const ShadyportSettings::FValues& Prefs,FStep Step,FSlide Slide)
     {
         const auto Follow=[&]
         {
-            return Slide(DragRow,FMath::Clamp(float(P.X-GeneralLeft-SliderLeft)/SliderWidth,0.f,1.f)) ? EResult::Slid : EResult::None;
+            int32 Index=INDEX_NONE,Last=0;
+            const bool bList=Prefs.Range(General[DragRow],Index,Last);
+            return (bList ? Jump(DragRow,FMath::RoundToInt32(Along(P)*Last),Prefs,Step) : Slide(DragRow,Along(P))) ? EResult::Slid : EResult::None;
         };
+        if (bLeaving) return EResult::None;
         if (DragRow!=INDEX_NONE)
         {
             if (!bClick) return Follow();
             Release();
         }
-        const auto Hit=[&](float X,float Y,float W,float H)
+        if (OnCrosshair() && Crosshair.Drag!=INDEX_NONE) return Result(Crosshair.Point(P,bClick));
+        const auto Press=[&](const FKey& Key) { return Input(Key,false,Prefs,Step); };
+        if (OnKeys() && (Keys.bCapture || bResetPrompt))
         {
-            return P.X>=X && P.X<X+W && P.Y>=Y && P.Y<Y+H;
-        };
-        if (Keys.bConfirm || bResetPrompt)
-        {
-            const auto Modal=ShadyportTide::Centered(1280,720);
-            if (bClick && Modal.Button(false).Contains(P)) return Input(EKeys::Escape,false,Prefs,Step);
-            if (bClick && Modal.Button(true).Contains(P)) return Input(EKeys::Enter,false,Prefs,Step);
+            if (bClick) for (const FPrompt& One : Footer().Prompts) if (One.Area.IsInside(P)) return Press(One.Does);
             return EResult::None;
         }
-        if (Keys.bCapture) return EResult::None;
         if (bClick)
         {
-            if (Groups(Page).Num()>1)
-                for (int32 I=0;I<Groups(Page).Num();++I)
-                    if (Hit(GeneralLeft+GroupWidth*I,174,GroupWidth-8,40))
-                    {
-                        VideoGroup=I;
-                        LastVideoGroup=VideoGroup;
-                        ClearInfo();
-                        Row=0;
-                        return EResult::Moved;
-                    }
-            if (Hit(BackLeft,BackTop,BackWidth,BackHeight)) return EResult::Back;
             for (int32 I=0;I<int32(EPage::Count);++I)
-                if (Hit(TabLeft(EPage(I)),TabTop,TabWidth,TabHeight))
+                if (SectionArea(EPage(I)).IsInside(P))
                 {
+                    if (Page==EPage(I)) return EResult::None;
                     Select(EPage(I));
                     return EResult::Moved;
                 }
-        }
-        if (OnCrosshair()) return Result(Crosshair.Point(P,bClick,Context==EContext::Match));
-        if (OnKeys())
-        {
-            if (bClick && Hit(535,35,210,48))
+            if (Middle(BreakerX,150,60,32).IsInside(P)) return Press(EKeys::Tab);
+            if (const int32 N=GroupCount();N>1)
             {
-                Scroll=Scroll==MaxScroll ? 0 : MaxScroll;
-                Keys.Row=Scroll ? 30 : 0;
-                Keys.bAlt=false;
-                return EResult::Moved;
-            }
-            for (int32 I=0;I<ShadyportKeys::Count+KeyExtras;++I)
-            {
-                const bool Extra=I>=ShadyportKeys::Count;
-                const float X=Extra ? (I==ShadyportKeys::Count ? 80.f : 652.f) : KeyLeft(I);
-                const int32 Visible=Extra ? 0 : KeyLine(I)-Scroll;
-                if (Visible<0 || Visible>=16 || !Hit(X,Extra ? ExtraTop : KeyTop+Visible*KeyStep,KeyWidth,Extra ? ExtraHeight : KeyHeight)) continue;
-                const bool Alt=!Extra && P.X>=ChipLeft(X,true);
-                if (!Extra && (P.X>=ChipLeft(X,Alt)+ChipWidth)) return EResult::None;
-                const bool Changed=Keys.Row!=I || Keys.bAlt!=Alt;
-                Keys.Row=I;
-                Keys.bAlt=Alt;
-                if (!bClick) return Changed ? EResult::Moved : EResult::None;
-                if (!Extra && P.X>=ChipLeft(X,Alt)+ChipWidth-23 && ShadyportKeys::Get(Keys.Action(),Alt).IsValid())
-                    return Input(EKeys::Delete,false,Prefs,Step);
-                return Input(EKeys::Enter,false,Prefs,Step);
-            }
-            return EResult::None;
-        }
-        InfoHover=INDEX_NONE;
-        int32 Index=INDEX_NONE;
-        for (int32 I=0;I<Count();++I)
-            if (Hit(GeneralLeft,Count()>5 ? GeneralTop+I*40.f : GeneralRowTop(I,Count()),GeneralWidth,Count()>5 ? 38.f : GeneralRowHeight(Count()))) Index=I;
-        if (Context==EContext::Match && Hit(80,ExitTop,360,ExitHeight)) Index=Count();
-        if (Index==INDEX_NONE)
-        {
-            if (bClick) InfoPin=INDEX_NONE;
-            return EResult::None;
-        }
-        const bool Changed=Row!=Index;
-        Row=Index;
-        if (Row<Count())
-        {
-            const int32 Id=Current(*this).Rows[Row];
-            if (Id>=0 && Id<SettingCount && InfoText(General[Id]))
-            {
-                const FInfoBox B=InfoRect(Row,Count(),General[Id]);
-                if (Hit(B.X-4.f,B.Y-4.f,B.Size+8.f,B.Size+8.f))
-                {
-                    InfoHover=Row;
-                    if (bClick)
+                for (int32 I=0;I<N;++I)
+                    if (GroupArea(I).IsInside(P))
                     {
-                        InfoPin=InfoPin==Row ? INDEX_NONE : Row;
+                        if (VideoGroup==I) return EResult::None;
+                        SetGroup(I);
                         return EResult::Moved;
                     }
-                    return Changed ? EResult::Moved : EResult::None;
-                }
+                if (Middle(538,150,74,32).IsInside(P)) return Press(EKeys::PageUp);
+                if (Middle(GroupArea(N-1).Max.X+44,150,74,32).IsInside(P)) return Press(EKeys::PageDown);
             }
         }
-        if (!bClick) return Changed ? EResult::Moved : EResult::None;
-        InfoPin=INDEX_NONE;
-        if (ExitSelected()) return EResult::ExitToMenu;
-        const int32 Id=Current(*this).Rows[Row];
-        if (IsChoice(Id))
+        if (InMatch() && QuitArea().IsInside(P))
         {
-            const int32 Count=ShadyportSettings::ShoulderModeCount;
-            constexpr float ChoiceStep=150.f,ChoiceWidth=144.f;
-            const float X=P.X-GeneralLeft-StepperLeft;
-            if (X<0) return EResult::Moved;
-            const int32 Choice=FMath::FloorToInt(X/ChoiceStep);
-            if (Choice>=Count || X-Choice*ChoiceStep>=ChoiceWidth) return EResult::Moved;
-            const int32 Direction=Choice-Chosen(Prefs);
-            return Direction && Step(Id,Direction) ? EResult::Changed : EResult::Moved;
+            const bool bMoved=!bQuit;
+            bQuit=true;
+            if (bClick) { bLeaving=true; return EResult::ExitToMenu; }
+            return bMoved ? EResult::Moved : EResult::None;
         }
-        if (IsToggle(Id)) return Step(Id,1) ? EResult::Changed : EResult::None;
-        if (IsSlider(Id))
+        if (OnCrosshair())
         {
-            const float Along=P.X-GeneralLeft-SliderLeft;
-            if (Along<-SliderGrip || Along>SliderWidth+SliderGrip) return EResult::Moved;
-            DragRow=Id;
-            return Follow();
+            const EResult Answer=Result(Crosshair.Point(P,bClick));
+            if (Answer!=EResult::None) bQuit=false;
+            return Answer;
         }
-        if (P.X<GeneralLeft+StepperLeft-10.f) return EResult::Moved;
-        return Step(Id,P.X<GeneralLeft+StepperCentre ? -1 : 1) ? EResult::Changed : EResult::None;
+        if (OnKeys())
+        {
+            if (bClick && FlipArea().IsInside(P)) return FlipKeys(1);
+            if (bClick) for (const FPrompt& One : Footer().Prompts) if (One.Area.IsInside(P)) return Press(One.Does);
+            int32 At=INDEX_NONE;
+            bool bAlt=false;
+            if (RestoreArea().IsInside(P)) At=ShadyportKeys::Count;
+            for (int32 I=Parts[KeyPage*KeyColumns()].First;I<Parts[(KeyPage+1)*KeyColumns()-1].Last;++I)
+                for (const bool bSecond : {false,true})
+                    if (KeyArea(I,bSecond).ExpandBy(3).IsInside(P)) { At=I; bAlt=bSecond; }
+            if (At==INDEX_NONE) return EResult::None;
+            const bool bMoved=Keys.Row!=At || Keys.bAlt!=bAlt || bQuit;
+            if (bMoved) { Keys.Notice.Reset(); Keys.bWarning=false; }
+            Keys.Row=At;
+            Keys.bAlt=bAlt;
+            bQuit=false;
+            return bClick ? Press(EKeys::Enter) : bMoved ? EResult::Moved : EResult::None;
+        }
+        for (int32 I=0;I<Count();++I)
+        {
+            if (!RowArea(RowY(I)).IsInside(P)) continue;
+            const EResult Moved=Row!=I || bQuit ? EResult::Moved : EResult::None;
+            Row=I;
+            bQuit=false;
+            if (!bClick) return Moved;
+            const int32 Id=Setting(I);
+            const FControl C=Control(Id,Prefs);
+            switch (Touch(C,P,RowY(I)))
+            {
+            case ETouch::Toggle: return Step(Id,1) ? EResult::Changed : Moved;
+            case ETouch::Less: return Nudge(Id,-1,Prefs,Step);
+            case ETouch::More: return Nudge(Id,1,Prefs,Step);
+            case ETouch::Turn: return Jump(Id,FMath::RoundToInt32(Turned(P,RowY(I))*(C.Marks-1)),Prefs,Step) ? EResult::Changed : Moved;
+            case ETouch::Drag: DragRow=Id; Follow(); return EResult::Slid;
+            default: return General[Id]==EShadyportSetting::Guild && Step(Id,0) ? EResult::Changed : Moved;
+            }
+        }
+        return EResult::None;
     }
 
-    void Sound(const UObject* Owner,const FPanel& Panel,EResult Result)
+    // ---- Sounds
+
+    void Play(const UObject* Owner,const TCHAR* Name,float Volume,int32 Takes)
     {
-        using ShadyportSfx::EMenu;
-        static EPage Page=EPage::Count;
-        static uint8 Group=0;
-        const bool bTab=Page!=EPage::Count && (Page!=Panel.Page || Group!=Panel.VideoGroup);
-        Page=Panel.Page;
-        Group=Panel.VideoGroup;
-        if (Result==EResult::None) return;
-        const int32 Id=!Panel.OnKeys() && !Panel.OnCrosshair() && Panel.Row<Panel.Count() ? Current(Panel).Rows[Panel.Row] : INDEX_NONE;
-        ShadyportSfx::Menu(Owner,bTab ? EMenu::Tab : Result==EResult::Moved ? EMenu::Move :
-            Result==EResult::Slid || IsSlider(Id) ? EMenu::Value : EMenu::Latch);
+        if (!Owner || !ShadyportSfx::CanPlay(Owner->GetWorld())) return;
+        // The takes follow each other, so the same one never repeats.
+        static int32 Turn=0;
+        const FString Wave=TEXT("Cave_Panel")+FString(Name)+(Takes>1 ? FString::FromInt(++Turn%Takes+1) : FString());
+        if (auto* Sound=ShadyportSfx::Load(*Wave)) UGameplayStatics::PlaySound2D(Owner,Sound,Volume);
     }
 
-    namespace
+    void Sound(const UObject* Owner,FPanel& Panel,EResult Answer)
     {
-        // Samples beside the Nametags and Guild emblem rows: the dot, the stamped tag and the emblem at 16, 24 and 32 px.
-        int32 PaintNametags(bool bEmblem,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer,float S,FVector2f Origin)
+        const FPanel::FHeard Before=Panel.Heard;
+        const bool bPicking=Panel.Crosshair.Picking();
+        Panel.Heard={Panel.Page,Panel.VideoGroup,Panel.KeyPage,bPicking};
+        if (Answer==EResult::None || Answer==EResult::Back) return;
+        // A drag or a fast pointer keeps a readable rhythm.
+        static double Last=0;
+        const double Now=FPlatformTime::Seconds();
+        const auto Paced=[&](double Gap) { const bool bGo=Now-Last>=Gap; if (bGo) Last=Now; return bGo; };
+        if (Answer==EResult::ExitToMenu || Before.Page!=Panel.Page) return Play(Owner,TEXT("Breaker"),.62f*Gain,3);
+        if (Before.Group!=Panel.VideoGroup) return Play(Owner,TEXT("Button"),.75f*Gain,3);
+        if (Before.KeyPage!=Panel.KeyPage || Before.bPicking!=bPicking) return Play(Owner,TEXT("Paper"),.18f*Gain);
+        if (Answer==EResult::Moved)
         {
-            using namespace ShadyportGuildEmblem;
-            const auto& Own=ShadyportNametags::Prefs();
-            const FLinearColor White=FLinearColor::White,Fog=FLinearColor::FromSRGBColor(FColor(168,189,208));
-            const FLinearColor Ink=FLinearColor::FromSRGBColor(FColor(6,13,24)),Dark=FLinearColor::FromSRGBColor(FColor(12,23,38)).CopyWithNewOpacity(.92f);
-            const auto Geo=[&](float X,float Y,float W,float H)
-            {
-                return G.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(S,Origin+FVector2f(X,Y)*S));
-            };
-            const auto Round=[&](float X,float Y,float W,float H,float Radius,FLinearColor Fill,FLinearColor Outline=FLinearColor::Transparent,float Border=0.f)
-            {
-                const FSlateRoundedBoxBrush Brush(FLinearColor::White,Radius,Outline,Border);
-                FSlateDrawElement::MakeBox(Out,++Layer,Geo(X,Y,W,H),&Brush,ESlateDrawEffect::None,Fill);
-            };
-            const auto Text=[&](float X,float Y,float Size,const FString& Source,FLinearColor Tint,const FName Typeface=FName("Bold"),float Align=0.f)
-            {
-                const FString Label=ShadyportText::Show(Source);
-                const auto Face=ShadyportType::Face(Typeface);
-                const auto Font=ShadyportType::Font(Face,Size);
-                if (Align>0.f) X-=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label,Font).X*Align;
-                Y-=ShadyportType::Lift(Face,Size);
-                FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,165),Label,Font,ESlateDrawEffect::None,Tint);
-                return FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label,Font).X;
-            };
-            const auto Lines=[&](TArray<FVector2f> Points,FLinearColor Tint,float Width)
-            {
-                FSlateDrawElement::MakeLines(Out,++Layer,Geo(0,0,1280,720),MoveTemp(Points),ESlateDrawEffect::None,Tint,true,Width);
-            };
-            const auto Emblem=[&](const FDesign& D,float CX,float CY,float Size,FLinearColor Line,FLinearColor Accent)
-            {
-                Layer=ShadyportGuildEmblem::Paint(Out,Layer,G,S,Origin,D,CX,CY,Size,Line,Accent);
-            };
-            const float PX=640,PY=330;
-            if (bEmblem)
-            {
-                Round(PX-96,PY-96,192,192,12,Dark,FLinearColor::White.CopyWithNewOpacity(.12f),1.f);
-                if (!Own.bGuild) { Text(PX,PY-8,14,TEXT("No guild"),Fog,FName("Bold"),.5f); return Layer; }
-                Emblem(Own.Guild,PX,PY,150,White,AccentColor(Own.Guild.Color));
-                const float Sizes[]={16,24,32};
-                for (int32 I=0;I<3;++I)
-                {
-                    const float CX=PX-64+I*64;
-                    Emblem(Own.Guild,CX,PY+136,Sizes[I],White,AccentColor(Own.Guild.Color));
-                    Text(CX,PY+160,10,FString::Printf(TEXT("%d px"),int32(Sizes[I])),Fog,FName("Bold"),.5f);
-                }
-                Text(PX,PY+186,11,TEXT("Enter on Guild pastes a CLA1 code."),Fog,FName("Regular"),.5f);
-                return Layer;
-            }
-            const bool bShapes=Own.Vision!=ShadyportNametags::Normal;
-            for (int32 I=0;I<2;++I)
-            {
-                const bool bFriend=I==0;
-                const FLinearColor C(bFriend ? Own.Friend : Own.Enemy);
-                const float Y=PY-40+I*110;
-                Round(PX-170,Y-40,340,92,10,Dark,FLinearColor::White.CopyWithNewOpacity(.12f),1.f);
-                // The dot, as the player sees it without aim.
-                const float DX=PX-130,DY=Y+6;
-                if (bShapes && !bFriend)
-                    for (int32 Row=0;Row<12;++Row)
-                    {
-                        const float T=Row/11.f,Half=11*(1-T);
-                        Lines({FVector2f(DX-Half,DY-8+T*16),FVector2f(DX+Half,DY-8+T*16)},C,1.6f*S);
-                    }
-                else
-                {
-                    Round(DX-12,DY-12,24,24,12,Ink.CopyWithNewOpacity(.67f));
-                    Round(DX-9,DY-9,18,18,9,C);
-                    if (bShapes) Round(DX-4,DY-4,8,8,4,Ink);
-                }
-                // The stamp under the crosshair.
-                float X=PX-92;
-                if (Own.bGuild)
-                {
-                    Emblem(Own.Guild,X+14,DY,28,C,C);
-                    X+=36;
-                    X+=Text(X,DY-9,15,Own.Guild.Tag,C)+8;
-                }
-                if (Own.bNames) Text(X,DY-13,22,bFriend ? TEXT("FRIEND") : TEXT("ENEMY"),C,FName("Black"));
-                else Text(X,DY-9,13,TEXT("Name hidden"),Fog);
-            }
-            Text(PX,PY+186,11,TEXT("Colour vision also turns the enemy dot into a triangle."),Fog,FName("Regular"),.5f);
-            return Layer;
+            if (Paced(.03)) ShadyportSfx::Menu(Owner,ShadyportSfx::EMenu::Move);
+            return;
         }
-    }
-
-    int32 Paint(const FView& View,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer)
-    {
-        const FPanel& Panel=View.Panel;
-        const auto& Prefs=View.Prefs;
-        const FVector2f ViewSize(G.GetLocalSize());
-        const float S=FMath::Max(.01f,FMath::Min(ViewSize.X/1280.f,ViewSize.Y/720.f));
-        const FVector2f Origin=(ViewSize-FVector2f(1280,720)*S)*.5f;
-        const auto Color=[](uint8 R,uint8 Green,uint8 B,float Alpha=1.f)
+        if (Answer==EResult::Slid) { if (Paced(.05)) Play(Owner,TEXT("Button"),.62f*Gain,3); return; }
+        bool bTape=Panel.OnKeys(),bLever=false;
+        if (Panel.OnCrosshair())
         {
-            FLinearColor Value=FLinearColor::FromSRGBColor(FColor(R,Green,B));
-            Value.A=Alpha;
-            return Value;
-        };
-        // Approved Sal & Cobalto palette (main menu).
-        const auto Cobalt=Color(12,23,38);
-        const auto Gold=ShadyportDrumMenu::Gold;
-        const auto Alert=Color(255,107,61);
-        const auto Lime=Color(184,242,90);
-        const auto White=Color(255,255,255);
-        const auto Fog=Color(168,189,208);
-        const auto Dark=Color(12,23,38,.92f);
-        const auto Line=Color(255,255,255,.12f);
-
-        const auto Geo=[&](float X,float Y,float W,float H)
-        {
-            return G.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(S,Origin+FVector2f(X,Y)*S));
-        };
-        const auto Round=[&](float X,float Y,float W,float H,float Radius,FLinearColor Fill,FLinearColor Outline=FLinearColor::Transparent,float Border=0.f)
-        {
-            const FSlateRoundedBoxBrush Brush(FLinearColor::White,Radius,Outline,Border);
-            FSlateDrawElement::MakeBox(Out,++Layer,Geo(X,Y,W,H),&Brush,ESlateDrawEffect::None,Fill);
-        };
-        const auto Text=[&](float X,float Y,float Size,const FString& Source,FLinearColor Tint,const FName Typeface=FName("Regular"),float Align=0.f)
-        {
-            const FString Label=ShadyportText::Show(Source);
-            if (Tint.A<=.005f) return;
-            const auto Face=ShadyportType::Face(Typeface);
-            const auto Font=ShadyportType::Font(Face,Size);
-            if (Align>0.f) X-=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label,Font).X*Align;
-            Y-=ShadyportType::Lift(Face,Size);
-            FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,165),Label,Font,ESlateDrawEffect::None,Tint);
-        };
-
-        if (View.bVeil)
-        {
-            // Over the live match: the same left readability gradient as the menu, on a cobalt veil.
-            const auto Whole=G.ToPaintGeometry(ViewSize,FSlateLayoutTransform());
-            FSlateDrawElement::MakeBox(Out,++Layer,Whole,FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,Color(6,13,24,.62f));
-            FSlateDrawElement::MakeGradient(Out,++Layer,Whole,{
-                {FVector2f::ZeroVector,Color(8,17,30,.86f)},
-                {FVector2f(Origin.X+420*S,0),Color(10,20,34,.56f)},
-                {FVector2f(Origin.X+820*S,0),Color(10,20,34,.22f)},
-                {FVector2f(ViewSize.X,0),Color(10,20,34,.30f)}
-            },Orient_Vertical);
+            bTape=Panel.Crosshair.OnCode();
+            for (const FControl& C : Panel.Crosshair.Controls()) bLever|=C.Id==Panel.Crosshair.Focus && C.Kind==EControl::Switch;
         }
-
-        const float X=GeneralLeft;
-        const bool bMatch=Panel.Context==EContext::Match;
-        const FName Bold("Bold");
-        const auto PageArea=G.ToPaintGeometry(ViewSize,FSlateLayoutTransform());
-        FSlateDrawElement::MakeGradient(Out,++Layer,PageArea,{
-            {FVector2f::ZeroVector,Color(8,17,30,.46f)},
-            {FVector2f(ViewSize.X*.54f,0),Color(8,17,30,.65f)},
-            {FVector2f(ViewSize.X,0),Color(8,17,30,.83f)}
-        },Orient_Vertical);
-        // The cylinder turns one chamber for each section and its round slides to the chosen tab.
-        static ShadyportDrumMenu::FClock Clock;
-        static ShadyportDrumMenu::FSpring Spin,Tab,Mark;
-        static float Entered=0;
-        const ShadyportDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
-        const float Dt=Clock.Tick(),TabGoal=TabLeft(Panel.Page),SpinGoal=-int32(Panel.Page)*ShadyportDrumMenu::Notch;
-        if (Clock.bFresh)
+        else if (const int32 Id=Panel.Setting(Panel.Row);!bTape && Id!=INDEX_NONE)
         {
-            Entered=0;
-            Tab.Set(TabGoal-70);
-            Spin.Set(SpinGoal+2.4f);
+            ShadyportSettings::FValues Any;
+            int32 Index=0,Total=0;
+            bLever=!ShadyportSettings::FValues::IsRange(General[Id]) && !Any.Range(General[Id],Index,Total);
         }
-        Entered+=Dt;
-        Tab.To(TabGoal,Dt,620,36);
-        Spin.To(SpinGoal,Dt,330,21);
-        Pen.Heading(TEXT("SETTINGS"),Spin.X,ShadyportDrumMenu::Smooth(Entered,0,.16f));
-        Text(BackLeft-156,48,12,View.Status,Fog,Bold);
-        const auto BackTint=Panel.Keys.bCapture ? Fog.CopyWithNewOpacity(.45f) : Gold;
-        Pen.Chevron(BackLeft+18,BackTop+28,-1,BackTint);
-        Text(BackLeft+37,BackTop+15,15,TEXT("BACK"),Panel.Keys.bCapture ? BackTint : White,Bold);
-        Round(X,TabTop+TabHeight,GeneralWidth,1,0,Line);
-        Pen.Round(Tab.X-6,TabTop+2,TabWidth-6,TabHeight-8);
-        for (int32 I=0;I<int32(EPage::Count);++I)
-        {
-            const float L=TabLeft(EPage(I));
-            const bool Active=Panel.Page==EPage(I);
-            const bool Under=FMath::Abs(Tab.X-L)<TabWidth*.5f;
-            Text(L+14,TabTop+8,17,ShadyportType::Upper(ShadyportText::Show(Sections[I].Name)),Active && Under ? Cobalt : White,Bold);
-        }
-        if (Panel.OnCrosshair()) Layer=ShadyportCrosshairPage::Paint(Panel.Crosshair,bMatch,G,Out,Layer);
-        else if (!Panel.OnKeys())
-        {
-            const auto& Section=Current(Panel);
-            if (Groups(Panel.Page).Num()>1)
-            {
-                for (int32 I=0;I<Groups(Panel.Page).Num();++I)
-                {
-                    const float Left=X+GroupWidth*I;
-                    const bool Active=Panel.VideoGroup==I;
-                    Round(Left,174,GroupWidth-8,40,4,Active ? FLinearColor(Gold.R,Gold.G,Gold.B,.14f) : Dark,Active ? Gold : Line,Active ? 1.5f : 1.f);
-                    Text(Left+16,182,15,GroupName(Panel.Page,I),Active ? Gold : White,Bold);
-                }
-                Text(X+906,185,12,TEXT("PgUp / PgDn"),Fog,Bold);
-            }
-            for (int32 Index=0;Index<Panel.Count();++Index)
-            {
-                const int32 Row=Section.Rows[Index];
-                const bool Compact=Panel.Count()>5;
-                const float Top=Compact ? GeneralTop+Index*40.f : GeneralRowTop(Index,Panel.Count()),Y=Top+(Compact ? -2.f : Panel.Count()>4 ? 13.f : Panel.Count()>3 ? 18.f : 26.f);
-                const bool Focus=Panel.Row==Index;
-                const float Height=Compact ? 38.f : GeneralRowHeight(Panel.Count());
-                Round(X,Top+Height-1,GeneralWidth,1,0,Line);
-                if (Focus)
-                {
-                    Pen.Shade(X,Top,GeneralWidth,Height-1,Gold.CopyWithNewOpacity(.2f),Gold.CopyWithNewOpacity(.02f),true);
-                    Round(X,Top,4,Height-1,0,Gold);
-                }
-                const auto Ink=Focus ? Gold : White;
-                const EShadyportSetting Setting=General[Row];
-                Text(X+28,Compact ? Top+7 : Y+6,Compact ? 15 : 17,ShadyportSettings::FValues::Label(Setting),Ink,FName("Bold"));
-                if (InfoText(Setting))
-                {
-                    const FInfoBox B=InfoRect(Index,Panel.Count(),Setting);
-                    const bool bActive=InfoHover==Index || InfoPin==Index;
-                    Round(B.X,B.Y,B.Size,B.Size,B.Size*.5f,bActive ? Gold.CopyWithNewOpacity(.22f) : Color(255,255,255,.06f),
-                        bActive ? Gold : Fog.CopyWithNewOpacity(.55f),bActive ? 1.5f : 1.f);
-                    Text(B.X+B.Size*.5f,B.Y+(Compact ? 1.5f : 2.f),Compact ? 10.f : 11.f,TEXT("i"),bActive ? Gold : Fog,Bold,.5f);
-                }
-                if (Setting==EShadyportSetting::Shoulder)
-                {
-                    constexpr const TCHAR* Choices[]={TEXT("Right"),TEXT("Left")};
-                    static_assert(UE_ARRAY_COUNT(Choices)==ShadyportSettings::ShoulderModeCount);
-                    constexpr int32 ChoiceCount=UE_ARRAY_COUNT(Choices);
-                    constexpr float ChoiceStep=150.f,ChoiceWidth=144.f;
-                    for (int32 Choice=0;Choice<ChoiceCount;++Choice)
-                    {
-                        const float Left=X+StepperLeft+Choice*ChoiceStep;
-                        const bool Selected=Choice==Chosen(Prefs);
-                        Round(Left,Y+6,ChoiceWidth,30,4,Selected ? Gold :
-                            FLinearColor::Transparent,Gold,1.f);
-                        Text(Left+ChoiceWidth*.5f,Y+11,13,Choices[Choice],Selected ? Cobalt : Ink,FName("Bold"),.5f);
-                    }
-                    continue;
-                }
-                if (IsToggle(Row))
-                {
-                    const bool On=Setting==EShadyportSetting::AimBehavior ? Prefs.bAimToggle : Prefs.Enabled(Setting);
-                    Text(X+StepperLeft+46,Y+8,15,Prefs.Text(Setting),On ? White : Fog,Bold);
-                    const float CX=X+StepperRight-36;
-                    // Safety catch: the round slides in when it is on.
-                    Round(CX-32,Y+5,64,32,16,On ? Gold.CopyWithNewOpacity(.28f) : Color(6,13,24,.8f),On ? Gold : Fog.CopyWithNewOpacity(.5f),1.5f);
-                    if (On) Pen.Brass({CX+16,Y+21},13);
-                    else Round(CX-27,Y+10,22,22,11,ShadyportDrumMenu::Steel,Fog,1.5f);
-                    continue;
-                }
-                if (IsSlider(Row))
-                {
-                    const float Fraction=Prefs.Fraction(Setting),Middle=Y+21,Left=X+SliderLeft;
-                    const float Knob=Panel.DragRow==Row ? 22.f : 18.f;
-                    Round(Left,Middle-3,SliderWidth,6,3,Color(255,255,255,.2f));
-                    if (Fraction>0.f) Round(Left,Middle-3,FMath::Max(6.f,SliderWidth*Fraction),6,3,Gold);
-                    const float Grip=Knob*.5f+(Focus ? 4.f : 2.f);
-                    Round(Left+SliderWidth*Fraction-Grip,Middle-Grip,Grip*2,Grip*2,Grip,Cobalt);
-                    Pen.Brass({Left+SliderWidth*Fraction,Middle},Grip-2);
-                    Text(X+SliderValue,Y+11,14,Prefs.Text(Setting),White,Bold);
-                    continue;
-                }
-                const auto Stepper=[&](float Left,const TCHAR* Sign,bool bLimit)
-                {
-                    const auto Tint=bLimit ? Ink.CopyWithNewOpacity(.3f) : Ink;
-                    Text(X+Left+11,Y+2,22,Sign,Tint,FName("Bold"));
-                };
-                if (Setting==EShadyportSetting::FriendColor || Setting==EShadyportSetting::EnemyColor)
-                    Round(X+StepperCentre-92,Y+9,24,24,12,ShadyportNametags::Swatch(Setting),Fog,1.f);
-                const FString Value=Prefs.Text(Setting);
-                Stepper(StepperLeft-10,TEXT("‹"),Prefs.AtLimit(Setting,-1));
-                Text(X+StepperCentre,Y+11,14,Value,White,FName("Bold"),.5f);
-                Stepper(StepperRight-StepperButton+6,TEXT("›"),Prefs.AtLimit(Setting,1));
-            }
-            if (Panel.Page==EPage::General && Panel.VideoGroup>0) Layer=PaintNametags(Panel.VideoGroup==2,G,Out,Layer,S,Origin);
-            if (bMatch)
-            {
-                const bool Focus=Panel.ExitSelected();
-                Round(X,ExitTop,360,ExitHeight,6,Focus ? Alert : Dark,Alert,1);
-                Text(X+20,ExitTop+10,14,TEXT("Quit to menu"),Focus ? Cobalt : Alert,Bold);
-                Text(X+200,ExitTop+12,11,TEXT("The game keeps running"),Focus ? Cobalt : Fog);
-            }
-            const int32 ActiveInfo=InfoPin!=INDEX_NONE ? InfoPin : InfoHover;
-            if (ActiveInfo>=0 && ActiveInfo<Panel.Count())
-            {
-                const int32 InfoId=Section.Rows[ActiveInfo];
-                const EShadyportSetting InfoSetting=InfoId>=0 && InfoId<SettingCount ? General[InfoId] : EShadyportSetting::Count;
-                if (const TCHAR* Raw=InfoSetting<EShadyportSetting::Count ? InfoText(InfoSetting) : nullptr)
-                {
-                    const FString Body=ShadyportText::Show(Raw);
-                    const auto BodyFace=ShadyportType::Face(FName("Regular"));
-                    const auto BodyFont=ShadyportType::Font(BodyFace,12.f);
-                    constexpr float BoxW=432.f,PadX=18.f,LineStep=18.f;
-                    const TArray<FString> Lines=WrapLines(Body,BodyFont,BoxW-PadX*2.f);
-                    const float BoxH=14.f+24.f+Lines.Num()*LineStep+12.f;
-                    const FInfoBox B=InfoRect(ActiveInfo,Panel.Count(),InfoSetting);
-                    const float BoxX=FMath::Clamp(B.X-16.f,GeneralLeft,GeneralLeft+GeneralWidth-BoxW);
-                    float BoxY=B.Y+B.Size+8.f;
-                    if (BoxY+BoxH>656.f) BoxY=B.Y-BoxH-8.f;
-                    Round(BoxX+3.f,BoxY+4.f,BoxW,BoxH,6.f,Color(3,8,16,.65f));
-                    Round(BoxX,BoxY,BoxW,BoxH,6.f,Color(10,20,34,.97f),Gold,1.5f);
-                    Round(BoxX,BoxY+6.f,3.f,BoxH-12.f,1.5f,Gold);
-                    Text(BoxX+PadX,BoxY+11.f,13.f,ShadyportSettings::FValues::Label(InfoSetting),Gold,Bold);
-                    const float Lift=ShadyportType::Lift(BodyFace,12.f);
-                    for (int32 L=0;L<Lines.Num();++L)
-                        FSlateDrawElement::MakeText(Out,++Layer,Geo(BoxX+PadX,BoxY+36.f+L*LineStep-Lift,BoxW-PadX*2.f,24.f),
-                            Lines[L],BodyFont,ESlateDrawEffect::None,Color(230,238,246));
-                }
-            }
-        }
-        else
-        {
-            const auto& Keys=Panel.Keys;
-            Text(550,49,12,Panel.Scroll==MaxScroll ? TEXT("Back to top ↑") : TEXT("Hotbar and tuning ↓"),Gold,Bold);
-            for (int32 Column=0;Column<2;++Column)
-            {
-                const float L=Column ? 652.f : 80.f;
-                const auto Header=[&](float Y,const FString& Title)
-                {
-                    Round(L,Y,KeyWidth,25,0,Color(16,36,56));
-                    Text(L+8,Y+5,10,Title,Fog,Bold);
-                    Text(ChipLeft(L,false)+34,Y+5,10,TEXT("PRIMARY"),Fog,Bold);
-                    Text(ChipLeft(L,true)+26,Y+5,10,TEXT("SECONDARY"),Fog,Bold);
-                };
-                Header(172,Panel.Scroll==MaxScroll ? (Column ? TEXT("TUNING AND PRACTICE") : TEXT("HOTBAR AND CIPHER")) : (Column ? TEXT("BAG, CAR AND MATCH") : TEXT("ON FOOT AND WEAPONS")));
-                if (Panel.Scroll>0 && Panel.Scroll<MaxScroll) Header(KeyTop+(16-Panel.Scroll)*KeyStep,Column ? TEXT("TUNING AND PRACTICE") : TEXT("HOTBAR AND CIPHER"));
-            }
-            for (int32 Index=0;Index<ShadyportKeys::Count;++Index)
-            {
-                const int32 Visible=KeyLine(Index)-Panel.Scroll;
-                if (Visible<0 || Visible>=16) continue;
-                const auto Action=EShadyportAction(Index);
-                const float L=KeyLeft(Index),Y=KeyTop+Visible*KeyStep;
-                const bool Focus=Keys.Row==Index;
-                if (Focus)
-                {
-                    Round(L,Y,KeyWidth,KeyHeight,0,Gold.CopyWithNewOpacity(.1f));
-                    Round(L,Y,3,KeyHeight,0,Gold);
-                }
-                Round(L,Y+KeyHeight+1,KeyWidth,1,0,Line);
-                Text(L+8,Y+4,11,ShadyportKeys::Label(Action),Focus ? Gold : White,Bold);
-                for (int32 Slot=0;Slot<2;++Slot)
-                {
-                    const bool Alt=Slot!=0;
-                    const bool Active=Focus && Alt==Keys.bAlt;
-                    const bool Capture=Active && Keys.bCapture && !Keys.bConfirm;
-                    const float Left=ChipLeft(L,Alt);
-                    const FKey Key=ShadyportKeys::Get(Action,Alt);
-                    const bool Filled=Key.IsValid();
-                    const bool Remove=Filled && !Capture;
-                    const bool Changed=Alt ? Filled : Key!=ShadyportKeys::Default(Action);
-                    FString Name=Capture ? FString(TEXT("Press…")) : Filled ? ShadyportKeys::Name(Action,Alt) : FString(TEXT("+"));
-                    if (!Capture && Filled && Action==EShadyportAction::FastMove && !Key.IsMouseButton() && Key!=EKeys::MouseScrollUp && Key!=EKeys::MouseScrollDown)
-                        Name+=TEXT(" + click");
-                    const float Size=FMath::Min(11.f,145.f/FMath::Max(1,ShadyportText::Show(Name).Len()));
-                    const float Mid=Left+(ChipWidth-(Remove ? 23.f : 0.f))*.5f;
-                    Round(Left,Y,ChipWidth,KeyHeight,4,Capture ? Lime : Active ? Gold : Dark,Line,1);
-                    Text(Mid,Y+5,Size,Name,Active ? Cobalt : !Filled ? Fog : Changed ? Lime : White,Bold,.5f);
-                    if (Remove)
-                    {
-                        Round(Left+ChipWidth-23,Y,1,KeyHeight,0,Line);
-                        Text(Left+ChipWidth-17,Y+2,12,TEXT("×"),Active ? Cobalt : Fog,Bold);
-                    }
-                }
-            }
-            const bool bDefault=ShadyportKeys::IsDefault();
-            const FString Extras[KeyExtras]={
-                bDefault ? TEXT("Default keys") : TEXT("Restore defaults"),
-                bMatch ? TEXT("Back to match") : TEXT("Back to menu")};
-            for (int32 Slot=0;Slot<KeyExtras;++Slot)
-            {
-                const float L=ExtraLeft(Slot);
-                const bool Focus=Keys.Row==ShadyportKeys::Count+Slot;
-                Round(L,ExtraTop,ExtraWidth,ExtraHeight,0,Focus ? Gold : Dark,Slot==0 && !bDefault && !Focus ? Lime : Line,1.f);
-                Text(L+20,ExtraTop+9,13,Extras[Slot],Focus ? Cobalt : Slot==0 && !bDefault ? Lime : White,FName("Bold"));
-            }
-            const FString Notice=!Keys.Notice.IsEmpty() ? Keys.Notice :
-                FString(TEXT("The second binding is optional. To quick move, use Ctrl + left click or bind the wheel."));
-            Text(X,635,11,Keys.bConfirm ? FString() : Notice,Keys.bWarning ? Alert : Keys.bCapture ? Lime : Fog,
-                FName("Regular"));
-        }
-        {
-            using ShadyportDrumMenu::FHint;
-            constexpr FHint Pages[]={{TEXT("Tab"),TEXT("Switch section")},{TEXT("↑ ↓"),TEXT("Select")},{TEXT("← →"),TEXT("Adjust")},
-                {TEXT("Enter"),TEXT("Change")},{TEXT("I"),TEXT("Info")},{TEXT("Esc"),TEXT("Back")}};
-            constexpr FHint Editing[]={{TEXT("Enter"),TEXT("Edit")},{TEXT("Delete"),TEXT("Remove")},{TEXT("Backspace"),TEXT("Reset")},
-                {TEXT("Wheel"),TEXT("Scroll")},{TEXT("Esc"),TEXT("Back")}};
-            constexpr FHint Waiting[]={{TEXT("Esc"),TEXT("Cancel")}};
-            if (Panel.Keys.bCapture) Text(X+120,670,12,TEXT("Press the new key"),Lime,Bold);
-            Pen.Hints(X,680,Panel.Keys.bCapture ? TConstArrayView<FHint>(Waiting) : Panel.OnKeys() ? TConstArrayView<FHint>(Editing) : TConstArrayView<FHint>(Pages));
-        }
-        static ShadyportTide::FEntrance Entrance;
-        const float Entry=Entrance.Update(Panel.bResetPrompt ? 2 : Panel.Keys.bConfirm ? 1 : 0);
-        if (Panel.Keys.bConfirm || Panel.bResetPrompt)
-        {
-            auto Modal=ShadyportTide::Centered(1280,720);
-            Modal.Entry=Entry;
-            const auto Box=[&](float X,float Y,float W,float H,FLinearColor Tint,float Radius)
-            {
-                Pen.Box(X,Y,W,H,Tint,Radius);
-            };
-            const auto Write=[&](float X,float Y,float Size,const FString& Label,FLinearColor Tint,bool bTitle)
-            {
-                const FString Caption=ShadyportText::Show(Label).ToUpper();
-                if (bTitle) Pen.Title(X,Y,Size,Caption,Tint,820,true,true);
-                else Pen.Label(X,Y,Size,Caption,Tint,76,true,true);
-            };
-            FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(),FCoreStyle::Get().GetBrush("WhiteBrush"),
-                ESlateDrawEffect::None,ShadyportTide::Dim);
-            ShadyportTide::Heading(Modal,Panel.bResetPrompt ? FString(TEXT("Reset all keys and remove the secondary bindings?")) : Panel.Keys.Notice,
-                FString(),Panel.bResetPrompt,Box,Write);
-            ShadyportTide::Action(Modal,Panel.bResetPrompt ? TEXT("Enter   Reset") : TEXT("Enter   Confirm"),true,false,Box,Write);
-            ShadyportTide::Action(Modal,TEXT("Esc   Cancel"),false,false,Box,Write);
-        }
-        return Layer;
+        if (bTape) Play(Owner,TEXT("Tape"),.9f*Gain);
+        else if (bLever) Play(Owner,TEXT("Lever"),.7f*Gain,3);
+        else Play(Owner,TEXT("Button"),.62f*Gain,3);
     }
 }

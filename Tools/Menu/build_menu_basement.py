@@ -3,9 +3,14 @@
 Approved on 2026-12-22. The menu streams this level and puts the player's own character in it (UI/ShadyportMenuScene.cpp).
 Pieces that belong to one scene carry the scene's name as an actor tag; the menu hides the others.
 Tags that start with Map belong to the world map on the wall bench: one round for each destination and its two lamps.
+Tags that start with Phone are the pieces of the phone that the menu moves, and the points where it writes.
+Tags that start with Guild are the pieces of the key cabinet. One of each key stays hidden: the menu hangs copies of it.
+Tags that start with Store are the pieces of the hard case of the STORE page. The weapon in it is made by the menu.
+Tags that start with Settings are the pieces of the electrical panel of the SETTINGS page.
 
     python Tools/RunTest.py -n 1 -- UnrealEditor-Cmd.exe <Shadyport.uproject> /Engine/Maps/Entry "-ExecCmds=py <this file>" -RenderOffscreen -unattended -nosplash -NoSound
 """
+import json
 import math
 import os
 import struct
@@ -116,16 +121,13 @@ def room():
             prop(GAME + 'Equipment/Cash/SM_CashBrick', tx + dx, ty + dy, top + k * 8.6, yaw=88 + (i * 7 + k * 5) % 13 - 6)
     for dx, dy, yaw in [(-20, 12, 40), (-17, 26, -15), (-5, 22, 80)]:
         prop(GAME + 'Equipment/Cash/SM_CashStack', tx + dx, ty + dy, top, yaw=yaw)
-    # Rifles hang on the wall above the bench.
-    prop(GAME + 'Equipment/Weapons/KA47/SM_KA47', 404, -130, 168, yaw=90)
-    prop(GAME + 'Equipment/Weapons/R880/SM_R880', 404, -125, 128, yaw=90)
-    prop(GAME + 'Equipment/Weapons/GR12/SM_GR12', 404, -20, 150, yaw=90)
     bench = 78
     prop(GAME + 'Equipment/MedicKit/SM_MedicKit_Closed', 362, 262, 137, yaw=100)
     prop(GAME + 'Equipment/Duffel/SM_Duffel_Drop', 300, 62, 0, yaw=64)
-    for i, y in enumerate((-60, -42, -20, 2)):
+    # Left of the phone, which needs the right half of the bench for its notepad.
+    for i, (x, y) in enumerate(((338, -84), (338, -66), (340, -48), (362, -32))):
         for k in range((3, 5, 2, 1)[i]):
-            prop(GAME + 'Equipment/Cash/SM_CashBrick', 338, y, bench + k * 8.6, yaw=84 + (i * 5 + k * 7) % 13)
+            prop(GAME + 'Equipment/Cash/SM_CashBrick', x, y, bench + k * 8.6, yaw=84 + (i * 5 + k * 7) % 13)
     for i, y in enumerate((150, 172, 194, 240, 262)):
         for k in range(1 + i * 2 % 3):
             prop(GAME + 'Equipment/Cash/SM_CashBrick', 360, y, 95 + k * 8.6, yaw=86 + i * 3)
@@ -164,7 +166,7 @@ def paper():
 
 
 def world_map():
-    """The map of PLAY, on the wall bench under the rifles. Approved on 2026-12-22."""
+    """The map of PLAY, on the wall bench under the electrical panel. Approved on 2026-12-22."""
     global tag, sharp
     bx, by, width, turn = 345, -170, .82, math.radians(2.2)
     at = lambda x, y, z=78: (bx + y * 100, by + x * 100, z)  # x to the right of the picture, y away from the camera, in metres
@@ -194,6 +196,335 @@ def world_map():
     light(u.SpotLight, *at(.98, .36, 205), at(.12, 0), (1, .80, .58), 520, outer_cone_angle=40, inner_cone_angle=22, **shade)
     tag = 'MapSpot'
     light(u.SpotLight, *at(.52, -.34, 146), at(0, 0), (1, .78, .52), 850, outer_cone_angle=8, inner_cone_angle=5.6, **shade)
+    tag = ''
+
+
+def surface(name, rough, picture=None, tone=(1, 1, 1), page=False, glow=False, lift=False, metal=False):
+    """Plain material of the phone: one picture, one colour. page = the picture is written by the game.
+    metal = the alpha of the picture says where it is metal.
+    lift = the cord: each point travels by the way kept in its second and third UV (metres, Blender axes)."""
+    lib, path = u.MaterialEditingLibrary, f'{ART}/{name}'
+    m = u.load_asset(path) if u.EditorAssetLibrary.does_asset_exist(path) else \
+        u.AssetToolsHelpers.get_asset_tools().create_asset(name, ART, u.Material, u.MaterialFactoryNew())
+    lib.delete_all_material_expressions(m)
+    def node(cls, **props):
+        e = lib.create_material_expression(m, cls)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    def join(cls, a, b, out_a='', out_b=''):
+        e = node(cls)
+        lib.connect_material_expressions(a, out_a, e, 'A')
+        lib.connect_material_expressions(b, out_b, e, 'B')
+        return e
+    colour = node(u.MaterialExpressionConstant3Vector, constant=u.LinearColor(*tone, 1))
+    if picture:
+        ink = node(u.MaterialExpressionTextureSampleParameter2D, texture=picture, parameter_name='Page') if page else node(u.MaterialExpressionTextureSample, texture=picture)
+        colour = join(u.MaterialExpressionMultiply, ink, colour, 'RGB')
+        if metal:
+            lib.connect_material_property(ink, 'A', u.MaterialProperty.MP_METALLIC)
+    lib.connect_material_property(colour, '', u.MaterialProperty.MP_BASE_COLOR)
+    lib.connect_material_property(node(u.MaterialExpressionConstant, r=rough), '', u.MaterialProperty.MP_ROUGHNESS)
+    if glow:
+        lit = join(u.MaterialExpressionMultiply, colour, node(u.MaterialExpressionScalarParameter, parameter_name='Glow', default_value=0))
+        lib.connect_material_property(lit, '', u.MaterialProperty.MP_EMISSIVE_COLOR)
+    if lift:
+        def part(index, green):
+            uv = node(u.MaterialExpressionTextureCoordinate, coordinate_index=index)
+            mask = node(u.MaterialExpressionComponentMask, r=not green, g=green, b=False, a=False)
+            lib.connect_material_expressions(uv, '', mask, '')
+            return mask
+        # The import turns V round and Y with it: Unreal Y = -Blender Y = V - 1.
+        side = node(u.MaterialExpressionAdd, const_b=-1)
+        lib.connect_material_expressions(part(1, True), '', side, 'A')
+        way = join(u.MaterialExpressionAppendVector, join(u.MaterialExpressionAppendVector, part(1, False), side), part(2, False))
+        world = node(u.MaterialExpressionTransform, transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
+                     transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        lib.connect_material_expressions(way, '', world, '')
+        lifted = node(u.MaterialExpressionScalarParameter, parameter_name='Lift', default_value=0)
+        size = node(u.MaterialExpressionMultiply, const_b=100)
+        lib.connect_material_expressions(lifted, '', size, 'A')
+        lib.connect_material_property(join(u.MaterialExpressionMultiply, world, size), '', u.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    lib.recompile_material(m)
+    assert u.EditorAssetLibrary.save_loaded_asset(m, False)
+    return m
+
+
+PHONE = V(336, 3, 78)  # middle of the phone, on the middle bench
+
+
+def phone():
+    """The phone of the PHONE page, light version of the still approved on 2026-12-22. Assets/Interface/Menu/Basement/Phone."""
+    global tag
+    pose = json.load(open(os.path.join(SOURCE, 'Phone/pose.json')))
+    looks = {}
+    for name in ('T_Phone', 'T_PhoneHandset', 'T_PhoneDesk', 'T_PhoneInk'):
+        looks[name] = bring(f'Phone/{name}.png', name)
+    ink = looks['T_PhoneInk']
+    # The page is written from this picture alone: ink in the alpha, no smaller copies.
+    for k, v in dict(srgb=False, compression_settings=u.TextureCompressionSettings.TC_DEFAULT, mip_gen_settings=u.TextureMipGenSettings.TMGS_NO_MIPMAPS).items():
+        ink.set_editor_property(k, v)
+    for picture in looks.values():
+        assert u.EditorAssetLibrary.save_loaded_asset(picture, False)
+    skin, hold = surface('M_Phone', .42, looks['T_Phone']), surface('M_PhoneHandset', .42, looks['T_PhoneHandset'])
+    dress = {
+        'Body': skin, 'Key': skin, 'Handset': hold, 'Desk': surface('M_PhoneDesk', .85, looks['T_PhoneDesk']),
+        'Lamp': surface('M_PhoneLamp', .2, tone=(1, .40, .012), glow=True),
+        'Cord': surface('M_PhoneCord', .42, looks['T_PhoneHandset'], lift=True),
+        'Page': surface('M_PhonePage', .9, load('/Engine/EngineResources/WhiteSquareTexture'), tone=(.50, .46, .37), page=True)}
+    tool = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+    for name, material in dress.items():
+        mesh = bring(f'Phone/fbx/SM_Phone{name}.fbx', f'SM_Phone{name}')
+        build = tool.get_lod_build_settings(mesh, 0)
+        for k, v in dict(generate_lightmap_u_vs=False, use_full_precision_u_vs=name == 'Cord', recompute_normals=False).items():
+            build.set_editor_property(k, v)
+        tool.set_lod_build_settings(mesh, 0, build)
+        mesh.set_material(0, material)
+        assert u.EditorAssetLibrary.save_loaded_asset(mesh, False)
+        tag = 'Phone' + name
+        # Blender X is right and Y is away; here X is away and Y is right.
+        a = spawn(u.StaticMeshActor, PHONE + (V(*pose['handset']) if name == 'Handset' else V()), rot(0, 90, 0))
+        c = a.static_mesh_component
+        c.set_mobility(u.ComponentMobility.MOVABLE if name not in ('Body', 'Desk') else u.ComponentMobility.STATIC)
+        c.set_static_mesh(mesh)
+        c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        c.set_editor_property('force_mip_streaming', True)
+        if name == 'Cord':
+            c.set_editor_property('bounds_scale', 4)
+        if name in ('Lamp', 'Page'):
+            c.set_cast_shadow(False)
+        size = mesh.get_bounding_box()
+        u.log(f'MENU_PHONE {name} uv={tool.get_num_uv_channels(mesh, 0)} low={size.min} high={size.max}')
+    for name in ('first_line', 'last_line', 'page', 'caption'):
+        tag = 'PhoneAt_' + name
+        spawn(u.TargetPoint, PHONE + V(*pose[name]), rot())
+    tag = ''
+
+
+CABINET, HINGE = V(410, -400, 120), V(-9.65, 0, 0)  # on the wall, left of the bench
+
+
+def ink_surface(name, skin, grain, paint):
+    """Material of what the game prints on the cabinet. Black is not printed: a paper leaves it out, and the paint shows the door there."""
+    lib, path = u.MaterialEditingLibrary, f'{ART}/{name}'
+    m = u.load_asset(path) if u.EditorAssetLibrary.does_asset_exist(path) else \
+        u.AssetToolsHelpers.get_asset_tools().create_asset(name, ART, u.Material, u.MaterialFactoryNew())
+    lib.delete_all_material_expressions(m)
+    def node(cls, **props):
+        e = lib.create_material_expression(m, cls)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    def join(cls, a, b, out_a='', out_b='', **props):
+        e = node(cls, **props)
+        lib.connect_material_expressions(a, out_a, e, 'A')
+        lib.connect_material_expressions(b, out_b, e, 'B')
+        return e
+    def picture(texture, uv, linear=False):
+        e = node(u.MaterialExpressionTextureSample, texture=texture,
+                 sampler_type=u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR if linear else u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        lib.connect_material_expressions(node(u.MaterialExpressionTextureCoordinate, coordinate_index=uv), '', e, 'UVs')
+        return e
+    ink = node(u.MaterialExpressionTextureSampleParameter2D, texture=load('/Engine/EngineResources/Black'), parameter_name='Page')
+    wear = picture(grain, 1, True)
+    top = join(u.MaterialExpressionMax, join(u.MaterialExpressionMax, ink, ink, 'R', 'G'), ink, '', 'B')
+    if paint:
+        there = node(u.MaterialExpressionMultiply, const_b=1.6)
+        lib.connect_material_expressions(top, '', there, 'A')
+        clamp = node(u.MaterialExpressionSaturate)
+        lib.connect_material_expressions(there, '', clamp, '')
+        colour = join(u.MaterialExpressionLinearInterpolate, picture(skin, 2), ink, 'RGB', 'RGB')
+        lib.connect_material_expressions(join(u.MaterialExpressionMultiply, clamp, wear, '', 'G'), '', colour, 'Alpha')
+    else:
+        shade = node(u.MaterialExpressionLinearInterpolate, const_a=.72, const_b=1.12)
+        lib.connect_material_expressions(wear, 'R', shade, 'Alpha')
+        colour = join(u.MaterialExpressionMultiply, ink, shade, 'RGB')
+        cut = node(u.MaterialExpressionMultiply, const_b=250)
+        lib.connect_material_expressions(top, '', cut, 'A')
+        m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED)
+        lib.connect_material_property(cut, '', u.MaterialProperty.MP_OPACITY_MASK)
+    lib.connect_material_property(colour, '', u.MaterialProperty.MP_BASE_COLOR)
+    lib.connect_material_property(node(u.MaterialExpressionConstant, r=.5 if paint else .62), '', u.MaterialProperty.MP_ROUGHNESS)
+    lib.recompile_material(m)
+    assert u.EditorAssetLibrary.save_loaded_asset(m, False)
+    return m
+
+
+def guild():
+    """The key cabinet of the GUILD page, light version of the still approved on 2026-12-23. Assets/Interface/Menu/Basement/Guild."""
+    global tag
+    pose = json.load(open(os.path.join(SOURCE, 'Guild/pose.json')))
+    skin, grain = bring('Guild/T_GuildSkin.png', 'T_GuildSkin'), bring('Guild/T_GuildGrain.png', 'T_GuildGrain')
+    grain.set_editor_property('srgb', False)
+    for picture in (skin, grain):
+        assert u.EditorAssetLibrary.save_loaded_asset(picture, False)
+    metal = surface('M_GuildSkin', .5, skin, metal=True)
+    prints, paint = ink_surface('M_GuildPrint', skin, grain, False), ink_surface('M_GuildPaint', skin, grain, True)
+    tool = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+    for name in pose['triangles']:
+        short = name[len('SM_Guild'):]
+        printed = short.startswith('Print')
+        mesh = bring(f'Guild/fbx/{name}.fbx', name)
+        build = tool.get_lod_build_settings(mesh, 0)
+        for k, v in dict(generate_lightmap_u_vs=False, use_full_precision_u_vs=printed, recompute_normals=False).items():
+            build.set_editor_property(k, v)
+        tool.set_lod_build_settings(mesh, 0, build)
+        mesh.set_material(0, paint if short == 'PrintPaint' else prints if printed else metal)
+        assert u.EditorAssetLibrary.save_loaded_asset(mesh, False)
+        tag = 'Guild' + short
+        door = short.startswith(('Door', 'Card')) or short in ('PrintPaint', 'PrintCard', 'PrintHub', 'PrintNone', 'PrintEdit')
+        # The door waits shut: half a turn from the way it was modelled.
+        a = spawn(u.StaticMeshActor, CABINET + (HINGE if door else V()), rot(0, -90 if door else 90, 0))
+        c = a.static_mesh_component
+        c.set_mobility(u.ComponentMobility.STATIC if short == 'Body' else u.ComponentMobility.MOVABLE)
+        c.set_static_mesh(mesh)
+        c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        c.set_editor_property('force_mip_streaming', True)
+        if printed:
+            c.set_cast_shadow(False)
+        if short not in ('Body', 'Door'):
+            c.set_visibility(False)
+        size = mesh.get_bounding_box()
+        u.log(f'MENU_GUILD {short} uv={tool.get_num_uv_channels(mesh, 0)} low={size.min} high={size.max}')
+    tag = ''
+
+
+BENCH, SKEW = V(215, 427, 78.3), 2.2  # middle of the hinge line of the case, on its own bench by the right wall
+
+
+def store():
+    """The hard case of the STORE page, light version of the stills approved on 2026-12-23. Assets/Interface/Menu/Basement/Store."""
+    global tag
+    prop(GAME + 'Equipment/Cash/SM_CashTable', 215, 414, 0)
+    pose = json.load(open(os.path.join(SOURCE, 'Store/pose.json')))
+    skin, art = bring('Store/T_StoreSkin.png', 'T_StoreSkin'), bring('Store/T_StoreArt.png', 'T_StoreArt')
+    # Only the written picture reads the art: no smaller copies.
+    for k, v in dict(compression_settings=u.TextureCompressionSettings.TC_BC7, mip_gen_settings=u.TextureMipGenSettings.TMGS_NO_MIPMAPS,
+                     lod_group=u.TextureGroup.TEXTUREGROUP_UI, never_stream=True).items():
+        art.set_editor_property(k, v)
+    for picture in (skin, art):
+        assert u.EditorAssetLibrary.save_loaded_asset(picture, False)
+    shell = surface('M_StoreSkin', .55, skin, metal=True)
+    prints = surface('M_StorePrint', .7, load('/Engine/EngineResources/Black'), page=True)
+    tool = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+    for name in pose['triangles']:
+        short = name[len('SM_Store'):]
+        printed = short.startswith('Print')
+        mesh = bring(f'Store/fbx/{name}.fbx', name)
+        build = tool.get_lod_build_settings(mesh, 0)
+        for k, v in dict(generate_lightmap_u_vs=False, use_full_precision_u_vs=printed, recompute_normals=False).items():
+            build.set_editor_property(k, v)
+        tool.set_lod_build_settings(mesh, 0, build)
+        mesh.set_material(0, prints if printed else shell)
+        assert u.EditorAssetLibrary.save_loaded_asset(mesh, False)
+        tag = 'Store' + short
+        # The menu puts every piece in its place on the first picture. Shut, only the case and its lid are there.
+        a = spawn(u.StaticMeshActor, BENCH + (V(0, 0, pose['lid'][2]) if short == 'Lid' else V()), rot(0, 180 + SKEW, 0))
+        c = a.static_mesh_component
+        c.set_mobility(u.ComponentMobility.STATIC if short == 'Case' else u.ComponentMobility.MOVABLE)
+        c.set_static_mesh(mesh)
+        c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        c.set_editor_property('force_mip_streaming', True)
+        if short not in ('Case', 'Lid'):
+            c.set_visibility(False)
+        size = mesh.get_bounding_box()
+        u.log(f'MENU_STORE {short} uv={tool.get_num_uv_channels(mesh, 0)} low={size.min} high={size.max}')
+    tag = ''
+
+
+PLATE = V(400.5, -121, 163)  # middle of the plate of the electrical panel, on the wall over the map
+# What the picture has to be before the exposure, the tone curve and the colour table of the basement (grade() and camera()),
+# so that the panel reaches the screen with its approved colours. Fitted to the same table and to the curve of the engine.
+UNTONE = """
+static const float Steps[16] = {0,0,0,2,6,16,28,43,60,80,103,128,155,186,219,255};
+static const float C[8] = {-1.11996e-07,-4.172896e-06,-4.792177e-05,-9.303445e-05,.0015873393,.0090475964,.2494735214,-.2112621722};
+float3 V = 0;
+for (int K = 0; K < 3; K++)
+{
+    float X = saturate(d[K]) * 255;
+    for (int I = 2; I < 15; I++)
+        if (X > Steps[I]) V[K] = (I + saturate((X - Steps[I]) / (Steps[I + 1] - Steps[I]))) / 15;
+}
+float3 Y = lerp(V / 12.92, pow((V + .055) / 1.055, 2.4), step(.04045, V));
+float3 A = float3(dot(Y, float3(.77018858,.07547981,.15387853)), dot(Y, float3(.02601219,.81691678,.15142608)), dot(Y, float3(.00724624,-.02860866,1.00417444)));
+A = clamp(A, .0004, .99);
+float3 U = log2(A / (1.0377306 - A));
+float3 P = C[0];
+for (int J = 1; J < 8; J++) P = P * U + C[J];
+P = pow(float3(10, 10, 10), P);
+float3 X3 = float3(dot(P, float3(1.49155356,-.23471229,-.26349811)), dot(P, float3(-.10619506,1.34456252,-.24053766)), dot(P, float3(-.07079051,-.18348827,1.26714448)));
+return max(X3, 0) * saturate(max(d.r, max(d.g, d.b)) * 128);
+"""
+
+
+def settings():
+    """The electrical panel of the SETTINGS page, light version of the preview approved on 2026-12-23. Assets/Interface/Menu/Basement/Settings."""
+    global tag
+    source, folder = os.path.join(SOURCE, 'Settings'), GAME + 'Art/Menu/Settings'
+    # Pictures of the page: the menu and the match draw them, nothing in the level uses them.
+    for name in ('Plate', 'Match', 'Lid', 'Parts', 'Keys', 'Notes', 'Sheets', 'Paper'):
+        task = u.AssetImportTask()
+        for k, v in dict(filename=f'{source}/T_Panel{name}.png', destination_path=folder, destination_name=f'T_Panel{name}', automated=True,
+                         replace_existing=True, save=False).items():
+            task.set_editor_property(k, v)
+        u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        picture = load(f'{folder}/T_Panel{name}')
+        packing = u.TextureCompressionSettings.TC_EDITOR_ICON if name == 'Paper' else u.TextureCompressionSettings.TC_BC7
+        for k, v in dict(compression_settings=packing, mip_gen_settings=u.TextureMipGenSettings.TMGS_NO_MIPMAPS, lod_group=u.TextureGroup.TEXTUREGROUP_UI,
+                         never_stream=True, srgb=True).items():
+            picture.set_editor_property(k, v)
+        assert u.EditorAssetLibrary.save_loaded_asset(picture, False)
+    lib, path = u.MaterialEditingLibrary, ART + '/M_SettingsPage'
+    m = u.load_asset(path) if u.EditorAssetLibrary.does_asset_exist(path) else \
+        u.AssetToolsHelpers.get_asset_tools().create_asset('M_SettingsPage', ART, u.Material, u.MaterialFactoryNew())
+    lib.delete_all_material_expressions(m)
+    m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT)
+    def node(cls, **props):
+        e = lib.create_material_expression(m, cls)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    face = node(u.MaterialExpressionTextureSampleParameter2D, texture=load('/Engine/EngineResources/Black'), parameter_name='Page')
+    entry = u.CustomInput()
+    entry.set_editor_property('input_name', 'd')
+    bare = node(u.MaterialExpressionCustom, code=UNTONE, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, inputs=[entry], description='Untone')
+    lit, exposed = node(u.MaterialExpressionMultiply), node(u.MaterialExpressionEyeAdaptationInverse)
+    lamp = node(u.MaterialExpressionScalarParameter, parameter_name='Light', default_value=.04)
+    for a, out, b, into in ((face, 'RGB', bare, 'd'), (bare, '', lit, 'A'), (lamp, '', lit, 'B'), (lit, '', exposed, '')):
+        assert lib.connect_material_expressions(a, out, b, into), into
+    assert lib.connect_material_property(exposed, '', u.MaterialProperty.MP_EMISSIVE_COLOR)
+    lib.recompile_material(m)
+    assert u.EditorAssetLibrary.save_loaded_asset(m, False)
+    cost = lib.get_statistics(m)
+    u.log(f'MENU_SETTINGS page pixel={cost.num_pixel_shader_instructions}')
+    assert cost.num_pixel_shader_instructions, 'M_SettingsPage does not compile'
+
+    pose = json.load(open(source + '/pose.json'))
+    hinge, latch = V(*pose['hinge']), V(*pose['latch'])
+    # The door waits shut: half a turn from the way it was modelled.
+    places = dict(Body=PLATE, Page=PLATE, Lid=PLATE + hinge, Latch=PLATE + hinge - latch)
+    tool = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+    for name in pose['triangles']:
+        short = name[len('SM_Panel'):]
+        mesh = bring(f'Settings/fbx/{name}.fbx', name)
+        build = tool.get_lod_build_settings(mesh, 0)
+        for k, v in dict(generate_lightmap_u_vs=False, use_full_precision_u_vs=short == 'Page', recompute_normals=False).items():
+            build.set_editor_property(k, v)
+        tool.set_lod_build_settings(mesh, 0, build)
+        # The paint of the key cabinet.
+        mesh.set_material(0, m if short == 'Page' else load(ART + '/M_GuildSkin'))
+        assert u.EditorAssetLibrary.save_loaded_asset(mesh, False)
+        tag = 'Settings' + short
+        a = spawn(u.StaticMeshActor, places[short], rot(0, 90 if short in ('Body', 'Page') else -90, 0))
+        c = a.static_mesh_component
+        c.set_mobility(u.ComponentMobility.STATIC if short == 'Body' else u.ComponentMobility.MOVABLE)
+        c.set_static_mesh(mesh)
+        c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        c.set_editor_property('force_mip_streaming', True)
+        if short == 'Page':
+            c.set_cast_shadow(False)
+        size = mesh.get_bounding_box()
+        u.log(f'MENU_SETTINGS {short} low={size.min} high={size.max}')
     tag = ''
 
 
@@ -305,6 +636,10 @@ def main():
     assert '/Game/' not in world.get_path_name(), world.get_path_name()  # never build inside a game map
     room()
     world_map()
+    phone()
+    guild()
+    store()
+    settings()
     lights()
     camera()
     for tag, pieces in SCENES.items():

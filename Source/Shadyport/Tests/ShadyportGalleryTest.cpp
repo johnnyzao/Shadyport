@@ -51,7 +51,7 @@ void AShadyportGallery::Test()
     case 0:
         if (View!=EGalleryView::Menu || Clips.IsEmpty())
             return Finish(false);
-        UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST menu art=%s clips=%d"),MenuArt ? TEXT("loaded") : TEXT("fallback"),Clips.Num());
+        UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST menu art=%s clips=%d"),NameArt ? TEXT("loaded") : TEXT("fallback"),Clips.Num());
         Capture(TEXT("menu.png"));
         break;
     case 1:

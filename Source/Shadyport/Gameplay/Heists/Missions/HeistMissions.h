@@ -18,6 +18,7 @@ public:
     UHeistMissions();
     void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     void TickComponent(float Delta,ELevelTick Type,FActorComponentTickFunction* Tick) override;
+    void BeginPlay() override;
     void EndPlay(const EEndPlayReason::Type Reason) override;
 
     FString OfferName(int32 Slot) const;
@@ -47,6 +48,14 @@ private:
     UFUNCTION(Server,Reliable) void ServerChoose(int32 Slot,uint8 OfferedProfile,uint8 Page);
     UFUNCTION(Server,Reliable) void ServerAdminMission(int32 Id);
     UFUNCTION(Server,Reliable) void ServerCancel(int32 Revision);
+    // How a job ended, for the trust of whoever offered it. Only the server knows.
+    enum EOutcome : uint8 { JobDone, JobLost, JobDropped };
+    UFUNCTION(Client,Reliable) void ClientOutcome(uint8 Task,uint8 Outcome);
+    void Tell(EOutcome Outcome);
+    // On the owner: the job accepted on the phone starts by itself once the player can work.
+    void PhoneJob();
+    FTimerHandle Phone;
+    double NextPhone=0;
 
     UPROPERTY(Replicated) uint8 Active=0;
     UPROPERTY(Replicated) int32 Serial=0;

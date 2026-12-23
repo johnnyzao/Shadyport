@@ -9,13 +9,15 @@ void UShadyportGuild::TestGuildMenu(AShadyportGallery& Gallery)
     using namespace ShadyportGuildPage;
     if (MenuTestStep<0 || bBusy || Gallery.IsMenuLoading() || !Registered()) return;
     auto& Page=Gallery.GuildPage;
+    // The camera and the door take their time.
+    if (Page.bOpen && (!Gallery.Cabinet.View.There() || Page.Spray>0 || Page.bSaving)) return;
     const auto Focus=[&](ERow Kind)
     {
         const auto Items=Rows(*this,Page);
         for (int32 I=0;I<Items.Num() && Items.IsValidIndex(Page.Focus);++I)
         {
             if (Items[Page.Focus].Kind==Kind) return true;
-            Gallery.Action(EKeys::Down);
+            Gallery.Action(EKeys::Tab);
         }
         return false;
     };
@@ -70,7 +72,7 @@ void UShadyportGuild::TestGuildMenu(AShadyportGallery& Gallery)
     case 8:
         if (!State.bOpen) break;
         if (Page.Step!=EStep::Hub) Gallery.Action(EKeys::Escape);
-        Ok=Choose(ERow::StartMembers);
+        Ok=Choose(ERow::Member) && Page.Step==EStep::Manage;
         Shot(TEXT("members.png"));
         break;
     case 9:

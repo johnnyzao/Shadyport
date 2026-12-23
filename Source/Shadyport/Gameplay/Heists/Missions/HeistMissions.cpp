@@ -13,6 +13,7 @@
 #include "ShadyportPlayerState.h"
 #include "ShadyportPort.h"
 #include "ShadyportRoles.h"
+#include "ShadyportTrust.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Net/UnrealNetwork.h"
@@ -765,7 +766,44 @@ void UHeistMissions::ServerCancel_Implementation(int32 Revision)
     const double Time=Now();
     ReadyAt=Time+Jobs::CancelSeconds;
     CancellationDeadline(Controller(),Time,ReadyAt);
+    Tell(JobDropped);
     Leave(TEXT("Mission cancelled"));
+}
+
+void UHeistMissions::Tell(EOutcome Outcome)
+{
+    if (Run && ShadyportTrust::IsKsum(Run->Task)) ClientOutcome(uint8(Run->Task),Outcome);
+}
+
+void UHeistMissions::ClientOutcome_Implementation(uint8 Task,uint8 Outcome)
+{
+    ShadyportTrust::Change([Task,Outcome](ShadyportTrust::FContact& Ksum)
+    {
+        return Outcome==JobDropped ? Ksum.Cancel(Task) : Ksum.Close(Task,Outcome==JobDone);
+    });
+}
+
+void UHeistMissions::BeginPlay()
+{
+    Super::BeginPlay();
+    if (GetNetMode()==NM_DedicatedServer) return;
+    ShadyportTrust::Reload();
+    GetWorld()->GetTimerManager().SetTimer(Phone,this,&UHeistMissions::PhoneJob,3.f,true);
+}
+
+void UHeistMissions::PhoneJob()
+{
+    const int32 Task=ShadyportTrust::Ksum().Taken;
+    const auto* PC=Controller();
+    if (!Task || Active || !PC || !PC->IsLocalController() || !PC->bHasBase || Now()<FMath::Max(ReadyAt,NextPhone)) return;
+    const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
+    const auto* Body=Cast<AShadyportCharacter>(PC->GetPawn());
+    if (!GS || !GS->bCity || GS->Block || GS->bAlpha || Profile()!=ShadyportCity::Thief ||
+        !Body || Body->Out() || Body->Downed() || !ShadyportRoles::CanRob(*Body)) return;
+    // The server may find no target right now, for example with every house robbed. Ask again later.
+    NextPhone=Now()+20;
+    for (int32 Slot=0;Slot<3;++Slot)
+        if (Jobs::Offer(ShadyportCity::Thief,Slot)==Task) ServerChoose(Slot,ShadyportCity::Thief,0);
 }
 
 void UHeistMissions::EndPlay(const EEndPlayReason::Type Reason)
@@ -834,6 +872,8 @@ void UHeistMissions::Finish(const TCHAR* Failure)
         const int32 Index=Qualified.IndexOfByKey(Board);
         if (Failure || Index==INDEX_NONE)
         {
+            // A target emptied by somebody else is nobody's fault: the job stays open.
+            if (!Failure || FCString::Strcmp(Failure,TEXT("Target unavailable"))) Board->Tell(JobLost);
             Board->Leave(Failure ? Failure : TEXT("Mission failed"));
             continue;
         }
@@ -842,6 +882,7 @@ void UHeistMissions::Finish(const TCHAR* Failure)
         const int32 Picks=Ending->Task==Jobs::FirstNight ? Jobs::Share(Jobs::Picks,Qualified.Num(),Index) : 0;
         const int32 Amount=FMath::Min(Prize,ShadyportTrade::Limit-PC->Wallet.Credits);
         auto* Member=Ending->Find(Board);
+        Board->Tell(JobDone);
         const bool Parcel=Ending->Task==Jobs::BankParcel && Board==this;
         const bool Paid=Member && Member->Reward.Pay(Amount,[PC,Picks,Parcel](int Value)
         {
@@ -1009,7 +1050,14 @@ void UHeistMissions::TickComponent(float Delta,ELevelTick Type,FActorComponentTi
 void UHeistMissions::Update()
 {
     if (!Run || Run->bFinished) return;
-    if (!Eligible()) { Leave(TEXT("Mission failed")); return; }
+    if (!Eligible())
+    {
+        // Going home with the job open does not lose it.
+        const auto* PS=Controller() ? Controller()->GetPlayerState<AShadyportPlayerState>() : nullptr;
+        if (PS && !PS->bReturning) Tell(JobLost);
+        Leave(TEXT("Mission failed"));
+        return;
+    }
     auto* Member=Run->Find(this);
     if (!Member) { Leave(TEXT("Mission failed")); return; }
     const auto* Body=Cast<AShadyportCharacter>(Controller()->GetPawn());

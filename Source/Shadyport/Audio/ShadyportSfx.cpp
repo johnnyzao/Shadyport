@@ -150,7 +150,7 @@ namespace ShadyportSfx
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
-            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Drum_")) || Name.StartsWith(TEXT("Booking_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime") || Name==TEXT("InventoryTransfer")) return E::Interface;
+            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Drum_")) || Name.StartsWith(TEXT("Booking_")) || Name.StartsWith(TEXT("Cave_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime") || Name==TEXT("InventoryTransfer")) return E::Interface;
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
             if (Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Pulp")) ||
@@ -225,6 +225,8 @@ namespace ShadyportSfx
         if (SupportV3.Contains(FName(Name))) return FString::Printf(TEXT("/Game/Shadyport/Audio/SupportV3/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Loot_"),5)==0)
             return FString::Printf(TEXT("/Game/Shadyport/Audio/Loot/%s.%s"),Name,Name);
+        if (FCString::Strnicmp(Name,TEXT("Cave_"),5)==0)
+            return FString::Printf(TEXT("/Game/Shadyport/Audio/Menu/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Drawer_"),7)==0)
             return FString::Printf(TEXT("/Game/Shadyport/Audio/Furniture/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Series13_Hush_"),14)==0 || FCString::Strnicmp(Name,TEXT("Series13_Raven_"),15)==0)

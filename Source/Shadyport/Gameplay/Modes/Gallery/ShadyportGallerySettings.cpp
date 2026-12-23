@@ -8,13 +8,40 @@
 #include "ShadyportMenuScene.h"
 #include "UnrealClient.h"
 
+bool AShadyportGallery::FlatSettings() const { return bBase || !Basement || Basement->Missing(); }
+
 void AShadyportGallery::OpenSettings()
 {
+    using namespace ShadyportSettingsPanel;
     bSettings=true;
     Prefs=ShadyportSettings::FValues();
     Prefs.Load();
-    SettingsPanel.Open(ShadyportSettingsPanel::EContext::Menu);
+    // Turning back on the way out keeps the page where it was.
+    if (SettingsWall.View.At<=0) SettingsPanel.Open(FlatSettings() ? EContext::Match : EContext::Menu);
+    if (FlatSettings()) ShadyportSettingsPanel::Play(this,TEXT("Latch"),.33f);
+    else ShadyportSettingsWall::Open(SettingsWall);
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MENU settings=1 keys=%d"),ShadyportKeys::Count);
+}
+
+void AShadyportGallery::CloseSettings()
+{
+    bSettings=SettingsWall.bOpen=false;
+    MenuRow=ShadyportMenu::Settings;
+    // The door on the wall has its own cue.
+    if (FlatSettings()) ShadyportSettingsPanel::Play(this,TEXT("Shut"),.33f);
+}
+
+void AShadyportGallery::SettingsTick(float Dt)
+{
+    if (View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
+    if (FlatSettings())
+    {
+        if ((bSettings || Flat.Fade>0 || Flat.Veil>0) && !Flat.Tick(bSettings,SettingsPanel,Prefs,Dt)) Flat=ShadyportSettingsWall::FScreen();
+        return;
+    }
+    ShadyportSettingsWall::Tick(SettingsWall,SettingsPanel,Prefs,Dt);
+    for (const auto& Cue : SettingsWall.Cues) ShadyportSettingsPanel::Play(this,Cue.Name,Cue.Gain);
+    SettingsWall.Cues.Reset();
 }
 
 bool AShadyportGallery::SettingsStep(int32 StepRow,int32 Direction)
@@ -25,30 +52,38 @@ bool AShadyportGallery::SettingsStep(int32 StepRow,int32 Direction)
 void AShadyportGallery::SettingsAction(FKey Key)
 {
     using ShadyportSettingsPanel::EResult;
-    const EResult Result=SettingsPanel.Input(Key,false,Prefs,[this](int32 StepRow,int32 Direction){ return SettingsStep(StepRow,Direction); });
-    if (Result==EResult::Back || Result==EResult::ExitToMenu)
+    // On the way only Esc counts, and turns the camera round.
+    if (!FlatSettings() && SettingsWall.View.At<ShadyportSettingsWall::HintAt)
     {
-        bSettings=false;
-        MenuRow=ShadyportMenu::Settings;
-        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back);
+        if (Key==EKeys::Escape) CloseSettings();
         return;
     }
-    ShadyportSettingsPanel::Sound(this,SettingsPanel,Result);
+    const EResult Result=SettingsPanel.Input(Key,false,Prefs,[this](int32 StepRow,int32 Direction){ return SettingsStep(StepRow,Direction); });
+    if (Result==EResult::Back || Result==EResult::ExitToMenu) CloseSettings();
+    else ShadyportSettingsPanel::Sound(this,SettingsPanel,Result);
 }
 
+// Position is in the 1280 by 720 units of the menu.
 void AShadyportGallery::SettingsPoint(FVector2D Position,bool bClick)
 {
-    using ShadyportSettingsPanel::EResult;
-    const EResult Result=SettingsPanel.Point(Position,bClick,Prefs,[this](int32 StepRow,int32 Direction){ return SettingsStep(StepRow,Direction); },
-        [this](int32 StepRow,float Fraction){ return Prefs.Slide(ShadyportSettingsPanel::General[StepRow],Fraction,GetWorld()); });
-    if (Result==EResult::Back)
+    const bool bFlat=FlatSettings();
+    if (!SettingsPanel.Dragging() && bClick && (bFlat ? ShadyportSettingsWall::OnMatchBack(Position) : ShadyportSettingsWall::OnBack(Position)))
     {
-        bSettings=false;
-        MenuRow=ShadyportMenu::Settings;
-        ShadyportSfx::Menu(this,ShadyportSfx::EMenu::Back);
+        SettingsAction(EKeys::Escape);
         return;
     }
-    ShadyportSettingsPanel::Sound(this,SettingsPanel,Result);
+    FVector2D Unit=ShadyportSettingsPlane::FromMatch(Position);
+    if (!bFlat && (SettingsWall.View.At<ShadyportSettingsWall::HintAt || !Basement->OnPanel(Position,Unit))) return;
+    SettingsTouch(Unit,bClick);
+}
+
+void AShadyportGallery::SettingsTouch(FVector2D Unit,bool bClick)
+{
+    using ShadyportSettingsPanel::EResult;
+    const EResult Result=SettingsPanel.Point(Unit,bClick,Prefs,[this](int32 StepRow,int32 Direction){ return SettingsStep(StepRow,Direction); },
+        [this](int32 StepRow,float Fraction){ return Prefs.Slide(ShadyportSettingsPanel::General[StepRow],Fraction,GetWorld()); });
+    if (Result==EResult::Back || Result==EResult::ExitToMenu) CloseSettings();
+    else ShadyportSettingsPanel::Sound(this,SettingsPanel,Result);
 }
 
 void AShadyportGallery::SettingsRelease() { ShadyportSettingsPanel::Sound(this,SettingsPanel,SettingsPanel.Release()); }
@@ -72,7 +107,7 @@ void AShadyportGallery::MenuProbe(const FString& Folder)
     {
         return [Page](AShadyportGallery& G)
         {
-            G.SettingsPoint(FVector2D(ShadyportSettingsPanel::TabLeft(Page)+40,ShadyportSettingsPanel::TabTop+20),true);
+            G.SettingsTouch(ShadyportSettingsPanel::SectionArea(Page).GetCenter(),true);
         };
     };
     using ShadyportSettingsPanel::EPage;
@@ -149,6 +184,27 @@ void AShadyportGallery::BasementProbe(const FString& Folder)
     };
     Page(TEXT("settings"),ShadyportMenu::Settings);
     Page(TEXT("guild"),ShadyportMenu::Guild);
+    // The store: open, over the tag of an offer, and the weapon in the hand.
+    At(Time,[](AShadyportGallery& G) { G.MenuRow=ShadyportMenu::Premium; G.Action(EKeys::Enter); });
+    const auto StoreClock=MakeShared<TPair<double,uint64>>();
+    At(Time+3.4f,[StoreClock](AShadyportGallery&) { *StoreClock={FPlatformTime::Seconds(),GFrameCounter}; });
+    At(Time+5.4f,[StoreClock](AShadyportGallery&)
+    {
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BASEMENT store ms=%.2f gpu=%.2f"),(FPlatformTime::Seconds()-StoreClock->Key)*1000./
+            FMath::Max<uint64>(1,GFrameCounter-StoreClock->Value),FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+    });
+    At(Time+5.5f,Shot(TEXT("store")));
+    At(Time+5.8f,[](AShadyportGallery& G) { G.Action(EKeys::I); });
+    At(Time+7.f,Shot(TEXT("store-hand")));
+    At(Time+7.3f,[](AShadyportGallery& G) { G.Action(EKeys::Escape); });
+    for (int32 I=1;I<ShadyportStoreCase::TabCount;++I)
+    {
+        At(Time+7.4f+I*.9f,[](AShadyportGallery& G) { G.Action(EKeys::E); });
+        At(Time+8.f+I*.9f,Shot(FString::Printf(TEXT("store-%d"),I)));
+    }
+    At(Time+12.2f,[](AShadyportGallery& G) { G.Action(EKeys::Escape); });
+    Time+=15.f;
+    Time+=1.2f;
     const auto MapClock=MakeShared<TPair<double,uint64>>();
     At(Time+2.8f,[MapClock](AShadyportGallery&) { *MapClock={FPlatformTime::Seconds(),GFrameCounter}; });
     At(Time+5.2f,[MapClock](AShadyportGallery&)
@@ -165,6 +221,27 @@ void AShadyportGallery::BasementProbe(const FString& Folder)
     }
     At(Time+8.f,[](AShadyportGallery& G) { G.Action(EKeys::Escape); });
     Time+=10.4f;
+    // The phone: over the desk, the message, the offer, taken, and back. Automatic runs never write the player's trust.
+    const auto Press=[&](float Later,FKey Key) { At(Time+Later,[Key](AShadyportGallery& G) { G.Action(Key); }); };
+    At(Time,[](AShadyportGallery& G) { G.MenuRow=ShadyportMenu::Phone; G.Action(EKeys::Enter); });
+    const auto PhoneClock=MakeShared<TPair<double,uint64>>();
+    At(Time+2.4f,[PhoneClock](AShadyportGallery&) { *PhoneClock={FPlatformTime::Seconds(),GFrameCounter}; });
+    At(Time+4.4f,[PhoneClock](AShadyportGallery&)
+    {
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_BASEMENT phone ms=%.2f gpu=%.2f"),(FPlatformTime::Seconds()-PhoneClock->Key)*1000./
+            FMath::Max<uint64>(1,GFrameCounter-PhoneClock->Value),FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+    });
+    At(Time+4.5f,Shot(TEXT("phone")));
+    Press(4.8f,EKeys::Enter);
+    At(Time+5.5f,Shot(TEXT("phone-lift")));
+    At(Time+7.4f,Shot(TEXT("phone-talk")));
+    Press(8.6f,EKeys::SpaceBar);
+    At(Time+9.4f,Shot(TEXT("phone-offer")));
+    Press(9.7f,EKeys::Enter);
+    At(Time+10.4f,Shot(TEXT("phone-taken")));
+    Press(10.7f,EKeys::Escape);
+    Press(12.6f,EKeys::Escape);
+    Time+=14.6f;
     Page(TEXT("wardrobe"),ShadyportMenu::Outfit);
     At(Time+1.f,Shot(TEXT("back")));
     At(Time+2.f,[](AShadyportGallery&) { FPlatformMisc::RequestExit(false); });
@@ -181,6 +258,7 @@ void AShadyportGallery::SettingsProbe(const FString& Path)
             G.MenuRow=0;
             for (int32 I=0;I<ShadyportMenu::Settings;++I) G.Action(EKeys::Down);
             G.Action(EKeys::Enter);
+            G.SettingsWall.View.At=.99f;
         }},
         {2.2f,[Path](AShadyportGallery& G){
             G.Action(EKeys::Down);
@@ -188,7 +266,7 @@ void AShadyportGallery::SettingsProbe(const FString& Path)
         }},
         {2.45f,[Path](AShadyportGallery& G){
             using namespace ShadyportSettingsPanel;
-            G.SettingsPoint(FVector2D(TabLeft(EPage::Graphics)+40,TabTop+20),true);
+            G.SettingsTouch(SectionArea(EPage::Graphics).GetCenter(),true);
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".graficos.png"),true,false);
         }},
         {2.7f,[Path](AShadyportGallery& G){
@@ -209,11 +287,13 @@ void AShadyportGallery::SettingsProbe(const FString& Path)
             const TSet<FKey> Held={EKeys::LeftMouseButton};
             const auto Event=[&](float Fraction,float Y)
             {
-                const FVector2D Local=(FVector2D(GeneralLeft+SliderLeft+SliderWidth*Fraction,Y)-FVector2D(640,360))*Scale+Size*.5;
+                FVector2D Place=ShadyportSettingsPlane::ToMatch(FVector2D(ShadyportSettingsPlane::TrackLeft+ShadyportSettingsPlane::TrackWide*Fraction,Y));
+                if (!G.FlatSettings()) G.Basement->FromPanel(FVector2D(ShadyportSettingsPlane::TrackLeft+ShadyportSettingsPlane::TrackWide*Fraction,Y),Place);
+                const FVector2D Local=(Place-FVector2D(640,360))*Scale+Size*.5;
                 const FVector2D At(Geo.LocalToAbsolute(Local));
                 return FPointerEvent(0,At,At,Held,EKeys::LeftMouseButton,0,FModifierKeysState());
             };
-            const float Y=GeneralTop+19;
+            const float Y=G.SettingsPanel.RowY(0);
             FString Values;
             Widget->OnMouseButtonDown(Geo,Event(.8f,Y));
             Values+=FString::FromInt(G.Prefs.Volume);
@@ -276,10 +356,11 @@ void AShadyportGallery::SettingsProbe(const FString& Path)
         }},
         {5.0f,[](AShadyportGallery& G){
             G.Action(EKeys::Enter);
+            G.SettingsWall.View.At=.99f;
             const bool bRemembered=G.SettingsPanel.Page==ShadyportSettingsPanel::EPage::Keys;
-            G.SettingsPoint(FVector2D(120,58),true);
+            G.SettingsTouch(FVector2D(40,20),true);
             const bool bTitleIgnored=G.bSettings;
-            G.SettingsPoint(FVector2D(1140,58),true);
+            G.SettingsPoint(FVector2D(ShadyportMenu::Edge+8,676),true);
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MENU_BACK titleIgnored=%d closed=%d row=%d remembered=%d"),
                 int32(bTitleIgnored),int32(!G.bSettings),G.MenuRow,int32(bRemembered));
         }},
@@ -312,7 +393,7 @@ void AShadyportGallery::DisplayProbe(const FString& Path)
     const TArray<FStep> Steps={
         {2.f,[Report](AShadyportGallery& G){
             Report(TEXT("start"));
-            G.OpenSettings();
+            G.ProbeSettings();
             G.SettingsPanel.Select(ShadyportSettingsPanel::EPage::Graphics);
         }},
         {2.5f,[Path](AShadyportGallery&){ FScreenshotRequest::RequestScreenshot(Path+TEXT(".native.png"),true,false); }},
@@ -344,7 +425,7 @@ void AShadyportGallery::DisplayProbe(const FString& Path)
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".quality.png"),true,false);
         }},
         {11.5f,[](AShadyportGallery& G){
-            G.SettingsPoint(FVector2D(560,190),true);
+            G.SettingsTouch(G.SettingsPanel.GroupArea(1).GetCenter(),true);
             G.SettingsAction(EKeys::Left);
             G.SettingsPanel.Row=5;
             G.SettingsAction(EKeys::Right);

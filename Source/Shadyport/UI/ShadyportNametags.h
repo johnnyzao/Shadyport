@@ -50,6 +50,8 @@ namespace ShadyportNametags
     bool Enabled(EShadyportSetting S);
     FString Text(EShadyportSetting S);
     bool AtLimit(EShadyportSetting S,int32 Direction);
+    // Position of the value on its list and the last position. INDEX_NONE for a colour outside the list.
+    bool Range(EShadyportSetting S,int32& Index,int32& Last);
     // Direction 0 on the Guild row pastes a CLA1 code from the clipboard.
     bool Step(EShadyportSetting S,int32 Direction);
     // Colour of the Friend and Enemy rows.

@@ -19,7 +19,7 @@
 
 ## Settings → General
 
-The General page now has three groups (PgUp / PgDn), like Video:
+The General page has three groups (PgUp / PgDn), like Graphics:
 
 - **Nametags:**
   - **Names on aim:** on by default.
@@ -30,7 +30,7 @@ The General page now has three groups (PgUp / PgDn), like Video:
 - **Guild emblem:**
   - **Guild:** Off, one of the six presets or Custom. **Enter** pastes a `CLA1.` code copied to the clipboard.
   - **Shape**, **Symbol**, **Accent** and **Accent colour** edit the emblem. Any change switches to Custom.
-  - The emblem appears large and at 16, 24 and 32 px.
+  - The emblem appears beside the sample names.
 
 The preferences are kept in `GameUserSettings.ini`, in the `[Shadyport.Nametags]` section, with the keys `Vision`, `Friend`, `Enemy`, `Names`, `Guild`, `GuildCode` and `GuildCustom`.
 

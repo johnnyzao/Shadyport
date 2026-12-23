@@ -118,6 +118,11 @@ namespace ShadyportVideo
     float HudScale() { return .8f+.05f*Value(E::HudScale); }
     const TCHAR* Label(E Id) { return Option(Id).Title; }
     bool Enabled(E Id) { return Value(Id)!=0; }
+    void Range(E Id,int32& Index,int32& Last)
+    {
+        Index=Id==E::Preset ? Preset() : Value(Id);
+        Last=Option(Id).Max;
+    }
 
     FString Text(E Id)
     {

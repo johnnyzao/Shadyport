@@ -1,0 +1,102 @@
+{
+ "triangles": {
+  "SM_StoreCase": 400,
+  "SM_StoreLid": 262,
+  "SM_StoreStruts": 40,
+  "SM_StoreFoam0": 502,
+  "SM_StoreFoam1": 530,
+  "SM_StoreFoam2": 334,
+  "SM_StoreFoam3": 506,
+  "SM_StoreFoam4": 430,
+  "SM_StoreFoam5": 382,
+  "SM_StoreOffer0": 106,
+  "SM_StoreOffer1": 582,
+  "SM_StoreOffer2": 828,
+  "SM_StoreRolls": 520,
+  "SM_StoreSpikes": 214,
+  "SM_StoreBlank": 2,
+  "SM_StorePrintTabs": 50,
+  "SM_StorePrintFinishes": 60,
+  "SM_StorePrintOffers": 30,
+  "SM_StorePrintWant": 32,
+  "SM_StorePrintOrigins": 22,
+  "SM_StorePrintCollection": 94,
+  "SM_StorePrintList": 34,
+  "SM_StorePrintTag": 16,
+  "SM_StorePrintCard": 10,
+  "SM_StorePrintPacks": 60,
+  "SM_StorePrintSlip": 10
+ },
+ "page": {
+  "finishes": 1358,
+  "offers": 1636,
+  "credits": 1386,
+  "collection": 1392,
+  "receipts": 1010
+ },
+ "sheet": [
+  2048,
+  1460
+ ],
+ "open": 105,
+ "lid": [
+  0,
+  0,
+  11.5
+ ],
+ "tag": [
+  -26.2,
+  42.5,
+  13.5
+ ],
+ "strut": [
+  [
+   -16.0,
+   0,
+   11.1
+  ],
+  [
+   -13.07,
+   0,
+   -1.43
+  ]
+ ],
+ "weapon": [
+  [
+   -19.8,
+   -11.2,
+   8.9,
+   78.12
+  ],
+  [
+   -21.5,
+   -11.2,
+   8.9,
+   80.0
+  ],
+  [
+   -21.5,
+   -11.2,
+   8.9,
+   42.0
+  ],
+  [
+   -20.0,
+   -11.2,
+   8.9,
+   79.0
+  ],
+  [
+   -20.5,
+   -11.2,
+   8.9,
+   62.0
+  ],
+  [
+   -21.5,
+   -11.2,
+   8.9,
+   80.0
+  ]
+ ]
+}

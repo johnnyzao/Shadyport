@@ -64,16 +64,15 @@ void AShadyportGallery::CrosshairProbe(const FString& Path)
     const auto Report=[](const TCHAR* Name,bool bPass){ UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CROSSHAIR %s %s"),Name,bPass ? TEXT("PASS") : TEXT("FAIL")); };
     const auto Click=[](AShadyportGallery& G,int32 Item,float Across=.5f)
     {
-        const FBox2D R=Area(Item,Current());
-        G.SettingsPoint(FVector2D(FMath::Lerp(R.Min.X,R.Max.X,double(Across)),R.GetCenter().Y),true);
+        G.SettingsTouch(G.SettingsPanel.Crosshair.Spot(Item,Across),true);
     };
     const TArray<FStep> Steps={
         {1.5f,[Report](AShadyportGallery& G){
             Report(TEXT("codes"),CodesPass());
             Report(TEXT("default"),Current()==FStyle());
-            G.OpenSettings();
+            G.ProbeSettings();
             using namespace ShadyportSettingsPanel;
-            G.SettingsPoint(FVector2D(TabLeft(EPage::Crosshair)+40,TabTop+20),true);
+            G.SettingsTouch(SectionArea(EPage::Crosshair).GetCenter(),true);
             Report(TEXT("tab"),G.SettingsPanel.OnCrosshair());
         }},
         {2.f,[Shot](AShadyportGallery&){ Shot(TEXT("original")); }},
@@ -85,11 +84,11 @@ void AShadyportGallery::CrosshairProbe(const FString& Path)
             // Press on the slider, drag far past the end and back to the middle.
             Click(G,Length,.6f);
             const bool bDrag=G.SettingsPanel.Dragging();
-            G.SettingsPoint(FVector2D(1900,40),false);
+            G.SettingsTouch(FVector2D(1900,40),false);
             const bool bEnd=Current().Length==MaxLength;
-            G.SettingsPoint(FVector2D(950,600),false);
+            G.SettingsTouch(G.SettingsPanel.Crosshair.Spot(Length,20.f/MaxLength),false);
             G.SettingsRelease();
-            G.SettingsPoint(FVector2D(800,300),false);
+            G.SettingsTouch(FVector2D(600,G.SettingsPanel.Crosshair.Area(Thickness).GetCenter().Y),false);
             Report(TEXT("slider"),bDrag && bEnd && Current().Length==20 && !G.SettingsPanel.Dragging());
             // The pointer now rests on Espessura.
             G.Action(EKeys::Right);
@@ -103,13 +102,13 @@ void AShadyportGallery::CrosshairProbe(const FString& Path)
             Report(TEXT("picker"),G.SettingsPanel.Crosshair.Picking());
             for (const FKey& Key : {EKeys::F,EKeys::F,EKeys::Three,EKeys::D,EKeys::NumPadZero,EKeys::Zero}) G.Action(Key);
             Report(TEXT("hex"),Current().Color==FColor(0xff,0x3d,0));
-            const FBox2D R=Area(Plane,Current());
-            G.SettingsPoint(R.Min+FVector2D(1,1),true);
-            G.SettingsPoint(FVector2D(R.Max.X+200,R.Min.Y-200),false);
+            const FBox2D R=G.SettingsPanel.Crosshair.Area(Plane);
+            G.SettingsTouch(R.Min+FVector2D(1,1),true);
+            G.SettingsTouch(FVector2D(R.Max.X+200,R.Min.Y-200),false);
             G.SettingsRelease();
             const FColor C=Current().Color;
             Report(TEXT("plane"),C.R==255 && C.B==0);
-            G.SettingsPoint(FVector2D(R.Min.X+R.GetSize().X*.8,R.Min.Y+30),true);
+            G.SettingsTouch(FVector2D(R.Min.X+R.GetSize().X*.8,R.Min.Y+30),true);
             G.SettingsRelease();
         }},
         {4.f,[Shot](AShadyportGallery&){ Shot(TEXT("cor")); }},

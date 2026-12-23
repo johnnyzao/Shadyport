@@ -1,0 +1,21 @@
+{
+ "triangles": {
+  "SM_PanelBody": 420,
+  "SM_PanelLid": 302,
+  "SM_PanelLatch": 56,
+  "SM_PanelPage": 2
+ },
+ "total": 780,
+ "unit": 0.05,
+ "hinge": [
+  -3.1,
+  40.2,
+  0.0
+ ],
+ "latch": [
+  0.0,
+  77.0,
+  0.0
+ ],
+ "open": 16
+}

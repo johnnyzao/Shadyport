@@ -508,32 +508,50 @@ EResult FCommerce::ToggleFavorite(int32 Id)
     return Commit(MoveTemp(Next));
 }
 
-EResult FCommerce::Refund(int32 Id)
+FDateTime FCommerce::BoughtAt(int32 Id) const
 {
-    if (HasPending())
-    {
-        return EResult::Pending;
-    }
+    return FDateTime(IsProduct(Id) && ValidTime(State.Purchases[Id].BoughtAtTicks) ? State.Purchases[Id].BoughtAtTicks : 0);
+}
+
+bool FCommerce::CanRefund(int32 Id) const
+{
     if (!IsCosmetic(Id) || !Owns(Id))
     {
-        return EResult::Ineligible;
+        return false;
     }
-    const FPurchase& Purchase = State.Purchases[Id];
-    const FDateTime Now = FDateTime::UtcNow();
-    if (!Purchase.BoughtAtTicks || !ValidTime(Purchase.BoughtAtTicks) ||
-        Now - FDateTime(Purchase.BoughtAtTicks) > FTimespan::FromDays(7))
+    const FDateTime Bought = BoughtAt(Id), Now = FDateTime::UtcNow();
+    if (!Bought.GetTicks() || Now - Bought > FTimespan::FromDays(7))
     {
-        return EResult::Ineligible;
+        return false;
     }
     int32 Refunds = 0;
     for (const FReceipt& Receipt : State.History)
     {
         Refunds += Receipt.Kind == EReceipt::Refund && Receipt.TimeUtc.GetYear() == Now.GetYear();
     }
-    if (Refunds >= 3)
+    return Refunds < 3;
+}
+
+int32 FCommerce::PassReward() const
+{
+    if (State.Level < PassLevels)
+    {
+        return 0;
+    }
+    return (State.bClaimedFree ? 0 : 100) + (Owns(PassId) && !State.bClaimedPremium ? 600 : 0);
+}
+
+EResult FCommerce::Refund(int32 Id)
+{
+    if (HasPending())
+    {
+        return EResult::Pending;
+    }
+    if (!CanRefund(Id))
     {
         return EResult::Ineligible;
     }
+    const FPurchase& Purchase = State.Purchases[Id];
 
     FState Next = State;
     for (int32 Lot = 0; Lot < OriginCount; ++Lot)

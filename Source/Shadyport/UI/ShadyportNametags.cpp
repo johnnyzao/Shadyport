@@ -336,6 +336,25 @@ bool AtLimit(EShadyportSetting S,int32 Direction)
     }
 }
 
+bool Range(EShadyportSetting S,int32& Index,int32& Last)
+{
+    using namespace ShadyportGuildEmblem;
+    const FPrefs& P=Prefs();
+    const auto Give=[&](int32 Value,int32 Count) { Index=Value; Last=Count-1; return true; };
+    switch (S)
+    {
+    case EShadyportSetting::ColorVision: return Give(P.Vision,VisionCount);
+    case EShadyportSetting::FriendColor:
+    case EShadyportSetting::EnemyColor: return Give(SwatchIndex(S),Swatches(S).Num());
+    case EShadyportSetting::Guild: return Give(GuildIndex(),GuildLast()+1);
+    case EShadyportSetting::GuildShape: return Give(P.Guild.Shape,ShapeCount);
+    case EShadyportSetting::GuildSymbol: return Give(P.Guild.Symbol,SymbolCount);
+    case EShadyportSetting::GuildAccent: return Give(P.Guild.Accent,AccentCount);
+    case EShadyportSetting::GuildColor: return Give(P.Guild.Color,ColorCount);
+    default: return false;
+    }
+}
+
 bool Step(EShadyportSetting S,int32 Direction)
 {
     FPrefs P=Prefs();

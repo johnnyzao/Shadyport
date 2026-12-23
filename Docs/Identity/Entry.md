@@ -1,31 +1,34 @@
-# Entry · Drum
+# Entry · Coin
 
-Chosen by the player on 16 December 2026, in [entry study 02](../../.runtime/previews/shadyport-entrada-02/index.html#tambor). It replaces the FU|GA plate and the water ball.
+Chosen by the player on 22 December 2026 (proposal 1, **Moeda**) and approved in motion with the sound **Madeira** on 23 December 2026, in [entry study 03](../../.runtime/previews/shadyport-entrada-03/index.html). It replaces the Drum of 16 December. In the game since 23 December 2026 and accepted by the player the same day.
 
-![Bullets going in, shots, banknotes and menu](Entry/Drum.jpg)
+A coin rolls along a bench of the basement under one lamp, behind it the name in steel letters without its O. Where the coin is, is what has loaded. When everything is there it reaches the end, comes back and drops into the gap as the O. The lamp opens on the whole name, which goes to the lower left corner of the [menu](Menu.md) while the basement appears behind it, and stays there as the title.
 
-Eight bullets enter the drum, one for each part of the arsenal that has just loaded: the seven weapons and the charms. Each shot drives in a letter and releases banknotes. The Lookout coin comes out of the centre and turns to become the O. The name slides to the top left corner of the [menu](Menu.md) and stays there as its title, while the basement appears behind it.
-
-- The scene is 3D and runs in the game: `Source/Shadyport/UI/ShadyportIntro.cpp`. The menu panel only draws once the name is complete.
-- Any key or click skips to the name, as soon as the arsenal is loaded.
-- The Olhar logo is provisional. The name SHADYPORT appears only here and in the menu title. The project, the executable and the crosshair codes remain Shadyport.
+- The scene is 3D and runs in the game: `Source/Shadyport/UI/ShadyportIntro.cpp`. The movement is the one of the study (`percurso.js`), in fixed steps of 1/240 s.
+- **Loading.** 45 % are the weapons and charms, 30 % the player's character and 25 % the basement. The character is read in the background and is only dressed when the bench is on screen, so the opening starts before it. A slow frame holds the action. A level or a character that is missing counts as loaded, so the entry never waits forever. What the engine does before the first map cannot show this scene.
+- **Skipping.** Any key or click goes straight to the menu, as soon as everything has loaded.
+- **Light.** The bench and the name have their own lighting channels. The camera uses the exposure and the film curve of the basement, and its grade comes in as the name leaves. The project has no global reflections: the metal reads `T_EntryRoom`, a small picture of a dark room with one lamp.
+- The three-dimensional name arrives at the place and size of `T_EntryName`, which the panel then draws. If `NameLeft`, `NameMiddle` or `NameWide` change in `ShadyportMenu.h`, both follow.
+- The pieces of the Drum stay in the project: Settings, the shops and the map use them.
 
 ## Changing the pieces
 
-The originals are in `Assets/Interface/Menu/Drum`. In the Shadyport root:
+The originals are in `Assets/Interface/Menu/Entry`. In the Shadyport root:
 
-    blender -b -P Tools/export_drum.py
-    UnrealEditor-Cmd.exe <Shadyport.uproject> -run=pythonscript -script=<Tools/import_drum.py> -AllowCommandletRendering -unattended
+    blender -b --factory-startup -P Tools/Menu/build_entry_pieces.py
+    python Tools/Menu/build_entry_room.py
+    UnrealEditor-Cmd.exe <Shadyport.uproject> -run=pythonscript -script=<Tools/Menu/import_entry.py> -AllowCommandletRendering -unattended -nosplash -NoSound
+    python Tests/entry_name.py
 
 To review without opening the game by hand, start `/Game/Shadyport/Maps/Menu -game -UseFixedTimeStep -FPS=60 -ShadyportIntroProbe=<pasta>`. It saves ten frames per second and closes at the end. With `-ShadyportIntroSkip` it rehearses the skip.
 
 ## Sound
 
-The [entry sounds](../../Assets/Interface/Menu/Drum/Audio/README.md) follow the animation clock: if a weapon takes longer to load, the bullet sound waits with it. They belong to the **Interface** volume. When the entry is skipped, the sounds in progress fade out and only the closing sound plays. The mix was approved by the player. The [menu](Menu.md) continues the same language.
+Three sounds, over the background of the basement: the lamp (`Cave_Lamp`), the coin on the wood (`Cave_Roll`) and the knock when it seats (`Cave_Coin`). The roll follows the real speed of the coin in volume and pitch, and is silent when it stops. No compression and nothing else on top: the player rejected the earlier, noisier version. They belong to the **Interface** volume and the originals are in the [sounds of the basement](../../Assets/Interface/Menu/Basement/Audio/README.md).
 
 ## Booking · first entry
 
-On the first entry of a profile, before the Drum, the **Booking at the police station** cinematic runs, approved by the player on 18 December 2026 in the [preview](../../.runtime/previews/shadyport-ficha-01/index.html) with music 2. The exit shot passes directly to the Drum, which is the loading screen. The final stamp of the study was removed.
+On the first entry of a profile, before the coin, the **Booking at the police station** cinematic runs, approved by the player on 18 December 2026 in the [preview](../../.runtime/previews/shadyport-ficha-01/index.html) with music 2. The exit shot passes directly to the coin, which is the loading screen. The final stamp of the study was removed.
 
 - The film is rendered in Blender (Cycles), with the body animated in Clay Graph, and plays from `Content/Movies/Booking.mp4` with the Electra plugin. The code is in `Source/Shadyport/UI/ShadyportBooking.cpp`.
 - The name is engraved on the board. `Booking.mp4` has the film at the top and, at the bottom, the coordinate pass of the name box, rendered in Blender with the same camera, blur, *motion blur* and lens distortion. The `M_BookingFilm` material reads the name in `RT_BookingName` at those coordinates, pixel by pixel, and paints it with the light of the board. This way the name moves with the board and stays behind the fingers.
@@ -33,7 +36,7 @@ On the first entry of a profile, before the Drum, the **Booking at the police st
 - The game draws the subtitles, the room's booking sheet and the flash on top.
 - The film stops at the board until the name meets the nametag rule (3 to 10 letters, numbers, `_` or `-`). The name is stored in `Saved/Booking.ini` and becomes the suggested name on the Guild page. With `Done=1`, the cinematic does not appear again. Esc skips to the name and, after signing, to the end.
 - The sounds are in `Assets/Interface/Booking/Audio`, with ElevenLabs credits. They are imported with `UnrealEditor-Cmd.exe <Shadyport.uproject> -run=pythonscript -script=<Tools/Booking/import_booking.py> -unattended` and sit in the **Interface** volume.
-- To review without changing the profile, start `/Game/Shadyport/Maps/Menu -game -ShadyportBookingProbe=<pasta>`. It saves two captures per second, signs «Barqueiro», shows the transition to the Drum and closes the game. `-ShadyportBooking` forces the cinematic and `-NoShadyportBooking` skips it.
+- To review without changing the profile, start `/Game/Shadyport/Maps/Menu -game -ShadyportBookingProbe=<pasta>`. It saves two captures per second, signs «Barqueiro», shows the transition to the coin and closes the game. `-ShadyportBooking` forces the cinematic and `-NoShadyportBooking` skips it.
 
 <a id="entrada-prevista"></a>
 ## Planned entry

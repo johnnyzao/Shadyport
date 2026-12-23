@@ -56,11 +56,28 @@ namespace GalleryUI
         const auto Size=G.GetLocalSize();
         return FMath::Max(.01f,float(FMath::Min(Size.X/1280.,Size.Y/720.)));
     }
+    // Where each word of the bar starts and how wide it is. The widths change with the language.
+    struct FBar
+    {
+        float X[ShadyportMenu::Count],W[ShadyportMenu::Count];
+        FBar()
+        {
+            using namespace ShadyportMenu;
+            float All=BarGap*(Count-1);
+            for (int32 I=0;I<Count;++I) All+=W[I]=ShadyportDrumMenu::FPen::Width(Names[I],I==0 ? FirstPx : RowPx,
+                I==0 ? ShadyportType::EFace::Title : ShadyportType::EFace::Label);
+            float At=640-All*.5f;
+            for (int32 I=0;I<Count;++I) { X[I]=At; At+=W[I]+BarGap; }
+        }
+    };
     int32 Hit(const FGeometry& G,const FPointerEvent& E,EGalleryView View)
     {
         const float S=Scale(G);
         const FVector2D Pos=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/S+FVector2D(640,360);
-        if (View==EGalleryView::Menu) return ShadyportMenu::Hit(Pos);
+        if (View!=EGalleryView::Menu || FMath::Abs(Pos.Y-ShadyportMenu::BarMiddle)>ShadyportMenu::BarReach) return INDEX_NONE;
+        const FBar Bar;
+        for (int32 I=0;I<ShadyportMenu::Count;++I)
+            if (Pos.X>=Bar.X[I]-ShadyportMenu::BarGap*.5f && Pos.X<Bar.X[I]+Bar.W[I]+ShadyportMenu::BarGap*.5f) return I;
         return INDEX_NONE;
     }
 }
@@ -129,9 +146,9 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
     if (RevealT<=0.f)
     {
         // Covers the first frames, before the camera reaches the stage.
-        const float Veil=1.f-Smooth(.06f,.26f,Player.Intro->Elapsed());
+        const float Veil=1.f-Smooth(.04f,.12f,Player.Intro->Elapsed());
         if (Veil>.005f) FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
-            ESlateDrawEffect::None,CobaltDeep.CopyWithNewOpacity(Veil));
+            ESlateDrawEffect::None,FLinearColor(0,0,0,Veil));
         Out.PopClip();
         return Layer;
     }
@@ -142,8 +159,10 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
     if (bScene)
     {
         const bool bReady=Player.Basement && Player.Basement->Shown();
-        const float Black=bShowBoot && !bReady ? Smooth(0.f,ShadyportMenu::SceneAt,RevealT) :
-            !bReady ? 1.f : bShowBoot ? 1.f-Smooth(ShadyportMenu::SceneAt+.05f,1.25f,RevealT) : 0.f;
+        // On its way to the corner the name brings its own black sheet. After a skip the picture cuts through black here.
+        const bool bCut=bShowBoot && Player.Intro->Cut();
+        const float Black=bReady ? (bCut ? 1.f-Smooth(.14f,.42f,RevealT) : 0.f) :
+            !bShowBoot || RevealT>=Player.Intro->SceneAt() ? 1.f : bCut ? Smooth(0.f,.14f,RevealT) : 0.f;
         if (Black>.005f) FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
             ESlateDrawEffect::None,FLinearColor(0,0,0,Black));
     }
@@ -169,7 +188,7 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
     }
 
     if (const UShadyportGuild* GuildAlert=Player.GetGameInstance()->GetSubsystem<UShadyportGuild>();
-        GuildAlert && !GuildAlert->Notice.IsEmpty() && GuildAlert->AlertUntil>FPlatformTime::Seconds())
+        GuildAlert && !Player.GuildPage.bOpen && !GuildAlert->Notice.IsEmpty() && GuildAlert->AlertUntil>FPlatformTime::Seconds())
     {
         const auto AlertFill=Color(12,23,38,.96f);
         const float W=ShadyportDrumMenu::FPen::Width(GuildAlert->Notice,13/.75f)+44;
@@ -177,22 +196,27 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         Text(ShadyportMenu::Right-W+22,172,13,*GuildAlert->Notice,White,FName("Bold"));
     }
 
-    const float MenuMaster=bShowBoot ? EaseOut(.15f,1.05f,RevealT) : 1.f;
+    // The bar and the title come last, when the name has reached its corner.
+    const float BarAt=bShowBoot && Player.Intro->Cut() ? .18f : .6f;
+    const float MenuMaster=bShowBoot ? EaseOut(BarAt,BarAt+.3f,RevealT) : 1.f;
 
-    // Dark towards the text. The pages cover more of the picture than the menu.
-    const bool bPage=Player.bBase || Player.bSettings || Player.GuildPage.bOpen;
-    if (MenuMaster>.005f || bPage)
+    // The menu only darkens the strip under its bar: nothing covers the room.
+    const bool bPage=Player.bBase;
+    if (const float Bar=MenuMaster*Player.BarRows();!bPage && Bar>.005f)
+        FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
+            {FVector2f::ZeroVector,Color(4,7,13,.85f*Bar)},
+            {FVector2f(0,Origin.Y+65*S),Color(4,7,13,0)},
+            {FVector2f(0,ViewSize.Y),Color(4,7,13,0)}
+        },Orient_Horizontal);
+    if (bPage)
     {
-        const float GA=bPage ? 1.f : MenuMaster;
-        const auto Shade=[&](float Alpha) { return Color(6,10,18,Alpha*GA); };
-        // The map has no text on the left: the bench stays in view.
-        const float Side=bPage ? 1.f : Player.WorldMap.Rows;
-        if (bPage && bScene) FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
+        const auto Shade=[&](float Alpha) { return Color(6,10,18,Alpha); };
+        if (bScene) FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
             ESlateDrawEffect::None,Shade(.5f));
         FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
-            {FVector2f::ZeroVector,Shade(.88f*Side)},
-            {FVector2f(Origin.X+307*S,0),Shade(.6f*Side)},
-            {FVector2f(Origin.X+(bPage ? 900 : 614)*S,0),Shade(0)},
+            {FVector2f::ZeroVector,Shade(.88f)},
+            {FVector2f(Origin.X+307*S,0),Shade(.6f)},
+            {FVector2f(Origin.X+900*S,0),Shade(0)},
             {FVector2f(ViewSize.X,0),Shade(0)}
         },Orient_Vertical);
         FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
@@ -204,278 +228,6 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
 
     const float X=ShadyportMenu::Left;
     if (bPage) Player.Stage.Page=1;
-    if (Player.bSettings)
-    {
-        Layer=ShadyportSettingsPanel::Paint({Player.SettingsPanel,Player.Prefs},G,Out,Layer);
-        Out.PopClip();
-        return Layer;
-    }
-    if (Player.GuildPage.bOpen)
-    {
-        using namespace ShadyportGuildPage;
-        const auto* Guild=Player.GetGameInstance()->GetSubsystem<UShadyportGuild>();
-        const auto& St=Guild->State;
-        const auto& Page=Player.GuildPage;
-        const auto Dark=Color(12,23,38,.92f);
-        Pen.Heading(TEXT("Guild"),T*.12f,1,108);
-        const FString Who=Guild->Alias+TEXT("#")+Guild->Tag;
-        if (!Guild->Registered())
-            Text(X,172,13,Page.Step==EStep::Setup ? TEXT("GUILD SERVICE") : TEXT("SIGNING IN…"),Fog,FName("Bold"));
-        else if (!St.bGuild)
-        {
-            const TCHAR* Where=Page.Step==EStep::Create ? TEXT("NEW GUILD") : Page.Step==EStep::Find ? TEXT("FIND A GUILD") :
-                Page.Step==EStep::Restore ? TEXT("RESTORE IDENTITY") : TEXT("NOT IN A GUILD");
-            Text(X,172,13,Where,Fog,FName("Bold"));
-            Text(X+260,172,13,*Who,White,FName("Bold"));
-        }
-        else
-        {
-            const FString Title=FString::Printf(TEXT("[%s] %s"),*St.GuildTag,*St.GuildName);
-            ShadyportGuildEmblem::FDesign Emblem;
-            const bool bEmblem=ShadyportGuildEmblem::Decode(St.GuildEmblem,Emblem);
-            if (bEmblem)
-                Layer=ShadyportGuildEmblem::Paint(Out,Layer,G,S,Origin,Emblem,X+14,180,28,FLinearColor::White,
-                    ShadyportGuildEmblem::AccentColor(Emblem.Color));
-            Text(X+(bEmblem ? 38 : 0),172,13,*Title,Gold,FName("Bold"));
-            Text(X+300,172,13,*Who,White,FName("Bold"));
-        }
-        const auto List=Rows(*Guild,Page);
-        const auto Free=Recruits(*Guild,St.bSquad ? St.SquadSide : Page.Side);
-        const bool bLeader=St.bSquad && St.SquadLeader==Guild->PlayerId;
-        const int32 First=FMath::Clamp(Page.Scroll,0,FMath::Max(0,List.Num()-VisibleRows));
-        const int32 VisibleCount=FMath::Min(VisibleRows,List.Num()-First);
-        for (int32 I=0;I<VisibleCount;++I)
-        {
-            const int32 Index=First+I;
-            const FRow Row=List[Index];
-            const float Y=RowTop(I),Middle=Y+Height*.5f;
-            const bool Focus=Page.Focus==Index;
-            if (Focus) Pen.Round(X,Y,Width+Height*.6f,Height);
-            else Round(X,Y,Width,Height,4,Dark,Color(255,255,255,.14f),1.f);
-            const auto Ink=Focus ? Cobalt : White;
-            const auto Note=Focus ? Cobalt : Fog;
-            const TCHAR* Label=nullptr;
-            const TCHAR* Caption=nullptr;
-            FString Value;
-            switch (Row.Kind)
-            {
-            case ERow::Server: Caption=TEXT("ADDRESS"); Value=Page.Server; break;
-            case ERow::Name: Caption=TEXT("YOUR NAME"); Value=Page.Name; break;
-            case ERow::Connect: Label=TEXT("Try again"); break;
-            case ERow::StartRestore: Label=TEXT("Restore identity with a code"); break;
-            case ERow::StartCreate: Label=TEXT("Create a guild"); break;
-            case ERow::StartFind: Label=TEXT("Find a guild"); break;
-            case ERow::GuildName: Caption=TEXT("GUILD NAME"); Value=Page.GuildName; break;
-            case ERow::GuildTag: Caption=TEXT("TAG"); Value=Page.GuildTag; break;
-            case ERow::EmblemShape: Caption=TEXT("SHAPE"); Value=DesignValue(Page,Row.Kind); break;
-            case ERow::EmblemSymbol: Caption=TEXT("SYMBOL"); Value=DesignValue(Page,Row.Kind); break;
-            case ERow::EmblemAccent: Caption=TEXT("ACCENT"); Value=DesignValue(Page,Row.Kind); break;
-            case ERow::EmblemColor: Caption=TEXT("COLOUR"); Value=DesignValue(Page,Row.Kind); break;
-            case ERow::GuildOpen: Caption=TEXT("MEMBERSHIP"); Value=Page.bGuildOpen ? TEXT("Open") : TEXT("Closed · request to join"); break;
-            case ERow::Create: Label=TEXT("Create guild"); break;
-            case ERow::Search: Caption=TEXT("SEARCH"); Value=Page.Search; break;
-            case ERow::Result:
-            {
-                const auto& Hit=Guild->Found[Row.Index];
-                Caption=Hit.bOpen ? TEXT("OPEN") : TEXT("CLOSED");
-                Value=FString::Printf(TEXT("[%s] %s"),*Hit.Tag,*Hit.Name);
-                const FString Count=Hit.Members>=ShadyportGuild::MaxGuild ? FString(TEXT("FULL"))
-                    : FString::Printf(TEXT("%d/%d"),Hit.Members,ShadyportGuild::MaxGuild);
-                Text(X+Width-70,Middle-8,12,*Count,Note,FName("Bold"));
-                break;
-            }
-            case ERow::Cancel: Label=TEXT("Cancel"); break;
-            case ERow::GuildInvite:
-                if (St.Incoming.IsValidIndex(Row.Index))
-                {
-                    const auto& Invite=St.Incoming[Row.Index];
-                    Caption=TEXT("GUILD INVITE");
-                    Value=FString::Printf(TEXT("%s · %s"),*Invite.From,*Invite.Name);
-                }
-                break;
-            case ERow::GuildRequest:
-                if (St.Requests.IsValidIndex(Row.Index))
-                {
-                    const auto& Request=St.Requests[Row.Index]; Caption=TEXT("JOIN REQUEST");
-                    Value=Request.Name+TEXT("#")+Request.Tag;
-                }
-                break;
-            case ERow::GuildSent:
-                if (St.Sent.IsValidIndex(Row.Index))
-                {
-                    const auto& Invite=St.Sent[Row.Index]; Caption=TEXT("INVITE SENT");
-                    Value=Invite.Name+TEXT("#")+Invite.Tag;
-                }
-                break;
-            case ERow::SquadInvite:
-                if (St.Invites.IsValidIndex(Row.Index))
-                {
-                    Caption=St.Invites[Row.Index].Side==ShadyportGuild::Police ? TEXT("POLICE SQUAD") :
-                        St.Invites[Row.Index].Side==ShadyportGuild::Civil ? TEXT("CIVILIAN SQUAD") : TEXT("THIEF SQUAD");
-                    Value=St.Invites[Row.Index].From;
-                }
-                break;
-            case ERow::Side: Caption=TEXT("SIDE"); Value=Page.Side==ShadyportGuild::Police ? TEXT("Police") :
-                Page.Side==ShadyportGuild::Civil ? TEXT("Civilian") : TEXT("Thieves"); break;
-            case ERow::NewSquad: Label=TEXT("Create squad"); break;
-            case ERow::Recruit:
-                Caption=TEXT("INVITE");
-                if (Free.IsEmpty()) Label=TEXT("Nobody is free");
-                else
-                {
-                    const auto& M=*Free[((Page.Recruit%Free.Num())+Free.Num())%Free.Num()];
-                    Value=M.Alias+TEXT("#")+M.Tag;
-                }
-                break;
-            case ERow::Enter:
-                Label=bLeader ? TEXT("Enter the city") : St.bLaunch ? TEXT("Join your squad") : TEXT("Waiting for the leader");
-                break;
-            case ERow::LeaveSquad: Label=TEXT("Leave squad"); break;
-            case ERow::Availability: Caption=TEXT("ACTIVITY"); Value=AvailabilityName(Guild->Availability); break;
-            case ERow::StartSocial: Label=TEXT("Invite players"); break;
-            case ERow::DirectPlayer: Caption=TEXT("PLAYER NAME#CODE"); Value=Page.DirectPlayer; break;
-            case ERow::InvitePlayer: Label=TEXT("Send guild invite"); break;
-            case ERow::RecentPlayer:
-                if (Guild->Recent.IsValidIndex(Row.Index))
-                {
-                    const auto& Recent=Guild->Recent[Row.Index];
-                    Caption=TEXT("RECENT PLAYER"); Value=Recent.Name+TEXT("#")+Recent.Tag;
-                }
-                break;
-            case ERow::StartEdit: Label=TEXT("Edit guild identity"); break;
-            case ERow::SaveEdit: Label=TEXT("Save guild changes"); break;
-            case ERow::StartMembers: Label=TEXT("Manage members"); break;
-            case ERow::StartBlocked: Label=TEXT("Blocked players"); break;
-            case ERow::BlockedPlayer:
-                if (St.Blocked.IsValidIndex(Row.Index)) { Caption=TEXT("BLOCKED"); Value=St.Blocked[Row.Index].Name+TEXT("#")+St.Blocked[Row.Index].Tag; }
-                break;
-            case ERow::Member:
-                if (St.Members.IsValidIndex(Row.Index))
-                {
-                    const auto& M=St.Members[Row.Index]; Caption=!Guild->bReached ? TEXT("UNKNOWN") : M.bOnline ? TEXT("ONLINE") : TEXT("OFFLINE");
-                    Value=M.Alias+TEXT("#")+M.Tag;
-                }
-                break;
-            case ERow::Promote: Label=TEXT("Promote to officer"); break;
-            case ERow::Demote: Label=TEXT("Demote to member"); break;
-            case ERow::Kick: Label=Page.bConfirmManage && Page.ConfirmAction==ERow::Kick ? TEXT("Press Enter again to remove") : TEXT("Remove from guild"); break;
-            case ERow::Transfer: Label=Page.bConfirmManage && Page.ConfirmAction==ERow::Transfer ? TEXT("Press Enter again to transfer") : TEXT("Transfer leadership"); break;
-            case ERow::Block: Label=TEXT("Block player"); break;
-            case ERow::Unblock: Label=TEXT("Unblock player"); break;
-            case ERow::StartRecovery: Label=TEXT("Recovery code"); break;
-            case ERow::RecoveryCode: Caption=TEXT("RECOVERY CODE"); Value=FString::ChrN(Page.RecoveryCode.Len(),TCHAR(0x2022)); break;
-            case ERow::GenerateRecovery: Label=TEXT("Generate recovery code"); break;
-            case ERow::RestoreIdentity: Label=TEXT("Restore Shadyport identity"); break;
-            case ERow::Dissolve: Label=Page.bConfirmDissolve ? TEXT("Press Enter again to dissolve") : TEXT("Dissolve guild"); break;
-            case ERow::LeaveGuild: Label=Page.bConfirmLeave ? TEXT("Press Enter again to leave") : TEXT("Leave guild"); break;
-            case ERow::Back: Label=TEXT("Back"); break;
-            }
-            const float Left=X+(Caption ? 150.f : 26.f);
-            if (Caption) Text(X+26,Middle-9,11,Caption,Note,FName("Bold"));
-            if (Label) Text(Left,Middle-11,15,Label,Ink,FName("Bold"));
-            else Text(Left,Middle-11,15,*Value,Ink,FName("Bold"));
-            if (IsField(Row.Kind) && Focus && FMath::Fmod(Player.MenuTime,1.f)<.55f)
-            {
-                const float Caret=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()
-                    ->Measure(Value,ShadyportType::Font(ShadyportType::Face(FName("Bold")),15)).X;
-                Round(Left+3+Caret,Middle-9,2,18,0,Cobalt);
-            }
-            if (Focus && (Row.Kind==ERow::Side || Row.Kind==ERow::Availability || Row.Kind==ERow::GuildOpen ||
-                Row.Kind==ERow::EmblemShape || Row.Kind==ERow::EmblemSymbol || Row.Kind==ERow::EmblemAccent ||
-                Row.Kind==ERow::EmblemColor || (Row.Kind==ERow::Recruit && Free.Num()>1)))
-                Text(X+Width-40,Middle-11,15,TEXT("← →"),Cobalt,FName("Bold"));
-            if (Focus && (Row.Kind==ERow::GuildInvite || Row.Kind==ERow::GuildRequest || Row.Kind==ERow::GuildSent || Row.Kind==ERow::SquadInvite))
-                Text(X+Width-112,Middle-9,10,TEXT("ENTER / DEL"),Note,FName("Bold"));
-        }
-        const float Below=RowTop(VisibleCount)+6;
-        if (Guild->bBusy || Page.bGo) Text(X,Below,13,TEXT("Waiting for the guild service…"),White);
-        else if (!Guild->Error.IsEmpty()) Text(X,Below,13,*Guild->Error,Color(255,154,61));
-        else if (!Player.Status.IsEmpty()) Text(X,Below,13,*Player.Status,White);
-        else if (Page.Step==EStep::Find && Guild->bSearched && Guild->Found.IsEmpty()) Text(X,Below,13,TEXT("No guild matches. Try another name or tag."),White);
-        else if (Page.Step==EStep::Find) Text(X,Below,12,TEXT("Open guilds can be joined. Closed guilds accept requests."),Fog);
-        else if (Page.Step==EStep::Create || Page.Step==EStep::Edit) Text(X,Below,12,TEXT("Choose an emblem and set guild access with the arrow keys."),Fog);
-        else if (Page.Step==EStep::Social) Text(X,Below,12,TEXT("Invite with a player name and code, or choose someone you recently met."),Fog);
-        else if (Page.Step==EStep::Recovery) Text(X,Below,12,TEXT("Keep this code somewhere safe."),Fog);
-        else if (St.bSquad)
-        {
-            const FString SideLabel=ShadyportText::Show(St.SquadSide==2 ? TEXT("CIVILIAN SQUAD") :
-                St.SquadSide==1 ? TEXT("POLICE SQUAD") : TEXT("THIEF SQUAD"));
-            Text(X,Below,13,*FString::Printf(TEXT("%s   %d/3"),*SideLabel,St.SquadMembers.Num()),Gold,FName("Bold"));
-        }
-        else if (St.bGuild) Text(X,Below,12,TEXT("Up to three players with the same role."),Fog);
-        else if (Guild->Registered()) Text(X,Below,12,TEXT("Guilds hold up to 50 players. Members form squads of three to enter the city together."),Fog);
-        if ((Page.Step==EStep::Create || Page.Step==EStep::Edit) && (!St.bGuild || Page.Step==EStep::Edit))
-        {
-            constexpr float CardX=640,CardW=400;
-            Round(CardX,200,CardW,300,6,Dark,Color(255,255,255,.10f),1.f);
-            ShadyportGuildEmblem::FDesign Design=Page.Design;
-            Design.Name=Page.Step==EStep::Create ? Page.GuildName : St.GuildName;
-            Design.Tag=Page.Step==EStep::Create ? Page.GuildTag : St.GuildTag;
-            Layer=ShadyportGuildEmblem::Paint(Out,Layer,G,S,Origin,Design,CardX+96,300,112,FLinearColor::White,
-                ShadyportGuildEmblem::AccentColor(Design.Color));
-            Text(CardX+178,260,25,*FString::Printf(TEXT("[%s]"),*Design.Tag),Gold,FName("Bold"));
-            Text(CardX+178,300,17,Design.Name.IsEmpty() ? TEXT("Guild name") : *Design.Name,White,FName("Bold"));
-            Text(CardX+178,334,11,Page.bGuildOpen ? TEXT("OPEN GUILD") : TEXT("CLOSED · REQUEST TO JOIN"),Fog,FName("Bold"));
-        }
-        if (St.bGuild && Page.Step!=EStep::Edit && Page.Step!=EStep::Recovery && Page.Step!=EStep::Blocked)
-        {
-            constexpr float ListX=640,ListW=400;
-            Round(ListX,200,ListW,440,6,Dark,Color(255,255,255,.10f),1.f);
-            Text(ListX+20,214,11,Page.Step==EStep::Manage ? TEXT("MEMBER DETAILS") :
-                Page.Step==EStep::Recovery ? TEXT("ACCOUNT RECOVERY") : TEXT("MEMBERS · ONLINE FIRST"),Fog,FName("Bold"));
-            const FString Count=FString::Printf(TEXT("%d/%d"),St.Members.Num(),ShadyportGuild::MaxGuild);
-            Text(ListX+ListW-70,214,11,*Count,White,FName("Bold"));
-            TArray<const ShadyportGuild::FMember*> Order;
-            for (const auto& M : St.Members) Order.Add(&M);
-            Order.StableSort([](const ShadyportGuild::FMember& A,const ShadyportGuild::FMember& B){ return A.bOnline>B.bOnline; });
-            constexpr int32 MemberRowsShown=7;
-            for (int32 I=0;I<FMath::Min(MemberRowsShown,Order.Num());++I)
-            {
-                const auto& M=*Order[I];
-                const float Y=244+I*43;
-                Round(ListX+20,Y+5,8,8,4,Guild->bReached && M.bOnline ? Lime : Color(255,255,255,.22f));
-                const FString Name=M.Alias+TEXT("#")+M.Tag;
-                Text(ListX+38,Y-2,13,*Name,M.Id==Guild->PlayerId ? Gold : White,FName("Bold"));
-                if (M.Role==2) Text(ListX+278,Y,10,TEXT("LEADER"),Gold,FName("Bold"));
-                else if (M.Role==1) Text(ListX+278,Y,10,TEXT("OFFICER"),Fog,FName("Bold"));
-                const FString Presence=Guild->bReached && !M.Activity.IsEmpty() ? M.Activity : FString(TEXT("Unknown activity"));
-                Text(ListX+38,Y+17,10,*Presence,M.bOnline ? Fog : Color(120,140,159));
-            }
-            if (Page.Step==EStep::Members || Page.Step==EStep::Manage)
-            {
-                const ShadyportGuild::FMember* Member=St.Members.FindByPredicate([&](const ShadyportGuild::FMember& M){ return M.Id==Page.SelectedMember; });
-                if (Member)
-                {
-                    Text(ListX+24,552,12,*(Member->Alias+TEXT("#")+Member->Tag),White,FName("Bold"));
-                    const FString Presence=Guild->bReached && !Member->Activity.IsEmpty() ? Member->Activity : FString(TEXT("Unknown activity"));
-                    Text(ListX+24,579,11,*Presence,Fog);
-                }
-            }
-            else if (Order.Num()>MemberRowsShown)
-            {
-                const FString More=FString::Printf(TEXT("+%d more members"),Order.Num()-MemberRowsShown);
-                Text(ListX+38,244+MemberRowsShown*43,12,*More,Fog,FName("Bold"));
-            }
-        }
-        if (Page.Step==EStep::Recovery)
-        {
-            constexpr float CardX=640,CardW=400;
-            Round(CardX,200,CardW,180,6,Dark,Color(255,255,255,.10f),1.f);
-            Text(CardX+24,220,12,TEXT("Keep this code somewhere safe."),Fog);
-            Text(CardX+24,260,14,*Guild->Recovery.Left(22),Gold,FName("Bold"));
-            Text(CardX+24,286,14,*Guild->Recovery.Mid(22),Gold,FName("Bold"));
-        }
-        if (Page.Step==EStep::Blocked)
-        {
-            constexpr float CardX=640,CardW=400;
-            Round(CardX,200,CardW,180,6,Dark,Color(255,255,255,.10f),1.f);
-            Text(CardX+24,220,11,TEXT("BLOCKED PLAYERS"),Fog,FName("Bold"));
-            Text(CardX+24,254,13,TEXT("Select a name and press Enter to unblock."),White);
-            Text(CardX+24,292,12,*FString::Printf(TEXT("%d blocked"),St.Blocked.Num()),Fog);
-        }
-        Out.PopClip();
-        return Layer;
-    }
     if (Player.bBase)
     {
         const auto Dark=Color(12,23,38,.92f);
@@ -569,52 +321,36 @@ int32 UShadyportGalleryUI::PaintMenu(const AShadyportGallery& Player,const FGeom
         return Layer;
     }
 
-    // 2. The rows, what the chosen one does and the player's own data.
-    using ShadyportType::EFace;
+    // 2. The bar. Balances only show inside the Store.
     auto& Stage=Player.Stage;
     const float Dt=Stage.Clock.Tick();
     if (Stage.Page!=0) { Stage.Page=0; Stage.Entered=0; }
     // The first entry follows the name.
-    Stage.Entered=bShowBoot ? FMath::Max(0.f,(RevealT-.8f)*.8f) : Stage.Entered+Dt;
-    const float Enter=Stage.Entered;
-    const int32 Row=FMath::Clamp(Player.MenuRow,0,ShadyportMenu::Count-1);
-    // PLAY: the rows go back to the edge from the bottom up while the camera leaves for the map.
-    const float Leaving=(1.f-Player.WorldMap.Rows)*.31f,Stay=1.f-ShadyportDrumMenu::Part(Leaving,0,.2f);
-    for (int32 I=0;I<ShadyportMenu::Count;++I)
+    Stage.Entered=bShowBoot ? FMath::Max(0.f,RevealT-BarAt) : Stage.Entered+Dt;
+    // PLAY: the bar leaves by the top while the camera goes to the map.
+    const float Stay=1.f-ShadyportDrumMenu::Part((1.f-Player.BarRows())*.31f,0,.2f);
+    if (const float A=ShadyportDrumMenu::Out(Stage.Entered,0,.35f)*Stay;A>.005f)
     {
-        const float Gone=ShadyportDrumMenu::Part(Leaving,(ShadyportMenu::Count-1-I)*.022f,(ShadyportMenu::Count-1-I)*.022f+.2f);
-        const float A=ShadyportDrumMenu::Out(Enter,I*.04f,.32f+I*.04f)*(1.f-Gone);
-        if (A<=.005f) continue;
-        const float Start=ShadyportMenu::Edge-16.f*(1.f-A)-46.f*Gone*Gone,Middle=ShadyportMenu::RowMiddle(I);
-        const auto Ink=(I==Row ? Gold : White).CopyWithNewOpacity((I==Row || I==0 ? 1.f : .72f)*A);
-        // Nominal sizes. The condensed face is drawn 12 % larger, which gives the approved height.
-        if (I==0) Pen.Title(Start,Middle,74.7f,ShadyportMenu::Names[I],Ink);
-        else Pen.Label(Start,Middle,27.4f,ShadyportMenu::Names[I],Ink);
+        const int32 Row=FMath::Clamp(Player.MenuRow,0,ShadyportMenu::Count-1);
+        const float Middle=ShadyportMenu::BarMiddle-42.f*FMath::Square(1.f-A);
+        const GalleryUI::FBar Bar;
+        for (int32 I=0;I<ShadyportMenu::Count;++I)
+        {
+            const auto Ink=(I==Row ? Gold : I==0 ? White : Color(201,204,209)).CopyWithNewOpacity(A);
+            if (I==0) Pen.Title(Bar.X[I],Middle,ShadyportMenu::FirstPx,ShadyportMenu::Names[I],Ink,0,false,true);
+            else Pen.Label(Bar.X[I],Middle,ShadyportMenu::RowPx,ShadyportMenu::Names[I],Ink,0,false,true);
+            // Somebody is calling: the lamp of the phone, beside its word.
+            if (I==ShadyportMenu::Phone && Player.Phone.View.Glow>.005f)
+                Pen.Box(Bar.X[I]+Bar.W[I]+5,Middle-9,6,6,Gold.CopyWithNewOpacity(A*Player.Phone.View.Glow),3);
+        }
     }
-    const float Late=ShadyportDrumMenu::Out(Enter,.3f,.7f)*Stay;
-    Pen.Note(ShadyportMenu::Edge,667,15.2f,ShadyportMenu::Hints[Row],White.CopyWithNewOpacity(.82f*Late));
 
-    const auto RightLabel=[&](float Middle,float Px,const FString& Value,FLinearColor Tint)
-    {
-        // Measured at the size on screen, so the three lines end on the same edge.
-        const float W=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Value,ShadyportType::Font(EFace::Label,Px*.75f),S).X/S;
-        Pen.Label(ShadyportMenu::Right-W,Middle,Px,Value,Tint.CopyWithNewOpacity(Late),0,false,true);
-    };
-    const auto* Guild=Player.GetGameInstance()->GetSubsystem<UShadyportGuild>();
-    if (Guild && !Guild->Alias.IsEmpty()) RightLabel(60,23.8f,Guild->Alias,White);
-    FString Money=FString::FromInt(ShadyportProfile::Local().Credits);
-    for (int32 At=Money.Len()-3;At>0;At-=3) Money.InsertAt(At,TEXT(" "));
-    RightLabel(92,23.8f,TEXT("$ ")+Money,Gold);
-    RightLabel(ShadyportMenu::WalletY+ShadyportMenu::WalletH*.5f,17.f,FString::Printf(TEXT("%d SC   +"),ShadyportSC::Get().Balance()),White);
-
-    // 3. The finished name, with the Lookout coin as its O, lands from the opening and stays as the title.
+    // 3. The name with the coin as its O. The one of the opening arrives at this same place and size, and this takes over.
     if (Player.NameArt)
     {
-        const float Glide=bShowBoot ? Smooth(.18f,1.02f,RevealT) : 1.f;
-        const float W=FMath::Lerp(AShadyportIntro::NameWidth,330.f,Glide), H=W*AShadyportIntro::NameHeight/AShadyportIntro::NameWidth;
-        const float NameX=FMath::Lerp(640.f-AShadyportIntro::NameWidth*.5f,ShadyportMenu::Edge,Glide);
-        const float NameY=FMath::Lerp(360.f,66.f,Glide)-H*.5f;
-        const float NameA=bShowBoot ? Smooth(0.f,.14f,RevealT) : Stay;
+        const float W=ShadyportMenu::NameWide, H=W*AShadyportIntro::ArtHeight/AShadyportIntro::ArtWidth;
+        const float NameX=ShadyportMenu::NameLeft, NameY=ShadyportMenu::NameMiddle-H*.5f, NameAt=Player.Intro && Player.Intro->Cut() ? .18f : .70f;
+        const float NameA=bShowBoot ? Smooth(NameAt,NameAt+.16f,RevealT) : Stay;
         FSlateBrush NameBrush;
         NameBrush.SetResourceObject(Player.NameArt);
         if (NameA>.005f)
@@ -641,13 +377,33 @@ int32 UShadyportGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G
     if (P->View==EGalleryView::Menu)
     {
         Layer=PaintMenu(*P,G,Out,Layer);
-        if (!P->bBase && !P->bSettings && !P->GuildPage.bOpen && P->WorldMap.Fly>0)
+        if (!P->bBase && P->WorldMap.Fly>0)
         {
             const auto& Map=P->WorldMap;
             Map.bSpots=P->Basement!=nullptr;
             for (int32 I=0;I<ShadyportWorldMap::PlaceCount && Map.bSpots;++I) Map.bSpots=P->Basement->Where(I,Map.Spot[I]);
             Layer=ShadyportWorldMap::Paint(Map,G,Out,Layer);
         }
+        if (const auto& Phone=P->Phone;Phone.View.Fly>0 && !P->bBase)
+        {
+            Phone.bSpots=P->Basement!=nullptr;
+            for (int32 I=0;I<ShadyportPhone::PointCount && Phone.bSpots;++I) Phone.bSpots=P->Basement->Where(ShadyportPhone::EPoint(I),Phone.Spot[I]);
+            Layer=ShadyportPhone::Paint(Phone,G,Out,Layer);
+        }
+        if (const auto& Cabinet=P->Cabinet;Cabinet.View.Fly>0 && !P->bBase)
+        {
+            using namespace ShadyportGuildCabinet;
+            Cabinet.bBoxes=P->Basement!=nullptr;
+            for (int32 I=0;I<SpotCount && Cabinet.bBoxes;++I) Cabinet.bBoxes=P->Basement->Where(ESpot(I),Cabinet.Box[I]);
+            Layer=ShadyportGuildCabinet::Draw(Cabinet,*P->GetGameInstance()->GetSubsystem<UShadyportGuild>(),P->GuildPage,G,Out,Layer);
+        }
+        if (const auto& Store=P->Store;Store.View.Fly>0 && !P->bBase)
+        {
+            Store.bSeen=P->Basement && P->Basement->See(Store.Seen);
+            Layer=ShadyportStoreCase::Draw(Store,G,Out,Layer);
+        }
+        if (P->FlatSettings()) Layer=ShadyportSettingsWall::Draw(P->Flat,P->SettingsPanel,P->Prefs,FString(),TEXT("Back"),G,Out,Layer);
+        else Layer=ShadyportSettingsWall::Draw(P->SettingsWall,G,Out,Layer);
         return Layer;
     }
     return Layer;
@@ -664,6 +420,11 @@ FReply UShadyportGalleryUI::NativeOnKeyChar(const FGeometry&,const FCharacterEve
     if (P && P->GuildPage.bOpen)
     {
         P->GuildType(FString::Chr(E.GetCharacter()));
+        return FReply::Handled();
+    }
+    if (P && P->Store.bOpen)
+    {
+        ShadyportStoreCase::Type(P->Store,E.GetCharacter());
         return FReply::Handled();
     }
     if (P && P->bBase && !P->bGarageMenu && P->BaseRow==4)
@@ -687,6 +448,12 @@ FReply UShadyportGalleryUI::NativeOnPreviewKeyDown(const FGeometry&,const FKeyEv
     if (P->bSettings && E.IsRepeat() && (P->SettingsPanel.Keys.bCapture ||
         (E.GetKey()!=EKeys::Up && E.GetKey()!=EKeys::Down && E.GetKey()!=EKeys::Left && E.GetKey()!=EKeys::Right)))
         return FReply::Handled();
+    // The case also answers to a key that stays down.
+    if (P->Store.bOpen && P->View==EGalleryView::Menu && !P->IsMenuLoading())
+    {
+        ShadyportStoreCase::Key(P->Store,E.GetKey(),E.IsRepeat());
+        return FReply::Handled();
+    }
     if (P->GuildPage.bOpen)
     {
         if (E.IsControlDown() && E.GetKey()==EKeys::V && !E.IsRepeat())
@@ -700,6 +467,20 @@ FReply UShadyportGalleryUI::NativeOnPreviewKeyDown(const FGeometry&,const FKeyEv
     }
     if (!E.IsRepeat()) P->Action(E.GetKey());
     return FReply::Handled();
+}
+
+FReply UShadyportGalleryUI::NativeOnKeyUp(const FGeometry&,const FKeyEvent& E)
+{
+    auto* P=GetOwningPlayer<AShadyportGallery>();
+    if (!P || !P->Store.bOpen) return FReply::Unhandled();
+    ShadyportStoreCase::KeyUp(P->Store,E.GetKey());
+    return FReply::Handled();
+}
+
+void UShadyportGalleryUI::NativeOnFocusLost(const FFocusEvent& E)
+{
+    Super::NativeOnFocusLost(E);
+    if (auto* P=GetOwningPlayer<AShadyportGallery>()) ShadyportStoreCase::Release(P->Store);
 }
 
 FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent& E)
@@ -719,7 +500,14 @@ FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerE
     }
     else if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu)
         ShadyportWorldMap::MouseMove(P->WorldMap,HoverPos);
-    else if (P && !P->bBase && !P->GuildPage.bOpen && P->View==EGalleryView::Menu && P->WorldMap.Fly<ShadyportWorldMap::NearMenu)
+    else if (P && P->Phone.bOpen) ShadyportPhone::MouseMove(P->Phone,HoverPos);
+    else if (P && P->GuildPage.bOpen) P->GuildPoint(HoverPos,FKey());
+    else if (P && P->Store.bOpen)
+    {
+        if (!E.IsMouseButtonDown(EKeys::LeftMouseButton) && P->Store.Down.X>=0) ShadyportStoreCase::MouseUp(P->Store);
+        ShadyportStoreCase::MouseMove(P->Store,HoverPos);
+    }
+    else if (P && !P->bBase && !P->GuildPage.bOpen && P->View==EGalleryView::Menu && !P->Away())
     {
         const int32 I=GalleryUI::Hit(G,E,P->View);
         if (I>=0 && I!=P->MenuRow)
@@ -750,26 +538,13 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
         // The drag continues outside the bar and the window.
         return P->SettingsPanel.Dragging() ? FReply::Handled().CaptureMouse(TakeWidget()) : FReply::Handled();
     }
-    if (!P || E.GetEffectingButton()!=EKeys::LeftMouseButton) return FReply::Unhandled();
-    const FVector2D V=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360);
-    if (P->GuildPage.bOpen && P->View==EGalleryView::Menu)
+    if (P && P->GuildPage.bOpen && P->View==EGalleryView::Menu)
     {
-        const auto List=ShadyportGuildPage::Rows(*P->GetGameInstance()->GetSubsystem<UShadyportGuild>(),P->GuildPage);
-        const int32 First=FMath::Clamp(P->GuildPage.Scroll,0,FMath::Max(0,List.Num()-ShadyportGuildPage::VisibleRows));
-        const int32 Shown=FMath::Min(ShadyportGuildPage::VisibleRows,List.Num()-First);
-        for (int32 Visible=0;Visible<Shown;++Visible)
-        {
-            if (!ShadyportHaze::In(V,ShadyportMenu::Left,ShadyportGuildPage::RowTop(Visible),ShadyportGuildPage::Width,ShadyportGuildPage::Height)) continue;
-            P->GuildPage.Focus=First+Visible;
-            if (P->GuildPage.Step==ShadyportGuildPage::EStep::Members && List.IsValidIndex(P->GuildPage.Focus) &&
-                List[P->GuildPage.Focus].Kind==ShadyportGuildPage::ERow::Member &&
-                P->GetGameInstance()->GetSubsystem<UShadyportGuild>()->State.Members.IsValidIndex(List[P->GuildPage.Focus].Index))
-                P->GuildPage.SelectedMember=P->GetGameInstance()->GetSubsystem<UShadyportGuild>()->State.Members[List[P->GuildPage.Focus].Index].Id;
-            if (!ShadyportGuildPage::IsField(List[P->GuildPage.Focus].Kind)) P->Action(EKeys::Enter);
-            break;
-        }
+        P->GuildPoint((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360),E.GetEffectingButton());
         return FReply::Handled();
     }
+    if (!P || E.GetEffectingButton()!=EKeys::LeftMouseButton) return FReply::Unhandled();
+    const FVector2D V=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360);
     if (P->bBase)
     {
         if (P->bGarageMenu)
@@ -830,12 +605,18 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
         bSpinning=!StreetClick(*P,V);
         return FReply::Handled();
     }
-    if (P->View==EGalleryView::Menu && P->WorldMap.Fly>=ShadyportWorldMap::NearMenu) return FReply::Handled();
-    if (P->View==EGalleryView::Menu && ShadyportHaze::In(V,ShadyportMenu::WalletX,ShadyportMenu::WalletY,ShadyportMenu::WalletW,ShadyportMenu::WalletH))
+    if (P->Phone.bOpen && P->View==EGalleryView::Menu)
     {
-        ShadyportPremiumStore::Open(*P,6);
+        ShadyportPhone::MouseDown(P->Phone,V);
         return FReply::Handled();
     }
+    if (P->Store.bOpen && P->View==EGalleryView::Menu)
+    {
+        ShadyportStoreCase::MouseDown(P->Store,V);
+        // Turning the weapon continues outside the window.
+        return FReply::Handled().CaptureMouse(TakeWidget());
+    }
+    if (P->View==EGalleryView::Menu && P->Away()) return FReply::Handled();
     const int32 I=GalleryUI::Hit(G,E,P->View);
     if (I<0 || P->View!=EGalleryView::Menu) return FReply::Handled();
     P->MenuRow=I;
@@ -846,7 +627,7 @@ FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPo
 FReply UShadyportGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<AShadyportGallery>();
-    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) P->SettingsRelease();
+    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) { P->SettingsRelease(); ShadyportStoreCase::MouseUp(P->Store); }
     return FReply::Handled().ReleaseMouseCapture();
 }
 
@@ -854,7 +635,8 @@ FReply UShadyportGalleryUI::NativeOnMouseWheel(const FGeometry&,const FPointerEv
 {
     if (auto* P=GetOwningPlayer<AShadyportGallery>(); P && (!(P->bSettings && P->View==EGalleryView::Menu) || P->SettingsPanel.OnKeys()))
     {
-        if (P->GuildPage.bOpen && P->View==EGalleryView::Menu) P->GuildAction(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
+        if (P->Store.bOpen && P->View==EGalleryView::Menu) ShadyportStoreCase::Wheel(P->Store,E.GetWheelDelta());
+        else if (P->GuildPage.bOpen && P->View==EGalleryView::Menu) P->GuildAction(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
         else P->Action(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
     }
     return FReply::Handled();

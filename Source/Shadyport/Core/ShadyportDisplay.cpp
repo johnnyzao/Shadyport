@@ -159,15 +159,40 @@ bool ShadyportDisplay::AtLimit(int32 Direction)
     return !Next(Direction,Size);
 }
 
-bool ShadyportDisplay::StepResolution(int32 Direction)
+static bool UseResolution(FIntPoint Size)
 {
-    FIntPoint Size;
-    if (!Next(Direction,Size)) return false;
-    bBorderless=Borderless();
+    bBorderless=ShadyportDisplay::Borderless();
     Height=bBorderless && Size==Options(true).Last() ? 0 : Size.Y;
     Save();
     Apply();
     return true;
+}
+
+bool ShadyportDisplay::StepResolution(int32 Direction)
+{
+    FIntPoint Size;
+    return Next(Direction,Size) && UseResolution(Size);
+}
+
+void ShadyportDisplay::Range(int32& Index,int32& Last)
+{
+    const auto Sizes=Options(Borderless());
+    const int32 Now=Resolution().Y;
+    Last=Sizes.Num()-1;
+    Index=0;
+    for (int32 I=0;I<=Last;++I) if (Sizes[I].Y<=Now) Index=I;
+}
+
+FIntPoint ShadyportDisplay::Choice(int32 Index)
+{
+    const auto Sizes=Options(Borderless());
+    return Sizes[FMath::Clamp(Index,0,Sizes.Num()-1)];
+}
+
+bool ShadyportDisplay::SetResolution(int32 Index)
+{
+    const FIntPoint Size=Choice(Index);
+    return Size.Y!=Resolution().Y && UseResolution(Size);
 }
 
 void ShadyportDisplay::ToggleBorderless()

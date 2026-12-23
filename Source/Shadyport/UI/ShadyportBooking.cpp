@@ -29,7 +29,7 @@
 
 namespace
 {
-    // Film timeline, in seconds of Booking.mp4 (24 fps, 540 frames). Shot 8 of the study is now the Drum menu opening.
+    // Film timeline, in seconds of Booking.mp4 (24 fps, 540 frames). Shot 8 of the study is now the coin of the menu opening.
     constexpr double Fps=24, Detail=4.5, Look=7.5, NameShot=11.5, Front=14.5, Side=16.5, Leave=19.0, FilmEnd=22.5;
     constexpr double NamerAt=NameShot+1.9, Hold=Front-2/Fps, FadeOut=.6;
     // Moment of the loudest sample of each wave, so the peak lands on the action (Tools/Booking/import_booking.py).

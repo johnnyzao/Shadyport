@@ -66,6 +66,14 @@ namespace ShadyportSC
         bool IsFavorite(int32 Id) const;
         bool RecipientOwns(int32 Id) const;
         bool HasPending() const;
+        // Product of the payment that waits for an answer. A top-up has none.
+        int32 PendingProduct() const { return State.Pending.Type == EOperation::TopUp ? INDEX_NONE : State.Pending.Id; }
+        // Zero ticks when the finish did not come from a purchase.
+        FDateTime BoughtAt(int32 Id) const;
+        bool CanRefund(int32 Id) const;
+        // Credits that ClaimPass would give now.
+        int32 PassReward() const;
+        bool ClaimedPremium() const { return State.bClaimedPremium; }
         int32 PassLevel() const { return State.Level; }
         FDateTime ClubUntil() const { return FDateTime(State.ClubUntilTicks); }
         TConstArrayView<FReceipt> History() const { return State.History; }
