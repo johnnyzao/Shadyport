@@ -275,21 +275,23 @@ AShadyportCar* AShadyportCar::UnderCrosshair(const AShadyportCharacter& Runner,b
         const double Lid=Ray.Score(It->Boot(),Bike ? FVector(32,22,25) : FVector(34,It->CollisionExtent().Y*.75,24),Pose.GetRotation());
         Score=FMath::Min(Score,Lid);
         double Distance=Score>=Ray.Depth ? Score-Ray.Depth : Score;
-        bool LevelBoot=false;
-        // A level shoulder camera looks above a nearby hatch. Keep the width of
-        // the luggage end and prefer any direct vehicle hit over this allowance.
-        if (!Bike && Score==DBL_MAX && It->CanAccessBoot(Runner))
+        // A level shoulder camera can look over both the door and the hatch.
+        // Extend each section upwards only. Direct hits on any car rank first.
+        if (!Bike && Score==DBL_MAX)
         {
-            const FVector Size=It->CollisionExtent();
-            const FVector Centre=Pose.TransformPosition(FVector(-It->EngineEnd()*Size.X*.8,0,0));
-            const double Top=Pose.InverseTransformPosition(Runner.GetActorLocation()).Z+110.;
-            if (Top<=0.) continue;
-            const double End=Ray.Score(Centre+Pose.GetUnitAxis(EAxis::Z)*(Top*.5),
-                FVector(Size.X*.2,Size.Y*.92,Top*.5),Pose.GetRotation());
-            if (End==DBL_MAX) continue;
-            Distance=End>=Ray.Depth ? End-Ray.Depth : End;
-            Score=2.*Ray.Depth+End;
-            LevelBoot=true;
+            const double Head=Pose.InverseTransformPosition(Runner.GetActorLocation()).Z+110.;
+            double Level=DBL_MAX;
+            for (const auto& Shape:CollisionShapes(It->FleetIndex()))
+            {
+                const double Top=Shape.Centre.Z+Shape.Extent.Z;
+                if (Head<=Top) continue;
+                const FVector Centre(Shape.Centre.X,Shape.Centre.Y,(Top+Head)*.5);
+                const FVector Half(Shape.Extent.X,Shape.Extent.Y,(Head-Top)*.5);
+                Level=FMath::Min(Level,Ray.Score(Pose.TransformPosition(Centre),Half,Pose.GetRotation()));
+            }
+            if (Level==DBL_MAX) continue;
+            Distance=Level>=Ray.Depth ? Level-Ray.Depth : Level;
+            Score=2.*Ray.Depth+Level;
         }
         if (Score>=Best) continue;
         const FVector Point=Ray.Origin+Ray.Direction*Distance;
@@ -303,7 +305,7 @@ AShadyportCar* AShadyportCar::UnderCrosshair(const AShadyportCharacter& Runner,b
         // Aim anywhere on the luggage end, including the bumper or rear glass.
         // On a bike only the seat, not the rear wheel, opens storage.
         const double Along=-Local.X*It->EngineEnd();
-        bBoot=LevelBoot || Score==Lid || (Bike ? Along>=It->BootDistance-44. && Local.Z>=0. :
+        bBoot=Score==Lid || (Bike ? Along>=It->BootDistance-44. && Local.Z>=0. :
             Along>=It->CollisionExtent().X*.6);
         Best=Score;
         Result=*It;

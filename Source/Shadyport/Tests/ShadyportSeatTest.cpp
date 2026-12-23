@@ -323,7 +323,7 @@ namespace
             }
             if (!Car.IsValid() || !Closer.IsValid() || Closer->GetOwner()!=&PC ||
                 FVector::Dist2D(Closer->GetActorLocation(),Boot ? RearNeighbour : SideNeighbour)>10.) return;
-            PC.SetControlRotation(Boot ? FRotator(-46,-56,0) : FRotator(-27,90,0));
+            PC.SetControlRotation(Boot ? FRotator(-46,-56,0) : FRotator(0,90,0));
             Next();
         }
         else if ((Stage==1 || Stage==4) && Age>1.)
@@ -331,7 +331,8 @@ namespace
             const FShadyportInteractionRay Ray(Me);
             const bool Rear=Stage==1;
             const bool Correct=Me.GetDistanceTo(Closer.Get())<Me.GetDistanceTo(Car.Get()) &&
-                (!Rear || Ray.Score(Car->Boot(),FVector(34,66,24),Car->GetActorQuat())==DBL_MAX);
+                (Rear ? Ray.Score(Car->Boot(),FVector(34,66,24),Car->GetActorQuat())==DBL_MAX :
+                    FMath::Abs(Ray.Direction.Z)<.01 && Ray.Origin.Z>Car->GetActorLocation().Z+Car->CollisionExtent().Z);
             UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s %s near=%.1f target=%.1f ray=%s"),Correct ? TEXT("ok") : TEXT("FAIL"),
                 Rear ? TEXT("bumper_not_lid") : TEXT("nearer_owned_car"),Me.GetDistanceTo(Closer.Get()),Me.GetDistanceTo(Car.Get()),*Ray.Direction.ToString());
             Tap(EKeys::E);

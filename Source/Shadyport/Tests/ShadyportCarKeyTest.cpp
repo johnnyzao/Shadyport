@@ -87,18 +87,29 @@ namespace
                 Car->Park();
                 Car->bEast=Runner->East();
                 Check(Car->SelectFleetCar(AShadyportCar::DefaultCar),TEXT("model"));
-                Place(20,-195);
-                PC->SetControlRotation(FRotator(-27,90,0));
+                Place(20,-134);
+                PC->SetControlRotation(FRotator(42,90,0));
                 Next();
                 break;
             case 1:
                 if (Age<1) break;
+                {
+                    bool Boot=false;
+                    Check(!AShadyportCar::UnderCrosshair(*Runner,Boot),TEXT("sky_above_door"));
+                }
+                PC->SetControlRotation(FRotator(0,90,0));
+                Step=82;
+                Changed=Now;
+                break;
+            case 82:
+                if (Age<.5) break;
+                Step=1;
                 Tap(EKeys::E);
                 Next();
                 break;
             case 2:
                 if (Age<.5) break;
-                Check(bIn && Car->Driver==Runner && !Car->bOpen,TEXT("e_enters"));
+                Check(bIn && Car->Driver==Runner && !Car->bOpen,TEXT("e_enters_level_beside_door"));
                 Tap(EKeys::E);
                 Next();
                 break;
@@ -232,7 +243,7 @@ namespace
                 Tap(EKeys::Escape);
                 Place(20,-195);
                 Other->SetActorLocation(Spot+FVector(0,-375,0),false,nullptr,ETeleportType::TeleportPhysics);
-                PC->SetControlRotation(FRotator(-27,90,0));
+                PC->SetControlRotation(FRotator(0,90,0));
                 Next();
                 break;
             case 20:
