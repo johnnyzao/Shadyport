@@ -37,7 +37,7 @@ namespace ShadyportTrade
     // Units of one supply that share the same space, in the grid and in the cargo. One means it never stacks.
     constexpr int Stack(int Id)
     {
-        return Id==Cocaine ? 10 : Id==Pills ? 6 : Id==Plate ? 5 : Id==MedicKit || Id==RepairKit ? 3 : 1;
+        return Id==Cocaine ? 10 : Id==Pills ? 6 : Id==Plate || TrialKit(Id) ? 5 : Id==MedicKit || Id==RepairKit ? 3 : 1;
     }
     // Each live counter holds a full grid plus quick slots. Retired slots still decode for refunds.
     constexpr int Offsets[]={0,4,8,14,18,22,26,32,41,49,54,62};

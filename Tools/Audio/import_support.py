@@ -55,7 +55,7 @@ elif GESTURE:
     NAMES = [f"{item}_{v}" for item in ("RepairKit_60", "RepairKit_65", "Vest_20") for v in "ABC"] + ["Cocaine_32_A", "Cocaine_32_B"]
 elif CONSUMABLES:
     BANK = BANK.with_name("Consumables")
-    NAMES = [f"{item}_{v}" for item in ("Plate_20", "Kit_50", "Kit_55", "Pills_20", "Pills_25") for v in "ABC"]
+    NAMES = [f"{item}_{v}" for item in ("Plate_20", "Kit_50", "Kit_55", "Pills_20", "Pills_25", "Drink_25") for v in "ABC"]
 elif SCREWDRIVER:
     BANK = BANK.with_name("Screwdriver")
     NAMES = [f"RepairKit_{d}_{v}" for d in (60, 65) for v in "ABC"]

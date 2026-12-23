@@ -120,6 +120,8 @@ uint8 AShadyportCharacter::SupplyInHand() const
 bool AShadyportCharacter::ShowConsumeGesture() const
 {
     if (Out() || !SupplyInHand()) return false;
+    // ADREX and ORVEX leave the weapon in the hand (ShadyportDrink.cpp).
+    if (ShadyportTrade::TrialKit(SupplyInHand())) return false;
     // Knocked: only the legendary syringe, injected even while crawling.
     if (Downed() && SupplyInHand()!=ShadyportTrade::Syringe) return false;
     const double Now=Clock();

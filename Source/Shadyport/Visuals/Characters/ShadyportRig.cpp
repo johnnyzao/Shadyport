@@ -298,6 +298,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
     {
         ShadyportLootGesture::Update(*this,Dt);
         // Loot can be taken without an equipped backpack.
+    // Also on the server: it judges head shots against the pose.
+    ShadyportDrink::Update(*this,Dt);
         // Borrow the same visual only, without modifying inventory or player state.
         const bool bLooting=ShadyportLootGesture::Phase(*this)>=0.;
         const uint8 Equipped=Identity ? Identity->MarketPack : 0;
@@ -390,7 +392,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const auto& Style=Shipyard::Designs[Design];
     const bool bGun=!Utility && !Releasing && !Held && !Carry && !bConsuming;
     // The sights are up while firing or aiming, for the owner and for everyone watching.
-    const bool bSightUp=!Sprinting() && (Now-(Local ? LastShotAt : RemoteAt)<ShadyportFps::ShotHoldSeconds(Design,bIsCrouched) ||
+    // The free hand is busy with the vial: only a shot raises the weapon.
+    const bool bSightUp=!Sprinting() && !Drinking() && (Now-(Local ? LastShotAt : RemoteAt)<ShadyportFps::ShotHoldSeconds(Design,bIsCrouched) ||
         (Local ? (bFiring || bAiming) : bAimPose));
     // A raised weapon that does not fit ahead is drawn in to the chest instead of going through the obstacle.
     float Barrel=bCompact ? 30.f : 62.f;
@@ -564,7 +567,8 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // Over the left shoulder the body holds the weapon left-handed. Consumables and the case keep their right-hand poses.
         const bool bHandHold=!ShowConsumeGesture() && !HasCase();
         // A loot gesture keeps the weapon in the hand it started with.
-        const float LeftHold=ShadyportLootGesture::Phase(*this)>=0. && !Body->bMotionFree ? (Loot.bMirror ? 1.f : 0.f) : bHandHold ? (Local ? .5f*(1.f-Shoulder.Side()) : bLeftHold ? 1.f : 0.f) : 0.f;
+        const float LeftHold=ShadyportDrink::Active(*this) && !Body->bMotionFree ? (Drink.bMirror ? 1.f : 0.f) :
+            ShadyportLootGesture::Phase(*this)>=0. && !Body->bMotionFree ? (Loot.bMirror ? 1.f : 0.f) : bHandHold ? (Local ? .5f*(1.f-Shoulder.Side()) : bLeftHold ? 1.f : 0.f) : 0.f;
         Body->SetHandMirror(LeftHold,Dt,false);
         // While mirrored the body places the model itself (see UShadyportBodyMesh::HeldModel).
         bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
@@ -670,7 +674,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         ShadyportGestureTest::Tick(*this,Gesture,*OuterProp,Models[WorldDesign]);
 #endif
     // The third-person leg cycle remains active while walking with the sight raised.
-    const bool Zoom=(PreparingThrow() || (bAiming && (Action==0 || Action==1))) && !Carry && !bConsuming;
+    const bool Zoom=(PreparingThrow() || (bAiming && (Action==0 || Action==1))) && !Carry && !bConsuming && !Drinking();
     Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
     if (Aim>.999f) Aim=1;
     if (Aim<.001f) Aim=0;

@@ -275,7 +275,7 @@ int32 ShadyportFieldGrid::StackLimit(uint8 Kind)
     if (Kind==Cash) return CashStack;
     if (Kind==100) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;
-    return ShadyportTrade::Valid(Kind) ? ShadyportTrade::Stack(Kind) : 1;
+    return ShadyportTrade::Valid(Kind) || ShadyportTrade::TrialKit(Kind) ? ShadyportTrade::Stack(Kind) : 1;
 }
 
 int32 ShadyportFieldGrid::FindStack(const TArray<FShadyportFieldItem>& Items,const FShadyportFieldItem& Item,int32 Cell)

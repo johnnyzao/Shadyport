@@ -1,0 +1,32 @@
+{
+ "name": "Drink_25",
+ "raw": "raw",
+ "seconds": 2.5,
+ "loudness": -21,
+ "actions": [
+  {
+   "at": 0.99,
+   "files": [
+    "pop2",
+    "pop3",
+    "pop4"
+   ],
+   "db": -3,
+   "post": 0.12
+  },
+  {
+   "at": 1.66,
+   "files": [
+    "glug1",
+    "glug2",
+    "glug3"
+   ],
+   "db": 0,
+   "pre": 0.05,
+   "post": 0.2
+  }
+ ],
+ "versions": {
+  "direto": {}
+ }
+}

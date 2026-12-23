@@ -165,7 +165,7 @@ namespace ShadyportLootGesture
     bool Busy(const AShadyportCharacter& Runner)
     {
         return Runner.Out() || Runner.Downed() || Runner.Ride || !Runner.OnFootNow() || Runner.HasCase() || Runner.Utility ||
-            Runner.ShowConsumeGesture() || Runner.ReloadUntil>Runner.Clock();
+            Runner.ShowConsumeGesture() || Runner.Drinking() || Runner.ReloadUntil>Runner.Clock();
     }
     void Clear(FShadyportLootThrow& Loot)
     {

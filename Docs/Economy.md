@@ -244,7 +244,7 @@ With no bag in hand, **G** drops the goods. If the player goes down on foot, the
 | Epic (`Mareta`) | 5 | 15 000 cr |
 | Legendary (`Calafate`) | 6 | 40 000 cr |
 
-All levels use the same 6 × 5 backpack grid. Fill a compatible partial stack first, then open another stack wherever its footprint fits. There is no separate per-item quota. Plates stack to 5, painkillers to 6, medic and repair kits to 3, cocaine to 10 and syringes to 1. Both kits and syringes require two adjacent horizontal cells. A stack moved to a quick slot frees its grid cells.
+All levels use the same 6 × 5 backpack grid. Fill a compatible partial stack first, then open another stack wherever its footprint fits. There is no separate per-item quota. Plates, ADREX and ORVEX stack to 5, painkillers to 6, medic and repair kits to 3, cocaine to 10 and syringes to 1. Both kits and syringes require two adjacent horizontal cells. A stack moved to a quick slot frees its grid cells.
 
 Since 19 December 2026 the five levels share the [Duffel bag](../Assets/Equipment/Backpacks/Duffel/README.md) model and use rarity colours. A purchased piece can be equipped again without a new payment. Withdrawing a unit from the reserve takes priority over acquiring another.
 

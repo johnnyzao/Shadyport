@@ -16,6 +16,8 @@ namespace
         {ShadyportTrade::Pills,20,2,TEXT("Pills"),TEXT("Consumables")}, {ShadyportTrade::Pills,25,2,TEXT("Pills"),TEXT("Consumables")},
         {ShadyportTrade::MedicKit,50,4,TEXT("Kit"),TEXT("Consumables")}, {ShadyportTrade::MedicKit,55,4,TEXT("Kit"),TEXT("Consumables")},
         {ShadyportTrade::RepairKit,60,5,TEXT("RepairKit"),TEXT("WeaponGesture")}, {ShadyportTrade::RepairKit,65,5,TEXT("RepairKit"),TEXT("WeaponGesture")},
+        // ADREX and ORVEX: the cap between the teeth and the gulp.
+        {ShadyportTrade::Adrenaline,25,3,TEXT("Drink"),TEXT("Consumables")},
         {ShadyportTrade::Plate,20,6,TEXT("Plate"),TEXT("Consumables")}, {ShadyportTrade::Harbor,20,7,TEXT("Vest"),TEXT("WeaponGesture")}
     };
 }
@@ -54,13 +56,14 @@ void AShadyportCharacter::UpdateConsumeAudio()
             }
     }
     // The weapon goes away and comes back within the same take.
-    if (!ShowConsumeGesture() && (!Consuming ||
+    // The vial only sounds while the free hand holds it.
+    if (ShadyportTrade::TrialKit(Consuming) ? !Drinking() : !ShowConsumeGesture() && (!Consuming ||
         ShadyportConsume::GestureBeat(Consuming,ConsumeStart,ConsumeEnd,Clock())==ShadyportConsume::EBeat::Hands))
     {
         if (AudioUseGroup!=INDEX_NONE) StopConsumeAudio();
         return;
     }
-    const int32 Item=Consuming>=ShadyportTrade::Harbor && Consuming<=ShadyportTrade::Riverside ? ShadyportTrade::Harbor : Consuming;
+    const int32 Item=ShadyportTrade::TrialKit(Consuming) ? ShadyportTrade::Adrenaline : Consuming>=ShadyportTrade::Harbor && Consuming<=ShadyportTrade::Riverside ? ShadyportTrade::Harbor : Consuming;
     const int32 Tenths=FMath::RoundToInt((ConsumeEnd-ConsumeStart)*10.);
     int32 Group=INDEX_NONE;
     for (int32 Index=0;Index<int32(UE_ARRAY_COUNT(SliceClips));++Index)
