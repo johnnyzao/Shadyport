@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ShadyportConnection.h"
+#include "ShadyportDownRules.h"
 #include "ShadyportDrumCanvas.h"
 #include "ShadyportKeys.h"
 #include "ShadyportText.h"
@@ -99,6 +100,49 @@ namespace ShadyportPrompt
     inline void Action(const FClay& Base,const AShadyportPlayerController& PC,const FVector& Where,const FString& What,float Seconds=0)
     {
         Action(Base,PC,Where,ShadyportKeys::Name(EShadyportAction::Use),What,Seconds);
+    }
+
+    // Key held for an action, with its gold line. Draws from X and returns the width; without bDraw it only measures.
+    inline float Held(const FDrum& B,float X,float Y,const FString& Key,const FString& What,bool bDraw)
+    {
+        constexpr float Px=20,High=Px*1.6f;
+        const float Cap=FMath::Max(High,Wide(B,Key,Px)+Px*.7f);
+        if (bDraw)
+        {
+            B.Panel(X-1.2f,Y-High*.5f-1.2f,Cap+2.4f,High+2.4f,Paper.CopyWithNewOpacity(.4f),5);
+            B.Panel(X,Y-High*.5f,Cap,High,Paint(0x060D18,.92f),4);
+            B.Say(Key,X+Cap*.5f,Y,Px,Paper,0,1);
+            B.Box(X+5,Y+High*.5f+4,Cap-10,3,Sand);
+            Ink(B,What,X+Cap+10,Y,Px,Paper);
+        }
+        return Cap+10+Wide(B,What,Px);
+    }
+
+    // Approved proposal 01 "Linha" (2026-12-23): name, seconds left and a thin bar under the crosshair, then the keys.
+    // UseKey is empty without a syringe. Bleeding pauses during a revive or an injection, so the bar goes pale.
+    inline void Knocked(const FClay& Base,int32 Health,const FString& UseKey,bool bPaused,bool bGivingUp,double Now)
+    {
+        constexpr float Width=340,Gap=30;
+        const FDrum B=Pen(Base);
+        const float X=B.Canvas.SizeX/B.Scale*.5f,Y=B.Canvas.SizeY/B.Scale*.5f,Left=X-Width*.5f;
+        const float Share=FMath::Clamp(float(Health)/ShadyportDown::Health,0.f,1.f);
+        const int32 Seconds=FMath::CeilToInt32(FMath::Max(0,Health)/ShadyportDown::BleedRate);
+        const FLinearColor Tint=bPaused ? Paint(0xD3A698) : Alarm;
+        const float Blink=!bPaused && Seconds<=8 ? .72f+.28f*FMath::Cos(float(FMath::Fmod(Now,.8)/.8)*UE_TWO_PI) : 1.f;
+        Ink(B,ShadyportType::Upper(ShadyportText::Show(TEXT("Knocked"))),Left,Y+77,24,Paper,250,0,ShadyportType::EFace::Title);
+        Ink(B,FString::Printf(TEXT("%d s"),Seconds),Left+Width,Y+77,26,Tint.CopyWithNewOpacity(Blink),80,2);
+        B.Panel(Left-1.5f,Y+95.5f,Width+3,11,Paint(0x081324,.8f),6);
+        B.Panel(Left,Y+97,Width,8,Paint(0x102031),4);
+        B.Panel(Left,Y+97,Width*Share,8,Tint,4);
+        // The timed action has its own indicator.
+        if (bPaused || bGivingUp) return;
+        const FString Use=ShadyportText::Show(UseKey.IsEmpty() ? TEXT("Wait for your squad") : TEXT("Use syringe"));
+        const FString Quit=ShadyportText::Show(TEXT("Give up")),Space=ShadyportText::Show(TEXT("Space"));
+        const float First=UseKey.IsEmpty() ? Wide(B,Use,20) : Held(B,0,0,UseKey,Use,false);
+        const float From=X-(First+Gap+Held(B,0,0,Space,Quit,false))*.5f;
+        if (UseKey.IsEmpty()) Ink(B,Use,From,Y+141,20,Paper);
+        else Held(B,From,Y+141,UseKey,Use,true);
+        Held(B,From+First+Gap,Y+141,Space,Quit,true);
     }
 
     // What happened goes under the compass, with the next step on a second line.
