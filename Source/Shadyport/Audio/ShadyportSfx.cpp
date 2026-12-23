@@ -153,7 +153,7 @@ namespace ShadyportSfx
             if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Drum_")) || Name.StartsWith(TEXT("Booking_")) || Name.StartsWith(TEXT("Cave_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime") || Name==TEXT("InventoryTransfer")) return E::Interface;
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
-            if (Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Pulp")) ||
+            if (Name.StartsWith(TEXT("Swap_Key_")) || Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Pulp")) ||
                 Name.StartsWith(TEXT("Echoes")) || Name.StartsWith(TEXT("Shipyard_"))) return E::Weapons;
             for (const TCHAR* Cue : {TEXT("GR12"),TEXT("PX9S"),TEXT("KA47"),TEXT("AWX"),
                 TEXT("MX7"),TEXT("R880"),TEXT("MK4A"),TEXT("Latch"),TEXT("Equip")})

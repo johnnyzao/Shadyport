@@ -642,3 +642,7 @@ Movimento 13;Travagem em areia 7;Content/Shadyport/Audio/Movement13/M13_Stop_San
 Movimento 13;Travagem em areia 8;Content/Shadyport/Audio/Movement13/M13_Stop_Sand_8.uasset;Assets/Shared/Audio/Movement13/M13_Stop_Sand_8.wav;0.1780;Não;c91d94eeb69df597ace01e67a1785f02d9c04110b2da6dc73e0d439c62c0f1d4
 Movimento 13;Travagem em areia 9;Content/Shadyport/Audio/Movement13/M13_Stop_Sand_9.uasset;Assets/Shared/Audio/Movement13/M13_Stop_Sand_9.wav;0.1780;Não;79e8cc5e483c37788040ebdb16029bc2012c62e8ad99bb38554bffd25b0b79a7
 Movimento 13;Travagem em areia 10;Content/Shadyport/Audio/Movement13/M13_Stop_Sand_10.uasset;Assets/Shared/Audio/Movement13/M13_Stop_Sand_10.wav;0.1780;Não;8166410a9a9255a14dcc6c36dae8fe118c107028b414edd78db838592ddaba19
+Troca de arma;Tecla 1;Content/Shadyport/Audio/WeaponSwap/Swap_Key_1.uasset;Assets/Shared/Audio/WeaponSwap/Swap_Key_1.wav;0.1600;Não;4731820928a77d053abd1d539d097febbc10ee3044a8833760076a51171f9378
+Troca de arma;Tecla 2;Content/Shadyport/Audio/WeaponSwap/Swap_Key_2.uasset;Assets/Shared/Audio/WeaponSwap/Swap_Key_2.wav;0.1600;Não;171224157162bacf85b91dba5ff2b12a5452056ecc3f2878f3620bafd50a93e3
+Troca de arma;Tecla 3;Content/Shadyport/Audio/WeaponSwap/Swap_Key_3.uasset;Assets/Shared/Audio/WeaponSwap/Swap_Key_3.wav;0.1600;Não;e9c5d0f9bcb0d575a0013b06028d8acfdf8b444147826c4ccedb9f3f64894e80
+Troca de arma;Tecla 4;Content/Shadyport/Audio/WeaponSwap/Swap_Key_4.uasset;Assets/Shared/Audio/WeaponSwap/Swap_Key_4.wav;0.1600;Não;e185aa4978c7e19b378b5471f7c46cba35437bf788bc6f8988a2bda93373390e

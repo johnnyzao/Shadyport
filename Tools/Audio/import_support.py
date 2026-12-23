@@ -32,12 +32,17 @@ SCREWDRIVER = "-shadyportscrewdriver" in ue.SystemLibrary.get_command_line().low
 FURNITURE = "-shadyportfurniture" in ue.SystemLibrary.get_command_line().lower()
 KILL_GRUNTS = "-shadyportkillgrunts" in ue.SystemLibrary.get_command_line().lower()
 FOOTSTEPS = "-shadyportfootsteps" in ue.SystemLibrary.get_command_line().lower()
+SWAP = "-shadyportweaponswap" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-shadyportgrenades" in ue.SystemLibrary.get_command_line().lower()
 if FOOTSTEPS:
     # Same names and take count as ShadyportFootAudio.cpp.
     BANK = BANK.with_name("Movement13")
     NAMES = [f"M13_{cue}_{floor}_{i}" for cue in ("Run", "Sprint", "Crouch", "Jump", "Land", "Stop")
              for floor in ("Hard", "Sand") for i in range(1, 11)]
+elif SWAP:
+    # Same names and take count as ShadyportFootAudio.cpp.
+    BANK = BANK.with_name("WeaponSwap")
+    NAMES = [f"Swap_Key_{i}" for i in range(1, 5)]
 elif GRENADES:
     # Same names and take counts as Cues in ShadyportCaldera.cpp.
     BANK = ROOT / "Assets/Grenades/Caldera/Audio/Throw"
@@ -89,6 +94,8 @@ elif V3:
 def destination(name):
     if FOOTSTEPS:
         return DEST + "/Movement13"
+    if SWAP:
+        return DEST + "/WeaponSwap"
     if GRENADES:
         return "/Game/Shadyport/Caldera"
     if KILL_GRUNTS:

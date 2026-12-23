@@ -5,7 +5,7 @@
 struct FShadyportFootAudio
 {
     enum ECue : uint8 { Run, Sprint, Crouch, Jump, Land, Stop, Equip, Pack, Count };
-    // Equip and Pack stay on the Movement 12 bank, with four takes.
+    // Equip uses the WeaponSwap bank and Pack the Movement 12 bank, with four takes each.
     static constexpr int32 MaxTakes=10;
     static constexpr int32 Takes(ECue Cue) { return Cue<=Stop ? MaxTakes : 4; }
     void Play(const UObject* Owner,ECue Cue,float GainScale=1.f);

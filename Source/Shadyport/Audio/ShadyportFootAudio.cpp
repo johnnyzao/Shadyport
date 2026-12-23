@@ -16,8 +16,12 @@ struct FShadyportFootSamples
                 for (int32 Take=0;Take<FShadyportFootAudio::Takes(FShadyportFootAudio::ECue(I));++Take)
                 {
                     const int32 Version=I<=FShadyportFootAudio::Stop ? 13 : 12;
-                    const FString Name=FString::Printf(TEXT("M%d_%s_%s_%d"),Version,Names[I],Floor ? TEXT("Sand") : TEXT("Hard"),Take+1);
-                    const FString Path=FString::Printf(TEXT("/Game/Shadyport/Audio/Movement%d/%s.%s"),Version,*Name,*Name);
+                    // The weapon swap is one quiet click, the same on every floor.
+                    const bool bSwap=I==FShadyportFootAudio::Equip;
+                    const FString Name=bSwap ? FString::Printf(TEXT("Swap_Key_%d"),Take+1) :
+                        FString::Printf(TEXT("M%d_%s_%s_%d"),Version,Names[I],Floor ? TEXT("Sand") : TEXT("Hard"),Take+1);
+                    const FString Path=bSwap ? FString::Printf(TEXT("/Game/Shadyport/Audio/WeaponSwap/%s.%s"),*Name,*Name) :
+                        FString::Printf(TEXT("/Game/Shadyport/Audio/Movement%d/%s.%s"),Version,*Name,*Name);
                     auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
                     ShadyportSfx::Route(Wave);
                     Waves[I][Floor][Take].Reset(Wave);
@@ -32,7 +36,7 @@ void FShadyportFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
         if (!ShadyportSfx::CanPlay(Owner->GetWorld())) return;
         Bank=MakeShared<FShadyportFootSamples>();
     }
-    static constexpr float Gains[]={.040f,.053f,.022f,.035f,.079f,.040f,.68f,.27f};
+    static constexpr float Gains[]={.040f,.053f,.022f,.035f,.079f,.040f,.17f,.27f};
     static_assert(UE_ARRAY_COUNT(Gains)==Count);
     // Keep the same variation history across changes of pace and terrain.
     uint8& Last=LastTake[Cue<=Crouch ? Run : Cue];

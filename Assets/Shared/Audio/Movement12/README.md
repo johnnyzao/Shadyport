@@ -1,6 +1,6 @@
 # Movement 12
 
-Only Equip and Pack still play from this bank: on 22 December 2026 the footsteps moved to [Movement 13](../Movement13/README.md), which also has the mixer test.
+Only Pack still plays from this bank: on 22 December 2026 the footsteps moved to [Movement 13](../Movement13/README.md), which also has the mixer test, and on 23 December 2026 Equip moved to [Weapon swap](../WeaponSwap/README.md).
 
 Selection approved on 14 December 2026. The folder contains 64 local mono 16-bit PCM signals at 24 kHz. Each gesture has four variants per floor. Hard means hard floor and Sand means sand.
 

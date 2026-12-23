@@ -55,6 +55,7 @@ void UShadyportLighthouse::NotifyActiveSoundCreated(FActiveSound& Sound)
         Name.StartsWith(TEXT("M12_Crouch_")))
         Voice.TrimDb=1.f;
     else if (Path.Contains(TEXT("/Laura1/")) || Name==TEXT("Series13_First")) Hold=1.050f;
+    // Swap_Key_ is left out on purpose: the weapon swap stays in the background and never ducks other sounds.
     else if (Name==TEXT("Equip") || Name.StartsWith(TEXT("M12_Equip_")) || Name==TEXT("Hurt") || Path.Contains(TEXT("/Consumables/")) || Name.StartsWith(TEXT("Vest_"))) Hold=.380f;
     else if (Name.StartsWith(TEXT("PlateV1_")) || Name==TEXT("Direct11_body_01") || Name==TEXT("Cinema10_head_01") ||
         Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Purchase") || Name==TEXT("Ping") || Name==TEXT("Chime"))
