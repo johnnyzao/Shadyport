@@ -11,6 +11,7 @@
 #include "ShadyportGameState.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportCar.h"
+#include "ShadyportWeaponAccess.h"
 #include "ShadyportShipyard.h"
 #include "ShadyportSfx.h"
 #include "ShadyportTrade.h"
@@ -168,7 +169,9 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     V.UtilityCapacity=FMath::Min(3,V.SlotCount-2);
     const auto* State=GetWorld()->GetGameState();
     const double Now=State ? State->GetServerWorldTimeSeconds() : 0.;
-    const int32 Active=Runner ? Runner->DesignIndex() : INDEX_NONE;
+    const bool ShowWeapon=Runner && (!Runner->Ride || Runner->Ride->IsMotorcycle() ||
+        (!Runner->bHolstered && ShadyportWeaponAccess::CanPrepare(*Runner)));
+    const int32 Active=ShowWeapon ? Runner->DesignIndex() : INDEX_NONE;
     for (int32 I=0;I<FieldShortcuts.Num();++I)
     {
         const FShadyportFieldItem* Item=FindCarried(FieldShortcuts[I]);

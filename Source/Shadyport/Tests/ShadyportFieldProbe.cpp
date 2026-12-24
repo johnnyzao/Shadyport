@@ -36,12 +36,21 @@
 
 struct FShadyportFieldProbeAccess
 {
+    static bool Kit(AShadyportPlayerController& PC,AShadyportCharacter& Runner,int32 Choice)
+    {
+        return PC.ApplyCombatKit(Runner,Choice);
+    }
     static TArray<int32>& Keys(AShadyportPlayerController& PC) { return PC.FieldShortcuts; }
     static int32 NextRequest(AShadyportPlayerController& PC) { return ++PC.FieldRequest; }
     static TArray<FShadyportFieldItem>& Pack(AShadyportPlayerController& PC) { return PC.FieldPack; }
     static TArray<FShadyportFieldItem>& Equipment(AShadyportPlayerController& PC) { return PC.FieldEquipment; }
     static TArray<FShadyportFieldItem>& Pouch(AShadyportPlayerController& PC) { return PC.FieldPouch; }
 };
+
+bool ShadyportFieldProbe::PrepareCombatKit(AShadyportPlayerController& PC,AShadyportCharacter& Runner,int32 Choice)
+{
+    return PC.HasAuthority() && FShadyportFieldProbeAccess::Kit(PC,Runner,Choice);
+}
 
 namespace
 {
@@ -1401,6 +1410,11 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
         bOk=true;
     }
     else if (Verb==TEXT("house") && Parts.Num()==2) bOk=PlaceAtHouse(Controller,*Runner);
+    else if (Verb==TEXT("board") && Parts.Num()==2 && Runner->HasAuthority() && !Runner->Ride)
+    {
+        Runner->ServerUseCar(Controller.GetControlRotation());
+        bOk=Runner->Ride && !Runner->Ride->IsMotorcycle();
+    }
     else if ((Verb==TEXT("car") || Verb==TEXT("carfront")) && Parts.Num()==2)
         bOk=PlaceCar(Controller,*Runner,Verb==TEXT("car"));
     else if (Verb==TEXT("carkey") && Parts.Num()==3)

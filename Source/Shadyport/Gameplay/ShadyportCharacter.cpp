@@ -77,6 +77,7 @@ bool AShadyportCharacter::ApplyArmorPlate()
 #include "ShadyportCaldera.h"
 #include "ShadyportCity.h"
 #include "ShadyportCar.h"
+#include "ShadyportWeaponAccess.h"
 #include "ShadyportContact.h"
 #include "ShadyportShoulderCover.h"
 #include "EngineUtils.h"
@@ -695,9 +696,12 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         ShadyportReloadStrideTest::Tick(*this);
 #endif
     TumbleTick();
+    const bool bPrepareWeapon=ShadyportWeaponAccess::CanPrepare(*this);
+    if (bPrepareWeapon) TickDrawClock(DeltaSeconds);
+    else DrawClock={};
+    const double Now=Clock();
     if (!OnFootNow())
     {
-        DrawClock={};
         HolsteredModel=INDEX_NONE;
         bHeldForRedraw=false;
         VerticalRecoil={};
@@ -733,8 +737,6 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         else if (Ride && !Out()) SeatTick(DeltaSeconds);
         return;
     }
-    TickDrawClock(DeltaSeconds);
-    const double Now=Clock();
     TickReload();
     SeatModel=INDEX_NONE;
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);

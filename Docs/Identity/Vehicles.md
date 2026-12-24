@@ -278,6 +278,46 @@ From outside, E takes the first free seat, starting with the wheel. Interactions
 
 Requested on 24 December 2026. Every seat, motorcycles included, can use the supplies, reload and change weapon, at any speed. The repair kit is the exception: it only works outside the car. There is no gesture: the hands stay on the wheel and hold nothing. The times, the sounds, the progress ring, the cooldowns, the interruption by damage and its effect on the bar are the ones used on foot. The hotbar numbers choose the weapon, cut a reload short and move the mark and the rounds on the bar. With the seat picker open (Q) the numbers choose a seat instead. The number of the current weapon does nothing. R reloads the chosen weapon, even with a grenade selected. There is no automatic reload in a seat. The syringe still needs a knocked player. The reload lives in `AShadyportCharacter::SeatTick` and the supply rule in `PaceAllowed` (`ShadyportTradeUse.cpp`).
 
+Drivers and passengers can select equipped weapons from the hotbar and reload them in cars. The seat picker takes priority over the number keys while open. The server uses the same draw times, reload cycles and backpack ammunition as on foot. Occupants keep their seated pose and cannot fire. The car regression suite excludes motorcycles.
+
+On 24 December 2026, `python Tools/RunTest.py -n 1 -- Tests/field_inventory.py --car-reload` passed in solo Development TestZone without rendering. The driver loaded seven rounds from empty. The passenger added four to one and exited with five. This test uses scripted boarding and does not check network replication.
+
+On the same day, `python Tools/RunTest.py -n 2 -- Tests/car_reload_network.py` passed locally with default latency and with `--lag 80` on both peers. Development TestZone, module SHA-256 `9e2964d7a581e82cb2c3b5caaa7026c89f6ddc8b3dde55b08adff1030e79055e`. Both players used hotbar and reload keys together in a parked Tartan Mulligan, tried firing and exited. The listen server drove in the first round and the client drove in the second. Both owners and the server agreed on 12 loaded and 108 in reserve for the PX9-S, then 30 and 330 for the KA-47. Seats were assigned by the test. Rendering, moving vehicles and Internet play were outside this check.
+
+### Reloading on the move · 24 December 2026
+
+Run `python Tools/RunTest.py -n 2 -- Tests/car_reload_network.py --moving` and repeat with `--lag 80`. In the Development TestZone both players selected and reloaded while accelerating along the straight in the Tartan Mulligan, tried firing, stopped and exited. They swapped seats for the second round. The server and both owners matched the parked results for both weapons in both runs. Server speed samples during the reloads covered 40.2–66.3 km/h without added lag and 40.4–69.6 km/h with 80 ms added per peer. Headless local tests with scripted seating.
+
+The two peers matched within each run. Separate builds were used, so these results do not isolate the effect of lag. Logs under `output/car-reload-net-a0r4uzhn` (module SHA-256 `2c3b8067c99c08642a798969787f1d2cbbec70224cd9c8ff0162e80838d855c0`) and `output/car-reload-net-s0ey9usu` (`4b7f9eaa169f8e59a9171e49e55453d2d81db5a5c3c3742907dcc3c06ed1d2ce`).
+
+### Reloading through bends · 24 December 2026
+
+Run `python Tools/RunTest.py -n 2 -- Tests/car_reload_network.py --corner` and repeat with `--lag 80`. Both runs passed on Development module SHA-256 `01b8d2234055d358fb1bb32b43f24467071fec0922c318e2daf6874508828a38`. The Tartan Mulligan turned left with the host driving and both occupants reloading the PX9-S, then right with the guest driving and both reloading the KA-47. For each occupant the server sampled only the active reload, checking heading change and measured speed gain under throttle followed by speed loss under braking while still steering. Across eight reloads the car gained 2.43–3.60 km/h and lost 17.04–19.26 km/h in these phases. Loaded rounds and reserves matched the parked tests after exit. Local headless TestZone logs are in `output/car-reload-net-vkzxq51t` and `output/car-reload-net-t6dr7gx5`, respectively.
+
+### All firearms on the move · 24 December 2026
+
+Run `python Tools/RunTest.py -n 2 -- Tests/car_reload_network.py --corner --all-weapons` and repeat with `--lag 80`. In headless Development TestZone on local loopback, both peers used module SHA-256 `1756382d620744577e5559ea19159107d05d117f9d3180c03ac48b8140a04dab`. Each player drove and rode as passenger with each firearm in the Tartan Mulligan. The final runs passed 72 empty reloads at 31.7–52.0 km/h, with acceleration and braking in each bend. The R-880 took six cycles per reload. The other eight firearms took one. Both players matched server magazine and backpack counts after exit.
+
+Logs are in `output/car-reload-net-1faq6m9o` (default) and `output/car-reload-net-0__f672s` (80 ms per peer). Earlier lagged runs fell below the 10.8 km/h test threshold during the R-880 and AWX reloads despite correct ammunition. The final test drives back towards the straight and reapplies throttle during long cycles. Gameplay was unchanged.
+
+### Fleet reload regression · 24 December 2026
+
+Run `python Tools/RunTest.py -n 2 -- Tests/car_reload_network.py --corner --fleet` and repeat with `--lag 80`. Use `--cars 11` in place of `--fleet` to repeat one model. In headless local TestZone, the listen server and guest each drove and rode as front passenger with each of the nine firearms in every four-wheeled garage model (7 and 10–18). The test assigns seats directly, selects the empty weapon by hotbar key, accelerates and brakes in a bend during reload, attempts a shot, stops and exits. Boarding permissions and rear seats are outside this test.
+
+All 720 reloads passed, 180 per seat per delay setting. Server speed samples ranged from 22.2 to 72.8 km/h. Both peers agreed with the server on the magazine and remaining reserve. The 80 R-880 reloads each took six cycles. The other firearms took one. See `output/fleet-reload-24/results.csv` for the individual readings and log directories. Development module SHA-256 `c89979a91e424523d2e84044cc67f0a4626b0f26f240fd45859e3442df0fa594` covered 684 cases. The Tartan Mulligan without added delay was repeated after a startup failure on module `dbeab6b9a372a8798b5df340a5b3369befdace1dca1f743093944e966b87916f` for the remaining 36. Both peers matched within every accepted run.
+
+### Three simultaneous reloads in moving cars (2026-12-24)
+
+Run `python Tools/RunTest.py -n 3 -- Tests/car_reload_network.py --trio --corner --fleet` and repeat with `--lag 80` on all peers. Headless Development TestZone on loopback, module SHA-256 `21441380dd43bc8c371d672a0dfad6b286ba6961ccdbe683f98f6c3520fc81d0`. The listen host and two clients rotated through all three seats for each of nine weapons, using the same weapon per round in unowned server vehicles 10, 11, 12 and 18. The fixture scripted placement and driving, including acceleration, braking and steering.
+
+All 216 rounds passed. The server measured continuous three-way reload overlap of 0.761–3.263 s covering 7.84–41.77 m. All 648 magazine and reserve checks matched on server and owner. This covers gameplay and replication only. Local evidence is in `output/trio-reload-24/results.csv` from batches `car-reload-net-3il9n4zz` and `car-reload-net-6ld6s22o`.
+
+### Different weapons in all three seats (2026-12-24)
+
+Run `python Tools/RunTest.py -n 3 -- Tests/car_reload_network.py --mixed --fleet` and repeat with `--lag 80`. Each player used each of the nine weapons in each seat across 27 distinct triples per car and network setting. All 216 moving rounds passed in headless Development TestZone on loopback with unowned cars 10, 11, 12 and 18. The server measured 0.760–1.303 s of simultaneous loading over 7.27–18.64 m during scripted driving. All 648 owner checks matched server ammunition after exit.
+
+Local report `output/mixed-reload-24/results.csv` records full module hashes for batches `car-reload-net-1c2gqqkq` and `car-reload-net-9ch907mf`. Cars 10 and 11 without added lag used module 52527874ec7b. All other runs used 55f1a838fd7f. Each session required identical modules on all three peers.
+
 ## Trunks in the game
 
 In the driver's seat, the E key opens and closes the trunk. Most boots open to 68°. The Proxity Hauler opens the two rear doors and the Ironhorn Goliath lowers the tailgate.

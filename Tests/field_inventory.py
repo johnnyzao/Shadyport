@@ -551,6 +551,43 @@ if 'TEXT("Desert Hawk")' in (ROOT / "Source/Shadyport/Gameplay/Equipment/Shadypo
     MAGAZINES += (7,)
 
 
+def exercise_car_reload(probe):
+    """Use the equipped slots from both seats and keep the loaded rounds on exit."""
+    probe.run("state", timeout=180)
+    probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
+    probe.run("start")
+    probe.run("carkey F")
+    probe.run("repairkitcar")
+    probe.run("board")
+    primary = probe.run("arm 4 0 7")
+    assert primary["reserve"] == 7, primary
+    probe.until(lambda s: s["ride"] and s["driver"], "enter as driver")
+    time.sleep(.9)
+    sidearm = probe.tap("Two")
+    assert sidearm["design"] == 1 and sidearm["driver"], sidearm
+    time.sleep(.9)
+    assert probe.tap("One")["design"] == 4
+    time.sleep(.9)
+    assert probe.tap("R")["reloading"]
+    probe.tap("R")
+    loaded = probe.until(lambda s: not s["reloading"], "driver reload")
+    assert (loaded["design"], loaded["ammo"], loaded["reserve"]) == (4, 7, 0), loaded
+    assert probe.tap("LeftMouseButton")["ammo"] == 7
+    probe.tap("Q")
+    probe.tap("Two")
+    passenger = probe.until(lambda s: s["ride"] and not s["driver"], "change seat")
+    assert passenger["design"] == 4, passenger
+    probe.run("arm 4 1 4")
+    assert probe.tap("R")["reloading"]
+    loaded = probe.until(lambda s: not s["reloading"], "passenger reload")
+    assert (loaded["ammo"], loaded["reserve"]) == (5, 0), loaded
+    probe.key("F", True)
+    probe.until(lambda s: not s["ride"], "exit with loaded weapon")
+    state = probe.key("F", False)
+    assert (state["design"], state["ammo"], state["reserve"]) == (4, 5, 0), state
+    print("PASS / driver and passenger reload, seat priority, blocked fire and loaded exit", flush=True)
+
+
 def exercise_reload(probe):
     """A reload takes its rounds from the backpack, for every weapon, and stops when there are none."""
     probe.run("state", timeout=180)
@@ -904,6 +941,7 @@ def main():
     parser.add_argument("--testzone-death", action="store_true", help="What a death takes in the TestZone")
     parser.add_argument("--delete-items", action="store_true")
     parser.add_argument("--reload", action="store_true", help="Reload every weapon from the backpack")
+    parser.add_argument("--car-reload", action="store_true", help="Select and reload weapons inside a car")
     parser.add_argument("--casings", action="store_true", help="Every shot throws out an empty case")
     parser.add_argument("--shop", action="store_true", help="Starting kit and ammunition section in the TestZone")
     parser.add_argument("--container-hotbar", action="store_true", help="Bind hotbar keys with loot or a boot open")
@@ -919,6 +957,7 @@ def main():
         folder = Path(temporary)
         # The tagged FieldTestHouse used by the pouch, drag and stack tests is spawned in Bahia.
         testzone = args.hands or args.dose_bar or args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
+        testzone = testzone or args.car_reload
         if not testzone and args.journey:
             journey_profile.seed(folder, "field", rifle=True, utility=True)
         command = [
@@ -933,6 +972,8 @@ def main():
             f"-ModelContextProtocolPort={probe_port}", f"-UserDir={folder / 'user'}",
             f"-abslog={folder / 'field.log'}", f"-ShadyportBayProbe={folder / 'field.cmd'}", "-ShadyportFieldTest",
         ]
+        if args.car_reload:
+            command[command.index("-RenderOffscreen")] = "-NullRHI"
         if args.delete_items:
             command[command.index("-NoSaveConfig")] = "-MultiprocessSaveConfig"
             command.append(f"-GameUserSettingsINI={folder / 'GameUserSettings.ini'}")
@@ -1011,6 +1052,8 @@ def main():
                 exercise_ammo(probe, args.capture)
             elif args.pouch:
                 exercise_pouch(probe, args.capture)
+            elif args.car_reload:
+                exercise_car_reload(probe)
             elif args.reload:
                 exercise_reload(probe)
             elif args.casings:
