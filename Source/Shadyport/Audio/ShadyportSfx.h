@@ -12,8 +12,6 @@ enum class EShadyportSetting : uint8;
 
 namespace ShadyportSfx
 {
-    enum ECaseCue : uint8 { Throw, Catch, Bounce };
-
     // Fixed gain before compression. The cues keep their relative
     // balance; the master limiter catches overlapping shots and collisions.
     inline constexpr float MasterGain=2.f;

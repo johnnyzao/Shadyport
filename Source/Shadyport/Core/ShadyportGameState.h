@@ -55,10 +55,7 @@ public:
     UPROPERTY(Replicated) double BeaconTime = 0;
     int32 Elapsed() const;
     void ShowTrail(FVector Start,FVector End,int32 Design);
-    UFUNCTION(NetMulticast,Unreliable)
-    void CaseSound(uint8 Cue,FVector_NetQuantize At);
     TArray<FShadyportKill> Kills;
-    double LastBounceAudio=-1.0;
     virtual void Tick(float Dt) override;
     AShadyportGameState();
     virtual void BeginPlay() override;
@@ -66,14 +63,9 @@ public:
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> CaseVisual;
     void PrepareEffects();
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> RoundSounds;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> CaseSounds;
-    UPROPERTY() TObjectPtr<class UAudioComponent> HarbourAudio;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Trails;
     UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TrailPaint;
     FShadyportLightTrail TrailState[12];
     int32 NextTrail=0;
     FTimerHandle VisualTimer;
-    FTimerHandle HarbourTimer;
-    bool bLastLocked=true;
 };

@@ -36,7 +36,8 @@ private:
     TStrongObjectPtr<UQuartzClockHandle> Clock;
     TStrongObjectPtr<UAudioComponent> Loop,Tune;
     TWeakObjectPtr<const UObject> Place;
-    bool bDue=false;
+    bool bDue=false,bSoft=false;
+    float Heard=0;      // seconds of the opening so far
     float RingOut=-1;   // seconds until the opening gives way to the theme
     float Page=1,Room=1,Level=-1;
 };

@@ -214,6 +214,7 @@ private:
     UFUNCTION(NetMulticast, Reliable)
     void AnimateSideDoor(uint8 Door, bool bExit, bool bPreparing, bool bCancel);
     void TickSideDoors(float Dt);
+    void SoundSideDoor(bool bRight, bool bOpening);
     void ResetSideDoors();
     struct FDoorMotion
     {

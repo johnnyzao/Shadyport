@@ -24,7 +24,8 @@ void PlayHoodAudio(AActor* Car, bool bOpening)
     Wave->NumChannels = 2;
     Wave->Duration = Clip.Num() / (48000.f * 4.f);
     Wave->QueueAudio(Clip.GetData(), Clip.Num());
-    if (UAudioComponent* Audio = UGameplayStatics::SpawnSound2D(Car, Wave))
+    // The closing take is much hotter. At this level it matches the side door.
+    if (UAudioComponent* Audio = UGameplayStatics::SpawnSound2D(Car, Wave, bOpening ? 1.f : .2f))
     {
         // Procedural streams may keep playing silence after their queue drains.
         Audio->StopDelayed(Wave->Duration + 0.1f);

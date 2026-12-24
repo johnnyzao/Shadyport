@@ -924,7 +924,7 @@ void AShadyportCloud::Present(double Now)
         Material->SetScalarParameterValue(TEXT("Blast"),BlastAt<0?-10.f:BurstAge);
         Material->SetVectorParameterValue(TEXT("CutPoint"),FLinearColor(CutPoint.X,CutPoint.Y,CutPoint.Z));
         Material->SetVectorParameterValue(TEXT("CutDir"),FLinearColor(CutDir.X,CutDir.Y,CutDir.Z));
-        if (ShotAt>LastCut && Now-ShotAt<.4){RouteAudio(*this,TEXT("Cut"),.49f,GetActorLocation()); LastCut=ShotAt;}
+        if (ShotAt>LastCut && Now-ShotAt<.4){RouteAudio(*this,TEXT("Cut"),.14f,GetActorLocation()); LastCut=ShotAt;}
     }
     float Power=0;
     if (Kind==Shock || Kind==Light)Power=6600*FMath::Exp(-6*T);

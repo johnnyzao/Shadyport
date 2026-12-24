@@ -25,8 +25,9 @@ EDIT = ue.MaterialEditingLibrary
 VERIFY = '-gr12verify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
     (FOLDER, f'Shipyard_GR12_{name}'): HERE / f'Audio/Proposals/Direct/GR12_{wav}.wav'
-    for name, wav in (('Shot', 'shot'), ('Empty', 'empty'), ('Reload', 'reload'), ('ReloadEmpty', 'reload_empty'))
+    for name, wav in (('Reload', 'reload'), ('ReloadEmpty', 'reload_empty'))
 }
+SOUNDS |= {(FOLDER, f'Shipyard_GR12_{name}'): HERE / f'Audio/Chosen/GR12_{name}.wav' for name in ('Shot', 'Empty')}
 
 
 def ingest(file, destination, name, options=None):

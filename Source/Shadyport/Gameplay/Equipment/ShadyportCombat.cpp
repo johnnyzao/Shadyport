@@ -30,6 +30,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
+#include "Sound/SoundWave.h"
+#include "UObject/StrongObjectPtr.h"
 
 FVector AShadyportCharacter::SeatedHead() const
 {
@@ -235,7 +237,18 @@ void AShadyportCharacter::React_Implementation(FVector_NetQuantizeNormal Directi
 {
     HurtAt=ReactAt=Clock();
     Reaction=Direction;
-    if (IsLocallyControlled() && !IsBot() && HurtCue) UGameplayStatics::PlaySound2D(this,HurtCue,.58f);
+    if (IsLocallyControlled() && !IsBot() && HurtCue)
+    {
+        // Never the same take twice in a row. The first one is HurtCue itself.
+        static constexpr const TCHAR* Takes[]={TEXT("Hurt2"),TEXT("Hurt3"),TEXT("Hurt4")};
+        static TStrongObjectPtr<USoundWave> More[UE_ARRAY_COUNT(Takes)];
+        static int32 Last=0;
+        constexpr int32 Total=UE_ARRAY_COUNT(Takes)+1;
+        Last=(Last+FMath::RandRange(1,Total-1))%Total;
+        if (Last && !More[Last-1].IsValid()) More[Last-1].Reset(ShadyportSfx::Load(Takes[Last-1]));
+        USoundBase* Take=Last ? static_cast<USoundBase*>(More[Last-1].Get()) : HurtCue.Get();
+        UGameplayStatics::PlaySound2D(this,Take ? Take : HurtCue.Get(),.58f);
+    }
 }
 void AShadyportCharacter::RecordKnock(const FShadyportKillCredit& Credit)
 {

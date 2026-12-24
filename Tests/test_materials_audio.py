@@ -15,8 +15,8 @@ class MaterialsTest(unittest.TestCase):
             inventory = list(csv.DictReader(f, delimiter=";"))
         with (BANK / "approved.csv").open(encoding="utf-8-sig") as f:
             approved = list(csv.DictReader(f, delimiter=";"))
-        self.assertEqual(len({r["Fonte"] for r in approved}), 27)
-        self.assertEqual(sum(r["Estado"] == "Materiais 11" for r in inventory), 19)
+        self.assertEqual(len({r["Fonte"] for r in approved}), 28)
+        self.assertEqual(sum(r["Estado"] == "Materiais 11" for r in inventory), 20)
         for item in approved:
             name = item["Fonte"]
             with self.subTest(name=name):

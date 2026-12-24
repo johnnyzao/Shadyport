@@ -369,7 +369,7 @@ void AShadyportGallery::StartOpening()
 }
 
 // Every page of the menu is the same basement, so its background never changes: it only steps back inside a page.
-// My Base is outside and keeps the harbour.
+// My Base is outside and silent.
 void AShadyportGallery::MenuSound(float Dt)
 {
     if (!ShadyportSfx::CanPlay(GetWorld())) return;
@@ -387,17 +387,18 @@ void AShadyportGallery::MenuSound(float Dt)
         PlaceSound=Place;
         if (MenuAmbience) MenuAmbience->FadeOut(.6f,0.f);
         MenuAmbience=nullptr;
-        if (auto* Wave=Place==EPlaceSound::None ? nullptr : ShadyportSfx::Load(Place==EPlaceSound::Base ? TEXT("SFX_Harbour") : TEXT("Cave_Room")))
+        if (auto* Wave=Place==EPlaceSound::Basement ? ShadyportSfx::Load(TEXT("Cave_Room")) : nullptr)
         {
-            MenuAmbience=UGameplayStatics::CreateSound2D(this,Wave,Place==EPlaceSound::Base ? .1f : .28f);
-            if (MenuAmbience) MenuAmbience->FadeIn(1.6f,bNear || Place==EPlaceSound::Base ? 1.f : .8f);
+            MenuAmbience=UGameplayStatics::CreateSound2D(this,Wave,1.68f);
+            if (MenuAmbience) MenuAmbience->FadeIn(1.6f,bNear ? 1.f : .8f);
         }
     }
     else if (bNear!=bPlaceNear && MenuAmbience && Place==EPlaceSound::Basement) MenuAmbience->AdjustVolume(1.3f,bNear ? 1.f : .8f);
     bPlaceNear=bNear;
     if (Place!=EPlaceSound::Basement || (NextAbove-=Dt)>0) return;
+    // These follow the Environment volume, whose default is a sixth of the Interface one.
     struct FAbove { const TCHAR* Name; float Gain; };
-    static constexpr FAbove Building[]={{TEXT("Cave_Steps"),.22f},{TEXT("Cave_Door"),.19f},{TEXT("Cave_Street"),.27f}};
+    static constexpr FAbove Building[]={{TEXT("Cave_Steps"),1.32f},{TEXT("Cave_Door"),1.14f},{TEXT("Cave_Street"),1.62f}};
     constexpr int32 Many=UE_ARRAY_COUNT(Building);
     LastAbove=LastAbove==INDEX_NONE ? FMath::RandHelper(Many) : (LastAbove+FMath::RandRange(1,Many-1))%Many;
     NextAbove=FMath::FRandRange(22.f,48.f);

@@ -7,7 +7,7 @@ import unreal as ue
 ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
 BANK = ROOT / "Assets/Shared/Audio/SupportV2"
 DEST = "/Game/Shadyport/Audio"
-NAMES = """Equip Hurt Step1 Step2 Step3 Step4 Jump Land GT_Crash GT_Landing
+NAMES = """Equip Hurt Hurt2 Hurt3 Hurt4 Step1 Step2 Step3 Step4 Jump Land GT_Crash GT_Landing
 GT_Wreck GT_Glass GT_Metal GT_Skid EngineLoop Horn Siren SFX_Harbour CatchBag
 SFX_CaseThrow SFX_CaseCatch SFX_CaseBounce Tap SFX_MenuMove SFX_MenuConfirm Ping Chime""".split()
 LOOPS = {"GT_Skid", "EngineLoop", "SFX_Harbour"}
@@ -94,7 +94,7 @@ elif RIVET:
     LOOPS = set(NAMES)
 elif MATERIALS11:
     BANK = BANK.with_name("Materials11")
-    counts = {"Metal": 2, "Panel": 4, "Wood": 3, "Brick": 3, "Stone": 3, "Lamp": 4}
+    counts = {"Metal": 3, "Panel": 4, "Wood": 3, "Brick": 3, "Stone": 3, "Lamp": 4}
     NAMES = [f"{stem}{i}" for stem, count in counts.items() for i in range(1, count+1)]
 elif PANELS:
     BANK = ROOT / "Assets/Vehicles/Audio/PanelsV4"

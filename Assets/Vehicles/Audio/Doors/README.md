@@ -8,6 +8,10 @@ On 18 December 2026, the player chose Direto 01 for the Tidal GT, Bica, Apex, Re
 
 The game loads the PCM from `Content/Shadyport/Fleet/door-direct01.pcm`. The `Shadyport.TestSideDoors` trial in the TestZone checks the garage models and the restoration of the bodywork after closing. The six cars it was first chosen for left the game on 22 December 2026. The sound stays on the cars that replaced them. The Lambo keeps its own behaviour.
 
+## Opening
+
+On 24 December 2026 the player chose the opening sound: `Open01.wav`, ElevenLabs (`eleven_text_to_sound_v3`), PCM 16 bit mono at 48 kHz, loaded from `Content/Shadyport/Fleet/door-open01.pcm`. Every car now makes the same two sounds, one when a side door leaves the frame and one when it shuts. Until then only the Lambo had a sound.
+
 ## Original request
 
 One modern car side door shutting firmly, exterior close microphone. Immediate solid low thump of the rubber seal and a distinct short mechanical latch clack together, brief natural body resonance fading to silence. Dry isolated realistic automotive Foley, no engine, no ambience, no music.

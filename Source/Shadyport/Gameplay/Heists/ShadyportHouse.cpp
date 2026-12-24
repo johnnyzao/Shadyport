@@ -1,5 +1,4 @@
 #include "ShadyportHouse.h"
-#include "HeistAudio.h"
 #include "HouseDraw.h"
 #include "TierOneLayout.h"
 #include "TierOneLoot.h"
@@ -36,7 +35,6 @@ void AShadyportHouse::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
     DOREPLIFETIME_CONDITION(AShadyportHouse,SiteId,COND_InitialOnly);
     DOREPLIFETIME(AShadyportHouse,SitePoint);
     DOREPLIFETIME(AShadyportHouse,SiteStatus);
-    DOREPLIFETIME(AShadyportHouse,SirenEnds);
 }
 
 void AShadyportHouse::BeginPlay()
@@ -90,8 +88,6 @@ void AShadyportHouse::Publish(uint8 Status)
         Boxes[0]->SetAlertLight(Status==2);
     FlushNetDormancy();
     SiteStatus=Status;
-    SirenEnds=Status==2 && Cycle.Alert.State==BayHeists::Alarm::Loud ? AlertEnds : 0.;
-    OnRep_Alarm();
     ForceNetUpdate();
 }
 
@@ -288,8 +284,6 @@ void AShadyportHouse::Check()
         FlushNetDormancy();
         Cycle.Alert.State=BayHeists::Alarm::Loud;
         AlertEnds=Now+90;
-        SirenEnds=AlertEnds;
-        OnRep_Alarm();
         ForceNetUpdate();
     }
     if (CloseAt>0 && Now>=CloseAt)
@@ -344,30 +338,6 @@ void AShadyportHouse::TestLockdown()
     }
 }
 #endif
-
-void AShadyportHouse::OnRep_Alarm()
-{
-    GetWorldTimerManager().ClearTimer(SirenTimer);
-    const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
-    const double Remaining=SirenEnds-(GS ? GS->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds());
-    if (Remaining<=0)
-    {
-        BayHeists::Audio::StopAlarm(Siren.Get());
-        Siren.Reset();
-        return;
-    }
-    SetActorLocation(SitePoint);
-    if (!Siren.IsValid()) Siren=BayHeists::Audio::StartAlarm(this);
-    GetWorldTimerManager().SetTimer(SirenTimer,this,&AShadyportHouse::OnRep_Alarm,float(Remaining+.02),false);
-}
-
-void AShadyportHouse::EndPlay(const EEndPlayReason::Type Reason)
-{
-    GetWorldTimerManager().ClearTimer(SirenTimer);
-    BayHeists::Audio::StopAlarm(Siren.Get());
-    Siren.Reset();
-    Super::EndPlay(Reason);
-}
 
 void AShadyportHouse::RefreshCode()
 {

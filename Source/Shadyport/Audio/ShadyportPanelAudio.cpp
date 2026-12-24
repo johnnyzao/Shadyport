@@ -16,7 +16,7 @@ namespace
     constexpr FImpactSet MaterialSets[]={
         {TEXT("Glass"),4,1.f,true}, {TEXT("Panel"),4,.55f,false},
         {TEXT("TyreHit"),4,2.f,true}, {TEXT("Lamp"),4,.78f,false},
-        {TEXT("Metal"),2,.72f,false}, {TEXT("Wood"),3,.76f,false},
+        {TEXT("Metal"),3,.72f,false}, {TEXT("Wood"),3,.76f,false},
         {TEXT("Brick"),3,.95f,false}, {TEXT("Stone"),3,.95f,false}
     };
     static_assert(UE_ARRAY_COUNT(MaterialSets)==BankCount);

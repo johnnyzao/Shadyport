@@ -6,6 +6,8 @@ namespace
 {
     // The files are at -20 LUFS. Both have bars of four beats: 4 in the opening, 20 in the theme.
     constexpr float Gain=.126f, PageGain=.63f, HitGain=.708f, FadeAway=1.2f, Ring=.9f;
+    // A click during the first pass of the opening cuts it short, so the two cross over a whole bar at the same tempo.
+    constexpr float FirstPass=12.632f, SoftIn=1.8f, SoftOut=3.2f;
     constexpr float OpeningBeats=60*16/12.632f, ThemeBeats=60*80/63.148f;
     double HitAt=-10;
 
@@ -38,6 +40,7 @@ void FShadyportMenuMusic::Begin(const UObject* Owner,bool bOpening)
     First.Reset(Make(Owner,bOpening ? TEXT("Music_MenuOpening") : TEXT("Music_MenuTheme")));
     bDue=false;
     RingOut=-1;
+    Heard=0;
     Page=Room=1;
     Level=-1;
     Play(Owner,First.Get(),bOpening ? .35f : .6f);
@@ -66,6 +69,7 @@ float FShadyportMenuMusic::ToSixteenth() const { return To(EQuartzCommandQuantiz
 void FShadyportMenuMusic::Tick(const UObject* Owner,float Dt,bool bNear)
 {
     if (!Playing()) return;
+    if (Opening()) Heard+=Dt;
     if (bDue && Opening())
     {
         // Too close to the line the theme could miss it, so it waits for the line to pass.
@@ -75,15 +79,16 @@ void FShadyportMenuMusic::Tick(const UObject* Owner,float Dt,bool bNear)
             bDue=false;
             RingOut=Wait;
             Tune.Reset(Make(Owner,TEXT("Music_MenuTheme")));
-            Play(Owner,Tune.Get(),0.f);
+            bSoft=Heard+Wait<FirstPass;
+            Play(Owner,Tune.Get(),bSoft ? SoftIn : 0.f);
             UQuartzClockHandle* Handle=Clock.Get();
             Handle->SetBeatsPerMinute(Owner,FQuartzQuantizationBoundary(EQuartzCommandQuantization::Bar),FOnQuartzCommandEventBP(),Handle,ThemeBeats);
-            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MUSIC theme in=%.2f"),Wait);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MUSIC theme in=%.2f soft=%d"),Wait,bSoft);
         }
     }
     else if (RingOut>=0 && (RingOut-=Dt)<0 && Loop.IsValid())
     {
-        if (Tune.IsValid()) { Loop->FadeOut(Ring,0.f); Loop->bAutoDestroy=true; Loop.Reset(); }
+        if (Tune.IsValid()) { Loop->FadeOut(bSoft ? SoftOut : Ring,0.f); Loop->bAutoDestroy=true; Loop.Reset(); }
     }
     Page=Toward(Page,bNear ? 1.f : PageGain,Dt,.4f);
     const bool bHit=FPlatformTime::Seconds()-HitAt<.3;

@@ -252,7 +252,6 @@ namespace
     void Leave(FShelf& Page)
     {
         Page.bOpen=false;
-        Page.Cues.Add({TEXT("Drum_Lap"),.13f});
     }
     int32 Under(FVector2D At)
     {

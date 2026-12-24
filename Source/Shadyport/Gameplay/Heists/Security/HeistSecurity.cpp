@@ -231,11 +231,6 @@ void AHeistSecurity::ApplyVault(uint8 OldPhase)
     DrillLight->SetVisibility(VaultPhase>=BayHeists::BankVault::Drilling);
     DrillLight->SetLightColor(DrillJammed() ? FLinearColor::Red :
         GoldReady() ? FLinearColor::Green : FLinearColor(1.f,.48f,.05f));
-    if (OldPhase==VaultPhase || (!DrillJammed() && !GoldReady()) || !ShadyportSfx::CanPlay(GetWorld())) return;
-    const auto* Listener=UGameplayStatics::GetPlayerPawn(this,0);
-    if (!Listener || FVector::DistSquared(Listener->GetActorLocation(),GetActorLocation())>FMath::Square(1800.)) return;
-    if (auto* Cue=ShadyportSfx::Load(DrillJammed() ? TEXT("Ping") : TEXT("Chime")))
-        UGameplayStatics::PlaySoundAtLocation(this,Cue,DrillLight->GetComponentLocation());
 }
 
 void AHeistSecurity::PublishVault()

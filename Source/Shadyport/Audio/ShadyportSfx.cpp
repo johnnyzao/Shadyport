@@ -152,7 +152,8 @@ namespace ShadyportSfx
             if (Name.StartsWith(TEXT("PlateV1_")) || Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name.StartsWith(TEXT("Music_"))) return E::Music;
-            if (Name==TEXT("SFX_Harbour")) return E::Environment;
+            for (const TCHAR* Place : {TEXT("SFX_Harbour"),TEXT("Cave_Room"),TEXT("Cave_Steps"),TEXT("Cave_Door"),TEXT("Cave_Street")})
+                if (Name==Place) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
             if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Drum_")) || Name.StartsWith(TEXT("Booking_")) || Name.StartsWith(TEXT("Cave_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime") || Name==TEXT("InventoryTransfer")) return E::Interface;
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
@@ -222,8 +223,7 @@ namespace ShadyportSfx
         bool bBasement=false;
         bool HasQuietTake(const FString& Name)
         {
-            for (const TCHAR* Start : {TEXT("Cave_Panel"),TEXT("Drum_Turn"),TEXT("Drum_Tab"),TEXT("Drum_Value"),TEXT("Drum_Start"),
-                TEXT("Drum_Lap"),TEXT("Drum_Target"),TEXT("Drum_Fire")}) if (Name.StartsWith(Start)) return true;
+            for (const TCHAR* Start : {TEXT("Cave_Panel"),TEXT("Drum_Turn")}) if (Name.StartsWith(Start)) return true;
             return false;
         }
     }
@@ -450,7 +450,6 @@ namespace ShadyportSfx
                 Play(2.04f,TEXT("Cinema10_head_01"),1.05f);
                 Play(2.118f,SeriesVoices[0],.59f);
                 Play(2.13f,TEXT("GT_Crash"),.54f);
-                Play(2.34f,TEXT("SFX_CaseBounce"),.57f);
                 Play(3.8f,TEXT("Hard1"),.21f);
                 Play(4.2f,TEXT("Equip"),.68f);
             }
@@ -566,16 +565,13 @@ namespace ShadyportSfx
                 Play(1.6f,TEXT("Step1"),.18f);
                 Play(2.f,TEXT("Step2"),.18f);
                 Play(4.85f,TEXT("Purchase"),.28f);
-                Play(3.3f,TEXT("SFX_CaseThrow"),.6f);
                 Play(4.1f,TEXT("GT_Crash"),.6f);
-                Play(5.3f,TEXT("SFX_Harbour"),.1f);
                 Play(6.6f,TEXT("EngineLoop"),.25f);
             }
             else
             {
                 if (bSuite) Play(.4f,TEXT("SFX_MenuMove"),.36f);
                 Play(bSuite ? 1.f : .4f,TEXT("Lambda0_shot0_0"),1.05f);
-                if (bSuite) Play(2.4f,TEXT("SFX_Harbour"),.1f);
                 if (bCombat)
                 {
                     Play(1.7f,TEXT("Lambda0_wall_0"),.55f);
@@ -605,12 +601,8 @@ namespace ShadyportSfx
         constexpr FMenuSound MenuSounds[]={
             {nullptr,0,0},
             {TEXT("Drum_Turn"),4,.12f},
-            {TEXT("Drum_Tab"),2,.12f},
-            {TEXT("Drum_Value"),3,.1f},
-            {TEXT("Drum_Start"),2,.13f},
-            {TEXT("Drum_Lap"),1,.13f},
-            {TEXT("Drum_Target"),1,.13f},
-            {TEXT("Drum_Fire"),2,.13f},
+            // Tab, Value, Latch, Back, Place and Fire are silent since 24 December 2026.
+            {nullptr,0,0},{nullptr,0,0},{nullptr,0,0},{nullptr,0,0},{nullptr,0,0},{nullptr,0,0},
             {TEXT("Drum_Notice"),1,.13f}
         };
         static_assert(UE_ARRAY_COUNT(MenuSounds)==int32(EMenu::Count));
@@ -631,21 +623,22 @@ namespace ShadyportSfx
         if (!bBasement) return;
         const FString Heard(Name);
         for (const TCHAR* Heavy : {TEXT("Cave_Ring"),TEXT("Cave_StoreOpen"),TEXT("Cave_StoreShut"),TEXT("Cave_StoreStamp"),
-            TEXT("Cave_GuildDoor"),TEXT("Cave_PanelShut"),TEXT("Drum_Fire")})
+            TEXT("Cave_GuildDoor"),TEXT("Cave_PanelShut")})
             if (Heard.StartsWith(Heavy)) { FShadyportMenuMusic::GiveWay(); break; }
     }
 
     void Menu(const UObject* Owner,EMenu Cue,bool bTravelling)
     {
-        if (Cue==EMenu::None || !CanPlay(Owner->GetWorld())) return;
+        const auto& Sound=MenuSounds[int32(Cue)];
+        // Moving over the lines is silent in the basement.
+        if (!Sound.Takes || (bBasement && Cue==EMenu::Move) || !CanPlay(Owner->GetWorld())) return;
         // A drag or a fast pointer keeps a readable rhythm.
         static double Last[int32(EMenu::Count)]={};
         const double Now=FPlatformTime::Seconds();
-        if (Now-Last[int32(Cue)]<(Cue==EMenu::Value ? .05 : .03)) return;
+        if (Now-Last[int32(Cue)]<.03) return;
         Last[int32(Cue)]=Now;
         // The takes follow each other, so the same one never repeats.
         static int32 Turn=0;
-        const auto& Sound=MenuSounds[int32(Cue)];
         PlayMenu(Owner,*MenuTake(Cue,Turn++%Sound.Takes),Sound.Gain,bTravelling);
     }
 

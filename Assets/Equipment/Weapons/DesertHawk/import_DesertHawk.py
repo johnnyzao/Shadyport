@@ -25,8 +25,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-deserthawkverify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_DesertHawk_Shot'): HERE / 'Audio/Approved/DesertHawk_Shot.wav',
-    (FOLDER, 'Shipyard_DesertHawk_Empty'): HERE / 'Audio/Approved/DesertHawk_Empty.wav',
+    (FOLDER, 'Shipyard_DesertHawk_Shot'): HERE / 'Audio/Chosen/DesertHawk_Shot.wav',
+    (FOLDER, 'Shipyard_DesertHawk_Empty'): HERE / 'Audio/Chosen/DesertHawk_Empty.wav',
     (FOLDER, 'Shipyard_DesertHawk_Reload'): HERE / 'Audio/Approved/DesertHawk_Reload.wav',
 }
 

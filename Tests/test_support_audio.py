@@ -13,7 +13,7 @@ class SupportBank(unittest.TestCase):
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = list(csv.DictReader(file, delimiter=';'))
         new = [r for r in rows if r['Estado'] in ('Apoio V2', 'Arquivo V2')]
-        self.assertEqual(len(new), 28)
+        self.assertEqual(len(new), 30)
         self.assertEqual(len({r['Pacote Unreal'] for r in rows}), len(rows))
         bank = ROOT / 'Assets/Shared/Audio/SupportV2'
         self.assertEqual({ROOT / r['Fonte WAV'] for r in new}, set(bank.glob('*.wav')))

@@ -33,7 +33,9 @@ It plays once when the tyre goes from good to punctured, at the position of the 
 
 ## Shot on an intact tyre
 
-`TyreHit1` to `TyreHit4` are the first 80 ms of the impacts approved in [PaineisV4](../PanelsV4), `Tyre1` to `Tyre4`. Only the hit on the rubber remains, with no change of volume or timbre. The cut falls in silence, before the puncture and the air release. The originals stay in the archive. The origin of these four is that of the PaineisV4 bank, not ElevenLabs.
+Replaced on 24 December 2026 by the ElevenLabs take the player chose (`eleven_text_to_sound_v3`), in four variations of 0.4 s. Import only these with `-only=TyreHit`.
+
+Until then, `TyreHit1` to `TyreHit4` were the first 80 ms of the impacts approved in [PaineisV4](../PanelsV4), `Tyre1` to `Tyre4`. Only the hit on the rubber remains, with no change of volume or timbre. The cut falls in silence, before the puncture and the air release. The originals stay in the archive. The origin of these four is that of the PaineisV4 bank, not ElevenLabs.
 
 ## Licence of the ElevenLabs sounds
 

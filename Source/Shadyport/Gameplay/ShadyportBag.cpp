@@ -47,8 +47,6 @@ void AShadyportGameMode::Throw(AShadyportCharacter* Player,int32 ExpectedRevisio
     GS->bFlying=true;
     Holder.Reset();
     Publish();
-    GS->LastBounceAudio=-1.0;
-    GS->CaseSound(ShadyportSfx::Throw,GS->Bag);
 }
 void AShadyportGameMode::Store(AShadyportCar* Car)
 {
@@ -74,7 +72,6 @@ void AShadyportGameMode::Store(AShadyportCar* Car)
     Car->bOpen=false;
     Car->ForceNetUpdate();
     Publish();
-    GS->CaseSound(ShadyportSfx::Catch,GS->Bag);
 }
 void AShadyportGameMode::ReleaseCargo(AShadyportCar* Car)
 {
@@ -208,11 +205,6 @@ void AShadyportGameMode::AdvanceBag(float Dt)
                 const FVector Relative=Flight-Surface;
                 Flight=Surface+Relative.MirrorByVector(Normal)*.39;
                 Settle=!Target && Normal.Z>.7 && Flight.Size()<200;
-                if (-FVector::DotProduct(Relative,Normal)>260 && Now-GS->LastBounceAudio>=.18)
-                {
-                    GS->LastBounceAudio=Now;
-                    GS->CaseSound(ShadyportSfx::Bounce,GS->Bag);
-                }
 #if !UE_BUILD_SHIPPING
                 if (bBalcony && Target) ++MetalHits;
                 if (bBalcony && (!Target || MetalHits==1))

@@ -12,12 +12,14 @@ Selection approved on 14 December 2026. The folder contains 64 local mono 16-bit
 | Jump | Lastro | 340 ms | 0.44 |
 | Land | Lastro | 440 ms | 0.52 to 0.72 |
 | Equip | Mola limpa | 360 ms | 0.68 |
-| Pack | Mola limpa | 330 ms | 0.27 |
+| Pack | ElevenLabs, replaced on 24 December 2026 | 446 to 495 ms | 0.27 |
 | Stop | Mola limpa | 270 ms | 0.18 |
 
-The gains apply outside the WAVs. In Equip, the cut occupies the 160–260 ms interval from the trigger. In Pack, it starts at 70 ms. In Stop, the closure comes before the final footfall at 164 ms. The viewer pre-roll belongs only to the demonstration.
+The gains apply outside the WAVs. In Equip, the cut occupies the 160–260 ms interval from the trigger. In Stop, the closure comes before the final footfall at 164 ms. The viewer pre-roll belongs only to the demonstration.
 
 ## Origin and reproduction
+
+Pack no longer comes from the layers below. The player chose it on 24 December 2026: one ElevenLabs take (`eleven_text_to_sound_v3`) in eight takes less than a semitone apart, 24 kHz. Import only these with `-only=M12_Pack`.
 
 The user chose the gestures. The local editing and synthesis were done by Codex from FUGA's SupportV3/Sources.zip, including paving, dune, path and sole, and from synthesis layers of friction and resonance. The Stable Audio 3 Small SFX Base parameters are in the JSON files of Sources.zip. The selection excludes the rejected ElevenLabs takes, voices, music and archive mixes.
 

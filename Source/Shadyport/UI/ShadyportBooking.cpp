@@ -2,22 +2,18 @@
 #include "ShadyportFonts.h"
 #include "ShadyportNametags.h"
 #include "ShadyportSavedFile.h"
-#include "ShadyportSfx.h"
 #include "ShadyportText.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
-#include "Components/AudioComponent.h"
 #include "FileMediaSource.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
-#include "Kismet/GameplayStatics.h"
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
-#include "Sound/SoundWave.h"
 #include "UnrealClient.h"
 #include "UObject/Package.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -33,12 +29,10 @@ namespace
     // Film timeline, in seconds of Booking.mp4 (24 fps, 540 frames). Shot 8 of the study is now the coin of the menu opening.
     constexpr double Fps=24, Detail=4.5, Look=7.5, NameShot=11.5, Front=14.5, Side=16.5, Leave=19.0, FilmEnd=22.5;
     constexpr double NamerAt=NameShot+1.9, Hold=Front-2/Fps, FadeOut=.6;
-    // Moment of the loudest sample of each wave, so the peak lands on the action (Tools/Booking/import_booking.py).
-    constexpr float FlashPeak=3.4868f, LetterPeak=.0759f, SwitchPeak=.0104f, WhooshPeak=.7602f;
     // Box of the name on the board texture, in the units of the browser study (1000x219, 150 px letters).
 
-    enum ECue : int32 { Cell, Tubes, HumOn, SlateOn, SubNext, SlateOff, SubChin, Clear1, Clear2, SubName, Namer,
-        FrontFlash, SubFront, Pop1, SideFlash, Pop2, Clear3, SubFree, Switch1, Switch2, Whoosh };
+    enum ECue : int32 { SlateOn, SubNext, SlateOff, SubChin, Clear1, Clear2, SubName, Namer,
+        FrontFlash, SubFront, Pop1, SideFlash, Pop2, Clear3, SubFree, ClearLast };
 
     FString File() { return ShadyportSavedFile::Find(FPaths::ProjectSavedDir(),TEXT("Booking.ini"),TEXT("Ficha.ini")); }
 
@@ -79,9 +73,9 @@ FString FShadyportBooking::StoredName()
 
 FShadyportBooking::FShadyportBooking(UObject* InOwner) : Owner(InOwner)
 {
-    Cues={{0,Cell},{.4,Tubes},{.96,HumOn},{1.2,SlateOn},{2.3,SubNext},{Detail,SlateOff},{Detail+.3,SubChin},{Look,Clear1},
+    Cues={{1.2,SlateOn},{2.3,SubNext},{Detail,SlateOff},{Detail+.3,SubChin},{Look,Clear1},
         {NameShot,Clear2},{NameShot+.2,SubName},{NamerAt,Namer},{Front,FrontFlash},{Front+.05,SubFront},{Front+1,Pop1},
-        {Side,SideFlash},{Side+1.583,Pop2},{Leave,Clear3},{Leave+.15,SubFree},{Leave+.875,Switch1},{Leave+1.62,Switch2},{Leave+2.1,Whoosh}};
+        {Side,SideFlash},{Side+1.583,Pop2},{Leave,Clear3},{Leave+.15,SubFree},{Leave+2.1,ClearLast}};
     Player.Reset(NewObject<UMediaPlayer>(GetTransientPackage()));
     Player->PlayOnOpen=true;
     Player->SetLooping(false);
@@ -122,8 +116,6 @@ FShadyportBooking::FShadyportBooking(UObject* InOwner) : Owner(InOwner)
 
 FShadyportBooking::~FShadyportBooking()
 {
-    if (Music.IsValid()) Music->Stop();
-    if (Hum.IsValid()) Hum->Stop();
     if (Player.IsValid()) Player->Close();
 }
 
@@ -189,11 +181,7 @@ void FShadyportBooking::Tick(float Dt)
         bHeld=true;
     }
     if (Time>=FilmEnd-1/Fps || (Prev>Leave+3 && !Player->IsPlaying()))
-    {
         EndAt=Clock;
-        Loop(Music,TEXT("Booking_Music"),.35f,false,1.2f);
-        Loop(Hum,TEXT("Booking_Hum"),.2f,false,.15f);
-    }
 }
 
 void FShadyportBooking::Fire(int32 Id)
@@ -201,64 +189,20 @@ void FShadyportBooking::Fire(int32 Id)
     const auto Say=[this](const TCHAR* Line){ Sub=Line; SubAt=Clock; };
     switch (Id)
     {
-    case Cell: Sfx(TEXT("Booking_Cell"),0.f); Loop(Music,TEXT("Booking_Music"),.35f,true,0); break;
-    case Tubes: Sfx(TEXT("Booking_Tubes"),0.f); break;
-    case HumOn: Loop(Hum,TEXT("Booking_Hum"),.2f,true,0); break;
     case SlateOn: SlateAt=Clock; break;
     case SubNext: Say(TEXT("Next.")); break;
     case SlateOff: SlateOffAt=Clock; Sub.Reset(); break;
     case SubChin: Say(TEXT("Chin up. Eyes on the lens.")); break;
-    case Clear1: case Clear2: case Clear3: Sub.Reset(); break;
+    case Clear1: case Clear2: case Clear3: case ClearLast: Sub.Reset(); break;
     case SubName: Say(TEXT("Name. Letters on the board.")); break;
     case Namer: bNamer=!bSigned; if (bNamer) Sub.Reset(); break;
-    case FrontFlash: Sub.Reset(); bNamer=false; Sfx(TEXT("Booking_Flash"),1.f); break;
+    case FrontFlash: Sub.Reset(); bNamer=false; break;
     case SubFront: Say(TEXT("Front.")); break;
     case Pop1: case Pop2: FlashAt=Clock; break;
-    case SideFlash: Say(TEXT("Turn left.")); Sfx(TEXT("Booking_Flash"),1.583f); break;
+    case SideFlash: Say(TEXT("Turn left.")); break;
     case SubFree: Say(TEXT("You're free to go. For now.")); break;
-    case Switch1: Sfx(TEXT("Booking_Switch"),.03f); break;
-    case Switch2: Sfx(TEXT("Booking_Switch"),.03f); Loop(Hum,TEXT("Booking_Hum"),.2f,false,.15f); break;
-    case Whoosh: Sub.Reset(); Sfx(TEXT("Booking_Whoosh"),.6f); break;
     default: break;
     }
-}
-
-namespace
-{
-    USoundWave* Wave(const TCHAR* Name)
-    {
-        auto* W=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Audio/Booking/%s.%s"),Name,Name),nullptr,LOAD_NoWarn);
-        ShadyportSfx::Route(W);
-        return W;
-    }
-
-    float Peak(const TCHAR* Name)
-    {
-        const FString N(Name);
-        return N==TEXT("Booking_Flash") ? FlashPeak : N==TEXT("Booking_Letter") ? LetterPeak : N==TEXT("Booking_Switch") ? SwitchPeak
-            : N==TEXT("Booking_Whoosh") ? WhooshPeak : 0.f;
-    }
-}
-
-// Lead is how long before the peak the sound starts, so the peak falls on the action.
-void FShadyportBooking::Sfx(const TCHAR* Cue,float Lead,float Volume)
-{
-    UObject* O=Owner.Get();
-    if (!O || !ShadyportSfx::CanPlay(O->GetWorld())) return;
-    if (auto* W=Wave(Cue)) UGameplayStatics::PlaySound2D(O,W,Volume,1.f,FMath::Max(0.f,Peak(Cue)-Lead));
-}
-
-void FShadyportBooking::Loop(TStrongObjectPtr<UAudioComponent>& Slot,const TCHAR* Cue,float Volume,bool bOn,float Fade)
-{
-    UObject* O=Owner.Get();
-    if (!bOn)
-    {
-        if (Slot.IsValid()) Slot->FadeOut(Fade,0.f);
-        Slot.Reset();
-        return;
-    }
-    if (Slot.IsValid() || !O || !ShadyportSfx::CanPlay(O->GetWorld())) return;
-    if (auto* W=Wave(Cue)) Slot.Reset(UGameplayStatics::SpawnSound2D(O,W,Volume,1.f,0.f,nullptr,false,false));
 }
 
 bool FShadyportBooking::NameOk() const
@@ -273,7 +217,6 @@ void FShadyportBooking::Type(TCHAR C)
     if (!bNamer || bSigned || Name.Len()>=ShadyportNametags::MaxName) return;
     if (!((FChar::IsAlnum(C) && C<128) || C=='_' || C=='-')) return;
     Name.AppendChar(C);
-    Sfx(TEXT("Booking_Letter"),.03f,.7f);
 }
 
 void FShadyportBooking::Sign()
@@ -281,7 +224,6 @@ void FShadyportBooking::Sign()
     if (!bNamer || bSigned || !NameOk()) return;
     bSigned=true;
     bNamer=false;
-    Sfx(TEXT("Booking_Letter"),.03f,.7f);
     if (!FCString::Strifind(FCommandLine::Get(),TEXT("-ShadyportBookingProbe=")))
         FFileHelper::SaveStringToFile(FString::Printf(TEXT("Name=%s\n"),*Name),*File());
     if (bHeld)
@@ -294,11 +236,9 @@ void FShadyportBooking::Sign()
 void FShadyportBooking::Seek(double Seconds)
 {
     Player->Seek(FTimespan::FromSeconds(Seconds));
-    // Skipped cues leave the loops running and the frame clean.
+    // Skipped cues leave the frame clean.
     NextCue=0;
     while (Cues.IsValidIndex(NextCue) && Cues[NextCue].At<Seconds) ++NextCue;
-    Loop(Music,TEXT("Booking_Music"),.35f,true,0);
-    if (Seconds<Leave+1.62) Loop(Hum,TEXT("Booking_Hum"),.2f,true,0);
     Sub.Reset();
     SlateOffAt=Clock;
 }
@@ -311,7 +251,7 @@ void FShadyportBooking::Key(const FKey& K)
     else if (K==EKeys::Escape)
     {
         if (!bSigned && Time<NamerAt) Seek(NamerAt);
-        else if (bSigned) { EndAt=Clock; Loop(Music,TEXT("Booking_Music"),.35f,false,1.2f); Loop(Hum,TEXT("Booking_Hum"),.2f,false,.15f); }
+        else if (bSigned) EndAt=Clock;
     }
 }
 

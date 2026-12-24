@@ -395,7 +395,6 @@ namespace
         if (Page.View.Open>=1) Rest(Page);
         Page.bLeave=false;
         Page.bOpen=false;
-        if (Page.View.Open<=0) Page.Cues.Add({TEXT("Drum_Lap"),.13f});
     }
 
     struct FWord { const TCHAR* Key; const TCHAR* Action; };

@@ -7,7 +7,7 @@
 namespace
 {
     // One finished mix per actual server duration. Never pitch-shift the repeating gestures.
-    struct FSliceClip { int32 Item, Tenths, Family; const TCHAR* Stem; const TCHAR* Folder; int32 Takes=3; };
+    struct FSliceClip { int32 Item, Tenths, Family; const TCHAR* Stem; const TCHAR* Folder; int32 Takes=3; float Gain=.14f; };
     constexpr int32 MaxTakes=3;
     constexpr FSliceClip SliceClips[]={
         // Cocaine: the approved Discreta sniff, two takes that alternate. The sniff starts at 1.20 s, fist at the nose.
@@ -15,12 +15,12 @@ namespace
         // Pills, medkit and plate: only the main actions, with silence between them.
         {ShadyportTrade::Pills,20,2,TEXT("Pills"),TEXT("Consumables")}, {ShadyportTrade::Pills,25,2,TEXT("Pills"),TEXT("Consumables")},
         {ShadyportTrade::MedicKit,50,4,TEXT("Kit"),TEXT("Consumables")}, {ShadyportTrade::MedicKit,55,4,TEXT("Kit"),TEXT("Consumables")},
-        {ShadyportTrade::RepairKit,60,5,TEXT("RepairKit"),TEXT("WeaponGesture")}, {ShadyportTrade::RepairKit,65,5,TEXT("RepairKit"),TEXT("WeaponGesture")},
+        {ShadyportTrade::RepairKit,60,5,TEXT("RepairKit"),TEXT("WeaponGesture"),3,.08f}, {ShadyportTrade::RepairKit,65,5,TEXT("RepairKit"),TEXT("WeaponGesture"),3,.08f},
         // ADREX and ORVEX: the cap between the teeth and the gulp.
         {ShadyportTrade::Adrenaline,25,3,TEXT("Drink"),TEXT("Consumables")},
         // Syringe while knocked: the needle and the plunger. A new hold resumes from the saved progress.
         {ShadyportTrade::Syringe,40,1,TEXT("Syringe"),TEXT("Consumables")},
-        {ShadyportTrade::Plate,20,6,TEXT("Plate"),TEXT("Consumables")}, {ShadyportTrade::Harbor,20,7,TEXT("Vest"),TEXT("WeaponGesture")}
+        {ShadyportTrade::Plate,20,6,TEXT("Plate"),TEXT("Consumables")}, {ShadyportTrade::Harbor,20,7,TEXT("Vest"),TEXT("WeaponGesture"),3,.11f}
     };
 }
 
@@ -84,5 +84,5 @@ void AShadyportCharacter::UpdateConsumeAudio()
     AudioUseGroup=Group;
     if (auto* Cue=ConsumeBank[Group*MaxTakes+Last-1].Get())
         // Well under the shots and reloads: the master limiter evens out anything louder.
-        ConsumeVoice=UGameplayStatics::SpawnSound2D(this,Cue,.14f,1.f,float(Age));
+        ConsumeVoice=UGameplayStatics::SpawnSound2D(this,Cue,SliceClips[Group].Gain,1.f,float(Age));
 }

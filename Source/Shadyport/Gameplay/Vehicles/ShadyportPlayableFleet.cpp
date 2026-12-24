@@ -551,11 +551,17 @@ void AShadyportCar::MoveFleetParts(float Dt)
         double Open[4]={};
         for (int32 I=0;I<3;++I)
         {
-            if (Riders!=DoorRiders && Occupied[I]!=DoorOccupied[I]) DoorTime[I]=1.f;
-            DoorOccupied[I]=Occupied[I];
-            DoorTime[I]=FMath::Max(0.f,DoorTime[I]-Dt);
-            const float Swing=FMath::Sin(PI*DoorTime[I]);
             const bool Left=I==0 || (I==2 && bRearAccessLeft);
+            if (Riders!=DoorRiders && Occupied[I]!=DoorOccupied[I])
+            {
+                DoorTime[I]=1.f;
+                SoundSideDoor(!Left,true);
+            }
+            DoorOccupied[I]=Occupied[I];
+            const bool Moving=DoorTime[I]>0.f;
+            DoorTime[I]=FMath::Max(0.f,DoorTime[I]-Dt);
+            if (Moving && DoorTime[I]==0.f) SoundSideDoor(!Left,false);
+            const float Swing=FMath::Sin(PI*DoorTime[I]);
             double& Leaf=Open[I==2 ? (Leaves==4 ? 2 : 0)+(Left ? 0 : 1) : I];
             Leaf=FMath::Max(Leaf,60.*Swing*Swing);
         }

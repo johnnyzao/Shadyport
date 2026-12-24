@@ -24,8 +24,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-r880verify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_R880_Shot'): HERE / 'Audio/shot_02.wav',
-    (FOLDER, 'Shipyard_R880_Empty'): HERE / 'Audio/empty_01.wav',
+    (FOLDER, 'Shipyard_R880_Shot'): HERE / 'Audio/Chosen/R880_Shot.wav',
+    (FOLDER, 'Shipyard_R880_Empty'): HERE / 'Audio/Chosen/R880_Empty.wav',
 }
 
 

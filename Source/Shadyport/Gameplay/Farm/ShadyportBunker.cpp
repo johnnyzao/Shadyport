@@ -304,7 +304,6 @@ void FShadyportBunker::BuildRoom(UWorld& World)
         Haze->RegisterComponent();
     }
     Art.Loop(TEXT("EngineLoop"),Layout.Panel()+FVector(0,0,90),.016f,.53f,145);
-    Art.Loop(TEXT("SFX_Harbour"),{-845,0,230},.046f,.92f,480);
 }
 
 void FShadyportBunker::LeaveRoom()

@@ -190,29 +190,6 @@ void AShadyportGameState::BeginPlay()
     SetActorHiddenInGame(false);
     SetNetUpdateFrequency(50);
     if (FApp::CanEverRender()) PrepareEffects();
-    if (ShadyportSfx::CanPlay(GetWorld()))
-    {
-        for (const TCHAR* Name : {TEXT("Siren"),TEXT("Horn")})
-            RoundSounds.Add(ShadyportSfx::Load(Name));
-        for (const TCHAR* Name : {TEXT("SFX_CaseThrow"),TEXT("SFX_CaseCatch"),TEXT("SFX_CaseBounce")})
-            CaseSounds.Add(ShadyportSfx::Load(Name));
-        if (auto* Waves=ShadyportSfx::Load(TEXT("SFX_Harbour")))
-        {
-            HarbourAudio=UGameplayStatics::SpawnSound2D(this,Waves,.045f);
-            if (HarbourAudio)
-            {
-                GetWorldTimerManager().SetTimer(HarbourTimer,FTimerDelegate::CreateWeakLambda(this,[this](){
-                    const auto* PC=GetWorld()->GetFirstPlayerController();
-                    if (!HarbourAudio || !PC || !PC->IsLocalController()) return;
-                    FVector Listener;
-                    FRotator Rotation;
-                    PC->GetPlayerViewPoint(Listener,Rotation);
-                    const float Near=FMath::Clamp(1.f-float(FVector::Dist2D(Listener,bCity && !Block ? ShadyportPort::Destination(GetWorld(),Listener) : Pier))/12000.f,0.f,1.f);
-                    HarbourAudio->SetVolumeMultiplier(FMath::Lerp(.045f,.22f,Near));
-                }),.5f,true);
-            }
-        }
-    }
     if (Block && Block->Shop.bLab) return;
     CaseVisual=ShadyportShapes::BagModel(this,Bag);
     auto* Safe=ShadyportShapes::SafeModel(this,Block ? FShadyportBlock::Vault : ShadyportMaps::Vault(GetWorld()));
@@ -247,10 +224,6 @@ void AShadyportGameState::BeginPlay()
     }
     GetWorldTimerManager().SetTimer(VisualTimer, FTimerDelegate::CreateWeakLambda(this,[this,Safe,Seal](){
         FVector Location=Bag;
-        const int32 Sound=bLastLocked && !bLocked ? 0 : -1;
-        bLastLocked=bLocked;
-        if (RoundSounds.IsValidIndex(Sound) && RoundSounds[Sound])
-            UGameplayStatics::PlaySound2D(this,RoundSounds[Sound],.66f);
         bool bShow=true;
         if (Courier)
         {
@@ -266,21 +239,6 @@ void AShadyportGameState::BeginPlay()
         if (!Visible) return;
         CaseVisual->SetWorldLocationAndRotation(Location,FRotator(0,BagYaw,0));
     }),.016f,true);
-}
-
-void AShadyportGameState::CaseSound_Implementation(uint8 Cue,FVector_NetQuantize At)
-{
-    if (!CaseSounds.IsValidIndex(Cue) || !CaseSounds[Cue]) return;
-    const auto* PC=GetWorld()->GetFirstPlayerController();
-    if (!PC || !PC->IsLocalController()) return;
-    const auto* Runner=Cast<AShadyportCharacter>(PC->GetPawn());
-    if (Cue==ShadyportSfx::Catch && Runner && !Runner->bConfirmSound) return;
-    FVector Listener;
-    FRotator Rotation;
-    PC->GetPlayerViewPoint(Listener,Rotation);
-    const float Distance=float(FVector::Dist(Listener,At));
-    const float Gain=.75f*FMath::Clamp((4200.f-Distance)/3200.f,0.f,1.f);
-    if (Gain>.01f) UGameplayStatics::PlaySoundAtLocation(this,CaseSounds[Cue],At,Gain);
 }
 
 AShadyportGameMode::AShadyportGameMode()

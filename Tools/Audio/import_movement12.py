@@ -3,6 +3,7 @@ from array import array
 import hashlib
 import io
 from pathlib import Path
+import re
 import tempfile
 import wave
 import zipfile
@@ -28,6 +29,10 @@ CUES = {
     for surface, floor in (("Hard", "duro"), ("Sand", "areia"))
     for take in range(1, 5)
 }
+# Pack was replaced on 24 December 2026 and no longer comes from the archive of layers.
+for name in [name for name in CUES if "_Pack_" in name]:
+    with wave.open(str(BANK / f"{name}.wav"), "rb") as clip:
+        CUES[name] = (None, clip.getnframes())
 
 
 def read_pcm(stream, count):
@@ -48,6 +53,9 @@ def build(approved):
     lines = []
     with zipfile.ZipFile(approved) as archive:
         for name, (key, count) in CUES.items():
+            if key is None:
+                lines.append(f"{hashlib.sha256((BANK / f'{name}.wav').read_bytes()).hexdigest()}  {name}.wav")
+                continue
             tracks = []
             for layer in ("sola", "roupa", "equipamento"):
                 path = f"{layer}/{key}.wav"
@@ -110,9 +118,12 @@ def verify(sound, expected, folder):
 def run_unreal():
     expected = originals()
     verify_only = "-shadyportverifymovimento12" in ue.SystemLibrary.get_command_line().lower()
+    # -only=M12_Pack touches the names that start like that. Every asset is still verified.
+    only = re.search(r"-only=(\w+)", ue.SystemLibrary.get_command_line())
+    chosen = [name for name in CUES if not only or name.startswith(only[1])]
     if not verify_only:
         tasks = []
-        for name in CUES:
+        for name in chosen:
             task = ue.AssetImportTask()
             task.filename = str(BANK / f"{name}.wav")
             task.destination_path = DEST
@@ -120,7 +131,7 @@ def run_unreal():
             task.save = False
             tasks.append(task)
         ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
-        for task, name in zip(tasks, CUES):
+        for task, name in zip(tasks, chosen):
             if f"{DEST}/{name}.{name}" not in task.imported_object_paths:
                 raise RuntimeError(f"Import failed: {name}")
     assets = []
@@ -129,7 +140,7 @@ def run_unreal():
     with tempfile.TemporaryDirectory(dir=ROOT / "output", prefix="movimento12-pcm-") as temp:
         for name, samples in expected.items():
             sound = ue.EditorAssetLibrary.load_asset(f"{DEST}/{name}")
-            if not verify_only:
+            if not verify_only and name in chosen:
                 sound.set_editor_property("looping", False)
                 sound.set_editor_property("volume", 1.0)
                 sound.set_editor_property("pitch", 1.0)
@@ -141,7 +152,7 @@ def run_unreal():
             assets.append(sound)
     if not verify_only:
         for sound in assets:
-            if not ue.EditorAssetLibrary.save_loaded_asset(sound, only_if_is_dirty=False):
+            if sound.get_name() in chosen and not ue.EditorAssetLibrary.save_loaded_asset(sound, only_if_is_dirty=False):
                 raise RuntimeError(f"Cannot save {sound.get_name()}")
     ue.log(f"MOVIMENTO12 PASS count={len(assets)} verify_only={verify_only} "
            f"samples={sum(map(len, expected.values()))} max_delta={max_delta} changed={changed}")

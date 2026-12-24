@@ -24,8 +24,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-vx9verify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_VX9_Shot'): HERE / 'Audio/Proposals/VX9_Shot_03_Bolt.wav',
-    (FOLDER, 'Shipyard_VX9_Empty'): HERE / 'Audio/VX9_Empty.wav',
+    (FOLDER, 'Shipyard_VX9_Shot'): HERE / 'Audio/Chosen/VX9_Shot.wav',
+    (FOLDER, 'Shipyard_VX9_Empty'): HERE / 'Audio/Chosen/VX9_Empty.wav',
     (FOLDER, 'Shipyard_VX9_Reload'): HERE / 'Audio/Proposals/VX9_Reload_03_Magazine.wav',
 }
 

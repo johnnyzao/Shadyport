@@ -10,17 +10,19 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWaveProcedural.h"
 
-void ShadyportDoorAudio::Play(UWorld* World, const FVector& Position)
+void ShadyportDoorAudio::Play(UWorld* World, const FVector& Position, bool bOpening)
 {
     if (!IsValid(World) || World->GetNetMode() == NM_DedicatedServer ||
         !FApp::CanEverRender() || FParse::Param(FCommandLine::Get(), TEXT("NullRHI")) ||
         !World->AllowAudioPlayback()) return;
 
-    // Direto 01, mono PCM16, stored alongside the staged bonnet cues.
-    static TArray<uint8> Clip;
+    // Mono PCM16, stored alongside the staged bonnet cues.
+    static TArray<uint8> Clips[2];
+    TArray<uint8>& Clip = Clips[bOpening ? 1 : 0];
     if (Clip.IsEmpty())
     {
-        const FString File = FPaths::ProjectContentDir() / TEXT("Shadyport/Fleet/door-direct01.pcm");
+        const FString File = FPaths::ProjectContentDir() / TEXT("Shadyport/Fleet") /
+            (bOpening ? TEXT("door-open01.pcm") : TEXT("door-direct01.pcm"));
         if (!FFileHelper::LoadFileToArray(Clip, *File) || Clip.IsEmpty()) return;
     }
 

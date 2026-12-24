@@ -24,8 +24,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-px9sverify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_PX9S_Shot'): HERE / 'Audio/Approved/PX9S_Shot.wav',
-    (FOLDER, 'Shipyard_PX9S_Empty'): HERE / 'Audio/Approved/PX9S_ShotEmpty.wav',
+    (FOLDER, 'Shipyard_PX9S_Shot'): HERE / 'Audio/Chosen/PX9S_Shot.wav',
+    (FOLDER, 'Shipyard_PX9S_Empty'): HERE / 'Audio/Chosen/PX9S_Empty.wav',
 }
 
 

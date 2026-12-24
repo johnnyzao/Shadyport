@@ -24,8 +24,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-mx7verify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_MX7_Shot'): HERE / 'Audio/shot_bolt.wav',
-    (FOLDER, 'Shipyard_MX7_Empty'): HERE / 'Audio/empty_direct.wav',
+    (FOLDER, 'Shipyard_MX7_Shot'): HERE / 'Audio/Chosen/MX7_Shot.wav',
+    (FOLDER, 'Shipyard_MX7_Empty'): HERE / 'Audio/Chosen/MX7_Empty.wav',
 }
 
 

@@ -4,20 +4,18 @@
 #include "Styling/SlateBrush.h"
 #include "UObject/StrongObjectPtr.h"
 
-class UAudioComponent;
 class UFileMediaSource;
 class UMediaPlayer;
 class UMediaTexture;
 class UTextureRenderTarget2D;
 class UMaterialInstanceDynamic;
-class USoundWave;
 class FSlateWindowElementList;
 struct FGeometry;
 struct FKey;
 
 // Booking at the station: the cinematic of a profile's first entry. It plays before the Drum menu opening,
 // which is the game's loading screen, and hands over to it at the end of the exit shot.
-// The film was rendered in Blender (output/ficha-1217) and plays from Content/Movies/Booking.mp4 through Electra.
+// The film was rendered in Blender (output/ficha-1217) and plays from Content/Movies/Booking.mp4 through Electra. It has no sound since 24 December 2026.
 // The name typed on the board is written into the film by M_BookingFilm, through the board-coordinate pass under the picture.
 class FShadyportBooking
 {
@@ -45,7 +43,6 @@ private:
     TStrongObjectPtr<UMediaPlayer> Player;
     TStrongObjectPtr<UMediaTexture> Texture;
     TStrongObjectPtr<UFileMediaSource> Source;
-    TStrongObjectPtr<UAudioComponent> Music, Hum;
     FSlateBrush Film;
     // The name is lettered into RT_BookingName; M_BookingFilm writes it onto the board through the board-coordinate pass
     // rendered in Blender under the film, pixel by pixel, so it moves, blurs and hides behind the fingers with the board.
@@ -61,8 +58,6 @@ private:
 
     double Now() const;
     void Fire(int32 Id);
-    void Sfx(const TCHAR* Cue,float Lead,float Volume=.8f);
-    void Loop(TStrongObjectPtr<UAudioComponent>& Slot,const TCHAR* Cue,float Volume,bool bOn,float Fade);
     void Sign();
     void Seek(double Seconds);
     void Finish();

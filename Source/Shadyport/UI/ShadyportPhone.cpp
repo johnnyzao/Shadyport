@@ -236,13 +236,11 @@ namespace
     void Leave(FPhone& P)
     {
         P.bOpen=false;
-        P.Cues.Add({TEXT("Drum_Lap"),.13f});
     }
     void Choose(FPhone& P,int32 Line)
     {
         if (Line==P.Focus) return;
         P.Focus=Line;
-        P.Cues.Add({TEXT("Drum_Turn1"),.12f});
     }
     FVector2D LineAt(const FPhone& P,int32 Line) { return FMath::Lerp(P.Spot[FirstLine],P.Spot[LastLine],double(Line)/(Lines-1)); }
     int32 LineUnder(const FPhone& P,FVector2D At)

@@ -25,8 +25,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-mk4averify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_MK4A_Shot'): HERE / 'Audio/MK4A_Shot_EL04.wav',
-    (FOLDER, 'Shipyard_MK4A_Empty'): HERE / 'Audio/MK4A_Empty_EL01.wav',
+    (FOLDER, 'Shipyard_MK4A_Shot'): HERE / 'Audio/Chosen/MK4A_Shot.wav',
+    (FOLDER, 'Shipyard_MK4A_Empty'): HERE / 'Audio/Chosen/MK4A_Empty.wav',
 }
 
 

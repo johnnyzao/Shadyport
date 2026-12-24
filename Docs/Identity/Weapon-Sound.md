@@ -32,6 +32,16 @@ On the R-880 and the GR-12, the empty entry has an initial touch of its own. Use
 
 The AWX also plays `Shipyard_AWX_BoltCycle` after each shot with rounds left (24 December 2026): the bolt back at 0.79 s and closed at 1.03 s after the shot, at the gain of the reload. It is the approved `AWX_Bolt.wav` with its two contacts moved to the gesture, which the player preferred over five new ElevenLabs takes.
 
+### Shots and dry fire
+
+On 24 December 2026 the player chose the shot and the dry fire of the nine weapons. The sources are `Assets/Equipment/Weapons/<ID>/Audio/Chosen/<ID>_Shot.wav` and `<ID>_Empty.wav`, mono PCM16 at 48 kHz.
+
+- **Dry fire:** a short bright click and a quieter second one. One sound per class (assault rifles, pistols, submachine guns, shotguns, sniper), all at the same level in the game mix.
+- **Shot:** the previous shot with a deep body under the crack. MX7 and AWX have new ElevenLabs takes (`eleven_text_to_sound_v3`) instead. The KA-47 was redone the same day at the player's request: its earlier shot whole, with more depth under it and slightly softer highs. The MK4-A, R-880 and GR-12 then got the same treatment over their own earlier shots. The other five were compared with it and kept as they are.
+- The files already compensate the gain of each weapon and the compressor of the mix. Do not normalise them.
+- The player's own shot never drops when it hits or kills. That dip (5 dB on a hit, 12 dB on a kill) was removed at the player's request on 24 December 2026. Do not bring it back: if a confirmation gets covered, adjust the confirmation.
+- Import only these with `Tools/Audio/import_weapon_shots.py`. Add `-ShotsVerify` to only compare the packages with the sources.
+
 ### Importing and checking in Unreal
 
 The [reload importer](../../Assets/Weapons/Shipyard/Audio/Lambda/import_pulp.py) uses the Direto 06 ZIP and validates the nine names and their SHA-256 hashes. The internal names `Pulp_reload*` keep the links from the match and Dock 07 to the existing resources.

@@ -102,7 +102,7 @@ namespace
     {
         if (!Owner || !ShadyportSfx::CanPlay(Owner->GetWorld())) return;
         if (auto* Cue=ShadyportSfx::Load(TEXT("InventoryTransfer")))
-            UGameplayStatics::PlaySound2D(Owner,Cue,.55f,FMath::FRandRange(.97f,1.03f));
+            UGameplayStatics::PlaySound2D(Owner,Cue,.2f,FMath::FRandRange(.97f,1.03f));
     }
 
     int32 TargetCell(const FHit& Target,const FIntPoint& Offset)

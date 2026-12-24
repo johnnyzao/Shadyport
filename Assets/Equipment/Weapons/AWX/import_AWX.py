@@ -25,8 +25,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-awxverify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_AWX_Shot'): HERE / 'Audio/Approved/AWX_Shot.wav',
-    (FOLDER, 'Shipyard_AWX_Empty'): HERE / 'Audio/Approved/AWX_Empty.wav',
+    (FOLDER, 'Shipyard_AWX_Shot'): HERE / 'Audio/Chosen/AWX_Shot.wav',
+    (FOLDER, 'Shipyard_AWX_Empty'): HERE / 'Audio/Chosen/AWX_Empty.wav',
     (FOLDER, 'Shipyard_AWX_BoltCycle'): HERE / 'Audio/Approved/AWX_BoltCycle.wav',
 }
 # -AWXBoltSound imports only the bolt between shots and leaves every other asset alone.

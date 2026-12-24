@@ -21,7 +21,7 @@ class LighthouseAudio(unittest.TestCase):
         self.assertTrue({f'Lambda0_shot{i}_{j}' for i in range(7) for j in range(2)} <= names)
         self.assertTrue({f'Pulp_reload{i}' for i in range(7)} |
                         {'Pulp_reload2_empty', 'Pulp_reload6_empty'} <= names)
-        for folder, count in [('Laura1', 6), ('Materials11', 19)]:
+        for folder, count in [('Laura1', 6), ('Materials11', 20)]:
             self.assertEqual(len(list((BANK / folder).glob('*.uasset'))), count)
         for stem in ('Glass', 'Tyre'):
             self.assertEqual(len(list((BANK / 'PanelsV4').glob(stem + '*.uasset'))), 4)
@@ -44,7 +44,7 @@ class LighthouseAudio(unittest.TestCase):
         self.assertIn('SHADYPORT_AUDIO_PROBE done', text)
         cues = set(re.findall(r'SHADYPORT_LIGHTHOUSE cue=(\S+)', text))
         expected = {'EngineLoop', 'Direct11_body_01', 'SFX_MenuConfirm', 'Lambda0_shot0_0',
-                    'Cinema10_head_01', 'Series13_1', 'GT_Crash', 'SFX_CaseBounce', 'Hard1', 'Equip'}
+                    'Cinema10_head_01', 'Series13_1', 'GT_Crash', 'Hard1', 'Equip'}
         self.assertFalse(expected - cues, expected - cues)
         edges = [(float(db), float(t)) for db, t in
                  re.findall(r'SHADYPORT_LIGHTHOUSE motor_db=([-\d.]+) clock=([\d.]+)', text)]

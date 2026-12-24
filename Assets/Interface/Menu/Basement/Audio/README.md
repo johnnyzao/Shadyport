@@ -13,7 +13,7 @@ One background for every page of the main menu, approved by the player on 22 Dec
 | `Cave_StoreLatch`, `Open`, `Shut`, `Stamp`, `Coin`, `Pencil`, `Weapon`, `Tape`, `Tag`, `Return`, `Page`, `Pass` 1 to 3 | The hard case of the store, kit **Direto**, chosen by the player on 23 December 2026: latches, lid, stamp and coin of an accepted order, pencil of a refusal, weapon, favourite mark, tag, page and choice. Three takes of each, one after the other |
 | `Cave_PanelBreaker`, `Button`, `Lever` 1 to 3, `Cave_PanelPaper`, `Tape`, `Latch`, `Lamp`, `Stop`, `Shut` | The electrical panel of Settings: section breaker, button or click of a knob, switch, sheet of keys, tape, latch of the door, lamp, door against its stop and door closing. From the preview approved on 23 December 2026 |
 | `Cave_FileOpen`, `Cave_FileShut`, `Cave_FilePage` | The police file: cover up, cover down and a sheet of paper. The sounds of the approved preview, 15 dB lower to sit at the level of the other pages. The proven charge uses `Cave_Pencil` |
-| `Cave_ShelfTake`, `Wood`, `Metal`, `Glass`, `Lighter` | The shelf: an object leaving the board, put back on it by material, and the lighter that burns the file. The sounds of the approved preview, lowered to the level of the other pages |
+| `Cave_ShelfTake`, `Wood`, `Metal`, `Glass`, `Lighter` | The shelf: an object leaving the board, put back on it by material, and the lighter that burns the file. Chosen again by the player on 24 December 2026, all five at the same level |
 
 ## Fitted to the music
 
