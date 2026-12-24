@@ -12,7 +12,7 @@ Under review in Unreal 5.9, on 14 December 2026. The [inventory by package](Audi
 | Bag | CatchBag, SFX_CaseThrow, SFX_CaseCatch, SFX_CaseBounce | Showroom, throw, catch and bounce. |
 | Interface and training | SFX_MenuMove, SFX_MenuConfirm, Tap, Ping, Chime | Navigation, confirmation, MS_Pulse input and two responses of the training plates. |
 
-The footsteps, the jump and the landing are local. They introduce no information about the position of opponents. Dock 07 simulates footsteps. The Bay uses the character's movement. The one-shot effects use direct PCM. The engine, the harbour and the skid use loops. The WAVs add up to 3.37 MiB. This value measures the source files, not the consumption at runtime.
+The jump and the landing are local. Since 24 December 2026 the footsteps of other players are heard in space with the same takes, up to 4.5 m crouched, 12 m running and 18 m sprinting, measured between bodies. The visual sound effects show the same range. Dock 07 simulates footsteps. The Bay uses the character's movement. The one-shot effects use direct PCM. The engine, the harbour and the skid use loops. The WAVs add up to 3.37 MiB. This value measures the source files, not the consumption at runtime.
 
 ## Production and validation
 

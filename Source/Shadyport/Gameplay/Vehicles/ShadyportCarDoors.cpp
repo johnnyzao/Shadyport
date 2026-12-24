@@ -1,4 +1,5 @@
 #include "ShadyportCar.h"
+#include "ShadyportArc.h"
 #include "ShadyportCharacter.h"
 #include "Engine/World.h"
 #include "ShadyportDoorAudio.h"
@@ -99,7 +100,9 @@ void AShadyportCar::TickSideDoors(float Dt)
     {
         if (!(Closed & (1 << I))) continue;
         const FVector Latch(-25., (I ? 1. : -1.) * CollisionExtent().Y, 0.);
-        ShadyportDoorAudio::Play(GetWorld(), GetActorTransform().TransformPosition(Latch));
+        const FVector At = GetActorTransform().TransformPosition(Latch);
+        FShadyportArc::Emit(*this, EShadyportCue::Door, At, ShadyportDoorAudio::Reach);
+        ShadyportDoorAudio::Play(GetWorld(), At);
     }
     bSideDoorMoving = bMoving;
 }

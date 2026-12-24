@@ -567,8 +567,10 @@ void AShadyportHUD::DrawHUD()
     }
 
     const auto* LocalProfile=P->GetPlayerState<AShadyportPlayerState>();
-    if (!SoundArcs.IsEmpty() && !bMap && !Menu->Trading() && !Menu->FieldOpen() && !bMenu)
-        DrawSoundArcs(*P,W,H);
+    const bool bSounds=!SoundArcs.IsEmpty() && !bMap && !Menu->Trading() && !Menu->FieldOpen() && !bMenu;
+    // The compass boxes go over the dark band that the rest of the HUD paints at the top.
+    const bool bCompassSounds=bSounds && ShadyportSettings::SoundStyle()==ShadyportSettings::ESoundStyle::Compass;
+    if (bSounds && !bCompassSounds) DrawSoundArcs(*P,W,H);
     // At the wheel the crosshair is a player's choice. The car's speed is not weapon spread, so it stays closed.
     if (bDriving && P->Ride->Driver==P && ShadyportSettings::DrivingCrosshair() && !bMap && !Menu->FieldOpen())
         DrawCrosshair(*Canvas,*PC,*P,0.f,P->ShotAge());
@@ -734,6 +736,7 @@ void AShadyportHUD::DrawHUD()
         if (!bMap)
         {
             DrawHaze(HazeBoard,nullptr,*P,*Menu,*GS,Target);
+            if (bCompassSounds) DrawSoundArcs(*P,W,H);
             if (Menu->FieldReady()) ShadyportFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
             if (Menu->FieldOpen()) return;
             // Beside the cash table the key takes the money.
@@ -745,6 +748,7 @@ void AShadyportHUD::DrawHUD()
     if (GS->Block)
     {
         if (const auto* User=Cast<AShadyportPlayerController>(PC)) GS->Block->Draw(Board,*User,*P,*GS,Width,Height);
+        if (bCompassSounds) DrawSoundArcs(*P,W,H);
         return;
     }
     if (GS->bCity)
@@ -801,6 +805,7 @@ void AShadyportHUD::DrawHUD()
         const FObjective Target{Goal,ShadyportType::Upper(ShadyportCity::Name(Job)),Task,Detail,GoalIcon};
         if (bMap) { DrawChart(HazeBoard,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
         DrawHaze(HazeBoard,MiniChart.Get(),*P,*Menu,*GS,Target);
+        if (bCompassSounds) DrawSoundArcs(*P,W,H);
         if (!User->FieldOpen()) ShadyportTrade::Draw(Board,*User,P,Width,Height);
         if (User->FieldReady())
         {

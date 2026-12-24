@@ -1,4 +1,5 @@
 #include "ShadyportCar.h"
+#include "ShadyportArc.h"
 #include "../../Tests/ShadyportPoleTest.h"
 #include "../Vehicles/ShadyportPit.h"
 
@@ -304,6 +305,7 @@ void AShadyportCar::WreckBurst_Implementation()
     for (double Side:{-1.,1.})
         ShadyportContact::ShowCar(GetWorld(),Centre+GetActorRightVector()*Side*76,
             (GetActorRightVector()*Side+FVector::UpVector).GetSafeNormal(),ShadyportContact::Metal,.95f);
+    FShadyportArc::Emit(*this,EShadyportCue::Explosion,Centre,6000.f);
     if (!ShadyportSfx::CanPlay(GetWorld())) return;
     const auto* PC=GetWorld()->GetFirstPlayerController();
     const float DistanceGain=PC && PC->GetPawn() ?

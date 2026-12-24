@@ -163,12 +163,18 @@ void AShadyportGallery::CrosshairProbe(const FString& Path)
             if (bDefault)
             {
                 G.SettingsTouch(ShadyportSettingsPlane::RowArea(G.SettingsPanel.RowY(0)).GetCenter(),true);
-                bool bSaved=false;
-                const bool bOn=ShadyportSettings::VisualSoundEffects() &&
-                    GConfig->GetBool(ShadyportSettings::Section,TEXT("VisualSoundEffects"),bSaved,GGameUserSettingsIni) && bSaved;
-                G.Action(EKeys::Enter);
-                Report(TEXT("visualSoundEffects"),bOn && !ShadyportSettings::VisualSoundEffects() &&
-                    GConfig->GetBool(ShadyportSettings::Section,TEXT("VisualSoundEffects"),bSaved,GGameUserSettingsIni) && !bSaved);
+                // Off, crosshair, compass and icons, one step per press, and back to off.
+                bool bGood=true;
+                const auto Press=[&](const FKey& Key,int32 Style)
+                {
+                    G.Action(Key);
+                    int32 Saved=INDEX_NONE;
+                    GConfig->GetInt(ShadyportSettings::Section,TEXT("VisualSoundStyle"),Saved,GGameUserSettingsIni);
+                    bGood&=int32(ShadyportSettings::SoundStyle())==Style && Saved==Style;
+                };
+                for (int32 Style : {1,2,3,3}) Press(EKeys::Right,Style);
+                for (int32 Style : {2,1,0}) Press(EKeys::Left,Style);
+                Report(TEXT("visualSoundEffects"),bGood && !ShadyportSettings::VisualSoundEffects());
             }
             else Report(TEXT("visualSoundEffects"),false);
         }},

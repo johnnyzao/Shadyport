@@ -1,6 +1,9 @@
 #include "ShadyportFootAudio.h"
 #include "ShadyportSfx.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/Character.h"
+#include "Components/CapsuleComponent.h"
+#include "Sound/SoundAttenuation.h"
 #include "UObject/StrongObjectPtr.h"
 
 struct FShadyportFootSamples
@@ -27,14 +30,46 @@ struct FShadyportFootSamples
                     Waves[I][Floor][Take].Reset(Wave);
                 }
     }
+
+    // Every character shares one bank.
+    static TSharedPtr<FShadyportFootSamples> Get()
+    {
+        static TWeakPtr<FShadyportFootSamples> Shared;
+        auto Samples=Shared.Pin();
+        if (!Samples) Shared=Samples=MakeShared<FShadyportFootSamples>();
+        return Samples;
+    }
 };
+
+// Direction only. The gain already carries the distance to the listener's body, not to the camera behind it.
+static USoundAttenuation* FootSpace()
+{
+    static TStrongObjectPtr<USoundAttenuation> Space;
+    if (!Space.IsValid())
+    {
+        Space.Reset(NewObject<USoundAttenuation>(GetTransientPackage(),NAME_None,RF_Transient));
+        Space->Attenuation.bAttenuate=false;
+        Space->Attenuation.bSpatialize=true;
+    }
+    return Space.Get();
+}
+
+void FShadyportFootAudio::UpdateRemote(const AActor& Runner,float Dt,float Speed,bool Quiet,
+    const USkeletalMeshComponent* Legs,float Distance,float Range)
+{
+    // The player's own steps are a quiet bed. A step that gives someone away has to stand above it.
+    constexpr float Presence=2.5f;
+    RemoteGain=Presence*FMath::Clamp(1.f-Distance/Range,0.f,1.f);
+    if (RemoteGain>0.f) Update(&Runner,Dt,Speed,0.f,true,Quiet,false,Legs);
+    RemoteGain=0;
+}
 
 void FShadyportFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
 {
     if (!Bank)
     {
         if (!ShadyportSfx::CanPlay(Owner->GetWorld())) return;
-        Bank=MakeShared<FShadyportFootSamples>();
+        Bank=FShadyportFootSamples::Get();
     }
     static constexpr float Gains[]={.040f,.053f,.022f,.035f,.079f,.040f,.17f,.27f};
     static_assert(UE_ARRAY_COUNT(Gains)==Count);
@@ -46,7 +81,14 @@ void FShadyportFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
     {
         // From a semitone down to half a semitone up, so no two footfalls match.
         const float Pitch=Cue<=Stop ? FMath::Pow(2.f,Variation.FRandRange(-100.f,50.f)/1200.f) : 1.f;
-        UGameplayStatics::PlaySound2D(Owner,Wave,Gains[Cue]*GainScale,Pitch);
+        if (RemoteGain>0.f)
+        {
+            const auto* Runner=CastChecked<ACharacter>(Owner);
+            const FVector Feet=Runner->GetActorLocation()-FVector(0,0,Runner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+            GainScale*=RemoteGain;
+            UGameplayStatics::PlaySoundAtLocation(Owner,Wave,Feet,FRotator::ZeroRotator,Gains[Cue]*GainScale,Pitch,0.f,FootSpace());
+        }
+        else UGameplayStatics::PlaySound2D(Owner,Wave,Gains[Cue]*GainScale,Pitch);
 #if !UE_BUILD_SHIPPING
         static const bool Trace=FParse::Param(FCommandLine::Get(),TEXT("ShadyportAudioProbeMovement"));
         if (Trace) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MOVE %s gain=%.3f"),*Wave->GetName(),Gains[Cue]*GainScale);
@@ -62,7 +104,7 @@ void FShadyportFootAudio::Update(const UObject* Owner,float Dt,float Speed,float
     if (!Bank)
     {
         if (!ShadyportSfx::CanPlay(Owner->GetWorld())) return;
-        Bank=MakeShared<FShadyportFootSamples>();
+        Bank=FShadyportFootSamples::Get();
     }
     if (!Grounded) CanStop=false;
     if (CanStop && Speed<45.f)

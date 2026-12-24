@@ -4,6 +4,7 @@
 #include "ShadyportDownRules.h"
 #include "ShadyportDrumCanvas.h"
 #include "ShadyportKeys.h"
+#include "ShadyportSettings.h"
 #include "ShadyportText.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
@@ -157,7 +158,9 @@ namespace ShadyportPrompt
             Head=ShadyportType::Upper(Head.TrimStartAndEnd());
             Next.TrimStartAndEndInline();
             // Long lines go below the objective, which reaches x=626.
-            const float Y=FMath::Max(Wide(B,Head,26,ShadyportType::EFace::Title),Wide(B,Next,24))<=340 ? 132 : 225;
+            // The visual sounds take the row under the compass when that style is on.
+            const bool bFree=ShadyportSettings::SoundStyle()!=ShadyportSettings::ESoundStyle::Compass;
+            const float Y=bFree && FMath::Max(Wide(B,Head,26,ShadyportType::EFace::Title),Wide(B,Next,24))<=340 ? 132 : 225;
             Ink(B,Head,X,Y,26,Paper,760,1,ShadyportType::EFace::Title);
             Ink(B,Next,X,Y+32,24,Paper,760,1);
         }

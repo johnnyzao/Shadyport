@@ -752,12 +752,12 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
-        // FootAudio only runs on the owning player. Use its grounded movement threshold.
-        if (GetNetMode()!=NM_DedicatedServer && ShadyportSettings::VisualSoundEffects())
+        // The footfalls of other players: heard, and shown by the visual sound effects over the same range.
+        if (GetNetMode()!=NM_DedicatedServer && Present())
         {
             const double Pace=GetVelocity().Size2D();
             const auto* Movement=GetCharacterMovement();
-            const float Reach=bIsCrouched ? 450.f : Pace>=540. ? 1800.f : 1200.f;
+            const float Reach=FShadyportFootAudio::Reach(bIsCrouched,Pace);
             const auto* Local=GetWorld()->GetFirstPlayerController();
             const APawn* Listener=Local ? Local->GetPawn() : nullptr;
             const FVector Here=GetActorLocation();
@@ -778,7 +778,12 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
                             FCollisionQueryParams(SCENE_QUERY_STAT(ArcFooting),false,this));
                     }
                 }
-                if (Grounded) FShadyportArc::Emit(*this,EShadyportCue::Steps,Here,Reach);
+                if (Grounded)
+                {
+                    FShadyportArc::Emit(*this,EShadyportCue::Steps,Here,Reach);
+                    FootAudio.UpdateRemote(*this,DeltaSeconds,Pace,bIsCrouched,GetMesh(),
+                        FVector::Dist(Here,Listener->GetActorLocation()),Reach);
+                }
             }
         }
         UpdateRig(DeltaSeconds);

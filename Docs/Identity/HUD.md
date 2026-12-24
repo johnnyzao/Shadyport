@@ -140,6 +140,16 @@ The shared projection is in `ShadyportChart.h`, the drawing in `ShadyportHazeHUD
 
 Compile ShadyportEditor Win64 DebugGame. Run `Tests/HUD.ps1 -DebugGame -City -CaptureDirectory Bruma/Baia -Width 1600 -Height 900` to capture the reference HUD. Run `python -B Tests/haze_pings.py` for the local network trial, with `--engine` if the installation is on another disk. For the ten Dock 07 slots, use `Tests/Gallery.ps1 -DebugGame -Range -FixedStep -Fps 30 -Width 1600 -Height 900 -CaptureDirectory Bruma/Arsenal`. Each capture opens in the viewer through its own address.
 
+## Visual sound effects
+
+24 December 2026. The option in Settings, Audio, Accessibility has four positions (`ESoundStyle` in `ShadyportSettings.h`). It is off by default. Only sounds that other players can hear appear.
+
+- **Crosshair.** The soft arc around the crosshair, with the icon in the middle of the line.
+- **Compass.** Hotbar boxes under the compass, at the bearing of the sound. The line fills as the sound gets closer. Sounds from behind wait at the shorter end, two per side. Messages under the compass move down while this style is on.
+- **Icons.** The icon and an arrow, larger when the sound is close.
+
+The icons are always white, in the style of the empty hotbar slots. Coloured icons were refused because they distract. Only the line and the arrow use orange for shots and red for explosions. `Tools/build_sound_icons.py` makes the strip from the cutouts in `Assets/Interface/HUD/Sound`. The study is in `.runtime/previews/shadyport-surdez-02`.
+
 ## Inventory and fitting room
 
 The [Wardrobe](../../Assets/Characters/Models/Street/README.md) opens from the menu and shows only the street characters. The sections and options are on the left, with the character on the right.

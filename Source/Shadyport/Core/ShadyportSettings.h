@@ -69,9 +69,12 @@ namespace ShadyportSettings
     bool DrivingCrosshair();
     void SetDrivingCrosshair(bool bShow);
 
-    // Optional directional sound indicators, shared by the menu and match.
-    bool VisualSoundEffects();
-    void SetVisualSoundEffects(bool bShow);
+    // Optional directional sound indicators, shared by the menu and match: arcs around the crosshair, boxes under
+    // the compass or loose icons with an arrow.
+    enum class ESoundStyle : uint8 { Off, Crosshair, Compass, Icons, Count };
+    ESoundStyle SoundStyle();
+    void SetSoundStyle(ESoundStyle Style);
+    inline bool VisualSoundEffects() { return SoundStyle()!=ESoundStyle::Off; }
 
     void Save();
     // Every window shares one settings file and the engine rewrites all of it on exit.

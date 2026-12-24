@@ -299,6 +299,12 @@ FString ShadyportSettings::FValues::Text(EShadyportSetting Setting) const
     case EShadyportSetting::AimBehavior: return bAimToggle ? TEXT("Toggle") : TEXT("Hold");
     case EShadyportSetting::Shoulder:
         return ShoulderMode==EShoulderMode::Left ? TEXT("Left") : TEXT("Right");
+    case EShadyportSetting::VisualSoundEffects:
+    {
+        constexpr const TCHAR* Styles[]={TEXT("Off"),TEXT("Crosshair"),TEXT("Compass"),TEXT("Icons")};
+        static_assert(UE_ARRAY_COUNT(Styles)==int32(ESoundStyle::Count));
+        return Styles[int32(SoundStyle())];
+    }
     default: return Enabled(Setting) ? TEXT("On") : TEXT("Off");
     }
 }
@@ -334,6 +340,7 @@ bool ShadyportSettings::FValues::Range(EShadyportSetting Setting,int32& Index,in
     case EShadyportSetting::Shoulder: Index=ShoulderMode==EShoulderMode::Right ? 1 : 0; return true;
     case EShadyportSetting::Language: Index=int32(ShadyportText::Portuguese()); return true;
     case EShadyportSetting::Resolution: ShadyportDisplay::Range(Index,Last); return true;
+    case EShadyportSetting::VisualSoundEffects: Index=int32(SoundStyle()); Last=int32(ESoundStyle::Count)-1; return true;
     default: break;
     }
     if (Setting<EShadyportSetting::VSync) return false;
@@ -388,16 +395,23 @@ bool ShadyportSettings::FValues::Slide(EShadyportSetting Setting,float Fraction,
 
 namespace
 {
-    constexpr TCHAR VisualSoundEffectsKey[]=TEXT("VisualSoundEffects");
-    bool& VisualSoundEffectsValue()
+    constexpr TCHAR SoundStyleKey[]=TEXT("VisualSoundStyle");
+    ShadyportSettings::ESoundStyle& SoundStyleValue()
     {
-        static bool bValue=[]
+        using ShadyportSettings::ESoundStyle;
+        static ESoundStyle Value=[]
         {
-            bool bSaved=false;
-            if (UseMatchSettingsConfig()) GConfig->GetBool(ShadyportSettings::Section,VisualSoundEffectsKey,bSaved,GGameUserSettingsIni);
-            return bSaved;
+            int32 Saved=0;
+            if (UseMatchSettingsConfig() && !GConfig->GetInt(ShadyportSettings::Section,SoundStyleKey,Saved,GGameUserSettingsIni))
+            {
+                // Whoever had the first version switched on keeps the arcs.
+                bool bArcs=false;
+                GConfig->GetBool(ShadyportSettings::Section,TEXT("VisualSoundEffects"),bArcs,GGameUserSettingsIni);
+                Saved=int32(bArcs);
+            }
+            return ESoundStyle(FMath::Clamp(Saved,0,int32(ESoundStyle::Count)-1));
         }();
-        return bValue;
+        return Value;
     }
 
     constexpr TCHAR DrivingCrosshairKey[]=TEXT("DrivingCrosshair");
@@ -413,12 +427,12 @@ namespace
     }
 }
 
-bool ShadyportSettings::VisualSoundEffects() { return VisualSoundEffectsValue(); }
+ShadyportSettings::ESoundStyle ShadyportSettings::SoundStyle() { return SoundStyleValue(); }
 
-void ShadyportSettings::SetVisualSoundEffects(bool bShow)
+void ShadyportSettings::SetSoundStyle(ESoundStyle Style)
 {
-    VisualSoundEffectsValue()=bShow;
-    if (UseMatchSettingsConfig()) GConfig->SetBool(Section,VisualSoundEffectsKey,bShow,GGameUserSettingsIni);
+    SoundStyleValue()=Style;
+    if (UseMatchSettingsConfig()) GConfig->SetInt(Section,SoundStyleKey,int32(Style),GGameUserSettingsIni);
     Save();
 }
 
@@ -440,7 +454,13 @@ void ShadyportSettings::Save()
 
 bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,UWorld* World)
 {
-    if (Setting==EShadyportSetting::VisualSoundEffects) { SetVisualSoundEffects(!VisualSoundEffects()); return true; }
+    if (Setting==EShadyportSetting::VisualSoundEffects)
+    {
+        const auto Next=ESoundStyle(FMath::Clamp(int32(SoundStyle())+Direction,0,int32(ESoundStyle::Count)-1));
+        if (Next==SoundStyle()) return false;
+        SetSoundStyle(Next);
+        return true;
+    }
     if (Setting==EShadyportSetting::AdsSensitivity || Setting==EShadyportSetting::ScopeSensitivity)
     {
         if (!AimMultiplier(Setting).Set(AimMultiplier(Setting).Value+ScopeNotch*Direction)) return false;

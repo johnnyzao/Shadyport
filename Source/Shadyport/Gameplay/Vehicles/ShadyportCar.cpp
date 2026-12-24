@@ -400,8 +400,9 @@ void AShadyportCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_
     ImpactStrength=Strength/255.f;
     ImpactDirection=Normal;
     ShadyportContact::ShowCar(GetWorld(),Point,Normal,Surface,ImpactStrength);
-    if (!CrashSound || !ShadyportSfx::CanPlay(GetWorld())) return;
     const bool Glazed=Surface==ShadyportContact::Glass;
+    FShadyportArc::Emit(*this,Glazed ? EShadyportCue::Glass : EShadyportCue::Crash,Point,4500.f);
+    if (!CrashSound || !ShadyportSfx::CanPlay(GetWorld())) return;
     if (Glazed)
         if (auto* Shards=ShadyportSfx::Load(TEXT("GT_Glass")))
             UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,.27f+.48f*ImpactStrength);

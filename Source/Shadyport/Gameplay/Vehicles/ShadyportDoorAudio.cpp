@@ -34,7 +34,7 @@ void ShadyportDoorAudio::Play(UWorld* World, const FVector& Position)
     Space->Attenuation.bSpatialize = true;
     Space->Attenuation.bAttenuate = true;
     Space->Attenuation.AttenuationShapeExtents = FVector(450.f, 0.f, 0.f);
-    Space->Attenuation.FalloffDistance = 2050.f;
+    Space->Attenuation.FalloffDistance = Reach - 450.f;
     if (UAudioComponent* Audio = UGameplayStatics::SpawnSoundAtLocation(
         World, Wave, Position, FRotator::ZeroRotator, 0.8f, 1.f, 0.f, Space))
     {
