@@ -30,12 +30,42 @@ namespace
     }
 }
 
+namespace
+{
+    FTransform BoltPose(double Lift,double Pull)
+    {
+        return About(FVector(8.2,0,9.1),FVector(-9.*Pull,0,0),FRotator(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(50.*Lift))));
+    }
+}
+
 FTransform ShadyportBolt::At(double Phase)
 {
     const auto Ease=[Phase](double A,double B){ return FMath::SmoothStep(A,B,Phase); };
     const double Lift=Ease(.79,.83)-Ease(.92,.96), Pull=Ease(.82,.875)-Ease(.885,.93);
-    return About(FVector(8.2,0,9.1),FVector(-9.*Pull,0,0),FRotator(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(50.*Lift))));
+    return BoltPose(Lift,Pull);
 }
+
+ShadyportBolt::FShot ShadyportBolt::Shot(double Seconds,double Share)
+{
+    const auto Ease=[Seconds](double A,double B){ return FMath::SmoothStep(A,B,Seconds); };
+    // Accelerates into the stop, where the sound is, instead of braking before it.
+    const auto Hit=[Seconds](double A,double B)
+    {
+        const double X=FMath::Clamp((Seconds-A)/(B-A),0.,1.);
+        return .5*X*X*(3.-2.*X)+.5*X*X;
+    };
+    FShot Out;
+    Out.Lift=Share*(Ease(.56,.67)-Hit(.94,1.03));
+    Out.Pull=Share*(Hit(.65,.79)-Hit(.82,.95));
+    Out.Hand=Share*(Ease(.25,.545)-Ease(1.035,ShotEnd));
+    Out.Open=Share*Ease(.20,.31)*(1.-Ease(1.09,ShotEnd));
+    Out.Roll=Share*(2.4*Ease(.54,.66)-4.2*Ease(.66,1.02)+1.8*Ease(1.02,ShotEnd));
+    Out.Pitch=Share*(1.1*Ease(.60,.79)-2.*Ease(.79,.95)+.9*Ease(.95,ShotEnd));
+    Out.Lean=Share*(Ease(.52,.76)-Ease(.84,1.04));
+    return Out;
+}
+
+FTransform ShadyportBolt::FShot::Lever() const { return BoltPose(Lift,Pull); }
 
 FTransform ShadyportMag::Well(double Phase)
 {
@@ -142,6 +172,10 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         // The body places them once the hands have their final pose.
         if (Body && Showing()) Body->SetShellParts(Piece.Get(),Loose.Get(),Brass.Get());
     }
+    // The AWX shows its bolt as a part of its own while it is worked after a shot, with the magazine seated.
+    const auto* Shooter=Design==AWX ? Cast<UShadyportBodyMesh>(Model.GetAttachParent()) : nullptr;
+    const bool bShotBolt=Shooter && Shooter->WorkingBolt();
+    if (bShotBolt && Phase<0) Phase=0.f;
     if (Phase<0 || Design!=Current)
     {
         if (Showing())
@@ -270,7 +304,7 @@ void FShadyportReloadView::Update(UStaticMeshComponent& Model,int32 Design,float
         Insert->SetRelativeTransform(FTransform(FRotator(bDesertHawk ? -15. : -12.,0,0),Pivot+FVector(bDesertHawk ? 1.2 : .7,0,4.6),
             bDesertHawk ? FVector(.042,.027,.091) : FVector(.048,.031,.091))*Pose);
     }
-    else if (Design==AWX) Insert->SetRelativeTransform(ShadyportBolt::At(T));
+    else if (Design==AWX) Insert->SetRelativeTransform(bShotBolt ? Shooter->BoltState().Lever() : ShadyportBolt::At(T));
     else if (Design==GR12) Insert->SetRelativeTransform(FTransform(FVector(bEmpty ? -ShadyportDrum::Handle(T) : 0.,0,0)));
     // Detached pieces fall in world space even if the camera turns.
     // The AWX's reload became longer, but its magazine still falls at the pace of the 1.32 s it was made for.

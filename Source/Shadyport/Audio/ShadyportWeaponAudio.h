@@ -15,6 +15,9 @@ namespace ShadyportWeaponAudio
         TEXT("Pulp_reload2_empty"),TEXT("Pulp_reload6_empty")
     };
 
+    // The AWX's bolt between shots: back and closed. Its instant 0 is ShadyportBolt::ShotCue.
+    inline constexpr const TCHAR* BoltCycle=TEXT("/Game/Shadyport/Equipment/Weapons/AWX/Shipyard_AWX_BoltCycle.Shipyard_AWX_BoltCycle");
+
     inline int32 ReloadSlot(int32 Design,bool bEmpty)
     {
         if (bEmpty && Design==2) return 7;

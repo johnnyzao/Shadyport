@@ -15,6 +15,8 @@ namespace ShadyportSupportGrip
     // Shell is the R-880's cartridge between the fingertips; Weapon is then the shell itself, nose along X.
     // Mag is the AWX's magazine from below; Weapon is then the middle of the magazine. Handle is the end of its bolt, for a free right hand.
     inline constexpr int32 Drum=8, DrumHandle=9, Shell=10, Mag=11, Handle=12;
+    // The same knob between shots, with the weapon on the right shoulder and on the left.
+    inline constexpr int32 KnobRight=13, KnobLeft=14;
     inline constexpr bool HasHandguard(int32 Design) { return Design==0 || (Design>=2 && Design<Drum); }
     // Closes the left hand round the handguard of Design held at Weapon (component space) on any body.
     // bRight closes the right hand instead, for a weapon held on the left shoulder. Weight 0..1. False when the design has no handguard grip.
@@ -31,4 +33,6 @@ namespace ShadyportSupportGrip
     // Weapon is where the model is; Fist is where the right hand would hold that model (both in component space).
     void Bolt(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,
         const FVector& Knob,double Roll,double Weight);
+    // Moves a hand by Offset (component space) as it is turned, with the elbow in its own plane.
+    void Shift(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FVector& Offset,bool bRight);
 }

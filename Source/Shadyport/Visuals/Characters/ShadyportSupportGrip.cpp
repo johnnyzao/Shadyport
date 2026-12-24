@@ -33,7 +33,10 @@ namespace
             // The AWX's magazine, 3.8 cm wide and 6.6 tall: low enough for the fingertips to stay under the stock.
             {-3.,32.,0.,0.,0.,1.9,3.3,0.,4.,2.3,FVector(4.,-3.,-2.),true},
             // Its bolt's knob, from the outside.
-            {0.,10.,90.,0.,0.,1.,1.,0.,2.,1.,FVector(.5,-1.5,1.5)}};
+            {0.,10.,90.,0.,0.,1.,1.,0.,2.,1.,FVector(.5,-1.5,1.5)},
+            // Between shots the fist closes round the lever's stem, X along it (ShadyportBolt::Stem): right shoulder and left.
+            {-1.2,22.,197.,0.,0.,.8,.8,0.,2.,1.51,FVector(-.85,-3.82,.22)},
+            {-1.51,-60.8,63.3,0.,0.,.8,.8,0.,2.,2.,FVector(.28,.44,1.78),true}};
         if (Design<0 || Design>=UE_ARRAY_COUNT(Grips) || Grips[Design].A<=0) return false;
         Out=Grips[Design];
 #if !UE_BUILD_SHIPPING
@@ -41,7 +44,8 @@ namespace
         FString Text;
         if (FParse::Value(FCommandLine::Get(),Design==ShadyportSupportGrip::Drum ? TEXT("DrumGrip=") :
             Design==ShadyportSupportGrip::DrumHandle ? TEXT("HandleGrip=") :
-            Design==ShadyportSupportGrip::Shell ? TEXT("ShellGrip=") : Design==ShadyportSupportGrip::Mag ? TEXT("MagGrip=") : Design==ShadyportSupportGrip::Handle ? TEXT("KnobGrip=") : TEXT("SupportGrip="),Text,false))
+            Design==ShadyportSupportGrip::Shell ? TEXT("ShellGrip=") : Design==ShadyportSupportGrip::Mag ? TEXT("MagGrip=") : Design==ShadyportSupportGrip::Handle ? TEXT("KnobGrip=") :
+            Design==ShadyportSupportGrip::KnobRight ? TEXT("ShotGrip=") : Design==ShadyportSupportGrip::KnobLeft ? TEXT("ShotGripLeft=") : TEXT("SupportGrip="),Text,false))
         {
             TArray<FString> Parts;
             Text.TrimQuotes().ParseIntoArrayWS(Parts);
@@ -479,6 +483,17 @@ void ShadyportSupportGrip::Stock(TArrayView<FTransform> Pose,const FReferenceSke
     // The thumb runs forward over the near side of the stock. Bend changes sides with the hand.
     const FVector Ahead=(Along*.959+Palm*.236+Bend*(bRight ? -.156 : .156)).GetSafeNormal();
     for (int32 J=0;J<3;++J) Aim(Fingers[0][J],Tip(Fingers[0],J)-Pose[Fingers[0][J]].GetLocation(),Ahead);
+}
+
+void ShadyportSupportGrip::Shift(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FVector& Offset,bool bRight)
+{
+    const auto Find=[&](const TCHAR* Name){ return Ref.FindBoneIndex(*(FString(Name)+(bRight ? TEXT("_r") : TEXT("_l")))); };
+    const int32 Top=Find(TEXT("upperarm")), Mid=Find(TEXT("lowerarm")), Hand=Find(TEXT("hand"));
+    if (Offset.IsNearlyZero(.001) || !Pose.IsValidIndex(Top) || !Pose.IsValidIndex(Mid) || !Pose.IsValidIndex(Hand)) return;
+    const FQuat Rotation=Pose[Hand].GetRotation();
+    Reach(Pose,Ref,Top,Mid,Hand,Pose[Hand].GetLocation()+Offset,0.);
+    TurnBranch(Pose,Ref,Hand,(Rotation*Pose[Hand].GetRotation().Inverse()).GetNormalized());
+    ShareTwist(Pose,Ref,Mid,Hand);
 }
 
 void ShadyportSupportGrip::Bolt(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,

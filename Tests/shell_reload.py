@@ -173,8 +173,35 @@ def pump_shots(name, rows):
     return wrong
 
 
+def bolt_shots(name, rows):
+    """One bolt cycle per shot of the AWX, over before the next one, and no reload with rounds left. Returns what failed."""
+    wrong = []
+    fired = [b['t'] for a, b in zip(rows, rows[1:]) if b['ammo'] < a['ammo'] and b['t'] > .1]
+    cycles = [b['t'] for a, b in zip(rows, rows[1:]) if a['bolt'] < .99 <= b['bolt']]
+    if len(fired) != 3 or rows[-1]['ammo'] != 2:
+        return [f'{name} fired {len(fired)} shots, {rows[-1]["ammo"]:.0f} rounds left']
+    ends = fired[1:] + [rows[-1]['t']]
+    if len(cycles) != 3 or any(not a < c < b for a, c, b in zip(fired, cycles, ends)):
+        wrong.append(f'{name} {len(cycles)} bolt cycles in 3 shots')
+    if any(r['on'] or r['until'] > 0 for r in rows if r['t'] > fired[0]):
+        wrong.append(name + ' reloaded with rounds left')
+    if any(r['bolt'] > 0 for r in rows for f in fired if f + 1.2 <= r['t'] <= f + 1.48):
+        wrong.append(name + ' bolt late for the next shot')
+    if min(r['shoot'] for r in rows if fired[0] + .28 <= r['t'] <= fired[-1] + 1.1) < .99:
+        wrong.append(name + ' weapon drops during the cycle')
+    jump = max(np.linalg.norm(b['wrist'] - 2 * a['wrist'] + z['wrist']) for z, a, b in zip(rows, rows[1:], rows[2:])
+               if any(f + .2 <= z['t'] and b['t'] <= f + 1.25 for f in fired))
+    if jump > 7.5 * (60 / args.fps) ** 2:
+        wrong.append(name + ' jump')
+    print(f'{name:12} {len(fired)} shots, {len(cycles)} bolt cycles, free hand jump {jump:.2f} cm')
+    return wrong
+
+
 print(f'{"caso":10} {"dedos":>12} {"polegar":>12} {"fora":>6} {"salto cm":>9} {"em t":>6} {"arma cm":>8}')
 for name, rows in cases.items():
+    if name.startswith('cycle'):
+        failed += bolt_shots(name, rows)
+        continue
     if args.sound:
         failed += pump_sound(name, rows)
     if name.startswith('shot'):

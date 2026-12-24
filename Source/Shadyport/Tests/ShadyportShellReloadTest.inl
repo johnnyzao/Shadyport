@@ -11,7 +11,9 @@
             {TEXT("boltwalk"),W,0,3,0.,3.8},{TEXT("boltlow"),Low,0,3,0.,3.8},{TEXT("boltcut"),Still,0,3,1.45,2.6},
             // Shots with shells left: the pump once each, .8 s apart. The last one breaks a reload that still leaves some.
             {TEXT("shots"),Still,6,2,0.,3.6,4},{TEXT("shotswalk"),W,6,2,0.,3.6,4},{TEXT("shotslow"),Low,6,2,0.,3.6,4},
-            {TEXT("shotsaim"),Aim,6,2,0.,3.6,4},{TEXT("shotcut"),Still,3,2,.45,1.9}};
+            {TEXT("shotsaim"),Aim,6,2,0.,3.6,4},{TEXT("shotcut"),Still,3,2,.45,1.9},
+            // The AWX with rounds left: the bolt once after each shot. Its reload waits for the empty magazine.
+            {TEXT("cycle"),Still,5,3,0.,5.4,3},{TEXT("cyclewalk"),W,5,3,0.,5.4,3},{TEXT("cyclelow"),Low,5,3,0.,5.4,3},{TEXT("cycleaim"),Aim,5,3,0.,5.4,3}};
         static const FVector Start(-14200,-11500,3598);
         static int32 Step=0;
         static double At=-1., Began=-1.;
@@ -78,12 +80,13 @@
             if (R.Reserve()<12) PC->GrantFieldAmmo(ShadyportFieldGrid::AmmoOf(R.DesignIndex())-ShadyportFieldGrid::AmmoBase);
             if (!Case.Shots) R.Reload();
             Began=Now;
-            Wanted=Case.Shots ? Case.Loaded-Case.Shots : Case.Design==3 ? 1 : Case.Loaded ? Case.Loaded+1 : R.Capacity();
+            Wanted=Case.Shots ? Case.Loaded-Case.Shots : Case.Design==3 ? R.Capacity() : Case.Loaded ? Case.Loaded+1 : R.Capacity();
         }
         if (Case.Shots)
         {
-            if (Fired<Case.Shots && Age>=.2+.8*Fired) { ++Fired; R.StartFire(); }
-            else if (R.bFiring && Age>=.2+.8*(Fired-1)+.1) R.StopFire();
+            const double Gap=Case.Design==3 ? ShadyportFps::SniperInterval+.08 : .8;
+            if (Fired<Case.Shots && Age>=.2+Gap*Fired) { ++Fired; R.StartFire(); }
+            else if (R.bFiring && Age>=.2+Gap*(Fired-1)+.1) R.StopFire();
         }
         // A shot never breaks the AWX's reload. Another weapon does, with the magazine still in the hand.
         if (Case.Shot>0. && Age>=Case.Shot && !bShot && Case.Design==3) { bShot=true; PC->EquipTestZoneItem(R,0); Wanted=R.Ammo(); }
@@ -133,6 +136,7 @@
                     }
             Line+=FString::Printf(TEXT(" turn=%.4f,%.4f,%.4f,%.4f piece=%.2f,%.2f,%.2f knob=%.2f,%.2f,%.2f"),Turned.X,Turned.Y,Turned.Z,Turned.W,Piece.X,Piece.Y,Piece.Z,
                 ShadyportBolt::At(M.Phase).TransformPosition(ShadyportBolt::Knob).X,ShadyportBolt::At(M.Phase).TransformPosition(ShadyportBolt::Knob).Y,ShadyportBolt::At(M.Phase).TransformPosition(ShadyportBolt::Knob).Z);
+            Line+=FString::Printf(TEXT(" bolt=%.3f since=%.3f"),Body->BoltWeight(),Body->WorkingBolt() ? Body->BoltSeconds() : 0.);
             UE_LOG(LogTemp,Display,TEXT("SHELL_FRAME %s t=%.4f ammo=%d until=%.3f on=%d phase=%.3f weight=%.3f shoot=%.3f back=%.2f sound=%u shown=%d falling=%d drawn=%d shell=%.2f,%.2f,%.2f nose=%.3f,%.3f,%.3f wrist=%.2f,%.2f,%.2f gun=%.2f,%.2f,%.2f%s"),
                 *Name,Age,R.Ammo(),R.ReloadUntil>0. ? R.ReloadUntil-R.Clock() : 0.,bMag ? M.bOn : L.bOn,bMag ? M.Phase : L.Phase,bMag ? M.Weight : L.Weight,Body->WorldPoseWeight(),Body->PumpBack(),R.PumpAudio.IsValid() ? R.PumpAudio->GetUniqueID() : 0u,bMag ? bPiece : L.bShell,L.bFalling,bMag ? int32(bPiece) : Drawn,S.X,S.Y,S.Z,Nose.X,Nose.Y,Nose.Z,
                 Wrist.X,Wrist.Y,Wrist.Z,Gun.X,Gun.Y,Gun.Z,*Line);

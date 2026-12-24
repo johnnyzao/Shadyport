@@ -30,6 +30,8 @@ The marks indicate the contact frames of the Dock 07 capture at 24 frames per se
 
 On the R-880 and the GR-12, the empty entry has an initial touch of its own. Use the file that matches the state of the game. The original listening session shared the same image capture between the two versions of each model.
 
+The AWX also plays `Shipyard_AWX_BoltCycle` after each shot with rounds left (24 December 2026): the bolt back at 0.79 s and closed at 1.03 s after the shot, at the gain of the reload. It is the approved `AWX_Bolt.wav` with its two contacts moved to the gesture, which the player preferred over five new ElevenLabs takes.
+
 ### Importing and checking in Unreal
 
 The [reload importer](../../Assets/Weapons/Shipyard/Audio/Lambda/import_pulp.py) uses the Direto 06 ZIP and validates the nine names and their SHA-256 hashes. The internal names `Pulp_reload*` keep the links from the match and Dock 07 to the existing resources.

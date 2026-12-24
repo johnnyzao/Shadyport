@@ -282,7 +282,7 @@ void AShadyportGameMode::Eliminate(AShadyportCharacter* Victim,bool bArrest)
 void AShadyportCharacter::ResetView_Implementation(FVector Place)
 {
     Feedback.Reset();
-    NextAttempt=0;
+    NextAttempt=BoltAttempt=0;
     NextAutoReload=0;
     StopFire();
     EndAim();

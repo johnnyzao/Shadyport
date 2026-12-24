@@ -371,6 +371,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<USoundBase>> EmptyReloads;
 
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PulpReloads;
+    UPROPERTY() TObjectPtr<USoundBase> BoltCycle;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PulpImpacts;
     TWeakObjectPtr<UAudioComponent> ReloadAudio, PumpAudio;
     FTimerHandle ReloadAudioStart;
@@ -390,6 +391,10 @@ private:
     UPROPERTY() TObjectPtr<USoundBase> HurtCue;
     UPROPERTY() TObjectPtr<USoundBase> Ping;
     double NextAttempt = 0;
+    // The AWX's own cadence, kept while another weapon is in the hand: the server's and the owner's.
+    double BoltReady = 0, BoltAttempt = 0;
+    int32 AttemptModel = INDEX_NONE;
+    void SwapCadence(int32 From);
     ShadyportFps::FVerticalRecoil VerticalRecoil;
     double NextAutoReload = 0;
     double ServerReady = 0;

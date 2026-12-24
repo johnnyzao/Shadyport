@@ -20,14 +20,16 @@ namespace ShadyportFps
     inline constexpr FMatchSlot Compact{1.05};
 
     // Most rounds each design holds, in the order of Shipyard::Designs. Rifles 30, pistols 12 and 7, pump shotgun 6,
-    // drum shotgun 12, sniper 1 and SMGs 32. The calibre of each one is ShadyportFieldGrid::AmmoOf.
-    inline constexpr int32 Magazines[]={30,12,6,1,30,32,12,32,7};
+    // drum shotgun 12, sniper 5 and SMGs 32. The calibre of each one is ShadyportFieldGrid::AmmoOf.
+    inline constexpr int32 Magazines[]={30,12,6,5,30,32,12,32,7};
     inline constexpr int32 Magazine(int32 Design) { return Magazines[Design]; }
     inline constexpr const FMatchSlot& MatchSlot(bool bCompact) { return bCompact ? Compact : Primary; }
 
-    // One reload cycle. The R-880 loads one shell per cycle and the AWX works the bolt for its single round.
+    // One reload cycle. The R-880 loads one shell per cycle and the AWX changes its magazine and works the bolt.
     inline constexpr double ShellSeconds=.55, SniperReloadSeconds=2.8;
     inline constexpr bool LoadsByShell(int32 Design) { return Design==2; }
+    // The AWX changes its magazine only once all its rounds are spent.
+    inline constexpr bool ReloadsOnlyEmpty(int32 Design) { return Design==3; }
     inline constexpr double ReloadSeconds(int32 Design)
     {
         return LoadsByShell(Design) ? ShellSeconds : Design==3 ? SniperReloadSeconds :
@@ -43,9 +45,11 @@ namespace ShadyportFps
         double Drift;
     };
     constexpr double BurstInterval=.103;
+    // The AWX works its bolt between shots (ShadyportBolt::ShotEnd), with room for the server's shorter interval.
+    inline constexpr double SniperInterval=1.5;
     inline constexpr FPattern Patterns[]={
         {ETrigger::Repeat,MK4AInterval,1,.022}, {ETrigger::Tap,PX9SInterval,1,.010},
-        {ETrigger::Tap,.72,8,0},        {ETrigger::Tap,.82,1,0},
+        {ETrigger::Tap,.72,8,0},        {ETrigger::Tap,SniperInterval,1,0},
         {ETrigger::Repeat,KA47Interval,1,.015}, {ETrigger::Repeat,MX7Interval,1,.036},
         {ETrigger::Tap,GR12Interval,8,0},        {ETrigger::Repeat,VX9Interval,1,.038},
         {ETrigger::Tap,DesertHawkInterval,1,.018}
@@ -130,9 +134,11 @@ namespace ShadyportFps
     inline constexpr double ShotHold=.45;
     // The R-880 fires every .72 s. Lowered sooner, its support hand would drop to the hip between shots.
     inline constexpr double PumpShotHold=1.2;
+    // The AWX stays at the shoulder while its bolt is worked, up to the next shot.
+    inline constexpr double BoltShotHold=SniperInterval;
     // Crouched, spaced shots share one hold, so the arms do not drop and rise between them.
     inline constexpr double CrouchShotHold=1.2;
-    inline constexpr double ShotHoldSeconds(int32 Design,bool bCrouched) { return Design==2 ? PumpShotHold : bCrouched ? CrouchShotHold : ShotHold; }
+    inline constexpr double ShotHoldSeconds(int32 Design,bool bCrouched) { return Design==2 ? PumpShotHold : Design==3 ? BoltShotHold : bCrouched ? CrouchShotHold : ShotHold; }
     // Releasing the sight within this time of a shot takes effect only once it has passed, so the
     // sight cannot be flicked in and out while firing to strafe. Without firing it leaves at once.
     inline constexpr double ShotAimLock=.25;

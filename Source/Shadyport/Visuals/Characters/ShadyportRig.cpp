@@ -159,7 +159,7 @@ void AShadyportCharacter::RefreshPractice()
 {
     bAimPose=false;
     bHolstered=false;
-    ReloadUntil=EquipUntil=SwapReady=ServerReady=0;
+    ReloadUntil=EquipUntil=SwapReady=ServerReady=BoltReady=0;
     DrawClock={};
     Charge=ShadyportFps::Magazine(PrimaryDesign);
     SpareCharge=ShadyportFps::Magazine(SidearmDesign);
@@ -199,7 +199,9 @@ void AShadyportCharacter::ServerSwap_Implementation()
         !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : SidearmDesign)) return;
     TickDrawClock(0.f);
     CancelReload();
+    const int32 Before=DesignIndex();
     bCompact=!bCompact;
+    SwapCadence(Before);
     bHolstered=false;
     SwapReady=Clock()+.47;
     EquipUntil=Clock()+DrawClock.Remaining(DesignIndex());
@@ -230,8 +232,10 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             return;
         }
         CancelReload();
+        const int32 Before=DesignIndex();
         bCompact=Shipyard::IsPistol(Choice);
         (bCompact ? SidearmDesign : PrimaryDesign)=Choice;
+        if (!bStow) SwapCadence(Before);
         int32& Loaded=bCompact ? SpareCharge : Charge;
         Loaded=FMath::Min(Loaded,Capacity());
     }
@@ -247,6 +251,13 @@ void AShadyportCharacter::ServerPendant_Implementation()
     Pendant=(Pendant+1)%UE_ARRAY_COUNT(Shipyard::Tags);
     ForceNetUpdate();
 }
+// The AWX's long interval stays with the AWX: the next weapon waits only for its draw, and coming back does not skip the bolt.
+void AShadyportCharacter::SwapCadence(int32 From)
+{
+    if (From==DesignIndex()) return;
+    if (From==ShadyportBolt::Design) ServerReady=0;
+    else if (DesignIndex()==ShadyportBolt::Design) ServerReady=FMath::Max(ServerReady,BoltReady);
+}
 // Another weapon, the holster or a grenade cuts the reload short. The rounds move only at its end, so none are lost.
 void AShadyportCharacter::CancelReload()
 {
@@ -261,6 +272,7 @@ void AShadyportCharacter::ServerReload_Implementation()
 {
     if (Utility || FShadyportBlockShop::EmptyHands(*this)) return;
     if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
+    if (ShadyportFps::ReloadsOnlyEmpty(DesignIndex()) && Ammo()>0) return;
     if (!Reserve()) return;
     bReloadChain=ShadyportFps::LoadsByShell(DesignIndex()) && Ammo()==0 && ShellFollows();
     ReloadUntil=Clock()+ShadyportFps::ReloadSeconds(DesignIndex());
@@ -308,6 +320,11 @@ void AShadyportCharacter::LoadRig()
         }
         for (const TCHAR* Key : ShadyportWeaponAudio::PulpReloads)
             PulpReloads.Add(ShadyportSfx::Load(Key));
+        if (auto* Bolt=LoadObject<USoundWave>(nullptr,ShadyportWeaponAudio::BoltCycle,nullptr,LOAD_NoWarn))
+        {
+            ShadyportSfx::Route(Bolt);
+            BoltCycle=Bolt;
+        }
         for (const TCHAR* Key : ShadyportWeaponAudio::PulpImpacts[0])
             PulpImpacts.Add(ShadyportSfx::Load(Key));
     }
@@ -850,6 +867,11 @@ void AShadyportCharacter::PlayPumpAudio(int32 Design)
 {
     if (auto* Voice=PumpAudio.Get()) Voice->FadeOut(.025f,0.f);
     PumpAudio.Reset();
+    if (Design==ShadyportBolt::Design)
+    {
+        if (BoltCycle && ShadyportSfx::CanPlay(GetWorld())) PumpAudio=UGameplayStatics::SpawnSound2D(this,BoltCycle,.75f);
+        return;
+    }
     const int32 Slot=Design==INDEX_NONE ? INDEX_NONE : ShadyportWeaponAudio::ReloadSlot(Design,false);
     if (PulpReloads.IsValidIndex(Slot) && PulpReloads[Slot] && ShadyportSfx::CanPlay(GetWorld()))
         PumpAudio=UGameplayStatics::SpawnSound2D(this,PulpReloads[Slot],.75f);

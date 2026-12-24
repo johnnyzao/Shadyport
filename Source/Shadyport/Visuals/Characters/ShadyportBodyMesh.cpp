@@ -1264,6 +1264,61 @@ void UShadyportBodyMesh::UpdateShotPump(const AShadyportCharacter& Runner)
     }
 }
 
+double UShadyportBodyMesh::BoltSeconds() const
+{
+    const auto* Runner=Cast<AShadyportCharacter>(GetOwner());
+    return Runner && BoltShot.At>=0. ? FMath::Clamp(Runner->Clock()-BoltShot.At,0.,ShadyportBolt::ShotEnd) : BoltShot.Seconds;
+}
+
+ShadyportBolt::FShot UShadyportBodyMesh::BoltState() const
+{
+    const auto* Runner=Cast<AShadyportCharacter>(GetOwner());
+    if (!Runner || !WorkingBolt()) return {};
+    const double Share=BoltShot.At>=0. ? 1. : 1.-FMath::SmoothStep(0.,ShadyportBolt::ShotCut,Runner->Clock()-BoltShot.CutAt);
+    return ShadyportBolt::Shot(BoltSeconds(),Share);
+}
+
+void UShadyportBodyMesh::UpdateBoltShot(const AShadyportCharacter& Runner)
+{
+    using namespace ShadyportBolt;
+    // The same clocks as the pump: the shot itself for the owner and the server, its arrival for the others.
+    const double Now=Runner.Clock(), Shot=FMath::Max(Now-Runner.ShotAge(),Runner.RemoteAt);
+    if (Runner.DesignIndex()!=Design || Runner.Utility || Runner.HasCase() || !Runner.OnFootNow() || Runner.Downed() ||
+        Runner.HandsTaken() || (HandGesture.Model!=INDEX_NONE && HandGesture.Model!=Design))
+    {
+        BoltShot={};
+        // A shot from another weapon never works this one.
+        BoltShot.Seen=Shot;
+        return;
+    }
+    // Runs after UpdateShotPump, which asks for silence on every other weapon.
+    PumpCue=0;
+    if (Shot>BoltShot.Seen+.001)
+    {
+        BoltShot.Seen=BoltShot.At=Shot;
+        BoltShot.CutAt=-1.;
+        BoltShot.bCued=false;
+        PumpCue=-1;
+    }
+    // After the last round the reload takes over, and closes the bolt itself. The hand and the bolt go home from where they were.
+    if (BoltShot.At>=0. && Runner.ReloadUntil>Now)
+    {
+        BoltShot.Seconds=FMath::Clamp(Now-BoltShot.At,0.,ShotEnd);
+        BoltShot.At=-1.;
+        BoltShot.CutAt=Now;
+        if (BoltShot.bCued) PumpCue=-1;
+    }
+    if (BoltShot.At>=0. && Now-BoltShot.At>=ShotEnd) BoltShot.At=-1.;
+    if (BoltShot.CutAt>=0. && Now-BoltShot.CutAt>=ShotCut) BoltShot.CutAt=-1.;
+    if (BoltShot.At<0.) return;
+    BoltShot.Seconds=Now-BoltShot.At;
+    if (!BoltShot.bCued && BoltShot.Seconds>=ShotCue)
+    {
+        BoltShot.bCued=true;
+        PumpCue=1;
+    }
+}
+
 void UShadyportBodyMesh::SetShellParts(UStaticMeshComponent* Fore,UStaticMeshComponent* Hull,UStaticMeshComponent* Head)
 {
     ForeEnd=Fore;
@@ -1338,7 +1393,8 @@ void UShadyportBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,flo
     const auto* Loader=Cast<AShadyportCharacter>(GetOwner());
     const bool bShells=Loader && Loader->DesignIndex()==ShadyportPump::Design && !Loader->Utility && !Loader->HasCase() && Loader->OnFootNow() &&
         (ShadyportReload::Running(Loader->ReloadUntil,Loader->Clock(),ShadyportPump::Design) || ClosingPump());
-    const float Raised=Clip && bShells ? 1.f : Target;
+    // The AWX also stays there until its bolt is closed, even when a sprint starts.
+    const float Raised=Clip && (bShells || BoltShot.At>=0.) ? 1.f : Target;
     FreeArm.Tick(Mode,Raised,Dt,Motion.Stride());
     // The world rig shares one reversible 215 ms envelope across the chest,
     // both shoulders and both hands.
@@ -2136,6 +2192,19 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
         // A lowered weapon is not on the line of fire: correct the pitch only as the sights come up.
         if (AimWeight>0.f) ApplyAim(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),float(FMath::Lerp(1.,double(ShootWeight),Upper)));
         if (LowRestPose.Num()) KeepLowTorso(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),LowRestPose,LowTorso);
+        // The AWX gives in the hands as its bolt is worked: both collars turn about the barrel and across it, and the torso stays.
+        if (const auto Bolt=BoltState(); ShootWeight>0.f && (Bolt.Roll!=0. || Bolt.Pitch!=0.))
+        {
+            auto& Pose=GetEditableComponentSpaceTransforms();
+            const auto& Ref=Mesh->GetRefSkeleton();
+            const double Rise=FMath::DegreesToRadians(double(AimPitch)), Give=FMath::DegreesToRadians(double(ShootWeight));
+            // The mirror comes later and would turn the roll round.
+            const FQuat Sway=FQuat(FVector(0.,FMath::Cos(Rise),FMath::Sin(Rise)),Bolt.Roll*Give*(1.-2.*MirrorWeight))*
+                FQuat(FVector::ForwardVector,Bolt.Pitch*Give);
+            for (const TCHAR* Collar:{TEXT("clavicle_l"),TEXT("clavicle_r")})
+                if (const int32 Joint=Ref.FindBoneIndex(Collar); Pose.IsValidIndex(Joint))
+                    TransformBranch(Pose,Ref,Joint,Sway,Pose[Joint].GetLocation());
+        }
         // Loading shells: the shoulder of the free hand drops with it to the belt, the weapon gives as each shell is
         // pushed home and the eyes go down to the gate. Nothing moves while aiming. The left shoulder mirrors it later.
         if (const double Live=Load.Body*ShootWeight; Live>.001)
@@ -2508,6 +2577,7 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     {
         UpdateLoad(*Runner);
         UpdateShotPump(*Runner);
+        UpdateBoltShot(*Runner);
         UpdateMag(*Runner);
     }
     // The GR-12's support hand takes the drum out and in, and works the charging handle when it was empty.
@@ -2521,9 +2591,9 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
     const float SupportWeight=bMag ? 1.f : RestWeight;
     // The arm is solved whole on a small part in the hand and mixed joint by joint with the one it comes from, so the wrist
     // stays within its range on the way. Pole is where the elbow goes at the weapon (last three) and by the belt, by Down.
-    // Settle may change the joints it comes from.
+    // Settle may change the joints it comes from. Curl closes the ring and little fingers on the palm, in degrees per joint.
     const auto CarryPart=[&](TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const FTransform& Part,int32 PartGrip,const FVector& PalmAt,
-        const double (&Pole)[6],double Down,double Share,bool bRight,TFunctionRef<void(TArray<FQuat>&)> Settle)
+        const double (&Pole)[6],double Down,double Share,bool bRight,TFunctionRef<void(TArray<FQuat>&)> Settle,const double* Curl=nullptr)
     {
         const auto& Arm=Arms[bRight ? 1 : 0];
         const int32 Top=Ref.FindBoneIndex(Arm.Upper);
@@ -2550,6 +2620,16 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             Reach(Pose,Ref,Arm,Part.TransformPosition(PalmAt),Side.GetSafeNormal(),1.f,0.,0.,Bend,0.,true);
         }
         ShadyportSupportGrip::Apply(Pose,Ref,Part,PartGrip,1.,bRight);
+        if (Curl)
+            for (const TCHAR* Finger:{TEXT("ring"),TEXT("pinky")})
+                for (int32 Joint=0;Joint<3;++Joint)
+                {
+                    const int32 Bone=Ref.FindBoneIndex(*FString::Printf(TEXT("%s_0%d_%s"),Finger,Joint+1,bRight ? TEXT("r") : TEXT("l")));
+                    if (!Pose.IsValidIndex(Bone)) continue;
+                    const FQuat Wanted=Pose[Ref.GetParentIndex(Bone)].GetRotation()*Ref.GetRefBonePose()[Bone].GetRotation()*
+                        FQuat(FVector::UpVector,FMath::DegreesToRadians(-Curl[Joint]));
+                    TransformBranch(Pose,Ref,Bone,(Wanted*Pose[Bone].GetRotation().Inverse()).GetNormalized(),Pose[Bone].GetLocation());
+                }
         if (Share>=1.) return;
         TArray<FQuat> To;
         Locals(To);
@@ -2929,6 +3009,54 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
             const double Lift=FMath::RadiansToDegrees(Bolt.GetRotation().GetAngle());
             ShadyportSupportGrip::Bolt(Pose,Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),HeldGrip*GripRight*Pose[GripBone],
                 Bolt.TransformPosition(ShadyportBolt::Knob),50.+.5*Lift,Weight);
+        }
+    }
+    // AWX after a shot: the right hand takes the knob over either shoulder, after the grips are fitted.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && WorkingBolt() && Runner->DesignIndex()==ShadyportBolt::Design &&
+        Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() && !IsSimulatingPhysics())
+    {
+        const auto Shot=BoltState();
+        const auto* Held=HeldModel.Get();
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        // Out of the way while the weapon changes shoulders.
+        const bool bLeft=MirrorWeight>.5f;
+        const double Contact=FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight)), Hand=FMath::Clamp(Shot.Hand*Contact,0.,1.);
+        if (Contact>0. && Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None)
+        {
+            const FTransform Weapon=Held->GetRelativeTransform();
+            // Crouched the hand comes back beside the face: the head goes up and away from it.
+            const int32 Neck=Ref.FindBoneIndex(TEXT("neck_01")), Head=Ref.FindBoneIndex(TEXT("head")), Chest=Ref.FindBoneIndex(TEXT("spine_05"));
+            if (const double Lean=Shot.Lean*Contact*CrouchUpper; Lean>0. && Pose.IsValidIndex(Neck) && Pose.IsValidIndex(Head) && Pose.IsValidIndex(Chest))
+            {
+                TransformBranch(Pose,Ref,Neck,FQuat(Weapon.GetUnitAxis(EAxis::Z),FMath::DegreesToRadians((bLeft ? -8. : -6.)*Lean))*
+                    FQuat(Weapon.GetUnitAxis(EAxis::Y),FMath::DegreesToRadians((bLeft ? -10. : -6.)*Lean)),Pose[Neck].GetLocation());
+                const FQuat Now=Pose[Head].GetRotation(), Look=NeckRange(Ref,Chest,Head,Pose[Chest].GetRotation(),Now);
+                TransformBranch(Pose,Ref,Head,(Look*Now.Inverse()).GetNormalized(),Pose[Head].GetLocation());
+            }
+            // The fingers come off the grip before the hand moves.
+            if (const double Open=Shot.Open*Contact; Open>0.)
+                for (const TCHAR* Finger:{TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky"),TEXT("thumb")})
+                    for (int32 Joint=1;Joint<4;++Joint)
+                    {
+                        const int32 Bone=Ref.FindBoneIndex(*FString::Printf(TEXT("%s_0%d_r"),Finger,Joint));
+                        if (!Pose.IsValidIndex(Bone)) continue;
+                        const FQuat Parent=Pose[Ref.GetParentIndex(Bone)].GetRotation(), Now=Pose[Bone].GetRotation();
+                        const FQuat Wanted=Parent*FQuat::Slerp(Parent.Inverse()*Now,Ref.GetRefBonePose()[Bone].GetRotation(),Open);
+                        TransformBranch(Pose,Ref,Bone,(Wanted*Now.Inverse()).GetNormalized(),Pose[Bone].GetLocation());
+                    }
+            if (Hand>0.)
+            {
+                // The knob is a ball: the hand hardly follows the lever's 50 degrees.
+                const FTransform Part=FTransform(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(bLeft ? 4.*Shot.Lift : 0.))*ShadyportBolt::Stem,
+                    Shot.Lever().TransformPosition(ShadyportBolt::Knob))*Weapon;
+                const double Right[6]={0.,0.,0., 1.34,-.57,-1.14}, Left[6]={0.,0.,0., -.37,.16,-.74};
+                const double RightCurl[3]={60.,80.,45.}, LeftCurl[3]={70.,90.,50.};
+                CarryPart(Pose,Ref,Part,bLeft ? ShadyportSupportGrip::KnobLeft : ShadyportSupportGrip::KnobRight,FVector(-6.174,-7.403,.279),
+                    bLeft ? Left : Right,0.,Hand,true,[](TArray<FQuat>&){},bLeft ? LeftCurl : RightCurl);
+                // On the way it bows out of the stock and the fore-end. Nothing at either end.
+                ShadyportSupportGrip::Shift(Pose,Ref,Weapon.TransformVectorNoScale(bLeft ? FVector(5.,6.,-3.) : FVector(-3.,5.,2.))*(4.*Hand*(1.-Hand)),true);
+            }
         }
     }
     if (bLoot)

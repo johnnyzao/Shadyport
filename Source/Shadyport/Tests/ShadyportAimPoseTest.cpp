@@ -142,7 +142,7 @@ struct FShadyportAimPoseTest
     // -ShadyportAimPoseTest -ShellTest: the R-880 from empty, half full and interrupted, then the AWX.
     static void CheckShells(AShadyportCharacter& Runner,APlayerController& PC,double Now)
     {
-        static constexpr int32 Models[]={2,2,2,3}, Loaded[]={0,3,0,0}, Final[]={6,4,1,1};
+        static constexpr int32 Models[]={2,2,2,3}, Loaded[]={0,3,0,0}, Final[]={6,4,1,5};
         static constexpr double Seconds[]={3.3,.55,1.1,2.8};
         static int32 Case=0,Phase=0,Last=0;
         static double At=0,Finished=0;
@@ -176,7 +176,7 @@ struct FShadyportAimPoseTest
         }
         if (Runner.Charge!=Last)
         {
-            if (Runner.Charge>Last) { Steps&=Runner.Charge==Last+1; Finished=Now-At; }
+            if (Runner.Charge>Last) { Steps&=Runner.Charge==(ShadyportFps::LoadsByShell(Models[Case]) ? Last+1 : Runner.Capacity()); Finished=Now-At; }
             Last=Runner.Charge;
             if (Case==2 && Last==2) { Runner.StartFire(); Phase=3; }
         }

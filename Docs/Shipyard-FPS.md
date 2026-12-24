@@ -50,7 +50,7 @@ Each weapon has its own magazine and spends bullets from the backpack (19/12/202
 | Pistol | Desert Hawk (shot by shot, 225 ms) | 7 | 60 |
 | Shotgun | GR-12 (semi-automatic, 250 ms) | 12 | 24 |
 | Shotgun | R-880 (pump) | 6 | 24 |
-| Sniper | AWX | 1 | 15 |
+| Sniper | AWX (bolt between shots, 1.5 s) | 5 | 15 |
 
 The bullets of each weapon stay in it when you stow, swap or drop it. A swap halfway cancels the reload without spending anything. Each life starts with the legendary KA-47 and PX9-S, loaded, and at least one stack for each equipped weapon. In the TestZone, the equipment counter (**F3**) has the **Ammo** section. In the Bay there is no ammunition yet in the loot or in the shop. On going down, the player drops what they have. On selling at the wharf, they keep it. Bots and modes without a backpack do not spend reserve. The tables are in `ShadyportFps::Magazines` and in `ShadyportFieldGrid.cpp`. The test is `Tests/field_inventory.py --reload` and `--shop`.
 

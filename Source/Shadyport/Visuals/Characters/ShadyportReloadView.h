@@ -3,16 +3,32 @@
 
 class UStaticMeshComponent;
 
-// The AWX's bolt sits on the right of the weapon and the right hand works it at the end of the reload.
+// The AWX's bolt sits on the right of the weapon and the right hand works it at the end of the reload and after each shot.
 namespace ShadyportBolt
 {
     inline constexpr int32 Design=3;
     // The knob at rest, in the model's own space (X along the barrel, Y right, Z up).
     inline const FVector Knob(7.48,6.52,6.52);
+    // Turns X along the lever's stem, from the knob to the weapon.
+    inline const FQuat Stem(-.12427,-.13875,-.65550,.73187);
     // The bolt's transform in the model's own space: lift, pull, push and close.
     FTransform At(double Phase);
     // How far the right hand has left the grip for the knob, 0..1. Over the left shoulder it is the free hand and comes from the magazine.
     double Hand(double Phase,bool bFree=false);
+    // After a shot, in seconds since it. The sound's two contacts are the bolt fully back (.79) and closed (1.03).
+    // The sound starts at ShotCue and ShotEnd is over before the server can take the next shot.
+    // A reload cuts it short: everything goes home together in ShotCut seconds.
+    inline constexpr double ShotCue=.50, ShotEnd=1.15, ShotCut=.20;
+    struct FShot
+    {
+        // The lever's lift and pull, the right hand on the knob and how open its fingers are, 0..1.
+        double Lift=0., Pull=0., Hand=0., Open=0.;
+        // The weapon gives in the hands: roll about the barrel and muzzle up, in degrees. Lean is the head clearing the hand, 0..1.
+        double Roll=0., Pitch=0., Lean=0.;
+        FTransform Lever() const;
+    };
+    // Share shrinks it all together.
+    FShot Shot(double Seconds,double Share=1.);
 }
 
 // The AWX's magazine never leaves the support hand: it pulls the empty one out and lets it fall, takes a full one at the

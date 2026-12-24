@@ -3,12 +3,13 @@
 From the Shadyport root, after running finish_AWX_hd.py in Blender:
     UnrealEditor-Cmd.exe Shadyport.uproject -run=pythonscript -script=<this file> -NullRHI -unattended
         -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics '-ini:Editor:[AudioImporter]:EnableUEWavComp=False'
-Add -AWXVerify to only verify and -AWXMaterial to only redo the material.
+Add -AWXVerify to only verify, -AWXMaterial to only redo the material and -AWXBoltSound for only the bolt between shots.
 
 - /Game/Shadyport/Equipment/Weapons/AWX/: SM_AWX (whole weapon), SM_AWX_Fixed, SM_AWX_Piece and SM_AWX_Bolt (reload), with
   Nanite, M_AWX (colour, normal and rm: G = roughness, B = metallic) and the three Tripo textures, as they come.
 - Shipyard_AWX_Shot and Shipyard_AWX_Empty (Direto proposal, approved by the player on 18-12-2026). The
   Shipyard_ prefix puts them on the weapon volume channel. The reload is the Direto 06 that the game already plays in slot 3.
+- Shipyard_AWX_BoltCycle (chosen by the player on 24-12-2026): the bolt after each shot, from ShadyportBolt::ShotCue.
 - Verifies the samples of each SoundWave against the source WAV (±1 step).
 """
 import io, struct, tempfile, wave
@@ -26,7 +27,11 @@ VERIFY = '-awxverify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
     (FOLDER, 'Shipyard_AWX_Shot'): HERE / 'Audio/Approved/AWX_Shot.wav',
     (FOLDER, 'Shipyard_AWX_Empty'): HERE / 'Audio/Approved/AWX_Empty.wav',
+    (FOLDER, 'Shipyard_AWX_BoltCycle'): HERE / 'Audio/Approved/AWX_BoltCycle.wav',
 }
+# -AWXBoltSound imports only the bolt between shots and leaves every other asset alone.
+ONLY_BOLT = '-awxboltsound' in ue.SystemLibrary.get_command_line().lower()
+if ONLY_BOLT: SOUNDS = {k: v for k, v in SOUNDS.items() if k[1] == 'Shipyard_AWX_BoltCycle'}
 
 
 def ingest(file, destination, name, options=None):
@@ -162,7 +167,7 @@ def sounds():
 ONLY_MATERIAL = '-awxmaterial' in ue.SystemLibrary.get_command_line().lower()
 if ONLY_MATERIAL:
     material(*(LIB.load_asset(f'{FOLDER}/{n}') for n in ('T_AWX_BaseColor', 'T_AWX_Normal', 'T_AWX_RM')))
-elif not VERIFY:
+elif not VERIFY and not ONLY_BOLT:
     mat = material(texture('BaseColor', 'T_AWX_BaseColor', True, ue.TextureCompressionSettings.TC_DEFAULT),
                    texture('Normal', 'T_AWX_Normal', False, ue.TextureCompressionSettings.TC_NORMALMAP, flip=True),
                    texture('RM', 'T_AWX_RM', False, ue.TextureCompressionSettings.TC_MASKS))
