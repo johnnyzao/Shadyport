@@ -1,5 +1,6 @@
 #include "ShadyportBooking.h"
 #include "ShadyportFonts.h"
+#include "ShadyportNametags.h"
 #include "ShadyportSavedFile.h"
 #include "ShadyportSfx.h"
 #include "ShadyportText.h"
@@ -262,14 +263,14 @@ void FShadyportBooking::Loop(TStrongObjectPtr<UAudioComponent>& Slot,const TCHAR
 
 bool FShadyportBooking::NameOk() const
 {
-    if (Name.Len()<3 || Name.Len()>10) return false;
+    if (Name.Len()<ShadyportNametags::MinName || Name.Len()>ShadyportNametags::MaxName) return false;
     for (TCHAR C : Name) if (!(FChar::IsAlnum(C) && C<128) && C!='_' && C!='-') return false;
     return true;
 }
 
 void FShadyportBooking::Type(TCHAR C)
 {
-    if (!bNamer || bSigned || Name.Len()>=10) return;
+    if (!bNamer || bSigned || Name.Len()>=ShadyportNametags::MaxName) return;
     if (!((FChar::IsAlnum(C) && C<128) || C=='_' || C=='-')) return;
     Name.AppendChar(C);
     Sfx(TEXT("Booking_Letter"),.03f,.7f);
@@ -335,6 +336,8 @@ void FShadyportBooking::Letter()
     // FWidgetRenderer lays out at 72 dpi: a quarter less in points gives the study's 150 px letters.
     FSlateFontInfo Letters=ShadyportType::Font(ShadyportType::Face(FName("Bold")),150*.75f*.75f);
     Letters.LetterSpacing=60;
+    // A long name shrinks to the 1000 units of the box instead of being cut at the edges.
+    if (const float Wide=Measure(ShadyportType::Upper(Name),Letters).X,Room=Size.X/1.08f; Wide>Room) Letters.Size*=Room/Wide;
     const TSharedRef<SWidget> Board=SNew(SBox).WidthOverride(Size.X).HeightOverride(Size.Y).HAlign(HAlign_Center).VAlign(VAlign_Center)
         [SNew(STextBlock).Text(FText::FromString(ShadyportType::Upper(Name))).Font(Letters).ColorAndOpacity(FLinearColor::White)];
     FWidgetRenderer Renderer(false,true);
@@ -416,8 +419,8 @@ int32 FShadyportBooking::Paint(const FGeometry& G,FSlateWindowElementList& Out,i
         const FString Shown=ShadyportType::Upper(Name);
         Text(PanelX+34,PanelY+50,Shown,Field,FLinearColor::White);
         if (FMath::Fmod(Clock,1.0)<.55) Fill(PanelX+36+Measure(Shown,Field).X,PanelY+54,2,32,FLinearColor::White);
-        const bool bShort=Name.Len()>0 && Name.Len()<3;
-        Text(PanelX+20,PanelY+108,ShadyportText::Show(bShort ? TEXT("Too short: 3–10 characters") : TEXT("3–10 letters, numbers, _ or -")),
+        const bool bShort=Name.Len()>0 && Name.Len()<ShadyportNametags::MinName;
+        Text(PanelX+20,PanelY+108,ShadyportText::Show(bShort ? TEXT("Too short: 3–14 characters") : TEXT("3–14 letters, numbers, _ or -")),
             Font(FName("Regular"),14),bShort ? Srgb(255,154,61) : Srgb(154,166,167));
         const bool bOk=NameOk();
         Round(ButtonX,ButtonY,ButtonW,ButtonH,6,bOk ? Srgb(241,236,224) : FLinearColor(1,1,1,.12f));

@@ -49,9 +49,9 @@ The tag has **exactly 3 letters, from A to Z**.
 
 ## Player name
 
-- **Rule:** the name has 3 to 10 letters, numbers, `_` or `-`, the same rule as the guild service (`validAlias`).
+- **Rule:** the name has 3 to 14 letters, numbers, `_` or `-`, the same rule as the guild service (`validAlias`).
 - **Where it applies:** the server applies it on entry (`?ShadyportName=`) and on every name change (`AShadyportGameMode::ChangeName`, including `setname`).
-- **Missing or invalid name:** a name that is empty, too short or has invalid characters becomes `PlayerNNNN`, unique per player. A long name is cut to 10 characters.
+- **Missing or invalid name:** a name that is empty, too short or has invalid characters becomes `PlayerNNNN`, unique per player. A long name is cut to 14 characters.
 - **Elimination log:** the killfeed shows the same emblem, tag and name as the nametag, for bots too. The monochrome emblem, 20 px and with a shadow, comes first and the tag follows, smaller and slightly faded. For an assist it reads `+ emblema SIGLA Nome`. The server fixes name and tag at the moment of the elimination. Whoever is knocked enters the log when eliminated, whether finished by a shot, by bleeding out or by giving up, with the credit going to whoever knocked or finished them. The practice bots in the Alpha-Tester room also appear, without counting towards the score. The colours still indicate the role (thief or police).
 - **Maximum width:** the whole nametag (emblem, tag and name) does not exceed 9 times the text height. A wide name, such as `WWWWWWWWWW`, shrinks the whole stamp instead of growing.
 

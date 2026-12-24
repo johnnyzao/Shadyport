@@ -200,7 +200,7 @@ bool ShadyportGuildPage::Accepts(ERow Kind,TCHAR C,int32 Length)
     switch (Kind)
     {
     case ERow::Server: return Length<64 && (bAlnum || C=='.' || C==':' || C=='/' || C=='-');
-    case ERow::Name: return Length<10 && (bAlnum || C=='_' || C=='-');
+    case ERow::Name: return Length<ShadyportNametags::MaxName && (bAlnum || C=='_' || C=='-');
     case ERow::GuildName: return Length<20 && (bAlnum || C==' ' || C=='\'' || C=='.' || C=='-');
     case ERow::GuildTag: return Length<3 && ((C>='a' && C<='z') || (C>='A' && C<='Z'));
     case ERow::Search: return Length<28 && (bAlnum || C==' ' || C=='#' || C=='-' || C=='_');

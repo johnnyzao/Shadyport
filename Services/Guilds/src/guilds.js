@@ -39,8 +39,8 @@ async function sha256(text) {
     return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// The alias travels to the game server as ?ShadyportName=, which keeps 10 characters of [A-Za-z0-9_-].
-export const validAlias = a => typeof a === 'string' && /^[A-Za-z0-9_-]{3,10}$/.test(a);
+// The alias travels to the game server as ?ShadyportName=, which keeps 14 characters of [A-Za-z0-9_-].
+export const validAlias = a => typeof a === 'string' && /^[A-Za-z0-9_-]{3,14}$/.test(a);
 // Same rules as ShadyportGuildEmblem::ValidName and ValidTag, so the nametag can show any guild.
 export const validGuildName = n => typeof n === 'string' && /^[A-Za-z0-9 '.-]{3,20}$/.test(n) && n.trim() === n;
 export const validGuildTag = t => typeof t === 'string' && /^[A-Z]{3}$/.test(t);
@@ -121,7 +121,7 @@ const hasBlock = (env, a, b) => env.DB.prepare('SELECT 1 FROM blocks WHERE (from
 
 async function findPlayer(env, value) {
     if (typeof value !== 'string') return null;
-    const match = /^([A-Za-z0-9_-]{3,10})#(\d{4})$/.exec(value.trim());
+    const match = /^([A-Za-z0-9_-]{3,14})#(\d{4})$/.exec(value.trim());
     if (match) return env.DB.prepare('SELECT * FROM players WHERE alias=? COLLATE NOCASE AND tag=? ORDER BY alias=? DESC LIMIT 1')
         .bind(match[1], match[2], match[1]).first();
     return playerById(env, value);
@@ -320,7 +320,7 @@ async function route(request, env) {
     if (method === 'POST' && path === '/v1/players') {
         await limit(env, 'reg:' + ip, 5, 3600, now);
         const { alias } = await readBody(request);
-        if (!validAlias(alias)) refuse(400, 'Use 3 to 10 letters, numbers, _ or -.');
+        if (!validAlias(alias)) refuse(400, 'Use 3 to 14 letters, numbers, _ or -.');
         const secret = newSecret();
         const id = randomId('p');
         for (let attempt = 0; attempt < 8; ++attempt) {
@@ -404,7 +404,7 @@ async function route(request, env) {
     }
 
     if (method === 'PATCH' && path === '/v1/players/me') {
-        if (!validAlias(body.alias)) refuse(400, 'Use 3 to 10 letters, numbers, _ or -.');
+        if (!validAlias(body.alias)) refuse(400, 'Use 3 to 14 letters, numbers, _ or -.');
         const done = await env.DB.prepare('UPDATE OR IGNORE players SET alias=? WHERE id=?').bind(body.alias, player.id).run();
         if (!done.meta.changes) refuse(409, 'That name is taken. Choose another.');
         return json(200, await state(env, { ...player, alias: body.alias }, now));

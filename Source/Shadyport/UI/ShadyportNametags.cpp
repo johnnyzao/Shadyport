@@ -567,7 +567,7 @@ void Draw(const ShadyportHUDCanvas::FHaze& B,APlayerController& PC,AShadyportCha
 
     const auto* PS=N.Who->GetPlayerState<AShadyportPlayerState>();
     FString Name=PS ? PS->GetPlayerName() : FString(TEXT("Bot"));
-    // Names are 3 to 10 characters (server login and guild service); anything longer is cut here too.
+    // Names are 3 to 14 characters (server login and guild service); anything longer is cut here too.
     Name=Name.Left(MaxName).ToUpper();
     ShadyportGuildEmblem::FDesign Emblem;
     const bool bGuild=PS && PS->GuildLook>=0 && ShadyportGuildEmblem::ValidTag(PS->GuildTag);

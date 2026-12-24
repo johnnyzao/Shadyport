@@ -31,7 +31,8 @@ test('registers players and refuses bad names and secrets', async () => {
     const { call, player } = await service();
     const a = await player('Johnny');
     assert.match(a.tag, /^\d{4}$/);
-    assert.equal((await call('POST', '/v1/players', { alias: 'way-too-long-name' })).status, 400);
+    assert.equal((await player('MadManMarcus14')).alias, 'MadManMarcus14');
+    assert.equal((await call('POST', '/v1/players', { alias: 'MadManMarcus_15' })).status, 400);
     assert.equal((await call('GET', '/v1/me', null, 'x'.repeat(43))).status, 401);
     const me = await call('GET', '/v1/me', null, a.secret);
     assert.equal(me.body.me.alias, 'Johnny');
