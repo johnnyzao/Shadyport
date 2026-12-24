@@ -2,15 +2,15 @@
 
 ## Wardrobe roster
 
-The local Development Wardrobe offers Raven, and Hush when his private assets are installed. [Elias “Hush” Ward](EliasWard.md) uses `SK_Model_M`: our own body with the carbon quarter zip, olive cargo shorts, belt and black boots, all in one mesh of 12 326 triangles with three materials (`M_Hush_Outfit`, `M_Hush_Skin`, `M_Hush_Detail`) and three LODs. It replaced the previous 07F mesh on 22 December 2026. His head was rebuilt the same day from the sculpt: the hidden mouth interior and teeth are gone, and `M_Hush_Skin` draws the brows and lash line from `T_Hush_Brows`. He has no `Mouth` morph. The Wardrobe offers him no hair or ten cuts (`HushCuts` in ShadyportStreet.h), eight beards, eleven marks (`HushScars`), eight skin tones (`HushSkinTones`) and fourteen hair colours (`HushHairColours`), which also tint the brows and beard. He never wears make-up. [Menu](../../../../Docs/Identity/Menu.md) describes the pages. The private grooms are in `People/Street/Hair`, each with a scalp shade mask `T_Hush_Scalp_<cut>` read by `M_Hush_Skin`, and share `M_Hush_Hair`. They are written as (-Y, -X, Z) in centimetres around his own rest pose. The Cut field holds 0 for no hair and 1 to 10 for the cuts. He starts with the Crop (1), and the profile keys are `HushCut`, `HushBeard`, `HushMark`, `HushSkin` and `HushHair`. Run the Wardrobe with `-StreetShots=<isolated folder> -HushProof` to exercise every cut. `-StreetCut=N`, `-StreetBeard=N`, `-StreetScar=N`, `-StreetSkin=N` and `-StreetHair=N` pick them in the Test Zone. He has no face variants. Every male profile resolves to him when `SK_Model_M` is installed. The original Street skeleton, bot presets and wire layout remain available to their existing consumers.
+The local Development Wardrobe offers Raven, and Hush when his private assets are installed. [Elias “Hush” Ward](EliasWard.md) uses `SK_Model_M`: our own body with the carbon quarter zip, olive cargo shorts, belt and black boots, all in one mesh of 12 326 triangles with three materials (`M_Hush_Outfit`, `M_Hush_Skin`, `M_Hush_Detail`) and three LODs. It replaced the previous 07F mesh on 22 December 2026. His head was rebuilt the same day from the sculpt: the hidden mouth interior and teeth are gone, and `M_Hush_Skin` draws the brows and lash line from `T_Hush_Brows`. He has no `Mouth` morph. The Wardrobe offers him no hair or ten cuts (`HushCuts` in ShadyportStreet.h), eight beards, eleven marks (`HushScars`), eight skin tones (`HushSkinTones`) and fourteen hair colours (`HushHairColours`), which also tint the brows and beard. He never wears make-up. [Menu](../../../../Docs/Identity/Menu.md) describes the pages. The private hair locks are in `People/Street/Hair`, each with a scalp shade mask `T_Hush_Scalp_<cut>` read by `M_Hush_Skin`. They are written as (-Y, -X, Z) in centimetres around his own rest pose. The Cut field holds 0 for no hair and 1 to 10 for the cuts. He starts with the Crop (1), and the profile keys are `HushCut`, `HushBeard`, `HushMark`, `HushSkin` and `HushHair`. Run the Wardrobe with `-StreetShots=<isolated folder> -HushProof` to exercise every cut. `-StreetCut=N`, `-StreetBeard=N`, `-StreetScar=N`, `-StreetSkin=N` and `-StreetHair=N` pick them in the Test Zone. He has no face variants. Every male profile resolves to him when `SK_Model_M` is installed. The original Street skeleton, bot presets and wire layout remain available to their existing consumers.
 
-The approved sources are in `~/Humanoit/PrivateAssets/Shadyport/Hush` (`Base` for the body and rig, `Outfit` for the dressed version, `Engine` for the FBX and the import scripts), next to the card portrait `EliasWard.png`. The mesh is private and stays out of Git. The rig has the 88 bones of `SK_Street_M` with the arms 2.4 cm closer to the body, which the game aligns to `SK_Model_F` in matches. `ShadyportSkinClearance` gives him Raven's measures instead of his own, because his loose shirt made it hold his arms out: his poses must stay the same as hers.
+The approved sources are in `~/Humanoit/PrivateAssets/Shadyport/Hush` (`Base` for the body and rig, `Outfit` for the dressed version, `Engine` for the FBX and the import scripts), next to the card portrait `EliasWard.png`. The mesh is private and stays out of Git. The rig has 88 bones, which the game aligns to `SK_Model_F` in matches. `ShadyportSkinClearance` gives him Raven's measures instead of his own, because his loose shirt made it hold his arms out: his poses must stay the same as hers.
 
 Use Tools/Shadyport.ps1 Live -Wardrobe to see him. Use -HushProof with -StreetShots=<folder> for the roster regression.
 
 ## Evelyn “Raven” Mercer
 
-Since 22 December 2026 Raven has her own light body, `SK_Model_F` in `/Game/Shadyport/People/Street`: 12 192 triangles, three materials (`M_Raven_Outfit`, `M_Raven_Skin`, `M_Raven_Detail`), three LODs and the `Mouth` morph. She appears in the editor and in packaged games. `-NoRaven` starts the game without her, and the Inmate stands in. The approved sources are in `~/Humanoit/PrivateAssets/Shadyport/Raven08`.
+Since 22 December 2026 Raven has her own light body, `SK_Model_F` in `/Game/Shadyport/People/Street`: 12 192 triangles, three materials (`M_Raven_Outfit`, `M_Raven_Skin`, `M_Raven_Detail`), three LODs and the `Mouth` morph. She appears in the editor and in packaged games. `-NoRaven` starts the game without her, and Hush stands in. The approved sources are in `~/Humanoit/PrivateAssets/Shadyport/Raven08`.
 
 The Wardrobe shows her Characters, Face, Hair, Face tattoos, Tattoos, Marks and Makeup. She has no jacket or mask. She uses the shared arm measures of `ShadyportSkinClearance`, and the menu plays `MenuRaven.bin`, Hush's solved motion carried to her joints. Her bag strap is `Equipment/Duffel/SK_Raven_Strap`.
 
@@ -29,7 +29,7 @@ The [character record](EvelynMercer.json) reserves the identifier `EvelynMercer`
 
 The Hair page cycles through No hair and the installed cuts. The Wardrobe key `RavenCut` and the existing network Cut field use stable indices 0–6 for Groom_Raven_Wolfcut, RavenBuzz, RavenSweep, RavenMullet, RavenKnot, RavenBoxer and RavenStubble. Each cut is a static mesh `Hair/SM_<id>` made from the strands of that cut: curved ribbons with painted strands, a painted scalp and three lighter versions for distance. Shaved areas are the scalp repeated at four heights, and RavenStubble is only the painted scalp with its follicles. HideHair controls visibility independently. Old profiles without the key retain the original Wolf cut when visible. Missing optional packages fall back to the Wolf cut. Run the Wardrobe with `-RavenShots=<isolated folder> -RavenCuts` to exercise selection, persistence, packet round trips and undo.
 
-See the [ownership record](RavenRights.md). The server validates the look without her files. Without them a female profile appears as the Inmate, and the old data only changes on saving.
+See the [ownership record](RavenRights.md). The server validates the look without her files. Without them a female profile appears as Hush, and the old data only changes on saving.
 
 ### Raven scars
 
@@ -45,11 +45,11 @@ The additional fields 21 to 25 indicate the removal of hair, heart, scar, make-u
 
 ### Raven body
 
-Raven has one body mesh, `SK_Model_F`. The current Wardrobe has no Body page. Legacy RavenBody and network body indices resolve to zero without changing the face or other selections. The next Raven save writes zero for compatibility. Use -RavenForms with -RavenShots to check the retired page, packets, profile and male catalogue.
+Raven has one body mesh, `SK_Model_F`. The current Wardrobe has no Body page. Legacy RavenBody and network body indices resolve to zero without changing the face or other selections. The next Raven save writes zero for compatibility. Use -RavenForms with -RavenShots to check the retired page, packets and profile.
 
 ## Files only on this PC
 
-The men derive from a licensed package and this repository is public, so Git ignores their FBX, PNG and `Content/Shadyport/People/Street/` files, Hush's included. Raven is the exception. Without the ignored files, matches show the Unreal mannequin and the Wardrobe warns that the characters are missing.
+This repository is public, so Git ignores the files of Hush in `Content/Shadyport/People/Street/`. Raven is the exception. Without his files, Hush is drawn as Raven. Without either character, matches show the Unreal mannequin and the Wardrobe warns that the characters are missing.
 
 ## Try it
 
@@ -63,32 +63,29 @@ Open `Tools/Shadyport.ps1 Live -Wardrobe`. The Wardrobe shows only these charact
 | Space | Animate |
 | Esc | Exit |
 
-Every choice is saved at once, and each character keeps its own look when you change to the other. There is no save button: to take something off, choose None or undo. The look is kept in `Saved/Street.ini` and is what you take into matches. Each player sends theirs to the server, which validates and distributes it. Bots use the three base characters: Inmate, Raven and Locksmith.
+Every choice is saved at once, and each character keeps its own look when you change to the other. There is no save button: to take something off, choose None or undo. The look is kept in `Saved/Street.ini` and is what you take into matches. Each player sends theirs to the server, which validates and distributes it. Bots alternate between Hush and Raven.
 
-In matches, every body follows an invisible copy of `SK_Model_F`, Raven herself, which handles the poses, the impacts and the falls. For that reason, everyone has the same height and **the joints and axes of `SK_Model_F` must never change**. `Tools/Street/fit_model_f.py` puts a new export of her on them. It replaced the private `SK_Driver` on 24 December 2026, with the same joints. A player who has not chosen yet starts with her, and previews show her by default. In first person, `M_SkinView` shows only the arms.
+In matches, every body follows an invisible copy of `SK_Model_F`, Raven herself, which handles the poses, the impacts and the falls. For that reason, everyone has the same height and **the joints and axes of `SK_Model_F` must never change**. `Tools/Street/fit_model_f.py` puts a new export of her on them. It replaced the private `SK_Driver` on 24 December 2026, with the same joints. A player who has not chosen yet starts with her, and previews show her by default.
 
 ## How it is assembled
 
-- The men share one mesh, `SK_Street_M`, attached to the `SK_Mannequin` skeleton and with its own reference pose. Raven has her own mesh. The bodies are the morphs `Corpo_<id>` and the faces are `Cara_<id>`.
-- The hair and the beards are separate meshes, attached to the `head` bone, with the same face morphs.
-- The make-up, the marks, the shaved hair and the tattoos are layers of the material `M_Skin`.
+- Hush and Raven each have one mesh, attached to the `SK_Mannequin` skeleton and with its own reference pose. Their faces are morphs.
+- The hair and the beards are static meshes of separate locks, attached to the `head` bone.
+- The make-up, the marks and the tattoos are layers of the skin materials.
 - The catalogue is in `Source/Shadyport/Visuals/Characters/ShadyportStreet.cpp` and the page in `Source/Shadyport/Gameplay/Modes/Gallery/ShadyportGalleryStreet.cpp`.
+
+The licensed men, Inmate and Locksmith, were removed on 24 December 2026 with their bodies, hair, beards and materials. The look keeps their fields at zero, because saved looks and packets go by position.
 
 ## Rebuild
 
-1. With `SHADYPORT_STREET` pointing to this folder, run `Tools/Street/import_street.py` in `UnrealEditor-Cmd` with `-run=pythonscript`. `SHADYPORT_STREET_ONLY` accepts `tex`, `mat` or `mesh`.
-2. For the thumbnails, open the Wardrobe with `-StreetThumbs=<pasta>`, put them together with `Tools/Street/sheet.py <pasta> <Rua>/out/T_Street_UI.png` and import again with `tex`.
-3. To check, open the Wardrobe with `-StreetShots=<pasta>`. The log ends with `STREET_PROBE PASS`.
-4. To see them in game, open `TestZone?Admin?Parque?Kit` with `-StreetRun=<pasta>`. It photographs the three standing, crouched, at the wheel and fallen, and ends with `STREET_RUN PASS`. Use `-StreetHero=0` to `2` to fix one character.
+1. The import scripts of each character are in its private folder, under `Engine`. They share the helpers of `Tools/Street/import_street.py`.
+2. To check, open the Wardrobe with `-StreetShots=<pasta>`. The log ends with `STREET_PROBE PASS`.
+3. To see them in game, open `TestZone?Admin?Parque?Kit` with `-StreetRun=<pasta>`. It photographs both standing, crouched, at the wheel and fallen, and ends with `STREET_RUN PASS`. Use `-StreetHero=0` for Hush or `1` for Raven.
 
 <a id="abrir-a-boca"></a>
 ## Opening the mouth
 
-The heads have no jaw bone. The morph `Mouth` rotates the jaw, the lower teeth and the beard up to 9°. The game turns it on in the Painkillers gesture (`OpenMouth` in `ShadyportMedkit.cpp`). After reimporting the meshes, create it again:
-
-1. `blender -b --factory-startup --python-exit-code 1 -P Tools/Street/mouth.py -- <Rua>/fbx <saida>` calculates the shape of each mesh.
-2. With `SHADYPORT_MOUTH=<saida>`, run `Tools/Street/add_mouth.py` in `UnrealEditor-Cmd` with `-run=pythonscript -EnablePlugins=GeometryScripting`. First close the game and the editor, which lock the meshes. `SHADYPORT_MOUTH_ONLY` accepts a name filter.
-The matching is done by vertex order and fails if a position differs by more than 0.01 cm.
+The heads have no jaw bone. Raven has the morph `Mouth`, which the game turns on in the Painkillers gesture (`OpenMouth` in `ShadyportMedkit.cpp`). Hush has none.
 
 ## Clothing fit
 
@@ -109,4 +106,4 @@ Use -RavenFaces with -RavenShots to exercise the seven faces, six manual tones a
 
 ### Wardrobe comparison
 
-Run the Development Wardrobe probe with `-RavenShots=<isolated folder> -RavenCost` at 1280 × 720, with real time, VSync off. Modes 0–3 show Inmate, clean Raven, R5 with Hood, White eye and both tattoos, then the same look with Groom_Raven_Wolfcut. Each 300-frame block discards 120 warm-up frames, samples 160 wall-clock frame intervals and captures a screenshot after sampling. Repeat in reverse order. Check the RAVEN_COST markers and screenshots. LOD0 triangle counts cover the main mesh only. This is a foreground character comparison, not a match or multiplayer benchmark.
+Run the Development Wardrobe probe with `-RavenShots=<isolated folder> -RavenCost` at 1280 × 720, with real time, VSync off. Modes 0–3 show Hush without hair, clean Raven, R5 with Hood, White eye and both tattoos, then the same look with Groom_Raven_Wolfcut. Each 300-frame block discards 120 warm-up frames, samples 160 wall-clock frame intervals and captures a screenshot after sampling. Repeat in reverse order. Check the RAVEN_COST markers and screenshots. LOD0 triangle counts cover the main mesh only. This is a foreground character comparison, not a match or multiplayer benchmark.

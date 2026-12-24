@@ -15,11 +15,11 @@ Use only with a compatible Humanoit Blender copy in the reference pose at frame 
 blender -b "$copiaBlend" --python-exit-code 1 -P "$tools/export_body.py" -- output/male-01
 ~~~
 
-The script uses the local SK_Street_M, transfers weights to the compatible ancestor, normalises up to eight influences and refuses body vertices without a match. It generates an FBX and a JSON report next to the record. Check six materials, scale, pivots, UVs and weights after reimporting. Raven's proof, made on the old female rig that has since been deleted, gave 168 949 vertices, 88 bones and zero without weights. These numbers are not limits for other characters.
+The script reads SK_Street_M, retired on 24 December 2026, so point it at the body in use first. It transfers weights to the compatible ancestor, normalises up to eight influences and refuses body vertices without a match. It generates an FBX and a JSON report next to the record. Check six materials, scale, pivots, UVs and weights after reimporting. Raven's proof, made on the old female rig that has since been deleted, gave 168 949 vertices, 88 bones and zero without weights. These numbers are not limits for other characters.
 
 ## Unreal proof
 
-Consult ShadyportStreet.cpp, ShadyportStreetRunner.cpp, ShadyportFitting.cpp and ShadyportWearPack.cpp in Source/Shadyport. Keep SK_Model_F, which is Raven herself, as the invisible leader of the poses and impacts. Use the existing following. Raven is a normal asset in /Game/Shadyport/People/Street and also works in the packaged game. Hush and the men stay out of Git, so also test the absence of their content. Do not copy the female selection as the identifier of a new character.
+Consult ShadyportStreet.cpp, ShadyportStreetRunner.cpp, ShadyportFitting.cpp and ShadyportWearPack.cpp in Source/Shadyport. Keep SK_Model_F, which is Raven herself, as the invisible leader of the poses and impacts. Use the existing following. Raven is a normal asset in /Game/Shadyport/People/Street and also works in the packaged game. Hush stays out of Git, so also test the absence of their content. Do not copy the female selection as the identifier of a new character.
 
 The strap of Raven is its own piece, /Game/Shadyport/Equipment/Duffel/SK_Raven_Strap. Inferring the base from the _F suffix selected the male strap and caused 4.6 cm of penetration. Use the identity of the mesh. Measure shoulders, back and contact with the arm. Review Tests/duffel.py check, joint ranges and skin independently. Compare with the base before attributing regressions. Never run a generator that writes to Assets without checking the destination.
 

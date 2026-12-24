@@ -68,6 +68,8 @@ The eight beards are made of small cards since 2026-12-24: approved in Unreal ph
 - **Shine.** Keep the light channel of the sheet low and stop the normals under the chin from pointing down, or the chin shines grey.
 - **Holes.** Choose the cards by what they cover, and for Full by the gaps seen from five sides. The far levels keep the cards that cover most.
 - **Triangles near.** 4 to 2 490. The user accepted up to 2 500 per beard.
+- **One beard per face type.** Beards are rigid, so each of the eight faces has its own set: `SM_HushBeard<Id>` for the first and `SM_HushBeard<Id>1` to `7` for the others. A new or rebuilt beard needs all eight (`output/hush-faces/beards.py`).
+- **Far levels of the face.** Reimporting `SK_Model_M` or `SK_Model_F` loses the face shapes in levels 1 and 2. Run `output/hush-faces/tool/lod.py` through `run-lod.ps1` with `MESH` and `PART=write`, which turns on SkeletalReduction. `Shadyport.HushLook` catches it.
 - **Wardrobe photographs.** `tool/wall.py` and `wall.py` retake the beards and the cuts. A second picture with a light screen behind gives the outline of dark hair.
 
 ### Code

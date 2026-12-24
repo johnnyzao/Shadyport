@@ -228,15 +228,12 @@ void AShadyportIntro::Await(AShadyportMenuScene* Set, bool bAlready)
     bEntered = bAlready;
     if (bEntered) return;
     Wants = AShadyportMenuScene::Needs();
-    // The hair is the last of the list, after the body and its pose. The light cuts are plain meshes and do not need it.
-    if (Wants.Num() > 2 && !Wants.Last().GetAssetName().StartsWith(TEXT("SM_")))
-        Springs = UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(TEXT("/HairStrands/Emitters/StableSpringsSystem.StableSpringsSystem")));
     Fetch();
 }
 
 void AShadyportIntro::Fetch()
 {
-    if (Wants.IsEmpty() || !Settled(Springs)) return;
+    if (Wants.IsEmpty()) return;
     Character = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Wants));
     Wants.Reset();
 }

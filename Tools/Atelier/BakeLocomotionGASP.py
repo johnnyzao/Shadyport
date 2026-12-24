@@ -129,7 +129,7 @@ def floor_fix(clips, rig, names, reach=8, clearance=0.0):
             r[3] += max(a, m)
             if clearance and slot == 8:
                 # The boot rolls onto the toe at each terminal stance. Calibrated against
-                # SK_Street_M in the 55-frame neutral forward stride (left support first).
+                # the retired men's body in the 55-frame neutral forward stride (left support first).
                 phase = r[0] / duration
                 def support(center, radius):
                     distance = abs((phase - center + .5) % 1. - .5)

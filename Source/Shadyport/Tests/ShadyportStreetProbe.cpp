@@ -17,7 +17,6 @@
 
 #if !UE_BUILD_SHIPPING
 // -StreetShots=<folder> walks every page and choice of the street wardrobe and saves pictures.
-// -StreetThumbs=<folder> saves one close-up per choice, in the order of the thumbnail sheet.
 void AShadyportGallery::StreetProbe()
 {
     using namespace ShadyportStreet;
@@ -27,10 +26,9 @@ void AShadyportGallery::StreetProbe()
     static TArray<TFunction<void()>> Acts;
     static int32 Failures=0;
     FString Folder;
-    const bool bThumbs=FParse::Value(FCommandLine::Get(),TEXT("StreetThumbs="),Folder);
     const bool bOutfit=FParse::Value(FCommandLine::Get(),TEXT("StreetOutfitShots="),Folder);
     const bool bRaven=FParse::Value(FCommandLine::Get(),TEXT("RavenShots="),Folder);
-    if (bDone || (!bRaven && !bOutfit && !bThumbs && !FParse::Value(FCommandLine::Get(),TEXT("StreetShots="),Folder))) return;
+    if (bDone || (!bRaven && !bOutfit && !FParse::Value(FCommandLine::Get(),TEXT("StreetShots="),Folder))) return;
     // Measure settled frames in the same Wardrobe camera, then repeat in reverse order.
     if (bRaven && FParse::Param(FCommandLine::Get(),TEXT("RavenCost")))
     {
@@ -45,6 +43,7 @@ void AShadyportGallery::StreetProbe()
         {
             if (bStreetPair) EnterStreet(StreetFocus);
             auto Look=Hero(Mode ? 1 : 0);
+            if (!Mode) Look[Cut]=0;
             if (Mode>=2)
             {
                 Look[Face]=5;
@@ -66,7 +65,7 @@ void AShadyportGallery::StreetProbe()
             for (USceneComponent* Part : StreetRig->GetAttachChildren())
                 if (Part && Part->ComponentHasTag(TEXT("RavenHair"))) ++HairCount;
             Times.Sort();
-            const bool Valid=Mesh && Mesh->GetName()==(Mode ? RavenMeshName : TEXT("SK_Street_M")) &&
+            const bool Valid=Mesh && Mesh->GetName()==(Mode ? RavenMeshName : HushMeshName) &&
                 HairCount==int32(Mode==3) && (Mode<2 || (StreetRig->GetMorphTarget(TEXT("RavenFace05"))>.99f &&
                 RavenPaint::Installed() && RavenScars::Installed()));
             if (!Valid) ++Failures;
@@ -87,7 +86,7 @@ void AShadyportGallery::StreetProbe()
     const double Now=GetWorld()->GetTimeSeconds();
     if (Next==0) Next=Now+6;
     if (Now<Next || (!Step && !StreetRig)) return;
-    Next=Now+(bThumbs ? .45 : .7);
+    Next=Now+.7;
     const auto Shot=[Folder](const FString& Name,bool bUI){ FScreenshotRequest::RequestScreenshot(Folder/(Name+TEXT(".png")),bUI,false); };
     const auto Expect=[](bool bOk,const TCHAR* What)
     {
@@ -128,10 +127,10 @@ void AShadyportGallery::StreetProbe()
         if (!bOutfit) WearStreet(Street,0);
         if (HushAvailable() && FParse::Param(FCommandLine::Get(),TEXT("HushProof")))
         {
-            Acts.Add([this]{ WearStreet(Hero(Heroes),0); OpenStreetSection(0); });
+            Acts.Add([this]{ WearStreet(Hero(0),0); OpenStreetSection(0); });
             Acts.Add([this,Expect,Shot]{
                 Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==HushMeshName,TEXT("Hush preset"));
-                Expect(WardrobeSet!=nullptr && FString(HeroName(Heroes))==TEXT("Hush"),TEXT("Hush card"));
+                Expect(WardrobeSet!=nullptr && FString(HeroName(0))==TEXT("Hush"),TEXT("Hush card"));
                 Shot(TEXT("wardrobeHush"),true);
             });
             Acts.Add([this]{ if (StreetOther) { StreetKey(EKeys::Escape); StreetKey(EKeys::Right); StreetKey(EKeys::Enter); } });
@@ -147,8 +146,8 @@ void AShadyportGallery::StreetProbe()
             });
             // Every cut: selection, one component, packet, saved profile, then bald again.
             Acts.Add([this,Expect]{
-                Expect(Hero(Heroes)[Cut]==1,TEXT("Hush default cut"));
-                auto Bald=Hero(Heroes);
+                Expect(Hero(0)[Cut]==1,TEXT("Hush default cut"));
+                auto Bald=Hero(0);
                 Bald[Cut]=0;
                 WearStreet(Bald,0);
                 OpenStreetSection(3);
@@ -202,7 +201,7 @@ void AShadyportGallery::StreetProbe()
             {
                 if (Field==Beard ? !HushFaceAvailable() : !HushScarsAvailable()) continue;
                 const int32 Page=Field==Beard ? 4 : 6,Last=Field==Beard ? UE_ARRAY_COUNT(HushBeards) : UE_ARRAY_COUNT(HushScars);
-                Acts.Add([this,Page]{ WearStreet(Hero(Heroes),0); OpenStreetSection(Page); });
+                Acts.Add([this,Page]{ WearStreet(Hero(0),0); OpenStreetSection(Page); });
                 for (int32 I=1;I<=Last;++I)
                 {
                     Acts.Add([this]{ StreetKey(EKeys::Right); });
@@ -231,7 +230,7 @@ void AShadyportGallery::StreetProbe()
             {
                 if (!HushColoursAvailable()) break;
                 Acts.Add([this,Field]{
-                    auto Bearded=Hero(Heroes);
+                    auto Bearded=Hero(0);
                     Bearded[ShadyportStreet::Beard]=2;
                     WearStreet(Bearded,0);
                     OpenStreetSection(Field==ShadyportStreet::Skin ? 2 : 4);
@@ -256,7 +255,7 @@ void AShadyportGallery::StreetProbe()
                 for (int32 I=0;I<=ZoneTattoos;++I)
                 {
                     Acts.Add([this,I]{
-                        auto Inked=Hero(Heroes);
+                        auto Inked=Hero(0);
                         for (int32 Zone=0;Zone<EZone::Count;++Zone) if (Zone!=EZone::Torso && Zone!=EZone::Back) Inked[BodyInk+Zone]=I;
                         for (int32 K=0;K<FacePlaces;++K) Inked[FaceTattoo+K]=I ? 1+(I*3+K)%FaceTattoos : 0;
                         Inked[Tips]=I*4;
@@ -340,20 +339,14 @@ void AShadyportGallery::StreetProbe()
             const auto Verify=[this,Expect](bool Female)
             {
                 auto* Mesh=StreetRig->GetSkeletalMeshAsset();
-                const TCHAR* Expected=RavenMeshName;
-                Expect(Mesh && Mesh->GetName()==(Female ? Expected : TEXT("SK_Street_M")),TEXT("body"));
+                Expect(Mesh && Mesh->GetName()==(Female ? RavenMeshName : HushMeshName),TEXT("body"));
                 int32 Grooms=0;
                 for (USceneComponent* Child : StreetRig->GetAttachChildren())
-                {
                     if (Child->ComponentHasTag(TEXT("RavenHair"))) ++Grooms;
-                    if (Female)
-                        if (auto* Part=Cast<USkeletalMeshComponent>(Child))
-                            Expect(!Part->GetSkeletalMeshAsset(),TEXT("legacy part"));
-                }
-                Expect(Grooms==int32(Female && !Street[HideHair]),TEXT("groom count"));
+                Expect(Grooms==int32(Female ? !Street[HideHair] : Street[Cut]>0),TEXT("groom count"));
             };
             Acts.Add([this]{ WearStreet(Hero(0),0); OpenStreetSection(0); });
-            Acts.Add([this,Verify]{ Verify(false); StreetKey(EKeys::Right); });
+            Acts.Add([this,Verify]{ Verify(false); WearStreet(Hero(1),0); });
             Acts.Add([Shot,Verify]{ Verify(true); Shot(TEXT("raven"),true); });
             Acts.Add([this]{ OpenStreetSection(2); });
             Acts.Add([Shot,Verify]{ Verify(true); Shot(TEXT("face"),true); });
@@ -627,7 +620,7 @@ void AShadyportGallery::StreetProbe()
                 Acts.Add([this,Expect]{
                     WearStreet(Hero(0),0);
                     OpenStreetSection(1);
-                    Expect(StreetSection==1 && Limit(Body,0)>1,TEXT("male body page"));
+                    Expect(StreetSection==0 && Limit(Body,0)==1,TEXT("Hush has no body page"));
                 });
             }
         }
@@ -681,30 +674,6 @@ void AShadyportGallery::StreetProbe()
             }
             Acts.Add([this,Verify]{ WearStreet(Street,0); Verify(0); });
         }
-        else if (bThumbs)
-        {
-            static int32 Id=0;
-            const auto Add=[this,Shot](FLook Look,int32 Page,int32 Area=INDEX_NONE)
-            {
-                Acts.Add([this,Look,Page,Area]{ WearStreet(Look); OpenStreetSection(Page); StreetArea=Area; FrameStreet(); });
-                Acts.Add([Shot]{ Shot(FString::Printf(TEXT("%03d"),Id++),false); });
-            };
-            for (int32 I=0;I<Heroes;++I) Add(Hero(I),2);
-            for (const int32 F : {Body,Face,Cut,Beard,Makeup,ShadyportStreet::Mark})
-                {
-                    for (int32 I=F==Body || F==Face ? 0 : 1;I<Limit(F,0);++I)
-                    {
-                        auto Look=Hero(0);
-                        for (int32 A=0;A<InkAreas;++A) Look[InkFace+A]=0;
-                        Look[ShadyportStreet::Mark]=Look[Makeup]=Look[Beard]=0;
-                        Look[Skin]=2;
-                        Look[Cut]=F==Cut ? 0 : 1;
-                        Look[F]=I;
-                        if (F==Makeup) { Look[Shadow]=4; Look[Lips]=3; }
-                        Add(Look,F==Body ? 1 : F==Face ? 2 : F==Cut ? 3 : F==Beard ? 4 : F==Makeup ? 5 : 6);
-                    }
-                }
-        }
         else
         {
             for (int32 I=0;I<Heroes;++I)
@@ -716,7 +685,7 @@ void AShadyportGallery::StreetProbe()
             }
             for (int32 P=1;P<8;++P)
             {
-                Acts.Add([this,P]{ WearStreet(Hero(P%2 ? 2 : 1)); OpenStreetSection(P); });
+                Acts.Add([this,P]{ WearStreet(Hero(P%2)); OpenStreetSection(P); });
                 Acts.Add([Shot,P]{ Shot(FString::Printf(TEXT("page%d"),P),true); });
             }
             Acts.Add([this]{ WearStreet(Hero(0)); OpenStreetSection(7); StreetArea=3; FrameStreet(); });
@@ -731,11 +700,7 @@ void AShadyportGallery::StreetProbe()
                     auto Look=Hero(S);
                     Look[F]=I;
                     ShadyportStreet::Apply(*StreetRig,Look);
-                    if (S && !RavenAvailable())
-                    {
-                        Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==TEXT("SK_Street_M"),TEXT("stand-in body"));
-                        continue;
-                    }
+                    if (S ? !RavenAvailable() : !HushAvailable()) continue;
                     if (S)
                     {
                         Expect(StreetRig->ComponentHasTag(TEXT("RavenBody")),TEXT("fixed female body"));
@@ -744,8 +709,8 @@ void AShadyportGallery::StreetProbe()
                     }
                     int32 Parts=0;
                     for (USceneComponent* Child : StreetRig->GetAttachChildren())
-                        if (auto* Part=Cast<USkeletalMeshComponent>(Child)) Parts+=Part->GetSkeletalMeshAsset()!=nullptr;
-                    const int32 Wanted=S ? 0 : int32(Look[Cut]>0)+int32(Look[Beard]>0);
+                        Parts+=Child->ComponentHasTag(TEXT("RavenHair")) || Child->ComponentHasTag(TEXT("HushBeard"));
+                    const int32 Wanted=S ? int32(!Look[HideHair]) : int32(Look[Cut]>0)+int32(Look[Beard]>0);
                     if (Parts!=Wanted) Expect(false,*FString::Printf(TEXT("hair sex=%d field=%d choice=%d"),S,F,I));
                 }
                 ShadyportStreet::Apply(*StreetRig,Street);

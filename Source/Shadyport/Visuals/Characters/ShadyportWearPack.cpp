@@ -56,9 +56,8 @@ UShadyportDuffelPart::UShadyportDuffelPart()
 
 namespace
 {
-    // Duffel.json, written by Tools/Atelier/Duffel.py: distance to the back of each street body (cm).
-    struct FDuffelBody { const TCHAR* Shape; float Back; };
-    constexpr FDuffelBody Men[]={{TEXT("athletic"),19.858f},{TEXT("slim"),16.660f},{TEXT("lean"),18.514f},{TEXT("bulky"),21.668f},{TEXT("heavy"),22.545f}};
+    // Duffel.json, written by Tools/Atelier/Duffel.py: distance to the back of Hush (cm).
+    constexpr float ManBack=19.858f;
     constexpr float ManHeight=95.125f, RavenHeight=91.033f;
     // At full size the arms go through the corners while running and reloading.
     constexpr float ManSize=0.9f, RavenSize=0.795f;
@@ -95,16 +94,6 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
     USkeletalMesh* FittedStrap=nullptr;
     const bool bRaven=Shown && Street->ComponentHasTag(TEXT("RavenBody"));
     if (bRaven) FittedStrap=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/SK_Raven_Strap"),nullptr,LOAD_NoWarn);
-    // The active body shape. The base mesh, with every shape at zero, is the athletic one.
-    const FDuffelBody* Shape=&Men[0];
-    if (Shown)
-        for (const UMorphTarget* Morph : Shown->GetMorphTargets())
-        {
-            const FString Name=Morph ? Morph->GetName() : FString();
-            const int32 At=Name.Find(TEXT("Corpo_"));
-            if (At==INDEX_NONE || Street->GetMorphTarget(Morph->GetFName())<.5f) continue;
-            for (const FDuffelBody& Candidate : Men) if (Name.Mid(At+6)==Candidate.Shape) Shape=&Candidate;
-        }
     // The body moves from its own joints with the driver's rest rotation (ShadyportStreet::Align). So does the bag.
     const auto& Lead=Driver.GetSkeletalMeshAsset()->GetRefSkeleton();
     const int32 LeadBone=Lead.FindBoneIndex(Mount);
@@ -118,7 +107,7 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
         if (OwnBone!=INDEX_NONE) Rest.SetLocation(FAnimationRuntime::GetComponentSpaceTransformRefPose(Own,OwnBone).GetLocation());
     }
     // Duffel.py places the rigid bag against the fitted back in the same rest pose as its strap.
-    const float Back=FittedStrap ? 12.664f : Shape->Back;
+    const float Back=FittedStrap ? 12.664f : ManBack;
     // Keep the high corner clear of the swinging arm. Both strap clips use this same offset.
     const float Side=FittedStrap ? -2.35f : 0.f;
     const FTransform Worn(FQuat::Identity,FVector(Side,-Back,FittedStrap ? RavenHeight : ManHeight),FVector(FittedStrap ? RavenSize : ManSize));
@@ -135,7 +124,7 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
     }
     ShadyportStreet::Follow(*Band,Driver);
     for (const UMorphTarget* Morph : Mesh->GetMorphTargets())
-        if (Morph) Band->SetMorphTarget(Morph->GetFName(),bRaven ? Street->GetMorphTarget(Morph->GetFName()) : Morph->GetName().EndsWith(FString(TEXT("Corpo_"))+Shape->Shape) ? 1.f : 0.f);
+        if (Morph) Band->SetMorphTarget(Morph->GetFName(),bRaven ? Street->GetMorphTarget(Morph->GetFName()) : 0.f);
 }
 
 FVector UShadyportDuffelPart::Mouth() const

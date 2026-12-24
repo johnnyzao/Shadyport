@@ -19,7 +19,7 @@ Confirm the concept before reconstructing. Create a [control sheet](references/p
 
 ## 2. Mould, rig and finish
 
-Work on a Blender copy of SK_Street_M for the men and of Raven's private body for the only woman. Measure in a common space, test the metres to centimetres conversion and keep the bind pose and the names of the SK_Mannequin skeleton. Build each size from the visible surface, including the face and body variants. Do not scale the first size uniformly.
+Work on a Blender copy of Hush's private body, SK_Model_M, for the man and of Raven's private body for the only woman. Measure in a common space, test the metres to centimetres conversion and keep the bind pose and the names of the SK_Mannequin skeleton. Build each size from the visible surface, including the face and body variants. Do not scale the first size uniformly.
 
 - Articulated fabric — follow the joint rings, give clearance at the armpits and groin, transfer weights by surface of the same region, normalise and check the twist. Correct the topology before creating pose corrections. Validate the start and end of each correction.
 - Rigid accessory — attach to the appropriate bone, separate the flexible areas. Use coherent transforms per plate. Check the stability of the ornaments and the visibility of the eyes, mouth, hair and ears.

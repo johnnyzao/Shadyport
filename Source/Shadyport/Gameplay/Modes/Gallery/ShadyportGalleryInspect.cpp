@@ -46,7 +46,7 @@ void AShadyportGallery::OpenWardrobe()
         {
             StreetOther=ShadyportStreet::Spawn(*WardrobeSet);
             StreetOther->AttachToComponent(WardrobeSet->GetRootComponent(),FAttachmentTransformRules::KeepRelativeTransform);
-            StreetOtherLook=ShadyportStreet::LastLook(Street[ShadyportStreet::Sex]==1 ? ShadyportStreet::Heroes : 1);
+            StreetOtherLook=ShadyportStreet::LastLook(Street[ShadyportStreet::Sex]==1 ? 0 : 1);
             ShadyportStreet::Apply(*StreetOther,StreetOtherLook);
             StreetFitting::Dress(*StreetOther,StreetOtherLook,0);
             StreetOther->PrestreamTextures(10.f,true);

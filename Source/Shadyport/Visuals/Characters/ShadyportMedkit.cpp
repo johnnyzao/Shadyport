@@ -330,7 +330,7 @@ static void OpenMouth(AShadyportCharacter& Owner,float Weight)
     Owner.GetMesh()->GetChildrenComponents(true,Parts);
     for (USceneComponent* Part : Parts)
         if (auto* Skin=Cast<USkeletalMeshComponent>(Part))
-            if (Skin->ComponentHasTag(TEXT("ShadyportStreet")) || Skin->ComponentHasTag(TEXT("StreetBeard")))
+            if (Skin->ComponentHasTag(TEXT("ShadyportStreet")))
                 if (Skin->GetMorphTarget(Shape)!=Weight) Skin->SetMorphTarget(Shape,Weight);
 }
 

@@ -60,7 +60,9 @@ void AShadyportCharacter::UpdateStreet(bool bLocal)
     ShadyportStreet::Wear(*GetMesh(),Look);
     if (auto* Body=Cast<UShadyportBodyMesh>(GetMesh()))
     {
-        Body->Throw.bHush=ShadyportStreet::IsHush(Look);
-        Body->bRavenHands=Look[ShadyportStreet::Sex]==1;
+        // The hands follow the body that is drawn here.
+        const bool bHush=ShadyportStreet::HushAvailable() && (ShadyportStreet::IsHush(Look) || !ShadyportStreet::RavenAvailable());
+        Body->Throw.bHush=bHush;
+        Body->bRavenHands=!bHush;
     }
 }

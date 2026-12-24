@@ -40,7 +40,7 @@ for path in sorted([*SOURCE.rglob("*.cpp"), *SOURCE.rglob("*.h")]):
         continue
     for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
         for text in LITERAL.findall(line):
-            literals.add(text.strip())
+            literals.update((text, text.strip()))
             literals.update(part.strip() for part in re.split(r"  +[·/]?|·|:$", text))
             if text in ALLOWED or "/" in text and " " not in text or "UE_LOG" in line or "BICA | Desde F" in text:
                 continue

@@ -30,55 +30,9 @@ namespace ShadyportStreet
 namespace
 {
     constexpr const TCHAR* Root=TEXT("/Game/Shadyport/People/Street/");
-    // The first body and face are the base mesh. The others are morph targets.
-    const FOption Bodies[]={
-        {TEXT("athletic"),TEXT("Athletic")},{TEXT("slim"),TEXT("Slim")},{TEXT("lean"),TEXT("Lean")},
-        {TEXT("bulky"),TEXT("Bulky")},{TEXT("heavy"),TEXT("Heavy")}};
-    constexpr double Heights[]={183,178,180,187,184};
-    const FOption Faces[]={
-        {TEXT("stern"),TEXT("Stern")},{TEXT("brawler"),TEXT("Brawler")},{TEXT("angular"),TEXT("Angular")},
-        {TEXT("sharp"),TEXT("Sharp")},{TEXT("veteran"),TEXT("Veteran")},{TEXT("lean"),TEXT("Lean")},
-        {TEXT("heavy"),TEXT("Heavy")},{TEXT("hawk"),TEXT("Hawk")}};
-    const FOption Cuts[]={
-        {TEXT(""),TEXT("None")},
-        {TEXT("buzz"),TEXT("Buzz cut")},{TEXT("line_up"),TEXT("Line-up crop")},{TEXT("razor_lines"),TEXT("Razor lines")},
-        {TEXT("shadow"),TEXT("Shadow shave")},{TEXT("swept_back"),TEXT("Swept back")},{TEXT("textured"),TEXT("Textured top")},
-        {TEXT("bowl"),TEXT("Bowl cut")},{TEXT("flat_top"),TEXT("Shaved sides")},{TEXT("fauxhawk"),TEXT("Fauxhawk")},
-        {TEXT("side_part"),TEXT("Side part")},{TEXT("curtain"),TEXT("Centre part")}};
-    const FOption Beards[]={
-        {TEXT(""),TEXT("None")},{TEXT("short_circle"),TEXT("Short circle")},{TEXT("goatee"),TEXT("Long goatee")},
-        {TEXT("chin_strip"),TEXT("Light chin")},{TEXT("walrus"),TEXT("Walrus")},{TEXT("full"),TEXT("Full beard")},
-        {TEXT("chevron"),TEXT("Thick moustache")},{TEXT("handlebar"),TEXT("Handlebar")}};
-    const FOption Paints[]={
-        {TEXT(""),TEXT("None")},{TEXT("soft"),TEXT("Soft shadow")},{TEXT("smoked"),TEXT("Smoked rim")},
-        {TEXT("inner_lift"),TEXT("Inner lift")},{TEXT("cat"),TEXT("Cat eye")},{TEXT("round"),TEXT("Round haze")},
-        {TEXT("star"),TEXT("Star corners")},{TEXT("feather"),TEXT("Feathered wing")},{TEXT("double_wing"),TEXT("Double wing")},
-        {TEXT("flame"),TEXT("Flame")},{TEXT("sweep"),TEXT("Wide sweep")},{TEXT("outer_block"),TEXT("Outer block")},
-        {TEXT("block"),TEXT("Colour block")},{TEXT("dots"),TEXT("Wing and dots")},{TEXT("drop"),TEXT("Forehead drop")},
-        {TEXT("smear"),TEXT("Smeared")},{TEXT("tears"),TEXT("Running shadow")},{TEXT("jester"),TEXT("Jester")}};
-    const FOption Marks[]={
-        {TEXT(""),TEXT("None")},{TEXT("brow_cut"),TEXT("Brow cut")},{TEXT("long_cut"),TEXT("Temple to chin")},
-        {TEXT("jaw_slashes"),TEXT("Jaw slashes")},{TEXT("under_eye"),TEXT("Under-eye cut")},{TEXT("jaw_sweep"),TEXT("Jaw sweep")},
-        {TEXT("claws"),TEXT("Claw marks")},{TEXT("throat"),TEXT("Throat scar")},{TEXT("nose_cut"),TEXT("Nose cut")},
-        {TEXT("cheek_sight"),TEXT("Cheek crosshair")},{TEXT("brow_sight"),TEXT("Brow crosshair")},{TEXT("half_paint"),TEXT("Half-face paint")},
-        {TEXT("bridge_cut"),TEXT("Cheek to cheek")},{TEXT("straight_grin"),TEXT("Straight grin")},{TEXT("curved_grin"),TEXT("Curved grin")}};
-    const TCHAR* const Ink[InkAreas][5]={
-        {TEXT("None"),TEXT("Three drops"),TEXT("Brow bolt"),TEXT("Temple thorns"),nullptr},
-        {TEXT("None"),TEXT("Loyal lettering"),TEXT("Barbed wire"),TEXT("Throat wings"),nullptr},
-        {TEXT("None"),TEXT("Trust no one"),TEXT("Winged lock"),TEXT("Rays and eye"),nullptr},
-        {TEXT("None"),TEXT("Skull and keys"),TEXT("Full wings"),TEXT("No regret"),nullptr},
-        {TEXT("None"),TEXT("Blade sleeve"),TEXT("Snake"),TEXT("Wire bands"),TEXT("Solid bands")},
-        {TEXT("None"),TEXT("Blade sleeve"),TEXT("Snake"),TEXT("Wire bands"),TEXT("Solid bands")}};
-    constexpr int32 Sets[InkSets][InkAreas]={{1,1,1,1,3,4},{2,3,2,2,2,1},{3,2,3,3,1,3}};
-
     constexpr uint32 SkinTones[]={0xf2dcc0,0xe8c59f,0xcca47c,0xb18663,0x9d7558,0x6b4631};
-    constexpr uint32 EyeTones[]={0x482d18,0x6f4a27,0x7c6532,0x506949,0x526875,0x878c86};
     constexpr uint32 ShadowTones[]={0x7c5243,0x64402e,0x7e364b,0x613458,0x482243,0x1e1c22};
     constexpr uint32 LipTones[]={0xaf8376,0x9d6068,0x6b2e48,0x763b34,0x4f181d,0x302e2e};
-    constexpr uint32 Palette[HairTones]={
-        0xe4e3d6,0xc7c3bb,0xa09f93,0x7e796f,0x524f49,0x1f2522,0xaa946e,0xc2a966,0xa88951,0xa3773d,
-        0x775634,0x553d26,0x896043,0x704730,0x5a3626,0x3f2a1f,0x2f221a,0x1b1512,0xb16a38,0x9c4f31,
-        0x7e3c31,0x693237,0x593544,0x453e4d,0x587a61,0x4a6a65,0x49606e,0x566084,0x685a78,0x6c4a60};
 
     FString File()
     {
@@ -105,19 +59,6 @@ namespace
         if (I==INDEX_NONE) return nullptr;
         auto* Mat=Cast<UMaterialInstanceDynamic>(Rig.GetMaterial(I));
         return Mat ? Mat : Rig.CreateDynamicMaterialInstance(I);
-    }
-    void Shape(USkeletalMeshComponent& Rig,const FString& Prefix,const FString& Picked)
-    {
-        const auto* Mesh=Rig.GetSkeletalMeshAsset();
-        if (!Mesh) return;
-        for (const auto& Target : Mesh->GetMorphTargets())
-        {
-            if (!Target) continue;
-            // The FBX importer can place the mesh name before the shape name.
-            const FString Name=Target->GetName();
-            const int32 At=Name.Find(Prefix);
-            if (At!=INDEX_NONE) Rig.SetMorphTarget(Target->GetFName(),Name.Mid(At+Prefix.Len())==Picked ? 1.f : 0.f);
-        }
     }
     void Join(USkeletalMeshComponent& Part,const USkeletalMeshComponent& Leader)
     {
@@ -154,66 +95,6 @@ namespace
         for (int32 I=0;I<Local.Num();++I)
             if (const int32 Parent=Ref.GetRawParentIndex(I); Parent!=INDEX_NONE) Local[I]=Rest[I].GetRelativeTransform(Rest[Parent]);
         Rig.SetRefPoseOverride(Local);
-    }
-    // Hair rides on the head bone and keeps its own morph targets.
-    void Strands(USkeletalMeshComponent& Body,FName Tag,const FString& Mesh,const FString& FaceId,FLinearColor A,FLinearColor B,bool bFine,float Rough)
-    {
-        // A worn body copies another skeleton. The hair has to ride on that same one.
-        auto* Leader=Cast<USkeletalMeshComponent>(Body.LeaderPoseComponent.Get());
-        auto& Mount=Leader ? *Leader : Body;
-        USkeletalMeshComponent* Part=nullptr;
-        for (USceneComponent* Child : Mount.GetAttachChildren())
-            if (Child->ComponentHasTag(Tag)) Part=Cast<USkeletalMeshComponent>(Child);
-        auto* Asset=Mesh.IsEmpty() ? nullptr : Load<USkeletalMesh>(Mesh);
-        if (!Asset)
-        {
-            if (Part) Part->SetSkeletalMesh(nullptr);
-            return;
-        }
-        if (!Part)
-        {
-            Part=NewObject<USkeletalMeshComponent>(Body.GetOwner());
-            Part->ComponentTags.Add(Tag);
-            Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Part->SetupAttachment(&Mount,TEXT("head"));
-            if (Leader) Join(*Part,*Leader);
-            Part->RegisterComponent();
-        }
-        if (Part->GetSkeletalMeshAsset()!=Asset)
-        {
-            Part->EmptyOverrideMaterials();
-            Part->SetSkeletalMesh(Asset);
-            const auto& Ref=Asset->GetRefSkeleton();
-            const int32 Head=Ref.FindBoneIndex(TEXT("head"));
-            if (Head!=INDEX_NONE)
-                Part->SetRelativeTransform(FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Head).Inverse());
-        }
-        Shape(*Part,TEXT("Cara_"),FaceId);
-        if (auto* Mat=Instance(*Part,TEXT("Cabelo")))
-        {
-            Mat->SetVectorParameterValue(TEXT("CorA"),A);
-            Mat->SetVectorParameterValue(TEXT("CorB"),B);
-            Mat->SetScalarParameterValue(TEXT("Fino"),bFine ? 1.f : 0.f);
-            Mat->SetScalarParameterValue(TEXT("Rugosidade"),Rough);
-        }
-    }
-    TConstArrayView<FOption> Table(int32 Field)
-    {
-        switch (Field)
-        {
-            case Body: return Bodies;
-            case Face: return Faces;
-            case Cut: return Cuts;
-            case Beard: return Beards;
-            case Makeup: return Paints;
-            case Mark: return Marks;
-            default: return {};
-        }
-    }
-    FString Id(const FLook& Look,int32 Field)
-    {
-        const auto List=Options(Field);
-        return List.IsValidIndex(Look[Field]) ? FString(List[Look[Field]].Id) : FString();
     }
 }
 
@@ -307,19 +188,13 @@ bool RavenArmAvailable()
     return Own;
 }
 
-static bool InmateAvailable()
-{
-    static const bool bFound=FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Street_M"));
-    return bFound;
-}
-
 bool Available()
 {
-    return InmateAvailable() || RavenAvailable();
+    return RavenAvailable() || HushAvailable();
 }
 
-// The practice looks reuse the same hair and beard meshes. Let the
-// editor finish compiling them before spawning the distant range targets.
+// Loads the bodies and hair of the practice targets. Let the editor
+// finish compiling them before spawning the distant range targets.
 bool PracticeLooksReady()
 {
     if (!FApp::CanEverRender() || !Available()) return true;
@@ -329,18 +204,12 @@ bool PracticeLooksReady()
     if (!Handle)
     {
         TArray<FSoftObjectPath> Paths;
-        for (int32 I=0;I<Heroes;++I)
+        const auto Add=[&Paths](const FString& Package)
         {
-            const FLook Look=Hero(I);
-            for (int32 Field:{int32(Cut),int32(Beard)})
-            {
-                const FString Label=Id(Look,Field);
-                if (Label.IsEmpty()) continue;
-                const FString Name=(Field==Cut ? TEXT("SK_Cut_") : TEXT("SK_Beard_"))+Label;
-                const FString Package=Root+Name;
-                if (FPackageName::DoesPackageExist(Package)) Paths.AddUnique(FSoftObjectPath(Package+TEXT(".")+Name));
-            }
-        }
+            if (FPackageName::DoesPackageExist(Package)) Paths.Add(FSoftObjectPath(Package+TEXT(".")+FPackageName::GetShortName(Package)));
+        };
+        if (RavenAvailable()) { Add(FString(Root)+RavenMeshName); Add(RavenCutPath(Hero(1)[Cut])); }
+        if (HushAvailable()) { Add(FString(Root)+HushMeshName); Add(HushCutPath(Hero(0)[Cut]-1)); }
         if (Paths.IsEmpty()) return bReady=true;
         Handle=UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths);
         if (!Handle) return bReady=true;
@@ -350,22 +219,13 @@ bool PracticeLooksReady()
     TArray<UObject*> Assets;
     Handle->GetLoadedAssets(Assets);
     for (UObject* Asset:Assets)
+    {
         if (auto* Mesh=Cast<USkeletalMesh>(Asset); Mesh && Mesh->IsCompiling()) return false;
+        if (auto* Mesh=Cast<UStaticMesh>(Asset); Mesh && Mesh->IsCompiling()) return false;
+    }
 #endif
     bReady=true;
     return true;
-}
-
-TArray<FOption> Options(int32 Field)
-{
-    TArray<FOption> List;
-    if (Field>=InkFace && Field<=InkLeft)
-    {
-        for (const TCHAR* Name : Ink[Field-InkFace]) if (Name) List.Add({TEXT(""),Name});
-        return List;
-    }
-    List.Append(Table(Field));
-    return List;
 }
 
 int32 Limit(int32 Field,int32 ForSex)
@@ -389,14 +249,17 @@ int32 Limit(int32 Field,int32 ForSex)
     if (ForSex==1 && Field==Brows) return RavenBrowColours;
     if (ForSex==1 && Field==Hair) return RavenHairColours;
     if (ForSex==1) return 1;
-    // Hush has more skin tones than the older palette, which repeats its last one.
-    if (Field==Skin) return FMath::Max(Tones,HushSkinTones);
-    if (Field==Eyes) return FMath::Max(Tones,HushEyeColours);
-    if (Field==Shadow || Field==Lips) return Tones;
-    if (Field==Brows || Field==Hair || Field==Tips || Field==BeardColor) return HairTones;
-    // One packet field serves the beards of Hush and the older list.
-    if (Field==Beard) return FMath::Max(Options(Field).Num(),1+int32(UE_ARRAY_COUNT(HushBeards)));
-    return Options(Field).Num();
+    if (Field==Face) return HushFaceCount;
+    if (Field==Skin) return HushSkinTones;
+    if (Field==Eyes) return HushEyeColours;
+    if (Field==Brows) return HushBrowColours;
+    if (Field==Cut) return 1+UE_ARRAY_COUNT(HushCuts);
+    if (Field==Hair) return HushHairColours;
+    if (Field==Tips || Field==BeardColor) return HushHairColours+1;
+    if (Field==Beard) return 1+UE_ARRAY_COUNT(HushBeards);
+    if (Field==Mark) return 1+UE_ARRAY_COUNT(HushScars);
+    // Body, make-up and the older tattoos have no choices. Their fields keep their place in the packet.
+    return 1;
 }
 
 bool HushAvailable()
@@ -406,11 +269,15 @@ bool HushAvailable()
     return Enabled;
 }
 
+FString HushCutPath(int32 Index)
+{
+    return FString(Root)+TEXT("Hair/SM_")+HushCuts[Index].Id;
+}
+
 bool HushCutAvailable(int32 Index)
 {
     return Index>=0 && Index<int32(UE_ARRAY_COUNT(HushCuts)) && HushAvailable() &&
-        (FPackageName::DoesPackageExist(FString(Root)+TEXT("Hair/SM_")+HushCuts[Index].Id) ||
-         FPackageName::DoesPackageExist(FString(Root)+TEXT("Hair/")+HushCuts[Index].Id));
+        FPackageName::DoesPackageExist(HushCutPath(Index));
 }
 
 bool HushFaceAvailable()
@@ -420,7 +287,7 @@ bool HushFaceAvailable()
         if (!HushAvailable()) return false;
         const auto Has=[](const FString& Name){ return FPackageName::DoesPackageExist(FString(Root)+Name); };
         for (const FOption& Item : HushBeards)
-            if ((!Has(FString(TEXT("Hair/SM_HushBeard"))+Item.Id) && !Has(FString(TEXT("Hair/HushBeard"))+Item.Id)) || !Has(FString(TEXT("Textures/T_Hush_Beard_"))+Item.Id)) return false;
+            if (!Has(FString(TEXT("Hair/SM_HushBeard"))+Item.Id) || !Has(FString(TEXT("Textures/T_Hush_Beard_"))+Item.Id)) return false;
         return true;
     }();
     return Installed;
@@ -442,6 +309,12 @@ bool HushColoursAvailable()
 {
     // Imported together with the skin material that takes the colours.
     static const bool Installed=HushAvailable() && FPackageName::DoesPackageExist(FString(Root)+TEXT("Textures/T_Hush_Tone"));
+    return Installed;
+}
+
+bool HushTypesAvailable()
+{
+    static const bool Installed=HushColoursAvailable() && FPackageName::DoesPackageExist(FString(Root)+TEXT("Hair/SM_HushBeardFull7"));
     return Installed;
 }
 
@@ -472,68 +345,31 @@ FLinearColor HushTone(int32 Field,int32 Choice)
     return Choice<=0 ? FLinearColor(.016f,.0095f,.006f) : RavenTone(Hair,Choice==2 ? 0 : Choice);
 }
 
-bool IsHush(const FLook& Look)
-{
-    if (!HushAvailable()) return false;
-    FLook Plain=Look;
-    const FLook Preset=Hero(Heroes);
-    for (const int32 Field : {int32(Cut),int32(Beard),int32(Mark),int32(Skin),int32(Hair),int32(Tips),int32(Eyes),int32(Brows)}) Plain[Field]=Preset[Field];
-    for (int32 I=BodyInk;I<Count;++I) Plain[I]=Preset[I];
-    return Plain==Preset;
-}
+static int32 HushBeardColour(const FLook& Look) { return Look[BeardColor] ? Look[BeardColor]-1 : Look[Hair]; }
 
-const TCHAR* HeroName(int32 Index)
-{
-    if (Index==Heroes && HushAvailable()) return HushName;
-    static const TCHAR* Names[Heroes]={TEXT("Inmate"),RavenName,TEXT("Locksmith")};
-    return Names[FMath::Clamp(Index,0,Heroes-1)];
-}
+bool IsHush(const FLook& Look) { return Look[Sex]!=1; }
+
+const TCHAR* HeroName(int32 Index) { return Index==1 ? RavenName : HushName; }
 
 FLook Hero(int32 Index)
 {
-    // Keep the local Hush preset outside the legacy bot rotation and packet layout.
-    if (Index==Heroes && HushAvailable())
-    {
-        FLook Trial;
-        for (int32& Field : Trial) Field=0;
-        // He starts with the Crop.
-        Trial[Cut]=1;
-        return Trial;
-    }
-    // Sex, body, face, skin, eyes, brows, cut, hair, tips, beard, beard colour, makeup, shadow, lips, mark, ink by area.
-    static constexpr int32 Values[Heroes][Count]={
-        {0,0,0,3,1,5, 4,5,5, 0,5, 0,0,3, 2, 1,1,1,1,3,4},
-        {1},
-        {0,3,4,2,3,11, 9,13,18, 7,13, 0,0,3, 1, 2,3,2,2,2,1}};
     FLook Look;
-    for (int32 I=0;I<Count;++I) Look[I]=Values[FMath::Clamp(Index,0,Heroes-1)][I];
-    // Start Raven with the Wolf cut and a clean face and body. Saved looks and legacy packets retain their own flags.
-    if (Look[Sex]==1)
+    for (int32& Field : Look) Field=0;
+    if (Index==1)
+    {
+        // Raven starts with the Wolf cut and a clean face and body.
+        Look[Sex]=1;
         for (int32 I=HideHeart;I<=HideArm;++I) Look[I]=1;
+    }
+    // Hush starts with the Crop.
+    else Look[Cut]=1;
     return Look;
-}
-
-const TCHAR* InkSetName(int32 Index)
-{
-    static const TCHAR* Names[InkSets]={TEXT("Inmate"),TEXT("Locksmith"),TEXT("Razor")};
-    return Names[FMath::Clamp(Index,0,InkSets-1)];
-}
-
-void InkSet(FLook& Look,int32 Index)
-{
-    for (int32 I=0;I<InkAreas;++I) Look[InkFace+I]=Index<0 || Index>=InkSets ? 0 : Sets[Index][I];
-}
-
-const TCHAR* InkAreaName(int32 Area)
-{
-    static const TCHAR* Names[InkAreas]={TEXT("Face"),TEXT("Neck"),TEXT("Chest"),TEXT("Upper back"),TEXT("Right arm"),TEXT("Left arm")};
-    return Names[FMath::Clamp(Area,0,InkAreas-1)];
 }
 
 FLinearColor Swatch(int32 Field,int32 Choice)
 {
-    const uint32* List=Field==Skin ? SkinTones : Field==Eyes ? EyeTones : Field==Shadow ? ShadowTones : Field==Lips ? LipTones : Palette;
-    const uint32 C=List[FMath::Clamp(Choice,0,(List==Palette ? HairTones : Tones)-1)];
+    const uint32* List=Field==Skin ? SkinTones : Field==Shadow ? ShadowTones : LipTones;
+    const uint32 C=List[FMath::Clamp(Choice,0,Tones-1)];
     return FLinearColor::FromSRGBColor(FColor(C>>16,(C>>8)&255,C&255));
 }
 
@@ -556,24 +392,10 @@ void Check(FLook& Look)
 void SetSex(FLook& Look,int32 Value)
 {
     if (Look[Sex]==Value) return;
-    Look=Hero(Value ? 1 : 0);
+    Look=Hero(Value);
 }
 
-FLook Shuffle()
-{
-    FLook Look;
-    for (int32 I=0;I<Count;++I) Look[I]=0;
-    for (int32 I=1;I<HideHair;++I) Look[I]=FMath::RandRange(0,Limit(I,0)-1);
-    if (FMath::RandBool()) Look[Beard]=0;
-    if (FMath::RandRange(0,2)) Look[Makeup]=0;
-    if (FMath::RandBool()) Look[Tips]=Look[Hair];
-    if (FMath::RandBool()) InkSet(Look,FMath::RandRange(-1,InkSets-1));
-    Look[Brows]=Look[BeardColor]=Look[Hair];
-    Check(Look);
-    return Look;
-}
-
-double Height(const FLook& Look) { return Look[Sex]==1 ? 169.3 : Heights[Look[Body]]; }
+double Height(const FLook& Look) { return Look[Sex]==1 ? 169.3 : 183; }
 
 USkeletalMeshComponent* Spawn(AActor& Owner)
 {
@@ -606,8 +428,8 @@ static void MountHair(USkeletalMeshComponent& Mount,UPrimitiveComponent& Part,FN
     Part.RegisterComponent();
 }
 
-// Hair or beard of Hush, authored around his own rest pose. A part made of locks replaces its groom. An empty name removes the part.
-static void HushGroom(USkeletalMeshComponent& Rig,USkeletalMeshComponent& Mount,UPrimitiveComponent* Part,FName Kind,const FString& Name,int32 Colour,int32 Second=0)
+// Hair or beard of Hush, authored around his own rest pose. An empty name removes the part.
+static void HushLocks(USkeletalMeshComponent& Rig,USkeletalMeshComponent& Mount,UPrimitiveComponent* Part,FName Kind,const FString& Name,int32 Colour,int32 Second=0)
 {
     const auto Dye=[Colour,Kind,Second](UPrimitiveComponent& Strands)
     {
@@ -628,11 +450,11 @@ static void HushGroom(USkeletalMeshComponent& Rig,USkeletalMeshComponent& Mount,
                 Mat->SetVectorParameterValue(TEXT("Tips"),HushTone(Tips,Second));
             }
         }
-        // The groom already has the first colour. The locks are silver until they are dyed.
-        if (!Mat && (Colour || Strands.IsA<UStaticMeshComponent>())) Mat=Strands.CreateDynamicMaterialInstance(0);
+        // The locks are silver until they are dyed.
+        if (!Mat) Mat=Strands.CreateDynamicMaterialInstance(0);
         FLinearColor Tone=HushTone(Hair,Colour);
-        // The beard sheet is darker than the one of the hair, so that single hairs stand out.
-        if (Kind==HushBeardTag && Strands.IsA<UStaticMeshComponent>()) Tone=Tone*5.f+FLinearColor(.02f,.02f,.02f,0);
+        // The beard sheet is darker than the one of the hair. Three times the colour looks the same on both.
+        if (Kind==HushBeardTag) Tone=Tone*3.f;
         if (Mat) Mat->SetVectorParameterValue(TEXT("Color"),Tone);
     };
     if (Part && !Name.IsEmpty() && Part->ComponentHasTag(FName(Name)))
@@ -642,36 +464,27 @@ static void HushGroom(USkeletalMeshComponent& Rig,USkeletalMeshComponent& Mount,
     }
     if (Part) Part->DestroyComponent();
     if (Name.IsEmpty()) return;
-    const bool bLocks=FPackageName::DoesPackageExist(FString(Root)+TEXT("Hair/SM_")+Name);
-    auto* Locks=bLocks ? Load<UStaticMesh>(TEXT("Hair/SM_")+Name) : nullptr;
-    auto* Groom=Locks ? Locks : Load<UObject>(TEXT("Hair/")+Name);
-    auto* Type=Locks ? UStaticMeshComponent::StaticClass() : LoadClass<UPrimitiveComponent>(nullptr,TEXT("/Script/HairStrandsCore.GroomComponent"));
+    auto* Locks=Load<UStaticMesh>(TEXT("Hair/SM_")+Name);
     const auto& Own=Rig.GetSkeletalMeshAsset()->GetRefSkeleton();
     const int32 Head=Own.FindBoneIndex(TEXT("head"));
-    if (!Groom || !Type || Head==INDEX_NONE || Mount.GetBoneIndex(TEXT("head"))==INDEX_NONE) return;
+    if (!Locks || Head==INDEX_NONE || Mount.GetBoneIndex(TEXT("head"))==INDEX_NONE) return;
     const FVector Joint=FAnimationRuntime::GetComponentSpaceTransformRefPose(Own,Head).GetLocation();
-    Part=NewObject<UPrimitiveComponent>(Rig.GetOwner(),Type);
-    if (auto* Mesh=Cast<UStaticMeshComponent>(Part))
-    {
-        Mesh->SetMobility(EComponentMobility::Movable);
-        Mesh->SetStaticMesh(Locks);
-        Mesh->bReceivesDecals=false;
-    }
-    const FTransform Pivot(FRotator(0,Locks ? 0 : 90,0),-Joint);
+    auto* Hairs=NewObject<UStaticMeshComponent>(Rig.GetOwner());
+    Hairs->SetMobility(EComponentMobility::Movable);
+    Hairs->SetStaticMesh(Locks);
+    Hairs->bReceivesDecals=false;
+    Part=Hairs;
+    const FTransform Pivot(FRotator::ZeroRotator,-Joint);
     MountHair(Mount,*Part,FName(Name),Pivot,Kind);
-    if (Locks)
-    {
-        // The same small loss of angle at the head bone that is put right for Raven.
-        const FVector Crown(0,0,178);
-        const auto& Ref=Mount.GetSkeletalMeshAsset()->GetRefSkeleton();
-        const auto Rest=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Ref.FindBoneIndex(TEXT("head")));
-        const FVector Off=(Pivot*FTransform(Rest.GetRotation().Inverse())).TransformPosition(Crown)-Part->GetRelativeTransform().TransformPosition(Crown);
-        Part->SetRelativeLocation(Part->GetRelativeLocation()+Off);
-        UE_LOG(LogTemp,Display,TEXT("HUSH hair moved %s cm"),*Off.ToCompactString());
-    }
-    else Part->ProcessEvent(Part->FindFunctionChecked(TEXT("SetGroomAsset")),&Groom);
+    // The same small loss of angle at the head bone that is put right for Raven.
+    const FVector Crown(0,0,178);
+    const auto& Ref=Mount.GetSkeletalMeshAsset()->GetRefSkeleton();
+    const auto Rest=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Ref.FindBoneIndex(TEXT("head")));
+    const FVector Off=(Pivot*FTransform(Rest.GetRotation().Inverse())).TransformPosition(Crown)-Part->GetRelativeTransform().TransformPosition(Crown);
+    Part->SetRelativeLocation(Part->GetRelativeLocation()+Off);
+    UE_LOG(LogTemp,Display,TEXT("HUSH hair moved %s cm"),*Off.ToCompactString());
     Dye(*Part);
-    UE_LOG(LogTemp,Display,TEXT("HUSH hair=%s joint=%s match=%d"),*Groom->GetName(),*Joint.ToCompactString(),&Mount!=&Rig);
+    UE_LOG(LogTemp,Display,TEXT("HUSH hair=%s joint=%s match=%d"),*Locks->GetName(),*Joint.ToCompactString(),&Mount!=&Rig);
 }
 
 // Without a tattoo he keeps the plain, cheaper skin. The other parameters are set again after this.
@@ -714,7 +527,7 @@ static void HushColours(USkeletalMeshComponent& Rig,const FLook& Look)
     Mat->SetVectorParameterValue(TEXT("Color"),HushTone(Skin,Look[Skin]));
     Mat->SetVectorParameterValue(TEXT("ScalpTint"),Look[Hair] ? C*1.05f : Dark);
     Mat->SetVectorParameterValue(TEXT("BrowTint"),Look[Brows] ? HushTone(Brows,Look[Brows]) : Look[Hair] && !bDyed ? FLinearColor(C.R*.50f,C.G*.44f,C.B*.42f) : Dark);
-    Mat->SetVectorParameterValue(TEXT("BeardTint"),Look[Hair] ? C*1.6f+FLinearColor(.006f,.006f,.006f) : FLinearColor(.030f,.021f,.016f));
+    Mat->SetVectorParameterValue(TEXT("BeardTint"),HushTone(Hair,HushBeardColour(Look))*1.05f);
     if (auto* Iris=HushTattoosAvailable() ? Instance(Rig,TEXT("Hush_Detail")) : nullptr)
         Iris->SetVectorParameterValue(TEXT("Iris"),HushTone(Eyes,Look[ShadyportStreet::Eyes]));
 }
@@ -743,7 +556,10 @@ static void HushFace(USkeletalMeshComponent& Rig,USkeletalMeshComponent& Mount,U
     }
     // The Wardrobe looks closely at a scar right after it is chosen.
     if (!Scar.IsEmpty() && &Mount==&Rig) Rig.PrestreamTextures(5.f,true);
-    HushGroom(Rig,Mount,Part,HushBeardTag,Whiskers.IsEmpty() ? FString() : TEXT("HushBeard")+Whiskers,HushColoursAvailable() ? Look[Hair] : 0);
+    // Each face type has the same beards, moved with its skin.
+    FString BeardId=Whiskers.IsEmpty() ? FString() : TEXT("HushBeard")+Whiskers;
+    if (!BeardId.IsEmpty() && Look[Face] && HushTypesAvailable()) BeardId.AppendInt(Look[Face]);
+    HushLocks(Rig,Mount,Part,HushBeardTag,BeardId,HushColoursAvailable() ? HushBeardColour(Look) : 0);
 }
 
 // The hair and the shade under it.
@@ -757,7 +573,7 @@ static void HushHair(USkeletalMeshComponent& Rig,USkeletalMeshComponent& Mount,U
         if (Mask) Mat->SetTextureParameterValue(TEXT("Scalp"),Mask);
         Mat->SetScalarParameterValue(TEXT("HasScalp"),Mask ? 1.f : 0.f);
     }
-    HushGroom(Rig,Mount,Part,HairTag,bHair ? FString(HushCuts[Index].Id) : FString(),HushColoursAvailable() ? Look[Hair] : 0,
+    HushLocks(Rig,Mount,Part,HairTag,bHair ? FString(HushCuts[Index].Id) : FString(),HushColoursAvailable() ? Look[Hair] : 0,
         HushTipsAvailable(Look) ? Look[Tips] : 0);
 }
 
@@ -833,14 +649,12 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
 {
     FLook Look=Wanted;
     Check(Look);
-    const bool bRaven=Look[Sex]==1 && RavenAvailable();
-    // Without her files the Inmate stands in for her.
-    if (Look[Sex]==1 && !bRaven) Look=Hero(0);
+    // A character without files on this PC is drawn as the other one.
+    const bool bRaven=RavenAvailable() && (Look[Sex]==1 || !HushAvailable()), bHush=!bRaven && HushAvailable();
+    if (bRaven!=(Look[Sex]==1)) Look=Hero(bRaven);
     const bool bFace=bRaven && Look[Face];
     // Everybody sees the character that the player chose.
-    const bool bHush=!bRaven && IsHush(Look);
     auto* Mesh=bRaven ? Load<USkeletalMesh>(RavenMeshName) : bHush ? Load<USkeletalMesh>(HushMeshName) :
-        InmateAvailable() ? Load<USkeletalMesh>(TEXT("SK_Street_M")) :
         LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple"));
     if (!Mesh) return;
     if (Rig.GetSkeletalMeshAsset()!=Mesh)
@@ -885,9 +699,6 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
                     if (auto* Resource=Slot.MaterialInterface->GetMaterialResource(GMaxRHIShaderPlatform))
                         Resource->FinishCompilation();
 #endif
-        for (USceneComponent* Child : Mount.GetAttachChildren())
-            if (Child->ComponentHasTag(TEXT("StreetCut")) || Child->ComponentHasTag(TEXT("StreetBeard")))
-                if (auto* Part=Cast<USkeletalMeshComponent>(Child)) Part->SetSkeletalMesh(nullptr);
         if (Look[HideHair])
         {
             if (GroomPart) GroomPart->DestroyComponent();
@@ -940,68 +751,17 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
     }
     Rig.ComponentTags.Remove(TEXT("RavenBody"));
     if (GroomPart && !bHush) GroomPart->DestroyComponent();
-    if (!bHush && !InmateAvailable()) return;
-    if (bHush)
-    {
-        Rig.ClearMorphTargets();
-        Rig.SetRelativeScale3D(FVector::OneVector);
-        for (USceneComponent* Child : Mount.GetAttachChildren())
-            if (Child->ComponentHasTag(TEXT("StreetCut")) || Child->ComponentHasTag(TEXT("StreetBeard")))
-                if (auto* Part=Cast<USkeletalMeshComponent>(Child)) Part->SetSkeletalMesh(nullptr);
-        HushInk(Rig,Look,Leader!=nullptr);
-        // The Wardrobe looks closely, so it always shows the full mesh.
-        Rig.SetForcedLOD(Leader ? 0 : 1);
-        HushColours(Rig,Look);
-        HushHair(Rig,Mount,GroomPart,Look);
-        HushFace(Rig,Mount,BeardPart,Look);
-        UE_LOG(LogTemp,Display,TEXT("HUSH mesh=%s match=%d slots=%d"),*Mesh->GetName(),Leader!=nullptr,Rig.GetNumMaterials());
-        return;
-    }
-    const FString FaceId=Id(Look,Face);
-    Shape(Rig,TEXT("Corpo_"),Id(Look,Body));
-    Shape(Rig,TEXT("Cara_"),FaceId);
-    // The base mesh is 183 cm tall. In a match everybody shares one skeleton and one height.
-    if (!Rig.LeaderPoseComponent.IsValid()) Rig.SetRelativeScale3D(FVector(Heights[Look[Body]]/Heights[0]));
-
-    const FString CutId=Id(Look,Cut), BeardId=Id(Look,Beard), PaintId=Id(Look,Makeup), MarkId=Id(Look,Mark);
-    if (auto* Mat=Instance(Rig,TEXT("Pele")))
-    {
-        const auto Put=[Mat](FName Parameter,const FString& Name)
-        {
-            if (auto* Map=Texture(Name)) Mat->SetTextureParameterValue(Parameter,Map);
-        };
-        const auto Layer=[&](FName Parameter,FName Strength,const TCHAR* Prefix,const FString& Name)
-        {
-            Mat->SetScalarParameterValue(Strength,Name.IsEmpty() ? 0.f : 1.f);
-            if (!Name.IsEmpty()) Put(Parameter,FString(Prefix)+Name);
-        };
-        Put(TEXT("Pele"),FString::Printf(TEXT("T_Skin_M%d"),Look[Skin]));
-        Put(TEXT("Rugosidade"),TEXT("T_Skin_M_RM"));
-        Put(TEXT("Relevo"),TEXT("T_Skin_M_N"));
-        Layer(TEXT("Maquilhagem"),TEXT("TemMaquilhagem"),TEXT("T_Makeup_"),PaintId);
-        Layer(TEXT("Marca"),TEXT("TemMarca"),TEXT("T_Mark_"),MarkId);
-        Layer(TEXT("Corte"),TEXT("TemCorte"),TEXT("T_Cut_"),CutId);
-        Layer(TEXT("Barba"),TEXT("TemBarba"),TEXT("T_Beard_"),BeardId);
-        // Deepened skin belongs to the wardrobe lamp, not to daylight.
-        Mat->SetScalarParameterValue(TEXT("Palco"),Rig.LeaderPoseComponent.IsValid() ? 0.f : 1.f);
-        Mat->SetVectorParameterValue(TEXT("CorSombra"),Swatch(Shadow,Look[Shadow]));
-        Mat->SetVectorParameterValue(TEXT("CorLabios"),Swatch(Lips,Look[Lips]));
-        Mat->SetVectorParameterValue(TEXT("CorCabelo"),Swatch(Hair,Look[Hair]));
-        Mat->SetVectorParameterValue(TEXT("CorBarba"),Swatch(BeardColor,Look[BeardColor]));
-        Mat->SetVectorParameterValue(TEXT("TintaA"),FLinearColor(Look[InkFace],Look[InkNeck],Look[InkChest]));
-        Mat->SetVectorParameterValue(TEXT("TintaB"),FLinearColor(Look[InkBack],Look[InkRight],Look[InkLeft]));
-    }
-    if (auto* Mat=Instance(Rig,TEXT("Olhos")))
-        if (auto* Map=Texture(FString::Printf(TEXT("T_Eye_%d"),Look[Eyes]))) Mat->SetTextureParameterValue(TEXT("Iris"),Map);
-    if (auto* Mat=Instance(Rig,TEXT("Sobrancelhas"))) Mat->SetVectorParameterValue(TEXT("Cor"),Swatch(Brows,Look[Brows]));
-
-    static const TSet<FString> Fine={TEXT("buzz"),TEXT("line_up"),TEXT("razor_lines"),TEXT("shadow")};
-    static const TSet<FString> Matte={TEXT("textured"),TEXT("flat_top")};
-    const bool bFine=Fine.Contains(CutId);
-    Strands(Rig,TEXT("StreetCut"),CutId.IsEmpty() ? FString() : TEXT("SK_Cut_")+CutId,FaceId,
-        Swatch(Hair,Look[Hair]),Swatch(Tips,Look[Tips]),bFine,bFine ? .75f : Matte.Contains(CutId) ? .62f : .42f);
-    const FLinearColor Whiskers=Swatch(BeardColor,Look[BeardColor]);
-    Strands(Rig,TEXT("StreetBeard"),BeardId.IsEmpty() ? FString() : TEXT("SK_Beard_")+BeardId,FaceId,Whiskers,Whiskers,false,.62f);
+    if (!bHush) return;
+    Rig.ClearMorphTargets();
+    if (Look[Face] && HushTypesAvailable()) Rig.SetMorphTarget(FName(*FString::Printf(TEXT("HushFace%02d"),Look[Face])),1.f);
+    Rig.SetRelativeScale3D(FVector::OneVector);
+    HushInk(Rig,Look,Leader!=nullptr);
+    // The Wardrobe looks closely, so it always shows the full mesh.
+    Rig.SetForcedLOD(Leader ? 0 : 1);
+    HushColours(Rig,Look);
+    HushHair(Rig,Mount,GroomPart,Look);
+    HushFace(Rig,Mount,BeardPart,Look);
+    UE_LOG(LogTemp,Display,TEXT("HUSH mesh=%s match=%d slots=%d"),*Mesh->GetName(),Leader!=nullptr,Rig.GetNumMaterials());
 }
 
 void Hide(USkeletalMeshComponent& Leader)
@@ -1049,7 +809,7 @@ TArray<uint8> Pack(const FLook& Look)
     // The end of the look is left out when it is all zero.
     const auto Any=[&Look](int32 From,int32 To) { for (int32 I=From;I<To;++I) if (Look[I]) return true; return false; };
     const int32 Sent=Any(BodyInk,Count) ? Count : Any(HideHair,BodyInk) ? BodyInk : HideHair;
-    for (int32 I=0;I<Sent;++I) Data.Add(uint8(I==Body && Look[Sex]==1 ? 0 : Look[I]));
+    for (int32 I=0;I<Sent;++I) Data.Add(uint8(I==Body ? 0 : Look[I]));
     return Data;
 }
 
@@ -1063,12 +823,13 @@ bool Unpack(const TArray<uint8>& Data,FLook& Look)
 
 static FLook HushLook(const FConfigFile& Profile)
 {
-    FLook Look=Hero(Heroes);
+    FLook Look=Hero(0);
     const auto Restore=[&](const TCHAR* Key,int32 Field,int32 Last)
     {
         int32 Value=0;
         if (Profile.GetInt(TEXT("Wardrobe"),Key,Value) && Value>=0 && Value<=Last) Look[Field]=Value;
     };
+    Restore(TEXT("HushFace"),Face,HushFaceCount-1);
     Restore(TEXT("HushCut"),Cut,UE_ARRAY_COUNT(HushCuts));
     Restore(TEXT("HushBeard"),Beard,UE_ARRAY_COUNT(HushBeards));
     // HushScar held the list that was replaced on 22 December 2026.
@@ -1083,6 +844,7 @@ static FLook HushLook(const FConfigFile& Profile)
         Look[Hair]=Look[Hair]<int32(UE_ARRAY_COUNT(Nearest)) ? Nearest[Look[Hair]] : 0;
     }
     Restore(TEXT("HushTips"),Tips,HushHairColours);
+    Restore(TEXT("HushBeardColour"),BeardColor,HushHairColours);
     Restore(TEXT("HushEyes"),Eyes,HushEyeColours-1);
     Restore(TEXT("HushBrows"),Brows,HushBrowColours-1);
     FString Kept;
@@ -1096,14 +858,13 @@ static FLook HushLook(const FConfigFile& Profile)
 FLook Read()
 {
     // Model F is the default until the player chooses.
-    FLook Look=Hero(RavenAvailable() ? 1 : HushAvailable() ? Heroes : 0);
+    FLook Look=Hero(RavenAvailable());
 #if !UE_BUILD_SHIPPING
-    // Lets a network test start two different characters, and the body tests pick a sex and a body.
+    // Lets a network test start two different characters, and the body tests pick a character.
     const auto Pick=[](FLook Chosen)
     {
         int32 Value=0;
         if (FParse::Value(FCommandLine::Get(),TEXT("StreetSex="),Value)) SetSex(Chosen,Value);
-        if (FParse::Value(FCommandLine::Get(),TEXT("StreetBody="),Value)) Chosen[Body]=Value;
         if (FParse::Value(FCommandLine::Get(),TEXT("StreetCut="),Value)) Chosen[Cut]=Value;
         if (FParse::Value(FCommandLine::Get(),TEXT("StreetFace="),Value)) Chosen[Face]=Value;
         if (FParse::Value(FCommandLine::Get(),TEXT("StreetSkin="),Value)) Chosen[Skin]=Value;
@@ -1118,7 +879,7 @@ FLook Read()
     Profile.Read(File());
     for (int32 I=0;I<HideHair;++I) ReadLook(Profile,I,Look[I]);
     // Pre-layer profiles have no choices for these fields. Preserve every explicit selection.
-    const FLook Defaults=Hero(Look[Sex]==1 ? 1 : 0);
+    const FLook Defaults=Hero(Look[Sex]);
     for (int32 I=HideHair;I<Count;++I)
     {
         Look[I]=Defaults[I];
@@ -1161,21 +922,17 @@ FLook Read()
         }
     }
     Check(Look);
-    if (HushAvailable() && (!Look[Sex] || !RavenAvailable()))
-    {
-        return HushLook(Profile);
-    }
-    if (Look[Sex]==1 && !RavenAvailable()) return Hero(0);
-    return Look;
+    // A character without files on this PC gives its place to the other one.
+    const int32 Who=RavenAvailable()==HushAvailable() ? Look[Sex] : RavenAvailable();
+    return !Who ? HushLook(Profile) : Look[Sex] ? Look : Hero(1);
 }
 
 FLook LastLook(int32 Index)
 {
     FConfigFile Profile;
     Profile.Read(File());
-    if (Index==Heroes && HushAvailable()) return HushLook(Profile);
-    FLook Look=Hero(Index);
-    if (Look[Sex]!=1) return Look;
+    if (Index!=1) return HushLook(Profile);
+    FLook Look=Hero(1);
     FString Kept;
     if (!Profile.GetString(TEXT("Wardrobe"),TEXT("RavenLook"),Kept))
     {
@@ -1244,12 +1001,14 @@ bool Save(const FLook& Input,int32 Pieces)
     }
     if (IsHush(Look))
     {
+        Profile.SetString(TEXT("Wardrobe"),TEXT("HushFace"),*FString::FromInt(Look[Face]));
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushCut"),*FString::FromInt(Look[Cut]));
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushBeard"),*FString::FromInt(Look[Beard]));
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushMark"),*FString::FromInt(Look[Mark]));
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushSkin"),*FString::FromInt(Look[Skin]));
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushHair"),*FString::FromInt(Look[Hair]));
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushTips"),*FString::FromInt(Look[Tips]));
+        Profile.SetString(TEXT("Wardrobe"),TEXT("HushBeardColour"),*FString::FromInt(Look[BeardColor]));
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushEyes"),*FString::FromInt(Look[Eyes]));
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushBrows"),*FString::FromInt(Look[Brows]));
         FString Designs;

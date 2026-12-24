@@ -32,16 +32,16 @@ It is the backpack of the game, in the five tiers: Common, Uncommon, Rare, Epic 
 ## Rebuild
 
 ```powershell
-# 1. Corpos de rua (licenciados, ficam só em output/)
-$env:DUFFEL_OUT="output/duffel-1219/bodies"; UnrealEditor-Cmd Shadyport.uproject -run=pythonscript -script=Tools/Atelier/DuffelBodies.py -NullRHI
-# 2. Texturas, malhas e ícone
+# 1. Texturas, malhas e ícone
 python -I Tools/Atelier/DuffelTextures.py
 blender -b --factory-startup --python-exit-code 1 -P Tools/Atelier/Duffel.py -- output/duffel-1219/bodies
-# 3. Importar (precisa de -RenderOffscreen, sem -run nem -NullRHI)
+# 2. Importar (precisa de -RenderOffscreen, sem -run nem -NullRHI)
 UnrealEditor-Cmd Shadyport.uproject -ExecutePythonScript=Tools/Atelier/DuffelImport.py -RenderOffscreen
 ```
 
-`Duffel.json` stores the distance from the back on each body. If it changes, copy the values to the tables `Men` and `Women` of `ShadyportWearPack.cpp`. If the bones of the strap change, first delete the imported `SK_Duffel_Strap_*`.
+The strap was fitted on the men's body that was retired on 24 December 2026, and Hush wears it unchanged. Its FBX is in `output/duffel-1219/bodies` and in the private backup `OldInmate`. A new strap must be fitted on `SK_Model_M`.
+
+`Duffel.json` stores the distance from the back. If it changes, copy the first value to `ManBack` in `ShadyportWearPack.cpp`. If the bones of the strap change, first delete the imported `SK_Duffel_Strap_*`.
 
 ## Icon and names
 

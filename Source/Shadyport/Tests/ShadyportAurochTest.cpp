@@ -501,15 +501,13 @@ namespace ShadyportAurochTest
         // Hair is a mesh of its own on the head bone, and a tall cut reaches the roof well before the skin does.
         double Hair=0.;
         for (const USceneComponent* Child:Runner.GetMesh()->GetAttachChildren())
-            if (const auto* Cut=Cast<USkeletalMeshComponent>(Child); Cut && Cut->ComponentHasTag(TEXT("StreetCut")) && Cut->GetSkeletalMeshAsset())
+            if (const auto* Cut=Cast<UStaticMeshComponent>(Child); Cut && Cut->ComponentHasTag(TEXT("RavenHair")) && Cut->GetStaticMesh() && Cut->GetStaticMesh()->GetRenderData())
             {
-                TArray<FVector3f> Loose,Set;
-                if (!ShadyportSkinSample::Bind(*Cut,Loose)) continue;
-                ShadyportSkinSample::Skin(*Cut,Loose,Set,1);
+                const auto& Set=Cut->GetStaticMesh()->GetRenderData()->LODResources[0].VertexBuffers.PositionVertexBuffer;
                 const auto CutToCabin=Cut->GetComponentTransform().GetRelativeTransform(Car->CabinFrame()->GetComponentTransform());
-                for (const auto& P:Set)
+                for (uint32 I=0;I<Set.GetNumVertices();++I)
                 {
-                    const FVector V=CutToCabin.TransformPosition(FVector(P))+FVector(0,0,14);
+                    const FVector V=CutToCabin.TransformPosition(FVector(Set.VertexPosition(I)))+FVector(0,0,14);
                     if (V.Z<Crown.Z-24.) continue;
                     Head.Add(V);
                     Hair=FMath::Max(Hair,V.Z-Crown.Z);

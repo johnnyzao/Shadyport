@@ -15,7 +15,6 @@ parser.add_argument('--heavy', action='store_true')
 parser.add_argument('--skin', action='store_true')
 parser.add_argument('--film', action='store_true', help='With --skin, records the skin without measuring it here')
 parser.add_argument('--sex', type=int, choices=[0, 1], default=0)
-parser.add_argument('--body', type=int, choices=[1, 2], default=2)
 parser.add_argument('--mode', choices=['A', 'B', 'C'], default='C',
                     help='A original, B Costelas, C Ombro (o gesto do jogo)')
 args = parser.parse_args()
@@ -29,7 +28,7 @@ command = [str(exe), str(root / 'Shadyport.uproject'), '/Game/Shadyport/Maps/Tes
            '-NoSteam', '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog',
            '-NoShadyportBooking', '-RenderOffscreen', '-windowed', '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384',
            '-UseFixedTimeStep', '-FPS=60', '-ResX=1280', '-ResY=720', '-ShadyportPoseMotionTest', '-PoseMedkit',
-           '-PoseDrawn', '-StreetPick', '-LocomotionGASP', f'-StreetSex={args.sex}', f'-StreetBody={args.body}',
+           '-PoseDrawn', '-StreetPick', '-LocomotionGASP', f'-StreetSex={args.sex}',
            f'-MedkitSpeed={args.speed}', f'-PoseShots={out}', f'-abslog={out / "run.log"}', f'-UserDir={out / "user"}',
            f'-ExecCmds=Shadyport.Medkit {"ABC".index(args.mode)}']
 if args.heavy:

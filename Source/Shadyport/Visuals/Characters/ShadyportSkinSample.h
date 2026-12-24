@@ -7,7 +7,7 @@
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "Rendering/SkinWeightVertexBuffer.h"
 
-// The visible body's own skin on the CPU, with its body morphs (Corpo_*, faces) applied, for the
+// The visible body's own skin on the CPU, with its face morphs applied, for the
 // skin clearance and the collision test. Linear skinning, LOD 0. Empty when the mesh kept no CPU copy.
 namespace ShadyportSkinSample
 {

@@ -17,17 +17,6 @@ namespace
     // The crouch walk folds the chest over the arms: the free arm needs far more than 12 degrees.
     constexpr double MaxPush=28.;
 
-    double Median(TArray<double>& Values)
-    {
-        if (Values.IsEmpty()) return 0.;
-        Values.Sort();
-        return Values[Values.Num()/2];
-    }
-    double Quantile(TArray<double>& Values,double Q)
-    {
-        Values.Sort();
-        return Values[FMath::Clamp(int32(Values.Num()*Q),0,Values.Num()-1)];
-    }
     double SegmentDistance(const FVector& P,const FVector& A,const FVector& B)
     {
         return FMath::PointDistToSegment(P,A,B);
@@ -52,95 +41,22 @@ void FShadyportSkinClearance::Build(const USkeletalMeshComponent& Worn,const FRe
     Bands.Reset();
     static const TCHAR* const Spine[]={TEXT("pelvis"),TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05")};
     // Raven's own body is new and keeps the measures that the motion was approved with.
-    if (Mesh && (Mesh->GetFName()==ShadyportStreet::HushMeshName || Mesh->GetFName()==ShadyportStreet::RavenMeshName))
+    if (!Mesh || (Mesh->GetFName()!=ShadyportStreet::HushMeshName && Mesh->GetFName()!=ShadyportStreet::RavenMeshName)) return;
+    TArray<FVector3f> Unused;
+    Shape=0;
+    ShadyportSkinSample::Bind(Worn,Unused,&Shape);
+    UpperRadius=SharedUpper; ForeRadius=SharedFore; HandRadius=SharedHand; ThighRadius=SharedThigh;
+    for (const auto& Slice : SharedBands)
     {
-        TArray<FVector3f> Unused;
-        Shape=0;
-        ShadyportSkinSample::Bind(Worn,Unused,&Shape);
-        UpperRadius=SharedUpper; ForeRadius=SharedFore; HandRadius=SharedHand; ThighRadius=SharedThigh;
-        for (const auto& Slice : SharedBands)
-        {
-            FBand Band;
-            Band.Bone=Ref.FindBoneIndex(Spine[Slice.Bone]);
-            if (Band.Bone==INDEX_NONE) continue;
-            Band.H=SharedSlice; Band.Z=Slice.Z; Band.Y0=Slice.Y; Band.A=Slice.A; Band.B=Slice.B;
-            Band.Rest.SetRotation(FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Band.Bone).GetRotation());
-            Bands.Add(Band);
-        }
-        bReady=Bands.Num()==int32(UE_ARRAY_COUNT(SharedBands));
-        UE_LOG(LogTemp,Log,TEXT("SKIN_CLEARANCE %s ready=%d shared bands=%d"),*Mesh->GetName(),bReady,Bands.Num());
-        return;
-    }
-    // The skin of the body chosen in the wardrobe: base mesh plus its body morphs.
-    const FSkeletalMeshLODRenderData* Data=ShadyportSkinSample::Lod(Worn);
-    TArray<FVector3f> Skin;
-    if (!Mesh || !Data || !ShadyportSkinSample::Bind(Worn,Skin,&Shape))
-    {
-        // Cooked meshes may have released their CPU copy. Without it the body keeps its authored pose.
-        UE_LOG(LogTemp,Log,TEXT("SKIN_CLEARANCE %s has no CPU copy of its skin"),Mesh ? *Mesh->GetName() : TEXT("none"));
-        return;
-    }
-    const FSkeletalMeshLODRenderData& Lod=*Data;
-    const FSkinWeightVertexBuffer* Weights=Worn.GetSkinWeightBuffer(0);
-    const FReferenceSkeleton& Own=Mesh->GetRefSkeleton();
-    // The worn body rests at its own joints with the rotations of the leader skeleton (ShadyportStreet Align).
-    TArray<FTransform> Rest;
-    Rest.SetNum(Own.GetRawBoneNum());
-    for (int32 I=0;I<Rest.Num();++I)
-    {
-        Rest[I]=FAnimationRuntime::GetComponentSpaceTransformRefPose(Own,I);
-        if (const int32 Lead=Ref.FindBoneIndex(Own.GetBoneName(I)); Lead!=INDEX_NONE)
-            Rest[I].SetRotation(FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Lead).GetRotation());
-    }
-    const auto At=[&](const TCHAR* Name){ const int32 I=Own.FindBoneIndex(Name); return I==INDEX_NONE ? FVector::ZeroVector : Rest[I].GetLocation(); };
-    for (const TCHAR* Name : {TEXT("pelvis"),TEXT("neck_01"),TEXT("upperarm_l"),TEXT("lowerarm_l"),TEXT("hand_l"),TEXT("middle_02_l"),TEXT("thigh_l"),TEXT("calf_l")})
-        if (Own.FindBoneIndex(Name)==INDEX_NONE || Ref.FindBoneIndex(Name)==INDEX_NONE) return;
-
-    const double Low=At(TEXT("pelvis")).Z-12., High=At(TEXT("neck_01")).Z;
-    constexpr int32 Count=14;
-    TArray<double> Xs[Count], Ys[Count], Upper, Fore, Hand, Thigh;
-    for (uint32 V=0;V<Lod.GetNumVertices();V+=2)
-    {
-        const int32 Bone=ShadyportSkinSample::Dominant(Lod,*Weights,V);
-        if (Bone==INDEX_NONE) continue;
-        const FString Name=Own.GetBoneName(Bone).ToString();
-        const FVector P=FVector(Skin[V]);
-        if (Name.StartsWith(TEXT("spine")) || Name.StartsWith(TEXT("pelvis")) || Name.StartsWith(TEXT("clavicle")))
-        {
-            const int32 K=FMath::FloorToInt((P.Z-Low)/(High-Low)*Count);
-            if (K>=0 && K<Count) { Xs[K].Add(P.X); Ys[K].Add(P.Y); }
-        }
-        else if (Name.EndsWith(TEXT("_l")))
-        {
-            if (Name.StartsWith(TEXT("upperarm"))) Upper.Add(SegmentDistance(P,At(TEXT("upperarm_l")),At(TEXT("lowerarm_l"))));
-            else if (Name.StartsWith(TEXT("lowerarm"))) Fore.Add(SegmentDistance(P,At(TEXT("lowerarm_l")),At(TEXT("hand_l"))));
-            else if (Name.StartsWith(TEXT("hand")) || Name.StartsWith(TEXT("middle")) || Name.StartsWith(TEXT("index")) ||
-                Name.StartsWith(TEXT("ring")) || Name.StartsWith(TEXT("pinky")))
-                Hand.Add(SegmentDistance(P,At(TEXT("hand_l")),At(TEXT("middle_02_l"))));
-            else if (Name.StartsWith(TEXT("thigh"))) Thigh.Add(SegmentDistance(P,At(TEXT("thigh_l")),At(TEXT("calf_l"))));
-        }
-    }
-    UpperRadius=Median(Upper); ForeRadius=Median(Fore); HandRadius=Median(Hand); ThighRadius=Median(Thigh);
-    for (int32 K=0;K<Count;++K)
-    {
-        if (Xs[K].Num()<20) continue;
         FBand Band;
-        Band.H=(High-Low)/Count;
-        Band.Z=Low+(K+.5)*Band.H;
-        const double X0=Quantile(Xs[K],.03), X1=Quantile(Xs[K],.97), Y0=Quantile(Ys[K],.03), Y1=Quantile(Ys[K],.97);
-        Band.X0=(X0+X1)*.5; Band.Y0=(Y0+Y1)*.5; Band.A=FMath::Max(1.,(X1-X0)*.5); Band.B=FMath::Max(1.,(Y1-Y0)*.5);
-        double Near=UE_BIG_NUMBER;
-        for (const TCHAR* Name : Spine)
-        {
-            const int32 Mine=Own.FindBoneIndex(Name), Lead=Ref.FindBoneIndex(Name);
-            if (Mine==INDEX_NONE || Lead==INDEX_NONE) continue;
-            if (const double D=FMath::Abs(Rest[Mine].GetLocation().Z-Band.Z); D<Near) { Near=D; Band.Bone=Lead; Band.Rest=Rest[Mine]; }
-        }
-        if (Band.Bone!=INDEX_NONE) Bands.Add(Band);
+        Band.Bone=Ref.FindBoneIndex(Spine[Slice.Bone]);
+        if (Band.Bone==INDEX_NONE) continue;
+        Band.H=SharedSlice; Band.Z=Slice.Z; Band.Y0=Slice.Y; Band.A=Slice.A; Band.B=Slice.B;
+        Band.Rest.SetRotation(FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Band.Bone).GetRotation());
+        Bands.Add(Band);
     }
-    bReady=Bands.Num()>4 && UpperRadius>0. && ForeRadius>0. && HandRadius>0. && ThighRadius>0.;
-    UE_LOG(LogTemp,Log,TEXT("SKIN_CLEARANCE %s ready=%d bands=%d radii upper=%.1f fore=%.1f hand=%.1f thigh=%.1f"),*Mesh->GetName(),
-        bReady,Bands.Num(),UpperRadius,ForeRadius,HandRadius,ThighRadius);
+    bReady=Bands.Num()==int32(UE_ARRAY_COUNT(SharedBands));
+    UE_LOG(LogTemp,Log,TEXT("SKIN_CLEARANCE %s ready=%d shared bands=%d"),*Mesh->GetName(),bReady,Bands.Num());
 }
 
 double FShadyportSkinClearance::Outside(const FVector& Point,TArrayView<const FTransform> Pose) const
@@ -162,7 +78,7 @@ void FShadyportSkinClearance::Apply(TArrayView<FTransform> Pose,const FReference
     const double (&Weight)[2],double Dt)
 {
     if (!Worn || !Worn->GetSkeletalMeshAsset()) return;
-    // Rebuild when the body changes: another mesh or another morph (Slim, Lean...).
+    // Rebuild when the body changes: another mesh or another morph.
     uint32 Now=0;
     if (GFrameCounter%30==0 || Source.Get()!=Worn->GetSkeletalMeshAsset())
     {

@@ -65,7 +65,7 @@ measurement does not measure contact between the tip of the screwdriver and the 
 
 The gesture shares the axial rotation between the two twist bones of the right
 forearm and limits the residual bend to 16° with the full grip. To inspect
-the tool side, add `-PoseRepairWrist -StreetPick -StreetSex=1 -StreetBody=1`
+the tool side, add `-PoseRepairWrist -StreetPick -StreetSex=1`
 to the test with captures. Run `python Tests/repair_wrist.py <pasta>` in addition to the
 skin, amplitude and screwdriver tests. On body 1 of the female model, the largest
 rotation difference between the last twist bone and the hand during the work

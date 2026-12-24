@@ -5,15 +5,16 @@
 class AActor;
 class USkeletalMeshComponent;
 
-// Street characters of the Wardrobe: physique, face, hair, beard, makeup, marks and tattoos.
-// Their assets come from a licensed local pack and stay out of the public repository.
-// Available() is false on a checkout without them.
+// The two characters of the game, Hush and Raven: face, hair, beard, makeup, marks and tattoos.
+// The assets of Hush stay out of the public repository. Without them he is drawn as Raven.
+// Available() is false without any of the two.
 namespace ShadyportStreet
 {
     enum EField : int32
     {
         Sex, Body, Face, Skin, Eyes, Brows, Cut, Hair, Tips, Beard, BeardColor,
         Makeup, Shadow, Lips, Mark, InkFace, InkNeck, InkChest, InkBack, InkRight, InkLeft,
+        // Body and InkFace to InkLeft belonged to retired characters. They stay at zero and keep their places.
         // Append-only. Zero keeps the original look on existing profiles and bots.
         HideHair, HideHeart, HideScar, HideMakeup, HideArm,
         // Body tattoos: one design for each zone, and three places for the face.
@@ -22,7 +23,7 @@ namespace ShadyportStreet
     using FLook=TStaticArray<int32,Count>;
     struct FOption { const TCHAR* Id; const TCHAR* Name; };
 
-    inline constexpr int32 Heroes=3, InkSets=3, InkAreas=6, Tones=6, HairTones=30;
+    inline constexpr int32 Heroes=2, Tones=6;
 
     bool Available();
     bool HushAvailable();
@@ -56,6 +57,7 @@ namespace ShadyportStreet
         {TEXT("HushMiddle"),TEXT("Middle part")},
         {TEXT("HushKnot"),TEXT("Top knot")}};
     bool HushCutAvailable(int32 Index);
+    FString HushCutPath(int32 Index);
     // Beard and Mark follow the same rule: 0 for none and N for entry N-1.
     inline constexpr FOption HushBeards[]={
         {TEXT("Stubble"),TEXT("Stubble")},
@@ -79,20 +81,21 @@ namespace ShadyportStreet
         {TEXT("Bite"),TEXT("Bite")},
         {TEXT("Tally"),TEXT("Tally marks")},
         {TEXT("Throat"),TEXT("Throat scar")}};
-    // Skin, Hair and Eyes of Hush: 0 is the approved look. Hair also colours his beard, and the brows while they are at 0.
-    inline constexpr int32 HushSkinTones=8, HushHairColours=24, HushEyeColours=7, HushBrowColours=8;
+    // Skin, Hair and Eyes of Hush: 0 is the approved look. Beard and brows take the colour of the hair while theirs is at 0.
+    // BeardColor follows the rule of Tips: N for hair colour N-1.
+    inline constexpr int32 HushSkinTones=8, HushHairColours=24, HushEyeColours=7, HushBrowColours=8, HushFaceCount=8;
     FLinearColor HushTone(int32 Field,int32 Choice);
     // Each part needs all its assets on this PC.
     bool HushFaceAvailable();
     bool HushScarsAvailable();
     bool HushColoursAvailable();
+    // Face 0 is the approved one. The others are shapes in his mesh, each with its own set of beards.
+    bool HushTypesAvailable();
     // His tattoos, highlights, eye and brow colours were imported together. The shirt covers his chest and back.
     bool HushTattoosAvailable();
     // Tips follows the rule of Raven: 0 for none and N for hair colour N-1.
     bool HushTipsAvailable(const FLook& Look);
-    // The preset with any of his cuts, beards, marks and colours.
     bool IsHush(const FLook& Look);
-    // Choices of a field for the man. Cut, beard, makeup, marks and ink start with "None".
     inline constexpr int32 RavenFaceCount=8;
     bool RavenFacesAvailable();
     // Eyes, Brows and Hair of Raven: 0 is the approved look, the same on every face.
@@ -113,18 +116,16 @@ namespace ShadyportStreet
     inline constexpr const TCHAR* RavenMeshName=TEXT("SK_Model_F");
     inline constexpr const TCHAR* HushMeshName=TEXT("SK_Model_M");
     FLinearColor RavenSkinGain(int32 Tone);
-    TArray<FOption> Options(int32 Field);
+    // Number of choices of a field.
     int32 Limit(int32 Field,int32 ForSex);
     const TCHAR* HeroName(int32 Index);
+    // The look each one starts with: 0 is Hush and 1 is Raven, like the Sex field.
     FLook Hero(int32 Index);
-    const TCHAR* InkSetName(int32 Index);
-    void InkSet(FLook& Look,int32 Index);
-    const TCHAR* InkAreaName(int32 Area);
+    // Skin, eyeshadow and lipstick of Raven.
     FLinearColor Swatch(int32 Field,int32 Choice);
     // Keeps every value valid.
     void Check(FLook& Look);
     void SetSex(FLook& Look,int32 Value);
-    FLook Shuffle();
     double Height(const FLook& Look);
 
     USkeletalMeshComponent* Spawn(AActor& Owner);

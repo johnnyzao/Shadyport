@@ -5,7 +5,7 @@ Reads what `-ShadyportPoseMotionTest -PoseSkin=<folder>` writes to <folder>/skin
 each skin vertex belongs to the segment of its dominant bone; limbs are capsules with the median radius
 of the mesh itself in the reference pose (at 80 %); the torso and pelvis are elliptical slices measured on the mesh
 (at 85 %). A part that enters another, the floor, the weapon or the backpack by more than 1.2 cm is a failure.
-The skin with the morphs of the chosen body (-StreetPick -StreetSex= -StreetBody=) is already applied.
+The skin with the morphs of the chosen character (-StreetPick -StreetSex=) is already applied.
 It also shows the gap of the hand holding the weapon (floating palm).
 
 Usage: python Tests/skin.py <folder> [--tol 1.2]

@@ -31,7 +31,7 @@ def run(args):
                 '/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?Kit', '-game', '-unattended', '-nosplash', '-nop4', '-NoSound',
                 '-NoLiveCoding', '-NoAnalytics', '-NoSteam', '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog',
                 '-NoShadyportBooking', '-RenderOffscreen', '-windowed', '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384',
-                '-UseFixedTimeStep', '-FPS=60', '-PoseLowFire', f'-PoseWeapon={weapon}', '-StreetPick', '-StreetSex=0', f'-StreetBody={args.body}',
+                '-UseFixedTimeStep', '-FPS=60', '-PoseLowFire', f'-PoseWeapon={weapon}', '-StreetPick', '-StreetSex=0',
                 f'-ExecCmds={",".join(commands)}', f'-abslog={log}', f'-UserDir={folder / "user"}', *size],
                 cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)))
         time.sleep(.5)
@@ -91,7 +91,6 @@ sub = parser.add_subparsers(dest='mode', required=True)
 p = sub.add_parser('run'); p.add_argument('folder', type=Path)
 p.add_argument('--weapons', type=int, nargs='+', default=list(range(9)))
 p.add_argument('--jobs', type=int, default=3)
-p.add_argument('--body', type=int, default=0)
 for flag in ('--control', '--shots', '--skin'): p.add_argument(flag, action='store_true')
 p.add_argument('--project', type=Path, default=ROOT / 'Shadyport.uproject')
 p.add_argument('--editor', type=Path, default=Path('E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe'))

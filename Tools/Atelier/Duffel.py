@@ -1,6 +1,6 @@
 """Duffel · acabamento do saco do Tripo e correia ajustada aos dez corpos de rua (Blender 4.5).
 
-blender -b --factory-startup --python-exit-code 1 -P Tools/Atelier/Duffel.py -- <folder with SK_Street_M.fbx>
+blender -b --factory-startup --python-exit-code 1 -P Tools/Atelier/Duffel.py -- <folder with the FBX of the body>
 
 Writes to Assets/Equipment/Backpacks/Duffel: Duffel.blend, SM_Duffel.fbx (bag), SM_Duffel_Display.fbx
 (bag with the strap mounted, for the shop), SK_Duffel_Strap_M/F.fbx (strap with weights and one shape per body),

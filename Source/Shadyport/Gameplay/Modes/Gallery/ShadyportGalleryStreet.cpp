@@ -130,10 +130,11 @@ namespace StreetPage
     const TArray<int32>& PagesFor(bool Raven)
     {
         static const TArray<int32> His=[]{
+            // The order of Raven, with the beard after the hair.
             TArray<int32> Result={Characters};
+            if (HushTypesAvailable()) Result.Add(Faces);
             if (HairChoices(false).Num()>1) Result.Add(Haircut);
             if (HushFaceAvailable()) Result.Add(BeardCut);
-            if (HushColoursAvailable()) Result.Add(Faces);
             if (HushTattoosAvailable()) Result.Append({FaceInk,Tattoos});
             if (HushScarsAvailable()) Result.Add(Scars);
             return Result;
@@ -165,10 +166,16 @@ namespace StreetPage
         return {};
     }
     // The skin tones from light to dark. The first value is the look he starts with.
-    constexpr int32 SkinOrder[HushSkinTones]={1,0,2,3,4,5,6,7};
-    const TCHAR* const HushSkinNames[HushSkinTones]={TEXT("Fair"),TEXT("Pale"),TEXT("Golden"),TEXT("Olive"),TEXT("Bronze"),TEXT("Brown"),TEXT("Dark"),TEXT("Deep")};
-    bool HushSkinPage(int32 Section,const FLook& Look) { return Section==Faces && !IsRaven(Look) && HushColoursAvailable(); }
-    bool HushClose(int32 Section,const FLook& Look) { return HushSkinPage(Section,Look) || !HushFaceList(Section,Look).IsEmpty() || (Section==FaceInk && !IsRaven(Look) && HushTattoosAvailable()); }
+    bool HushFacePage(int32 Section,const FLook& Look) { return Section==Faces && !IsRaven(Look) && HushTypesAvailable(); }
+    // A face comes with the skin of its photograph. The palette changes it afterwards.
+    FLook SelectType(FLook Look,int32 Type)
+    {
+        constexpr int32 TypeSkins[HushFaceCount]={0,3,1,4,5,7,1,6};
+        Look[Face]=Type;
+        Look[Skin]=TypeSkins[Type];
+        return Look;
+    }
+    bool HushClose(int32 Section,const FLook& Look) { return HushFacePage(Section,Look) || !HushFaceList(Section,Look).IsEmpty() || (Section==FaceInk && !IsRaven(Look) && HushTattoosAvailable()); }
     // Every choice is worn and kept at once.
     void Keep(const FLook& Look,int32 Pieces,FString& Status)
     {
@@ -216,8 +223,8 @@ namespace StreetPage
         {29,97.1f},{67.6f,96.2f},{106.2f,95.7f},{144.8f,95.5f},{183.4f,95.7f},{222,96.2f},{260.6f,97.1f},
         {29,134.6f},{67.6f,133.7f},{106.2f,133.2f},{144.8f,133},{183.4f,133.2f},{222,133.7f},{260.6f,134.6f},
         {29,172.1f},{67.6f,171.2f},{106.2f,170.7f},{144.8f,170.5f}};
-    bool Wide(const FPalette& Palette) { return Palette.Paints.Num()>int32(UE_ARRAY_COUNT(Wells)) || Palette.Paints.Num()==HushBrowColours; }
-    FVector2D BoardSize(const FPalette& Palette) { return Wide(Palette) ? FVector2D(290,Palette.Paints.Num()==HushBrowColours ? 175 : 250) : FVector2D(230,Palette.Paints.Num()>7 ? 312 : 208); }
+    bool Wide(const FPalette& Palette) { return Palette.Paints.Num()>int32(UE_ARRAY_COUNT(Wells)) || Palette.Paints.Num()==HushBrowColours || Palette.File.EndsWith(TEXT("Wide")); }
+    FVector2D BoardSize(const FPalette& Palette) { return Wide(Palette) ? FVector2D(290,Palette.Paints.Num()<=HushBrowColours ? 175 : 250) : FVector2D(230,Palette.Paints.Num()>7 ? 312 : 208); }
     FVector2D WellAt(const FPalette& Palette,int32 K) { const auto& W=Wide(Palette) ? WideWells[K] : Wells[K]; return FVector2D(W[0],W[1]); }
     float WellSize(const FPalette& Palette) { return Wide(Palette) ? 16.5f : WellRadius; }
 
@@ -267,19 +274,17 @@ namespace StreetPage
                 Add(I ? List[I-1].Name : TEXT("None"),Section==BeardCut ? TEXT("Beard") : TEXT("Mark"),I,Next,Look[Main[Section]]==I);
             }
         }
-        else if (HushSkinPage(Section,Look))
+        else if (HushFacePage(Section,Look))
         {
-            for (const int32 Tone : SkinOrder)
-            {
-                FLook Next=Look;
-                Next[Skin]=Tone;
-                Add(HushSkinNames[Tone],TEXT("Skin"),Tone,Next,Look[Skin]==Tone);
-            }
+            // The space at the end gives the names their masculine form in Portuguese.
+            static const TCHAR* const Models[HushFaceCount]={TEXT("European "),TEXT("Mediterranean "),TEXT("Asian "),TEXT("Latino"),TEXT("Polynesian "),TEXT("African "),TEXT("Slavic "),TEXT("Caribbean ")};
+            for (int32 I=0;I<HushFaceCount;++I) Add(Models[I],TEXT("Face"),I,SelectType(Look,I),Look[Face]==I);
+            Mix(Skin,TEXT("SKIN"),TEXT("PaletteHushSkinWide"),HushSkinTones,236,[](int32 I){ return HushSwatch(Skin,I); },745);
             if (HushTattoosAvailable())
             {
-                Mix(Eyes,TEXT("EYES"),TEXT("PaletteHushEyes"),HushEyeColours,252,[](int32 I){ return HushSwatch(Eyes,I); });
+                Mix(Eyes,TEXT("EYES"),TEXT("PaletteHushEyesWide"),HushEyeColours,407,[](int32 I){ return HushSwatch(Eyes,I); },745);
                 // The first well leaves the brows with the colour of the hair.
-                Mix(Brows,TEXT("BROWS"),TEXT("PaletteHushBrows"),HushBrowColours,466,[](int32 I){ return I ? HushSwatch(Brows,I) : FLinearColor(.06f,.045f,.035f); },745);
+                Mix(Brows,TEXT("BROWS"),TEXT("PaletteHushBrows"),HushBrowColours,562,[](int32 I){ return I ? HushSwatch(Brows,I) : FLinearColor(.06f,.045f,.035f); },330);
             }
         }
         else if (bRaven && Section==Faces && RavenFacesAvailable())
@@ -389,9 +394,14 @@ namespace StreetPage
             if (RavenTipsAvailable(Look))
                 Mix(Tips,TEXT("HIGHLIGHTS"),TEXT("PaletteRavenTips"),RavenHairColours+1,498,[&Look](int32 I){ return I ? RavenSwatch(Tips,I) : RavenSwatch(Hair,Look[Hair]); },745);
         }
-        if (!bRaven && HushColoursAvailable() && (Section==Haircut || Section==BeardCut))
+        if (!bRaven && HushColoursAvailable() && Section==BeardCut)
         {
-            const bool bTips=Section==Haircut && HushTipsAvailable(Look);
+            // The beard has its own colour. The first well keeps the one of the hair.
+            Mix(BeardColor,TEXT("BEARD COLOUR"),TEXT("PaletteHushTips"),HushHairColours+1,570,[&Look](int32 I){ return HushSwatch(Hair,I ? I-1 : Look[Hair]); },440);
+        }
+        if (!bRaven && HushColoursAvailable() && Section==Haircut)
+        {
+            const bool bTips=HushTipsAvailable(Look);
             Mix(Hair,TEXT("HAIR COLOUR"),TEXT("PaletteHushHair24"),HushHairColours,bTips ? 241 : 375,[](int32 I){ return HushSwatch(Hair,I); },745);
             if (bTips) Mix(Tips,TEXT("HIGHLIGHTS"),TEXT("PaletteHushTips"),HushHairColours+1,498,[&Look](int32 I){ return I ? HushSwatch(Tips,I) : HushSwatch(Hair,Look[Hair]); },745);
         }
@@ -418,7 +428,7 @@ namespace StreetPage
             At=Choices.IndexOfByKey(CurrentHair(Look));
         }
         else if (const auto List=HushFaceList(Section,Look); !List.IsEmpty()) { N=List.Num()+1; At=Look[Main[Section]]; }
-        else if (HushSkinPage(Section,Look)) { N=HushSkinTones; At=MakeArrayView(SkinOrder).Find(Look[Skin]); }
+        else if (HushFacePage(Section,Look)) { N=HushFaceCount; At=Look[Face]; }
         else if (IsRaven(Look) && Section==Faces && RavenFacesAvailable()) { N=RavenFaceCount; At=Look[Face]; }
         else if (IsRaven(Look) && Section==Scars && RavenScars::Installed()) { N=RavenScars::Choices; At=RavenScars::Selected(Look); }
         else if (IsRaven(Look) && Section==Paint && RavenPaint::Installed()) { N=RavenPaint::Choices-RavenPaint::First(); At=RavenPaint::Selected(Look)-RavenPaint::First(); }
@@ -477,7 +487,7 @@ void AShadyportGallery::PairStreet()
         }
     }
     const int32 Card=IsRaven(Street);
-    if (const FLook Look=LastLook(Card ? Heroes : 1); Look!=StreetOtherLook)
+    if (const FLook Look=LastLook(1-Card); Look!=StreetOtherLook)
     {
         StreetOtherLook=Look;
         ShadyportStreet::Apply(*StreetOther,Look);
@@ -657,14 +667,9 @@ void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Piec
 void AShadyportGallery::ChooseStreet(int32 Field,int32 Choice)
 {
     auto Next=Street;
-    if (Field==ShadyportStreet::Sex && Choice==0 && ShadyportStreet::HushAvailable()) Next=ShadyportStreet::LastLook(ShadyportStreet::Heroes);
+    if (Field==ShadyportStreet::Sex && Choice==0) Next=ShadyportStreet::LastLook(0);
     else if (Field==ShadyportStreet::Sex) ShadyportStreet::SetSex(Next,Choice);
-    else
-    {
-        // Tips that match the hair keep following its colour.
-        if (Field==ShadyportStreet::Hair && !StreetPage::IsRaven(Next) && !ShadyportStreet::IsHush(Next) && Next[ShadyportStreet::Tips]==Next[ShadyportStreet::Hair]) Next[ShadyportStreet::Tips]=Choice;
-        Next[Field]=Choice;
-    }
+    else Next[Field]=Choice;
     WearStreet(Next);
 }
 
@@ -790,10 +795,9 @@ bool AShadyportGallery::StreetKey(FKey Key)
             ChooseStreet(Main[StreetSection],(Now+N+(Key==EKeys::Left ? -1 : 1))%N);
             return true;
         }
-        if (HushSkinPage(StreetSection,Street))
+        if (HushFacePage(StreetSection,Street))
         {
-            const int32 Now=FMath::Max(0,MakeArrayView(SkinOrder).Find(Street[Skin]));
-            ChooseStreet(Skin,SkinOrder[(Now+HushSkinTones+(Key==EKeys::Left ? -1 : 1))%HushSkinTones]);
+            WearStreet(SelectType(Street,(Street[Face]+HushFaceCount+(Key==EKeys::Left ? -1 : 1))%HushFaceCount));
             return true;
         }
         if (IsRaven(Street) && StreetSection==Scars && RavenScars::Installed())
@@ -829,11 +833,6 @@ bool AShadyportGallery::StreetKey(FKey Key)
             return true;
         }
         // The character is chosen on the page with both.
-        if (StreetSection!=Tattoos) return true;
-        const auto Try=[&](int32 I){ auto Next=Street; InkSet(Next,I); return Next; };
-        int32 Now=0;
-        while (Now<InkSets && Try(Now)!=Street) ++Now;
-        WearStreet(Try(Now==InkSets ? 0 : (Now+InkSets+Step)%InkSets));
     }
     else if (Key==EKeys::R) FrameStreet();
     else return false;

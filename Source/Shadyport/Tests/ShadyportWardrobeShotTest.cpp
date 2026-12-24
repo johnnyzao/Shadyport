@@ -148,6 +148,28 @@ struct FShadyportWardrobeShot
         P->OpenStreetSection(3);
         Shot(TEXT("hair"));
         P->StreetKey(EKeys::Escape);
+        if (FParse::Param(FCommandLine::Get(),TEXT("HushFaces")) && HushTypesAvailable())
+        {
+            // Hush with a beard in his own hair colour, on the page of the faces.
+            FLook Man=P->bStreetPair && !IsHush(P->Street) ? P->StreetOtherLook : P->Street;
+            Man[Hair]=5;
+            Man[Beard]=1;
+            P->StreetKey(EKeys::Enter);
+            P->WearStreet(Man);
+            P->OpenStreetSection(2);
+            for (int32 I=0;I<HushFaceCount;++I)
+            {
+                Shot(*FString::Printf(TEXT("hush-face%d"),P->Street[Face]));
+                P->StreetKey(EKeys::Right);
+            }
+            // Painting the beard leaves the hair alone.
+            P->OpenStreetSection(4);
+            P->ChooseStreet(BeardColor,9);
+            Test.TestTrue(TEXT("beard colour"),P->Street[BeardColor]==9 && P->Street[Hair]==5 && Read()==P->Street);
+            Shot(TEXT("hush-beard"));
+            P->OpenStreetSection(3);
+            P->StreetKey(EKeys::Escape);
+        }
         P->ClearStage();
         Test.TestTrue(TEXT("nothing stays"),!P->StreetOther && !P->WardrobeSet && P->Display.IsEmpty());
         Seen->RemoveFromRoot();

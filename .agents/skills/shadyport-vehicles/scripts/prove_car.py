@@ -120,7 +120,7 @@ def panes(car, limit):
 
 def heads(car):
     base, failed = unreal.Process.__init__, False
-    for hero in range(3):
+    for hero in range(2):
         def start(self, *a, _hero=hero):
             base(self, *a, f"-StreetHero={_hero}")
         unreal.Process.__init__ = start

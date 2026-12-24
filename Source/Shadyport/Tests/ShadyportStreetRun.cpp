@@ -26,7 +26,7 @@
 // and the colours of -StreetSkin=N and -StreetHair=N.
 static ShadyportStreet::FLook TestHush()
 {
-    auto Look=ShadyportStreet::Hero(ShadyportStreet::Heroes);
+    auto Look=ShadyportStreet::Hero(0);
     FParse::Value(FCommandLine::Get(),TEXT("StreetCut="),Look[ShadyportStreet::Cut]);
     FParse::Value(FCommandLine::Get(),TEXT("StreetBeard="),Look[ShadyportStreet::Beard]);
     FParse::Value(FCommandLine::Get(),TEXT("StreetScar="),Look[ShadyportStreet::Mark]);
@@ -125,7 +125,7 @@ static void MeasureRavenCrowd(AShadyportCharacter& Runner,const FString& Folder)
     if (++Frame==Block*int32(UE_ARRAY_COUNT(Plan))) FPlatformMisc::RequestExit(false);
 }
 
-// -StreetRun=<folder> in a solo TestZone?Admin?Parque?Kit: pictures of the four street characters
+// -StreetRun=<folder> in a solo TestZone?Admin?Parque?Kit: pictures of the two characters
 // standing, crouched, driving and fallen, with the frame time beside the empty frame.
 struct FShadyportStreetRun
 {

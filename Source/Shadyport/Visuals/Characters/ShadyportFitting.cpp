@@ -129,15 +129,6 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
                     Mat->SetVectorParameterValue(TEXT("Color"),Colors[Piece==Jacket ? 2 : I%5]);
         }
         Part->ClearMorphTargets();
-        const FString BodyName=FString(TEXT("Corpo_"))+Options(Body)[Look[Body]].Id;
-        const FString FaceName=FString(TEXT("Cara_"))+Options(Face)[Look[Face]].Id;
-        for (const auto& Target : Mesh->GetMorphTargets())
-        {
-            if (!Target) continue;
-            const FString Name=Target->GetName();
-            if (Name.Contains(TEXT("Corpo_")) || Name.Contains(TEXT("Cara_")))
-                Part->SetMorphTarget(Target->GetFName(),Name.EndsWith(BodyName) || Name.EndsWith(FaceName) ? 1.f : 0.f);
-        }
     }
     if (Pieces&Jacket) Update(Rig);
 }

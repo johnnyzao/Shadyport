@@ -1,13 +1,14 @@
 """Duffel on the moving body: bag and strap against the visible skin, frame by frame.
 
-python Tests/duffel.py run <folder> [--project <uproject>] [--bodies 0:0 0:4 ...] [--control] [--shots]
-    Opens the TestZone without drawing, one instance per body (at most 3 at a time), with GASP locomotion and the
+python Tests/duffel.py run <folder> [--project <uproject>] [--control] [--shots]
+    Opens the TestZone without drawing, with Hush, with GASP locomotion and the
     layers of build B. --control uses build A with Gesture 11. Launch with: python Tools/RunTest.py -n 3 -- python ...
 python Tests/duffel.py check <folder>
     Measures everything and fails above 1.2 cm.
 
 The engine writes the strap as it draws it (strap.bin). Fails if it does not exist. The skin triangles come from
-Tools/Atelier/Duffel.py, in output/duffel-1219/bodies (or --bodies-dir).
+Tools/Atelier/Duffel.py, in output/duffel-1219/bodies (or --bodies-dir). They still describe the retired body that the strap
+was fitted on, so check needs the triangles of SK_Model_M before its result says anything about Hush.
 """
 import argparse, json, re, struct, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor
@@ -16,7 +17,7 @@ from shadyport_editor import launch_game
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-MEN = ['athletic', 'slim', 'lean', 'bulky', 'heavy']
+MEN = ['athletic']
 TOL, LOOSE, CELL = 1.2, 1.5, .4
 ARM = ('upperarm', 'lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb')
 
@@ -36,7 +37,7 @@ def run(args):
                 '-NoLiveCoding', '-NoAnalytics', '-NoSteam', '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog',
                 '-NoShadyportBooking', '-RenderOffscreen', '-windowed', '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384',
                 '-UseFixedTimeStep', '-FPS=60', '-ShadyportPoseMotionTest', '-PoseWeapon=0', '-PosePack=5',
-                '-StreetPick', f'-StreetSex={sex}', f'-StreetBody={shape}', f'-abslog={log}', f'-UserDir={folder / "user"}',
+                '-StreetPick', f'-StreetSex={sex}', f'-abslog={log}', f'-UserDir={folder / "user"}',
                 *size, *style], cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)))
         time.sleep(.5)
         for job in live[:]:
@@ -200,14 +201,14 @@ if __name__ == '__main__':
     p.add_argument('mode', choices=['run', 'check']); p.add_argument('folder', type=Path)
     p.add_argument('--project', type=Path, default=ROOT / 'Shadyport.uproject')
     p.add_argument('--editor', type=Path, default=Path('E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe'))
-    p.add_argument('--bodies', nargs='+', default=[f'{s}:{b}' for s in (0,) for b in range(5)])
+    p.add_argument('--bodies', nargs='+', default=['0:0'], help=argparse.SUPPRESS)
     p.add_argument('--bodies-dir', type=Path, default=ROOT / 'output/duffel-1219/bodies')
     p.add_argument('--control', action='store_true'); p.add_argument('--shots', action='store_true')
     p.add_argument('--push', type=float, default=0, help='Negative control: pushes the bag N cm into the back. Must fail.')
     args = p.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     if args.mode == 'run': run(args)
-    folders = sorted(f for f in args.folder.iterdir() if re.fullmatch(r'0_[0-4]', f.name))
+    folders = sorted(f for f in args.folder.iterdir() if re.fullmatch(r'0_0', f.name))
     assert folders, 'no captures'
     bad = False
     with ProcessPoolExecutor(5) as pool:
