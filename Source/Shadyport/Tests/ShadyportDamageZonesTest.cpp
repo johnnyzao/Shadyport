@@ -466,8 +466,8 @@ struct FShadyportDamageTest
         Target->Armor=0; // TestZone spawns wear a vest, these checks measure unarmoured damage.
         // Independent expected HP deltas in documentation order: head, chest, both arms, legs.
         constexpr int Expected[][5]={
-            {35,30,30,30,22},{28,20,20,20,15},{15,14,14,14,10},{150,95,95,95,62},
-            {40,33,33,33,25},{29,21,21,21,16},{9,7,7,7,5},{25,18,18,18,13},{71,38,38,38,27}
+            {35,30,30,30,22},{28,20,20,20,15},{22,18,18,18,13},{150,95,95,95,62},
+            {40,33,33,33,25},{29,21,21,21,16},{13,10,10,10,7},{25,18,18,18,13},{71,38,38,38,27}
         };
         int Passed=0;
         for (const float Half : {92.f,ShadyportLocomotion::CrouchHalfHeight})
@@ -602,7 +602,7 @@ struct FShadyportDamageTest
             Source->Charge=Source->Capacity();
             Source->ServerReady=0;
             Source->ServerAttempt_Implementation();
-            if (Target->HP==(Profile==2 ? 90 : 144)) ++Passed;
+            if (Target->HP==(Profile==2 ? 56 : 120)) ++Passed;
             else UE_LOG(LogTemp,Error,TEXT("SHADYPORT_DAMAGE fan=%d hp=%d"),Profile,Target->HP);
         }
         // A fired shell must hit the stationary target inside the cone and miss beyond reach.
@@ -627,7 +627,7 @@ struct FShadyportDamageTest
         Target->HP=100;
         const FVector Mixed[]={Centre,Centre+FVector(0,0,75),Centre-FVector(0,0,40)};
         Source->HitRunner(Target,Mixed);
-        if (Target->HP==79 && Source->Feedback.Damage==21 && Source->Feedback.Head) ++Passed;
+        if (Target->HP==70 && Source->Feedback.Damage==30 && Source->Feedback.Head) ++Passed;
         GS->StartSeconds=SavedStart;
         // Distance falloff measured from the shooter to each contact.
         struct FRange { int Profile; double Metres; bool Head; int Expected; };

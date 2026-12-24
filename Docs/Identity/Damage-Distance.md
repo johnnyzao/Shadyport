@@ -27,10 +27,10 @@ Since 22 December 2026, both fire eight pellets in a ring with an empty centre. 
 
 | Model | Head/torso per pellet | Full damage | Cap per target | 8 pellets at 5 m | 8 pellets at 12 m |
 |---|---|---|---|---|---|
-| R-880 | 15/14 | up to 8 m | 110 | 110/110 | 80/75 |
-| GR-12 | 9/7 | up to 10 m | 65 | 65/56 | 58/45 |
+| R-880 | 22/18 | up to 8 m | 145 | 145/144 | 117/96 |
+| GR-12 | 13/10 | up to 10 m | 90 | 90/80 | 83/64 |
 
-Damage per pellet was lowered so that a full hit keeps the previous total. Six pellets on the torso deal 84 with the R-880 and 42 with the GR-12. All eight from the R-880 can eliminate without a vest. The GR-12 needs two shots with all eight pellets, or three if any miss. The full damage distance does not guarantee eight contacts. The pose, the movement, the position of the aim and the silhouette change the result. A full vest prevents elimination in a single shot.
+Tuning of 24 December 2026: close-range damage per pellet and per-target caps were raised so both shotguns are reliable up close. Six pellets on the torso deal 108 with the R-880 (eliminates without a vest) and 60 with the GR-12 (two shots without a vest). Against a full vest, the R-880 needs two shots consistently and the GR-12 needs three shots (500 ms) with all eight pellets. The full damage distance does not guarantee eight contacts. The pose, the movement, the position of the aim and the silhouette change the result. A full vest prevents elimination in a single shot.
 
 ## Secondary and precision
 
@@ -54,7 +54,7 @@ R-880 and GR-12 require a new press per shot, as do the PX9-S and AWX. The GR-12
 | AWX | 1500 ms | 2 / 1500 | 2 / 1500 | 2 / 1500 | 2 / 1500 | 2 / 1500 | 2 / 1500 | 2 / 1500 | 2 / 1500 |
 | KA-47 | 150 ms | 4 / 450 | 4 / 450 | 4 / 450 | 4 / 450 | 4 / 450 | 5 / 600 | 5 / 600 | 6 / 750 |
 | MX7 | 70 ms | 5 / 280 | 5 / 280 | 6 / 350 | 10 / 630 | 15 / 980 | 20 / 1330 | 20 / 1330 | 20 / 1330 |
-| GR-12 | 250 ms | 2 / 250 | 3 / 500 | — | — | — | — | — | — |
+| GR-12 | 250 ms | 2 / 250 | 2 / 250 | — | — | — | — | — | — |
 | Desert Hawk | 225 ms | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 4 / 675 | 4 / 675 |
 | VX-9 | 60 ms | 6 / 300 | 6 / 300 | 7 / 360 | 12 / 660 | 17 / 960 | 25 / 1440 | 25 / 1440 | 25 / 1440 |
 
@@ -68,7 +68,7 @@ R-880 and GR-12 require a new press per shot, as do the PX9-S and AWX. The GR-12
 | AWX | 1500 ms | 3 / 3000 | 3 / 3000 | 3 / 3000 | 3 / 3000 | 3 / 3000 | 3 / 3000 | 3 / 3000 | 3 / 3000 |
 | KA-47 | 150 ms | 7 / 900 | 7 / 900 | 7 / 900 | 7 / 900 | 7 / 900 | 9 / 1200 | 10 / 1350 | 11 / 1500 |
 | MX7 | 70 ms | 10 / 630 | 10 / 630 | 12 / 770 | 19 / 1260 | 29 / 1960 | 40 / 2730∗ | 40 / 2730∗ | 40 / 2730∗ |
-| GR-12 | 250 ms | 4 / 750 | 5 / 1000 | — | — | — | — | — | — |
+| GR-12 | 250 ms | 3 / 500 | 4 / 750 | — | — | — | — | — | — |
 | Desert Hawk | 225 ms | 6 / 1125 | 6 / 1125 | 6 / 1125 | 6 / 1125 | 6 / 1125 | 6 / 1125 | 7 / 1350 | 7 / 1350 |
 | VX-9 | 60 ms | 12 / 660 | 12 / 660 | 14 / 780 | 23 / 1320 | 34 / 1980∗ | 50 / 2940∗ | 50 / 2940∗ | 50 / 2940∗ |
 

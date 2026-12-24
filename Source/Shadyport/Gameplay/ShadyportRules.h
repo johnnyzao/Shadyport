@@ -101,11 +101,11 @@ namespace ShadyportRules
     inline constexpr DamageProfile Designs[]={
         {{35,30,22},40,150,18./30.,0,MK4ACurve,sizeof(MK4ACurve)/sizeof(DamagePoint)},    // MK4-A · automatic rifle
         {{28,20,15},18,45,10./20.,0,PX9SCurve,sizeof(PX9SCurve)/sizeof(DamagePoint)},    // PX9-S · pistol
-        {{15,14,10},8,20,0.,110},      // R-880 · eight pellets
+        {{22,18,13},8,20,0.,145},      // R-880 · eight pellets
         {{150,95,62},50,150,1.},  // AWX · precision rifle
         {{40,33,25},45,150,19./33.,0,KA47Curve,sizeof(KA47Curve)/sizeof(DamagePoint)},    // KA-47 · automatic rifle (KA-47, 400 rpm)
         {{29,21,16},15,100,5./21.,0,MX7Curve,sizeof(MX7Curve)/sizeof(DamagePoint)},    // MX7 · compact automatic
-        {{9,7,5},10,20,0.,65},        // GR-12 · eight pellets capped per target
+        {{13,10,7},10,20,0.,90},        // GR-12 · eight pellets capped per target
         {{25,18,13},12,100,4./18.,0,VX9Curve,sizeof(VX9Curve)/sizeof(DamagePoint)}, // VX-9 · compact automatic (VX-9, 1000 rpm)
         {{71,38,27},25,100,30.4/38.,0,DesertHawkCurve,sizeof(DesertHawkCurve)/sizeof(DamagePoint)} // Desert Hawk · heavy pistol (Desert Hawk)
     };

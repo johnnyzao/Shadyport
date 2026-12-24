@@ -8,15 +8,15 @@ The values below are Shadyport balance decisions for characters with 100 health 
 | --- | --- | ---: | ---: | ---: | ---: |
 | MK4-A | Conventional rifle | 35 | 30 | 22 | 1 |
 | PX9-S | Support pistol | 28 | 20 | 15 | 1 |
-| R-880 | Conventional shotgun | 15 | 14 | 10 | up to 8 |
+| R-880 | Conventional shotgun | 22 | 18 | 13 | up to 8 |
 | AWX | Conventional sniper | 150 | 95 | 62 | 1 |
 | KA-47 | Automatic rifle, 400 rounds/min | 40 | 33 | 25 | 1 |
 | MX7 | Conventional SMG | 29 | 21 | 16 | 1 |
-| GR-12 | Semi-automatic shotgun | 9 | 7 | 5 | up to 8 |
+| GR-12 | Semi-automatic shotgun | 13 | 10 | 7 | up to 8 |
 | VX-9 | Suppressed SMG, 1000 rounds/min | 25 | 18 | 13 | 1 |
 | Desert Hawk | Heavy pistol | 71 | 38 | 27 | 1 |
 
-Each trajectory that hits a character contributes the value of its zone. The server adds up per character and issues a single confirmation. With eight contacts on the torso at point-blank range, the R-880 reaches the ceiling of 110 and the GR-12 adds up to 56. The GR-12 ceiling is 65. One contact on the head is enough for the confirmation to indicate a headshot. The confirmation uses the actual loss of vest and health. The X on the crosshair always keeps the size and thickness of the white cross. It turns orange on headshots and red on the shot that eliminates the opponent, even if it hits the head. Damage absorbed by the vest appears in blue and damage to health in white. When the same shot depletes the vest and takes health, the two values appear separated by a plus sign, first the vest and then the health. An exact break shows only the blue number. The sound priority stays the same.
+Each trajectory that hits a character contributes the value of its zone. The server adds up per character and issues a single confirmation. With eight contacts on the torso at point-blank range, the R-880 adds up to 144 (ceiling 145) and the GR-12 adds up to 80. The GR-12 ceiling is 90. One contact on the head is enough for the confirmation to indicate a headshot. The confirmation uses the actual loss of vest and health. The X on the crosshair always keeps the size and thickness of the white cross. It turns orange on headshots and red on the shot that eliminates the opponent, even if it hits the head. Damage absorbed by the vest appears in blue and damage to health in white. When the same shot depletes the vest and takes health, the two values appear separated by a plus sign, first the vest and then the health. An exact break shows only the blue number. The sound priority stays the same.
 
 The server preserves the restrictions on teams, initial protection and civilian immunity in the city. Area effects, vehicles and scoring targets follow their own rules. This table expresses direct damage without distance modifiers or protective equipment.
 
