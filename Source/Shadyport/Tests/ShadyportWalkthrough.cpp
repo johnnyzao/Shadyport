@@ -2909,8 +2909,11 @@ namespace ShadyportWalkthrough
                     Step,*P.ToString(),*Other->GetActorLocation().ToString(),int32(Runner.Ride!=nullptr),
                     GS->Carrier,Runner.HP,Other->HP,Runner.Ammo(),Runner.KOs);
             }
+            // Every player is knocked before the elimination.
+            static bool bKnockSeen=false;
             if (bObserver)
             {
+                if (Step==3 && Runner.Downed()) bKnockSeen=true;
                 if (Step==0)
                 {
                     const FVector StartOnRoad=TestZoneRoad+FVector(-1700,0,73);
@@ -2931,7 +2934,7 @@ namespace ShadyportWalkthrough
                     CastChecked<APlayerController>(Other->GetController())->ClientSetRotation(FRotator::ZeroRotator,true);
                     Advance();
                 }
-                else if (Step==3 && Runner.Out() && Runner.bRagdoll && GS->Carrier<0 && Other->KOs==1) Advance();
+                else if (Step==3 && bKnockSeen && Runner.Out() && Runner.bRagdoll && GS->Carrier<0 && Other->KOs==1) Advance();
                 else if (Step==4 && !Runner.Out() && Runner.HP==100 && FVector::Dist2D(P,TestZoneRoad)>1000)
                     Finish(!Runner.HasCase() && Other->KOs==1);
                 return;
@@ -2965,7 +2968,16 @@ namespace ShadyportWalkthrough
                 Key(EKeys::LeftMouseButton,true);
                 Advance();
             }
-            else if (Step==5 && Runner.KOs==1 && Other->Out() && GS->Carrier<0)
+            else if (Step==5 && Other->Downed())
+            {
+                // Aim just above the ground, where the body lies, and keep firing. Bones do not help here:
+                // under NullRHI this client never poses them and the host leaves them 33 cm low.
+                bKnockSeen=true;
+                FMinimalViewInfo Lens;
+                Runner.CalcCamera(0.f,Lens);
+                PC->SetControlRotation((Other->GetActorLocation()-FVector(0,0,49)-Lens.Location).Rotation());
+            }
+            else if (Step==5 && bKnockSeen && Runner.KOs==1 && Other->Out() && GS->Carrier<0)
             {
                 Key(EKeys::LeftMouseButton,false);
                 Advance();
