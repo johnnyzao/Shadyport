@@ -28,8 +28,6 @@ namespace ShadyportFps
     // One reload cycle. The R-880 loads one shell per cycle and the AWX changes its magazine and works the bolt.
     inline constexpr double ShellSeconds=.55, SniperReloadSeconds=2.8;
     inline constexpr bool LoadsByShell(int32 Design) { return Design==2; }
-    // The AWX changes its magazine only once all its rounds are spent.
-    inline constexpr bool ReloadsOnlyEmpty(int32 Design) { return Design==3; }
     inline constexpr double ReloadSeconds(int32 Design)
     {
         return LoadsByShell(Design) ? ShellSeconds : Design==3 ? SniperReloadSeconds :

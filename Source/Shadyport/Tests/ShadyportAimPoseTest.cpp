@@ -139,11 +139,11 @@ struct FShadyportAimPoseTest
         }
     }
 
-    // -ShadyportAimPoseTest -ShellTest: the R-880 from empty, half full and interrupted, then the AWX.
+    // -ShadyportAimPoseTest -ShellTest: the R-880 from empty, half full and interrupted, then the AWX from empty and partial.
     static void CheckShells(AShadyportCharacter& Runner,APlayerController& PC,double Now)
     {
-        static constexpr int32 Models[]={2,2,2,3}, Loaded[]={0,3,0,0}, Final[]={6,4,1,5};
-        static constexpr double Seconds[]={3.3,.55,1.1,2.8};
+        static constexpr int32 Models[]={2,2,2,3,3}, Loaded[]={0,3,0,0,3}, Final[]={6,4,1,5,5};
+        static constexpr double Seconds[]={3.3,.55,1.1,2.8,2.8};
         static int32 Case=0,Phase=0,Last=0;
         static double At=0,Finished=0;
         static bool Ok=true,Steps=true;

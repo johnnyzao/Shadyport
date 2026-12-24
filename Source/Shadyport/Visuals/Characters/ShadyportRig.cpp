@@ -283,7 +283,6 @@ void AShadyportCharacter::ServerReload_Implementation()
     const bool bSeat=Ride && !Out() && !bKnocked;
     if ((Utility && !bSeat) || FShadyportBlockShop::EmptyHands(*this)) return;
     if ((!OnFootNow() && !bSeat) || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
-    if (ShadyportFps::ReloadsOnlyEmpty(DesignIndex()) && Ammo()>0) return;
     if (!Reserve()) return;
     // A supply in use keeps the hands: the automatic reload would otherwise cut it short.
     if (Consuming && !bSeat) return;
