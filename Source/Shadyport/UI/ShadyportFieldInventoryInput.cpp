@@ -483,6 +483,12 @@ void AShadyportPlayerController::SelectFieldItem(int32 Id)
 void AShadyportPlayerController::PlayerTick(float DeltaTime)
 {
     Super::PlayerTick(DeltaTime);
+    if (IsLocalController())
+    {
+        if (auto* State=GetWorld() ? GetWorld()->GetGameState<AShadyportGameState>() : nullptr;
+            State && State->Block && State->Block->Shop.bLab)
+            State->Block->Shop.TickCarDraw(*this,DeltaTime);
+    }
     FieldRevealTick();
     FieldSweepTick();
     FieldQueueTick();

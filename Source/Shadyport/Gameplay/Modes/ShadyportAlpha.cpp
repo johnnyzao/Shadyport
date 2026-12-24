@@ -144,9 +144,7 @@ void AShadyportPlayerController::ClientReturnReady_Implementation()
     bChoosingReturn=false;
     auto* State=GetWorld()->GetGameState<AShadyportGameState>();
     if (!State || !State->Block) return;
-    auto& Shop=State->Block->Shop;
-    if (GetNetMode()==NM_Standalone) Shop.BeginCarDraw(*this);
-    else Shop.SetView(*this,FShadyportBlockShop::EView::Closed);
+    State->Block->Shop.BeginCarDraw(*this);
 }
 
 void ShadyportAlpha::Step(AShadyportGameMode& Game)

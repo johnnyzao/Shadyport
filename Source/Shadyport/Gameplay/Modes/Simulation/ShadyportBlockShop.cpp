@@ -159,7 +159,8 @@ void FShadyportBlockShop::TickCarDraw(AShadyportPlayerController& PC,float Delta
         PC.CityNotice(TEXT("Car delivery unavailable"),true);
         return;
     }
-    DeliverCar(PC,Model,INDEX_NONE,true);
+    if (PC.HasAuthority()) DeliverCar(PC,Model,INDEX_NONE,true);
+    else PC.ServerTestZoneCar(Model,INDEX_NONE,true);
 }
 
 void FShadyportBlockShop::BuyCar(AShadyportPlayerController& PC)
@@ -177,23 +178,24 @@ void FShadyportBlockShop::BuyCar(AShadyportPlayerController& PC)
 void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model,int32 Coat,bool bStartDriving)
 {
     auto* World=PC.GetWorld();
-    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !AShadyportCar::IsGarageCar(Model)) return;
+    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !AShadyportCar::IsGarageCar(Model) ||
+        (bStartDriving && !AShadyportCar::IsFourWheeled(Model))) return;
     // A cold order waits for render buffers without blocking play. Revalidate
     // the controller, world and request on every retry, including after restart or car cleanup.
     PendingCars.Remove(&PC);
     auto* Runner=Cast<AShadyportCharacter>(PC.GetPawn());
     if (!Runner || !Available(*Runner)) return;
-    if (!bStartDriving && !ShadyportFleetMeshes::PrepareGarageCar(Model))
+    if (!ShadyportFleetMeshes::PrepareGarageCar(Model))
     {
         const auto Token=++NextOrder;
         PendingCars.Add(&PC,Token);
-        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model,Coat]
+        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model,Coat,bStartDriving]
         {
             if (PC.GetWorld()!=World) return;
             auto* State=World->GetGameState<AShadyportGameState>();
             if (!State || !State->Block) return;
             auto& Shop=State->Block->Shop;
-            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model,Coat);
+            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model,Coat,bStartDriving);
         }));
         return;
     }
@@ -240,6 +242,7 @@ void FShadyportBlockShop::DeliverCar(AShadyportPlayerController& PC,int32 Model,
                     continue;
                 }
                 PC.SetControlRotation(Car->GetActorRotation());
+                PC.ClientSetRotation(Car->GetActorRotation(),true);
             }
             Fleet.Add(Car);
             Deliveries.Add(TWeakObjectPtr<AShadyportCar>(Car),TWeakObjectPtr<AShadyportPlayerController>(&PC));

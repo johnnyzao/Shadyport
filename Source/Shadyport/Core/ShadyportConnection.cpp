@@ -189,12 +189,12 @@ void AShadyportPlayerController::ServerTestZoneAmmo_Implementation(int32 Ammo)
     if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("No space in backpack"),true);
 }
 
-void AShadyportPlayerController::ServerTestZoneCar_Implementation(int32 Model,int32 Coat)
+void AShadyportPlayerController::ServerTestZoneCar_Implementation(int32 Model,int32 Coat,bool bStartDriving)
 {
     auto* State=GetWorld()->GetGameState<AShadyportGameState>();
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (!AdminMode() || !State || !State->Block || !Runner || !FShadyportBlockShop::Available(*Runner)) return;
-    State->Block->Shop.DeliverCar(*this,Model,Coat);
+    State->Block->Shop.DeliverCar(*this,Model,Coat,bStartDriving);
 }
 
 void AShadyportPlayerController::ServerTestZonePractice_Implementation(EShadyportTestZonePractice Action)

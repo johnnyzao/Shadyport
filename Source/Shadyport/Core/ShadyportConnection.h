@@ -244,7 +244,7 @@ public:
     // Purchases at the TestZone desks of a shared room run on the server.
     UFUNCTION(Server,Reliable) void ServerTestZoneEquip(int32 Design,int32 Rarity);
     UFUNCTION(Server,Reliable) void ServerTestZoneAmmo(int32 Ammo);
-    UFUNCTION(Server,Reliable) void ServerTestZoneCar(int32 Model,int32 Coat=-1);
+    UFUNCTION(Server,Reliable) void ServerTestZoneCar(int32 Model,int32 Coat=-1,bool bStartDriving=false);
     UFUNCTION(Server,Reliable) void ServerTestZonePractice(EShadyportTestZonePractice Action);
     bool ControlsOpen() const { return bSettingsOpen && SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return bSettingsOpen && SettingsPanel.Keys.bCapture; }

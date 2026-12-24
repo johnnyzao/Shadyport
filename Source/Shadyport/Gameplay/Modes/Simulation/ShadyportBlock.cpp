@@ -378,7 +378,6 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
         {
             if (auto* PC=Cast<AShadyportPlayerController>(P->GetController()))
             {
-                Shop.TickCarDraw(*PC,World->GetDeltaSeconds());
 #if !UE_BUILD_SHIPPING
                 static bool CheckingDraw=false;
                 if (CheckingDraw)
