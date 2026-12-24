@@ -513,7 +513,12 @@ bool AShadyportCharacter::ScopeView() const
 float AShadyportCharacter::LookScale() const
 {
     // Through the glass, the same hand movement crosses the same share of the screen, times the player's own scope sensitivity.
-    if (!ScopeView()) return 1.f;
+    if (!ScopeView())
+    {
+        const bool bAds=bAiming && OnFootNow() && !Utility && !bHolstered && !HasCase() &&
+            !ShadyportPerspective::IsSniper(DesignIndex());
+        return bAds ? ShadyportSettings::AdsSensitivity() : 1.f;
+    }
     return ShadyportSettings::ScopeSensitivity()*FMath::Tan(FMath::DegreesToRadians(ScopeCurrentFov*.5f))/FMath::Tan(FMath::DegreesToRadians(BaseFov*.5f));
 }
 

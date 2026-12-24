@@ -235,6 +235,8 @@
 {TEXT("Binding removed."),TEXT("Atalho removido.")},
 {TEXT("All keys restored to defaults."),TEXT("Todas as teclas voltaram às predefinições.")},
 {TEXT("Mouse sensitivity"),TEXT("Sensibilidade do rato")},
+{TEXT("ADS sensitivity"),TEXT("Sensibilidade ADS")},
+{TEXT("Mouse multiplier when aiming over the shoulder. Sniper scopes use Scope sensitivity instead."),TEXT("Multiplicador do rato ao apontar sobre o ombro. Não afeta a sensibilidade da luneta.")},
 {TEXT("Scope sensitivity"),TEXT("Sensibilidade da luneta")},
 {TEXT("Master volume"),TEXT("Volume geral")},
 {TEXT("Ambience"),TEXT("Ambiente")},

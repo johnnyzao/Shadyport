@@ -170,6 +170,48 @@ void ShadyportSettings::Commit()
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_SETTINGS saved=%d merged=%d"),int32(bSaved),Merged.Num());
 }
 
+namespace
+{
+    struct FAimMultiplier
+    {
+        const TCHAR* Key;
+        float Value=1.f;
+
+        static float Clean(float Input)
+        {
+            using namespace ShadyportSettings;
+            if (!FMath::IsFinite(Input)) return 1.f;
+            return ScopeNotch*FMath::RoundToInt(FMath::Clamp(Input,ScopeLeast,ScopeMost)/ScopeNotch);
+        }
+
+        explicit FAimMultiplier(const TCHAR* InKey) : Key(InKey)
+        {
+            if (UseMatchSettingsConfig()) GConfig->GetFloat(ShadyportSettings::Section,Key,Value,GGameUserSettingsIni);
+            Value=Clean(Value);
+        }
+
+        bool Set(float Input)
+        {
+            const float Next=Clean(Input);
+            if (FMath::IsNearlyEqual(Next,Value,.001f)) return false;
+            Value=Next;
+            if (UseMatchSettingsConfig())
+                GConfig->SetString(ShadyportSettings::Section,Key,*FString::Printf(TEXT("%.2f"),Value),GGameUserSettingsIni);
+            return true;
+        }
+    };
+
+    FAimMultiplier& AimMultiplier(EShadyportSetting Setting)
+    {
+        static FAimMultiplier Ads(TEXT("AdsSensitivity")),Scope(TEXT("ScopeSensitivity"));
+        return Setting==EShadyportSetting::AdsSensitivity ? Ads : Scope;
+    }
+}
+
+float ShadyportSettings::AdsSensitivity() { return AimMultiplier(EShadyportSetting::AdsSensitivity).Value; }
+float ShadyportSettings::ScopeSensitivity() { return AimMultiplier(EShadyportSetting::ScopeSensitivity).Value; }
+bool ShadyportSettings::SetScopeSensitivity(float Value) { return AimMultiplier(EShadyportSetting::ScopeSensitivity).Set(Value); }
+
 void ShadyportSettings::FValues::Load()
 {
     if (UseMatchSettingsConfig())
@@ -195,6 +237,7 @@ const TCHAR* ShadyportSettings::FValues::Label(EShadyportSetting Setting)
     {
     case EShadyportSetting::Fov: return TEXT("Field of view");
     case EShadyportSetting::Sensitivity: return TEXT("Mouse sensitivity");
+    case EShadyportSetting::AdsSensitivity: return TEXT("ADS sensitivity");
     case EShadyportSetting::ScopeSensitivity: return TEXT("Scope sensitivity");
     case EShadyportSetting::ConfirmDelete: return TEXT("Confirm item deletion");
     case EShadyportSetting::Confirmation: return TEXT("Confirmation sound");
@@ -243,9 +286,10 @@ FString ShadyportSettings::FValues::Text(EShadyportSetting Setting) const
     }
     case EShadyportSetting::Fov: return FString::Printf(TEXT("%.0f°"),Fov);
     case EShadyportSetting::Sensitivity:
+    case EShadyportSetting::AdsSensitivity:
     case EShadyportSetting::ScopeSensitivity:
     {
-        const FString Value=FString::Printf(TEXT("%.2f"),Setting==EShadyportSetting::Sensitivity ? Sensitivity : ScopeSensitivity());
+        const FString Value=FString::Printf(TEXT("%.2f"),Setting==EShadyportSetting::Sensitivity ? Sensitivity : AimMultiplier(Setting).Value);
         return ShadyportText::Portuguese() ? Value.Replace(TEXT("."),TEXT(",")) : Value;
     }
     case EShadyportSetting::Language: return ShadyportText::Name(ShadyportText::Current());
@@ -268,8 +312,9 @@ bool ShadyportSettings::FValues::AtLimit(EShadyportSetting Setting,int32 Directi
     case EShadyportSetting::Resolution: return ShadyportDisplay::AtLimit(Direction);
     case EShadyportSetting::Fov: return Direction<0 ? Fov<=82.f : Fov>=110.f;
     case EShadyportSetting::Sensitivity: return Direction<0 ? Sensitivity<=.0301f : Sensitivity>=.3199f;
+    case EShadyportSetting::AdsSensitivity:
     case EShadyportSetting::ScopeSensitivity:
-        return Direction<0 ? ScopeSensitivity()<=ScopeLeast+.001f : ScopeSensitivity()>=ScopeMost-.001f;
+        return Direction<0 ? AimMultiplier(Setting).Value<=ScopeLeast+.001f : AimMultiplier(Setting).Value>=ScopeMost-.001f;
     case EShadyportSetting::Volume: return Direction<0 ? Volume<=0 : Volume>=100;
     default: return false;
     }
@@ -297,7 +342,7 @@ bool ShadyportSettings::FValues::Range(EShadyportSetting Setting,int32& Index,in
 bool ShadyportSettings::FValues::IsRange(EShadyportSetting Setting)
 {
     return Setting==EShadyportSetting::Fov || Setting==EShadyportSetting::Sensitivity || Setting==EShadyportSetting::Volume ||
-        Setting==EShadyportSetting::ScopeSensitivity ||
+        Setting==EShadyportSetting::AdsSensitivity || Setting==EShadyportSetting::ScopeSensitivity ||
         (Setting>=EShadyportSetting::Environment && Setting<=EShadyportSetting::Music);
 }
 
@@ -307,7 +352,8 @@ float ShadyportSettings::FValues::Fraction(EShadyportSetting Setting) const
     {
     case EShadyportSetting::Fov: return FMath::Clamp((Fov-82.f)/28.f,0.f,1.f);
     case EShadyportSetting::Sensitivity: return FMath::Clamp((Sensitivity-.03f)/.29f,0.f,1.f);
-    case EShadyportSetting::ScopeSensitivity: return (ScopeSensitivity()-ScopeLeast)/(ScopeMost-ScopeLeast);
+    case EShadyportSetting::AdsSensitivity:
+    case EShadyportSetting::ScopeSensitivity: return (AimMultiplier(Setting).Value-ScopeLeast)/(ScopeMost-ScopeLeast);
     case EShadyportSetting::Volume: return Volume*.01f;
     default: return ShadyportSfx::CategoryVolume(Setting)*.01f;
     }
@@ -328,7 +374,7 @@ bool ShadyportSettings::FValues::Slide(EShadyportSetting Setting,float Fraction,
         if (bStore) GConfig->SetInt(Section,ShadyportSettings::Volume,Volume,GGameUserSettingsIni);
         return true;
     }
-    if (Setting==EShadyportSetting::ScopeSensitivity) return SetScopeSensitivity(FMath::Lerp(ScopeLeast,ScopeMost,Fraction));
+    if (Setting==EShadyportSetting::AdsSensitivity || Setting==EShadyportSetting::ScopeSensitivity) return AimMultiplier(Setting).Set(FMath::Lerp(ScopeLeast,ScopeMost,Fraction));
     if (Setting!=EShadyportSetting::Sensitivity) return false;
     const float Next=.01f*(3+FMath::RoundToInt(Fraction*29.f));
     if (FMath::IsNearlyEqual(Next,Sensitivity,.0001f)) return false;
@@ -337,37 +383,6 @@ bool ShadyportSettings::FValues::Slide(EShadyportSetting Setting,float Fraction,
     return true;
 }
 
-namespace
-{
-    constexpr TCHAR ScopeKey[]=TEXT("ScopeSensitivity");
-    float CleanScope(float Value)
-    {
-        using namespace ShadyportSettings;
-        return FMath::IsFinite(Value) ? FMath::Clamp(ScopeNotch*FMath::RoundToInt(Value/ScopeNotch),ScopeLeast,ScopeMost) : 1.f;
-    }
-    float& ScopeValue()
-    {
-        static float Value=[]
-        {
-            float Saved=1.f;
-            if (UseMatchSettingsConfig()) GConfig->GetFloat(ShadyportSettings::Section,ScopeKey,Saved,GGameUserSettingsIni);
-            return CleanScope(Saved);
-        }();
-        return Value;
-    }
-}
-
-float ShadyportSettings::ScopeSensitivity() { return ScopeValue(); }
-
-bool ShadyportSettings::SetScopeSensitivity(float Value)
-{
-    Value=CleanScope(Value);
-    if (FMath::IsNearlyEqual(Value,ScopeValue(),.001f)) return false;
-    ScopeValue()=Value;
-    if (UseMatchSettingsConfig())
-        GConfig->SetString(Section,ScopeKey,*FString::Printf(TEXT("%.2f"),Value),GGameUserSettingsIni);
-    return true;
-}
 
 namespace
 {
@@ -402,9 +417,9 @@ void ShadyportSettings::Save()
 
 bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,UWorld* World)
 {
-    if (Setting==EShadyportSetting::ScopeSensitivity)
+    if (Setting==EShadyportSetting::AdsSensitivity || Setting==EShadyportSetting::ScopeSensitivity)
     {
-        if (!SetScopeSensitivity(ScopeSensitivity()+ScopeNotch*Direction)) return false;
+        if (!AimMultiplier(Setting).Set(AimMultiplier(Setting).Value+ScopeNotch*Direction)) return false;
         Save();
         return true;
     }
@@ -505,7 +520,7 @@ bool AShadyportCharacter::AdjustMatchSetting(EShadyportSetting Setting,int32 Dir
 {
     using namespace ShadyportSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
-    if (Setting==EShadyportSetting::ScopeSensitivity) return FValues().Step(Setting,Direction,GetWorld());
+    if (Setting==EShadyportSetting::AdsSensitivity || Setting==EShadyportSetting::ScopeSensitivity) return FValues().Step(Setting,Direction,GetWorld());
     if (Setting==EShadyportSetting::DrivingCrosshair) { ShadyportSettings::SetDrivingCrosshair(!ShadyportSettings::DrivingCrosshair()); return true; }
     if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Step(Setting,Direction);

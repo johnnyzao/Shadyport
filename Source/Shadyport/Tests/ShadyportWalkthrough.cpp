@@ -1238,11 +1238,15 @@ namespace ShadyportWalkthrough
             case 0:
                 if (GS->Elapsed()<500 || !EquipTestZoneWeapon(Runner,0)) break;
                 Photo(TEXT("HUD.png"));
+                if (!Runner.AdjustMatchSetting(EShadyportSetting::AdsSensitivity,-1) || Runner.LookScale()!=1.f)
+                    return Finish(false);
                 Key(EKeys::RightMouseButton,IE_Pressed);
                 Advance();
                 break;
             case 1:
                 if (Runner.GetCharacterMovement()->MaxWalkSpeed!=ShadyportFps::Pace(2)) break;
+                if (!FMath::IsNearlyEqual(Runner.LookScale(),.95f,.001f) ||
+                    !Runner.AdjustMatchSetting(EShadyportSetting::AdsSensitivity,1)) return Finish(false);
                 Centre=P;
                 Ammo=Runner.Ammo();
                 Elapsed=GS->Elapsed();
@@ -1262,7 +1266,8 @@ namespace ShadyportWalkthrough
                 if (Runner.PerspectiveOptions.ShoulderMode!=EShoulderMode::Right) return Finish(false);
                 Tap(EKeys::Left);
                 Tap(EKeys::Tab); Tap(EKeys::Right);
-                Tap(EKeys::Down); Tap(EKeys::Right); // Scope sensitivity, right under the mouse.
+                Tap(EKeys::Down); Tap(EKeys::Left); // ADS
+                Tap(EKeys::Down); Tap(EKeys::Right); // Scope
                 Tap(EKeys::Tab);
                 for (int32 I=0;I<4;++I) Tap(EKeys::Left);
                 Advance();
@@ -1285,8 +1290,10 @@ namespace ShadyportWalkthrough
                 const FString Filename=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
                 Saved.Read(Filename);
                 bool bConfirmation=true,bToggle=false,bAutoReloadSaved=true;
-                float SavedSensitivity=0,SavedScope=0;
+                float SavedSensitivity=0,SavedScope=0,SavedAds=0;
                 int32 SavedVolume=0,SavedMode=INDEX_NONE;
+                if (!Saved.GetFloat(Section,TEXT("AdsSensitivity"),SavedAds) || !FMath::IsNearlyEqual(SavedAds,.95f,.001f) ||
+                    Runner.LookScale()!=1.f) return Finish(false);
                 if (!Saved.GetFloat(Section,TEXT("ScopeSensitivity"),SavedScope) || !FMath::IsNearlyEqual(SavedScope,1.05f,.001f))
                     return Finish(false);
                 if (!Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
@@ -2422,6 +2429,8 @@ namespace ShadyportWalkthrough
                     Runner.ScopeView(),Lens.FOV,Off,Runner.LookScale());
                 // The scope has its own sensitivity: it scales the glass and leaves the mouse setting alone.
                 const float Mouse=Runner.Sensitivity,Before=Runner.LookScale();
+                if (!Runner.AdjustMatchSetting(EShadyportSetting::AdsSensitivity,-1) || Runner.LookScale()!=Before ||
+                    !Runner.AdjustMatchSetting(EShadyportSetting::AdsSensitivity,1)) return Finish(false);
                 const bool bRaised=Runner.AdjustMatchSetting(EShadyportSetting::ScopeSensitivity,1);
                 const float Raised=Runner.LookScale();
                 Runner.AdjustMatchSetting(EShadyportSetting::ScopeSensitivity,-1);

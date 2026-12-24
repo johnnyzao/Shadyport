@@ -23,7 +23,7 @@ namespace ShadyportSettingsPanel
         constexpr FSection Sections[]={
             {TEXT("General"),{3,4,34,35,46,-1,-1,-1,-1}},
             {TEXT("Graphics"),{12,13,14,15,16,-1,-1,-1,-1}},
-            {TEXT("Controls"),{1,45,4,34,-1,-1,-1,-1,-1}},
+            {TEXT("Controls"),{1,50,45,4,34,-1,-1,-1,-1}},
             {TEXT("Audio"),{0,48,5,6,7,8,9,10,3}},
             {TEXT("Keys"),{-1,-1,-1,-1,-1,-1,-1,-1,-1}},
             {TEXT("Crosshair"),{-1,-1,-1,-1,-1,-1,-1,-1,-1}}
@@ -114,6 +114,8 @@ namespace ShadyportSettingsPanel
                 return TEXT("Sets your default over-the-shoulder camera side. You can still swap sides mid-match with the switch shoulder key.");
             case EShadyportSetting::DrivingCrosshair:
                 return TEXT("Keeps your crosshair on screen while you drive a car or motorcycle.");
+            case EShadyportSetting::AdsSensitivity:
+                return TEXT("Mouse multiplier when aiming over the shoulder. Sniper scopes use Scope sensitivity instead.");
             case EShadyportSetting::ScopeSensitivity:
                 return TEXT("Mouse multiplier when looking through a sniper scope. At 1.00, aim slows down in proportion to the zoom.");
             default:
@@ -126,7 +128,7 @@ namespace ShadyportSettingsPanel
         static_assert(General[34]==EShadyportSetting::AutoReload && General[35]==EShadyportSetting::Language);
         static_assert(General[36]==EShadyportSetting::NametagNames && General[40]==EShadyportSetting::Guild && General[44]==EShadyportSetting::GuildColor);
         static_assert(General[45]==EShadyportSetting::ScopeSensitivity && General[47]==EShadyportSetting::Statistics && General[48]==EShadyportSetting::Music);
-        static_assert(General[49]==EShadyportSetting::DrivingCrosshair);
+        static_assert(General[49]==EShadyportSetting::DrivingCrosshair && General[50]==EShadyportSetting::AdsSensitivity);
 
         EResult Result(ShadyportCrosshairPage::EAnswer Answer)
         {
