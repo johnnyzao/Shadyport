@@ -725,29 +725,13 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
         }
         // Knocked: the rig still runs the fall, the crawl, the low eyes and the syringe.
         if (Downed() || Tumbling()) UpdateRig(DeltaSeconds);
+        else if (Ride && !Out()) SeatTick(DeltaSeconds);
         return;
     }
     TickDrawClock(DeltaSeconds);
     const double Now=Clock();
-    if (HasAuthority() && ReloadUntil>0 && (HasCase() || Now>=ReloadUntil))
-    {
-        if (!HasCase())
-        {
-            int32& Loaded=bCompact ? SpareCharge : Charge;
-            const bool bShells=ShadyportFps::LoadsByShell(DesignIndex());
-            const int32 Rounds=ShadyportFps::ReloadAmount(Loaded,bShells ? FMath::Min(Loaded+1,Capacity()) : Capacity(),Reserve());
-            auto* Shooter=Cast<AShadyportPlayerController>(GetController());
-            Loaded+=Shooter && Shooter->FieldReady() ? Shooter->TakeFieldAmmo(DesignIndex(),Rounds) : Rounds;
-            bReloadChain=bReloadChain && bShells && Rounds>0 && Reserve()>0;
-        }
-        else bReloadChain=false;
-        ReloadUntil=bReloadChain ? FMath::Max(ReloadUntil,Now-.1)+ShadyportFps::ReloadSeconds(DesignIndex()) : 0;
-        bReloadChain=bReloadChain && ShellFollows();
-        ForceNetUpdate();
-    }
-    // The next shell starts on the shared clock, without waiting for the server's update.
-    if (!HasAuthority() && bReloadChain && ReloadUntil>0 && Now>=ReloadUntil && ShadyportFps::LoadsByShell(DesignIndex()))
-        ReloadUntil+=ShadyportFps::ReloadSeconds(DesignIndex());
+    TickReload();
+    SeatModel=INDEX_NONE;
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
     UpdateFacing();
     if (!IsLocallyControlled() || IsBot())

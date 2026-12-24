@@ -1928,6 +1928,8 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
     if (bRollingExit) RecentExits().Add(this,{Car,GetWorld()->GetTimeSeconds()});
     RideSeat=0;
     Ride=nullptr;
+    // Outside, the grenade is back in the hand and the weapon away.
+    if (Utility) CancelReload();
     if (Car->Driver==this) Car->ReleaseDriver(!bForce);
     if (!Free && !Car->Running())
     {

@@ -136,7 +136,8 @@ bool AShadyportCharacter::ShowConsumeGesture() const
 void AShadyportCharacter::UpdateConsume(bool bCarry)
 {
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
-    const uint8 Item=ShowConsumeGesture() ? SupplyInHand() : 0;
+    // In a seat the hands stay on the wheel and hold nothing.
+    const uint8 Item=!Ride && ShowConsumeGesture() ? SupplyInHand() : 0;
     const auto Gesture=ShadyportConsume::For(Item);
     const bool bUsing=Gesture!=ShadyportConsume::EGesture::None;
     if (Gesture==ShadyportConsume::EGesture::Repair || DressedSupply==ShadyportTrade::RepairKit)

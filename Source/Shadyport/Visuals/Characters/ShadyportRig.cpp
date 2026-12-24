@@ -213,13 +213,15 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
     if (const auto* S=FShadyportBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
     // Choosing a weapon puts the utility away, ready or recharging, and always draws the weapon.
     const bool bStow=Utility!=0;
-    if (Choice>=Shipyard::Count || !OnFootNow() || HasCase() || (!bStow && SwapLocked())) return;
+    const bool bSeat=Ride && !Out() && !bKnocked;
+    if (Choice>=Shipyard::Count || (!OnFootNow() && !bSeat) || HasCase() || (!bStow && SwapLocked())) return;
     if (bStow) ServerUtility_Implementation(0);
     else TickDrawClock(0.f);
     {
         if (!bStow && Choice==DesignIndex())
         {
-            if (!bToggle && !bHolstered) return;
+            // In a seat there is nothing to holster: the same key keeps the weapon and its reload.
+            if (bSeat || (!bToggle && !bHolstered)) return;
             CancelReload();
             bHolstered=!bHolstered;
             if (bHolstered) { bAimPose=false; EndAim(); }
@@ -270,13 +272,57 @@ bool AShadyportCharacter::CanBreakReload() const
 }
 void AShadyportCharacter::ServerReload_Implementation()
 {
-    if (Utility || FShadyportBlockShop::EmptyHands(*this)) return;
-    if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
+    // In a seat the hands hold nothing, so a selected grenade does not get in the way.
+    const bool bSeat=Ride && !Out() && !bKnocked;
+    if ((Utility && !bSeat) || FShadyportBlockShop::EmptyHands(*this)) return;
+    if ((!OnFootNow() && !bSeat) || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
     if (ShadyportFps::ReloadsOnlyEmpty(DesignIndex()) && Ammo()>0) return;
     if (!Reserve()) return;
     bReloadChain=ShadyportFps::LoadsByShell(DesignIndex()) && Ammo()==0 && ShellFollows();
     ReloadUntil=Clock()+ShadyportFps::ReloadSeconds(DesignIndex());
     ForceNetUpdate();
+}
+void AShadyportCharacter::TickReload()
+{
+    const double Now=Clock();
+    if (HasAuthority() && ReloadUntil>0 && (HasCase() || Now>=ReloadUntil))
+    {
+        if (!HasCase())
+        {
+            int32& Loaded=bCompact ? SpareCharge : Charge;
+            const bool bShells=ShadyportFps::LoadsByShell(DesignIndex());
+            const int32 Rounds=ShadyportFps::ReloadAmount(Loaded,bShells ? FMath::Min(Loaded+1,Capacity()) : Capacity(),Reserve());
+            auto* Shooter=Cast<AShadyportPlayerController>(GetController());
+            Loaded+=Shooter && Shooter->FieldReady() ? Shooter->TakeFieldAmmo(DesignIndex(),Rounds) : Rounds;
+            bReloadChain=bReloadChain && bShells && Rounds>0 && Reserve()>0;
+        }
+        else bReloadChain=false;
+        ReloadUntil=bReloadChain ? FMath::Max(ReloadUntil,Now-.1)+ShadyportFps::ReloadSeconds(DesignIndex()) : 0;
+        bReloadChain=bReloadChain && ShellFollows();
+        ForceNetUpdate();
+    }
+    // The next shell starts on the shared clock, without waiting for the server's update.
+    if (!HasAuthority() && bReloadChain && ReloadUntil>0 && Now>=ReloadUntil && ShadyportFps::LoadsByShell(DesignIndex()))
+        ReloadUntil+=ShadyportFps::ReloadSeconds(DesignIndex());
+}
+void AShadyportCharacter::SeatTick(float Dt)
+{
+    TickReload();
+    // Whatever was in the hand on the way in goes away: the hands belong to the wheel.
+    ShadyportDrink::Update(*this,Dt);
+    if (bSupplyShown) UpdateConsume(false);
+    if (!IsLocallyControlled() || IsBot()) return;
+    if (SeatModel!=INDEX_NONE && SeatModel!=DesignIndex()) FootAudio.Play(this,FShadyportFootAudio::Equip);
+    SeatModel=DesignIndex();
+    const double Now=Clock();
+    if (ReloadUntil>Now)
+    {
+        const double Seconds=ShadyportFps::ReloadSeconds(DesignIndex());
+        if (ReloadUntil!=ReloadCycleUntil)
+            PlayReloadAudio(DesignIndex(),FMath::Clamp(1.f-float((ReloadUntil-Now)/Seconds),0.f,1.f),float(Seconds));
+    }
+    else if ((ReloadAudioStart.IsValid() || ReloadAudio.IsValid()) && Now<ReloadAudioUntil) StopReloadAudio();
+    ReloadCycleUntil=ReloadUntil;
 }
 void AShadyportCharacter::LoadRig()
 {
@@ -835,7 +881,7 @@ void AShadyportCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds
                 GetWorldTimerManager().SetTimer(ReloadAudioStart,FTimerDelegate::CreateWeakLambda(this,[this,Cue]()
                 {
                     ReloadAudioStart.Invalidate();
-                    if (OnFootNow() && ReloadUntil==ReloadAudioUntil)
+                    if ((OnFootNow() || Ride) && ReloadUntil==ReloadAudioUntil)
                         ReloadAudio=UGameplayStatics::SpawnSound2D(this,Cue,.75f);
                 }),Delay,false);
             }

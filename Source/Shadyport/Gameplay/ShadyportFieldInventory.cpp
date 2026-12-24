@@ -1637,7 +1637,8 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     if (!Item) return;
     // Knocked: only the syringe.
     if (Runner->Downed() && Item->Kind!=ShadyportTrade::Syringe) return;
-    const bool Portable=Item->Kind>ShadyportTrade::RepairKit && Item->Kind<ShadyportTrade::Count;
+    const bool Portable=(Item->Kind>ShadyportTrade::RepairKit && Item->Kind<ShadyportTrade::Count) ||
+        ShadyportTrade::TrialKit(Item->Kind) || IsWeapon(Item->Kind);
     if (Runner->Ride && !Portable) return;
     if (Item->Kind<ShadyportTrade::RepairKit && !FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player)) return;
     if (IsUtility(Item->Kind))

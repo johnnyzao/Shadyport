@@ -186,17 +186,18 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         if (IsUtility(Item->Kind))
         {
             ++V.UtilityCount;
-            if (Runner && Runner->Utility==Shortcut.UtilityIndex+1) V.ActiveSlot=I;
+            if (Runner && !Runner->Ride && Runner->Utility==Shortcut.UtilityIndex+1) V.ActiveSlot=I;
         }
         else if (Runner && IsWeapon(Item->Kind)) Shortcut.Ammo=FShadyportAmmoCard::For(*Runner,int32(Item->Kind)-WeaponBase);
         V.Hotbar.Add(MoveTemp(Shortcut));
-        if (Runner && !Runner->Utility && Active>=0 && Item->Kind==WeaponBase+Active &&
-            !Runner->Ride && !Runner->HasCase()) V.ActiveSlot=I;
+        // In a seat the weapon that R reloads stays marked, with its rounds.
+        if (Runner && (!Runner->Utility || Runner->Ride) && Active>=0 && Item->Kind==WeaponBase+Active &&
+            !Runner->HasCase()) V.ActiveSlot=I;
     }
     if (!FieldOpen())
     {
         // An equipped model can have its shortcut removed or replaced.
-        if (Runner && V.ActiveSlot==INDEX_NONE && !Runner->Utility && !Runner->Ride &&
+        if (Runner && V.ActiveSlot==INDEX_NONE && (!Runner->Utility || Runner->Ride) &&
             !Runner->HasCase() && Active>=0 && Active<Shipyard::Count)
         {
             for (const auto& Item : FieldEquipment)

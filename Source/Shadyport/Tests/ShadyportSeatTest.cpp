@@ -7,6 +7,8 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "ShadyportGameState.h"
+#include "ShadyportTradeRules.h"
+#include "ShadyportFieldInventoryUI.h"
 #include "ShadyportKeys.h"
 #include "EngineUtils.h"
 #include "Engine/GameViewportClient.h"
@@ -15,6 +17,17 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
+
+// The rounds in the hand's weapon, for the reload in a seat.
+struct FShadyportSeatTest
+{
+    static void Empty(AShadyportCharacter& Runner)
+    {
+        (Runner.bCompact ? Runner.SpareCharge : Runner.Charge)=0;
+        Runner.EquipUntil=0;
+        Runner.ForceNetUpdate();
+    }
+};
 
 // -ShadyportSeatTest on a listen server and one client (Tests/seats_network.py).
 // The client only presses keys. The host checks who really holds each seat.
@@ -136,7 +149,77 @@ namespace
             Me.ServerDrive_Implementation(1,0,false,0);
             Verdict(Car->Gas==1,Stage==9 ? TEXT("wind_ready") : TEXT("spark_ready"),*Guest);
             Me.ServerDrive_Implementation(0,0,false,0);
-            if (Stage==9) { Next(); return; }
+            Next();
+            return;
+        case 12:
+            // The guest still sits in the first car and presses the reload key when the weapon is empty.
+            if (Age<1) return;
+            Guest->Utility=0;
+            FShadyportSeatTest::Empty(*Guest);
+            Next();
+            return;
+        case 13:
+            Expect(Guest->Ride && Guest->ReloadUntil>Guest->Clock(),TEXT("seat_reload_starts"));
+            return;
+        case 14:
+            Expect(Guest->Ride && Guest->Ammo()>0,TEXT("seat_reload_fills"));
+            return;
+        case 15:
+            // The fixture gets its two weapons and the real hotbar. The guest then presses the number of the pistol
+            // with a reload running.
+            CastChecked<AShadyportPlayerController>(Guest->GetController())->bHasBase=true;
+            CastChecked<AShadyportPlayerController>(Guest->GetController())->FieldTick(*Guest);
+            Guest->SelectDesign(uint8(Guest->PrimaryDesign));
+            Guest->ReloadUntil=Guest->Clock()+30;
+            Next();
+            return;
+        case 16:
+            Expect(Guest->bCompact && !Guest->ReloadUntil && Guest->Ride && Guest->RideSeat==1,TEXT("seat_number_takes_pistol"));
+            return;
+        case 17:
+            Expect(!Guest->bCompact && Guest->Ride && Guest->RideSeat==1,TEXT("seat_number_takes_rifle"));
+            return;
+        case 18:
+        {
+            using namespace ShadyportTrade;
+            auto* PC=CastChecked<AShadyportPlayerController>(Guest->GetController());
+            auto* Seat=Guest->Ride.Get();
+            const auto Takes=[&](int32 Id)
+            {
+                PC->InterruptUse(*Guest);
+                PC->StartUse(*Guest,Id);
+                PC->TradeTick(Guest);
+                return PC->Applying==Id && Guest->Consuming==Id;
+            };
+            Guest->HP=50;
+            Guest->Armor=0;
+            Guest->PlateVest=Harbor;
+            Seat->Integrity=60;
+            for (const float Speed:{0.f,900.f})
+            {
+                Seat->Speed=Speed;
+                for (const int32 Id:{int32(MedicKit),int32(Cocaine),int32(Plate),int32(Pills),Adrenaline,Regenerator})
+                    if (!Takes(Id))
+                    {
+                        UE_LOG(LogTemp,Display,TEXT("SEAT_TEST FAIL seat_supply id=%d speed=%.0f"),Id,Speed);
+                        Stage=99;
+                    }
+            }
+            const bool bMoving=Takes(RepairKit);
+            Seat->Speed=0;
+            const bool bStopped=Takes(RepairKit);
+            Verdict(!bMoving && !bStopped,TEXT("seat_refuses_repair_kit"),*Guest);
+            const bool bTaking=Takes(MedicKit);
+            Guest->HP-=20;
+            PC->TradeTick(Guest);
+            Verdict(bTaking && !PC->Applying && !Guest->Consuming && !Guest->ConsumeEnd,TEXT("seat_damage_interrupts"),*Guest);
+            if (Stage!=99) Verdict(true,TEXT("seat_supplies"),*Guest);
+            if (Stage!=99) Next();
+            return;
+        }
+        case 19:
+            // Leaves the guest time to see the item go back to the bar.
+            if (Age<3) return;
             UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done"));
             Stage=99;
             return;
@@ -217,6 +300,28 @@ namespace
             if (Age<1.5) return;
             UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s taken_click_ignored"),Me.RideSeat==2 ? TEXT("ok") : TEXT("FAIL"));
             Tap(EKeys::LeftMouseButton);
+            Next();
+            return;
+        case 8:
+            if (Me.Ammo()>0 || Age<1) return;
+            Tap(ShadyportKeys::Get(EShadyportAction::Reload));
+            Next();
+            return;
+        case 9:
+            if (!PC.FieldReady() || Me.bCompact || Me.ReloadUntil<Me.Clock()+15 || Age<1) return;
+            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s bar_marks_rifle"),PC.FieldView().ActiveSlot==0 ? TEXT("ok") : TEXT("FAIL"));
+            Tap(ShadyportKeys::Get(EShadyportAction::Slot2));
+            Next();
+            return;
+        case 10:
+            if (!Me.bCompact || Age<1) return;
+            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s bar_marks_pistol"),PC.FieldView().ActiveSlot==1 ? TEXT("ok") : TEXT("FAIL"));
+            Tap(ShadyportKeys::Get(EShadyportAction::Slot1));
+            Next();
+            return;
+        case 11:
+            if (PC.InterruptedKind!=ShadyportTrade::MedicKit || Now-PC.InterruptedAt>.5) return;
+            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s bar_shows_interruption"),PC.FieldView().ReturnProgress>=0 ? TEXT("ok") : TEXT("FAIL"));
             Next();
             return;
         default: return;

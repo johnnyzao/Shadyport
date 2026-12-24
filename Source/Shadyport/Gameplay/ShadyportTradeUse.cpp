@@ -32,8 +32,9 @@ namespace
     {
         // The syringe is the only supply a knocked runner can use, and only while knocked.
         if (Id==ShadyportTrade::Syringe) return P.Downed();
-        if (ShadyportTrade::TrialKit(Id)) return !P.Ride && P.OnFootNow();
-        if (P.Ride && !P.Out() && Id>ShadyportTrade::RepairKit && Id<ShadyportTrade::Count) return true;
+        // In a seat every supply works, at any speed. The repair kit is only for outside the car.
+        if (P.Ride) return !P.Out() && (ShadyportTrade::TrialKit(Id) || (Id>ShadyportTrade::RepairKit && Id<ShadyportTrade::Count));
+        if (ShadyportTrade::TrialKit(Id)) return P.OnFootNow();
         return P.OnFootNow() && ShadyportTrade::CanContinueUse(Id,
             P.GetCharacterMovement()->IsMovingOnGround(),P.GetVelocity().Size2D());
     }

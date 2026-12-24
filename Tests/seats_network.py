@@ -37,8 +37,11 @@ peers = {}
 HOST = ["wind_start", "wind_ready", "spark_start", "spark_ready",
         "ignition_forward", "ignition_reverse", "ignition_ready",
         "driver_left", "passenger_stays", "key_takes_wheel", "key_goes_back", "outsider_gets_first_free",
-        "taken_seat_refused", "click_moves", "driver_moves_while_rolling", "empty_wheel_stays_empty"]
-CLIENT = ["number_needs_picker", "picker_opens", "pointer_speed", "picker_closes", "taken_click_ignored"]
+        "taken_seat_refused", "click_moves", "driver_moves_while_rolling", "empty_wheel_stays_empty",
+        "seat_reload_starts", "seat_reload_fills", "seat_supplies", "seat_refuses_repair_kit",
+        "seat_number_takes_pistol", "seat_number_takes_rifle", "seat_damage_interrupts"]
+CLIENT = ["number_needs_picker", "picker_opens", "pointer_speed", "picker_closes", "taken_click_ignored",
+          "bar_marks_rifle", "bar_marks_pistol", "bar_shows_interruption"]
 
 
 if args.aim_pair:

@@ -274,6 +274,10 @@ The mini HUD follows the inventory: the same veil, the cards with the colour ris
 
 From outside, E takes the first free seat, starting with the wheel. Interactions in reach, such as the trunk, a revive or the bag, come first. Inside, a tap on E works the trunk and holding it leaves the car. The two actions can be split in **Keys**. The code is in [ShadyportSeats.cpp](../../Source/Shadyport/Gameplay/Vehicles/ShadyportSeats.cpp) and the network test runs with `python Tests/seats_network.py`.
 
+### Supplies and reloading in a seat
+
+Requested on 24 December 2026. Every seat, motorcycles included, can use the supplies, reload and change weapon, at any speed. The repair kit is the exception: it only works outside the car. There is no gesture: the hands stay on the wheel and hold nothing. The times, the sounds, the progress ring, the cooldowns, the interruption by damage and its effect on the bar are the ones used on foot. The hotbar numbers choose the weapon, cut a reload short and move the mark and the rounds on the bar. With the seat picker open (Q) the numbers choose a seat instead. The number of the current weapon does nothing. R reloads the chosen weapon, even with a grenade selected. There is no automatic reload in a seat. The syringe still needs a knocked player. The reload lives in `AShadyportCharacter::SeatTick` and the supply rule in `PaceAllowed` (`ShadyportTradeUse.cpp`).
+
 ## Trunks in the game
 
 In the driver's seat, the E key opens and closes the trunk. Most boots open to 68°. The Proxity Hauler opens the two rear doors and the Ironhorn Goliath lowers the tailgate.

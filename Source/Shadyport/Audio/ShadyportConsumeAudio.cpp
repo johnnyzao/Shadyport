@@ -58,8 +58,8 @@ void AShadyportCharacter::UpdateConsumeAudio()
             }
     }
     // The weapon goes away and comes back within the same take.
-    // The vial only sounds while the free hand holds it.
-    if (ShadyportTrade::TrialKit(Consuming) ? !Drinking() : !ShowConsumeGesture() && (!Consuming ||
+    // The vial only sounds while the free hand holds it. In a seat there is no gesture to follow.
+    if (ShadyportTrade::TrialKit(Consuming) ? !Drinking() && !Ride : !ShowConsumeGesture() && (!Consuming ||
         ShadyportConsume::GestureBeat(Consuming,ConsumeStart,ConsumeEnd,Clock())==ShadyportConsume::EBeat::Hands))
     {
         if (AudioUseGroup!=INDEX_NONE) StopConsumeAudio();
