@@ -22,10 +22,11 @@ namespace
         double Error=0;
     };
 
-    FString Path(int32 Piece)
+    FString Path(int32 Piece,bool bRaven)
     {
-        if (Piece==Wave) return TEXT("/Game/Shadyport/People/Street/Clothing/Wave/SK_Wave_M");
-        return FString::Printf(TEXT("/Game/Shadyport/People/Street/Clothing/SK_%s_M"),Piece==Jacket ? TEXT("Jacket") : TEXT("Mask"));
+        const TCHAR* Suffix=bRaven ? TEXT("F") : TEXT("M");
+        if (Piece==Wave) return FString::Printf(TEXT("/Game/Shadyport/People/Street/Clothing/Wave/SK_Wave_%s"),Suffix);
+        return FString::Printf(TEXT("/Game/Shadyport/People/Street/Clothing/SK_%s_%s"),Piece==Jacket ? TEXT("Jacket") : TEXT("Mask"),Suffix);
     }
 
     TArray<FSample> LoadDriver(bool bVariants=false)
@@ -78,27 +79,26 @@ namespace
 
 bool HasWave()
 {
-    static const bool Ready=FPackageName::DoesPackageExist(Path(Wave));
+    static const bool Ready=FPackageName::DoesPackageExist(Path(Wave,false)) && FPackageName::DoesPackageExist(Path(Wave,true));
     return Ready;
 }
 
 bool Installed()
 {
-    static const bool Ready=FPackageName::DoesPackageExist(Path(Jacket)) && FPackageName::DoesPackageExist(Path(Mask)) &&
-        Samples().Num()==29;
+    static const bool Ready=FPackageName::DoesPackageExist(Path(Jacket,false)) && FPackageName::DoesPackageExist(Path(Jacket,true)) &&
+        FPackageName::DoesPackageExist(Path(Mask,false)) && FPackageName::DoesPackageExist(Path(Mask,true));
     return Ready;
 }
 
 void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 Pieces)
 {
     using namespace ShadyportStreet;
-    // The pieces were cut for the men.
-    if (Look[Sex]==1 && RavenAvailable()) Pieces=0;
+    const bool bRaven=Look[Sex]==1 && RavenAvailable();
     for (const int32 Piece : {Jacket,(Pieces&Wave) ? Wave : Mask})
     {
         const FName Tag=Piece==Jacket ? TEXT("StreetJacket") : TEXT("StreetMask");
         auto* Part=Find(Rig,Tag);
-        auto* Mesh=(Pieces&Piece) ? LoadObject<USkeletalMesh>(nullptr,*Path(Piece),nullptr,LOAD_NoWarn) : nullptr;
+        auto* Mesh=(Pieces&Piece) ? LoadObject<USkeletalMesh>(nullptr,*Path(Piece,bRaven),nullptr,LOAD_NoWarn) : nullptr;
         if (!Mesh)
         {
             if (Part) Part->DestroyComponent();
@@ -129,6 +129,13 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
                     Mat->SetVectorParameterValue(TEXT("Color"),Colors[Piece==Jacket ? 2 : I%5]);
         }
         Part->ClearMorphTargets();
+        if (Piece!=Jacket && Look[Face])
+        {
+            if (bRaven && RavenFacesAvailable())
+                Part->SetMorphTarget(FName(*FString::Printf(TEXT("RavenFace%02d"),Look[Face])),1.f);
+            else if (!bRaven && HushTypesAvailable())
+                Part->SetMorphTarget(FName(*FString::Printf(TEXT("HushFace%02d"),Look[Face])),1.f);
+        }
     }
     if (Pieces&Jacket) Update(Rig);
 }
@@ -136,7 +143,7 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
 void Update(USkeletalMeshComponent& Rig)
 {
     auto* Coat=Find(Rig,TEXT("StreetJacket"));
-    if (!Coat) return;
+    if (!Coat || !Coat->GetSkeletalMeshAsset() || !Coat->GetSkeletalMeshAsset()->FindMorphTarget(TEXT("Fit_idle0"))) return;
     static const FName Bones[]={TEXT("upperarm_l"),TEXT("upperarm_r"),TEXT("lowerarm_l"),TEXT("lowerarm_r"),
         TEXT("hand_l"),TEXT("hand_r"),TEXT("pelvis"),TEXT("thigh_l"),TEXT("thigh_r"),TEXT("spine_05")};
     double Row[30];

@@ -123,6 +123,7 @@ namespace StreetPage
             Result.Add(Haircut);
             if (RavenLayersAvailable()) Result.Append({Scars,Paint});
             if (RavenTattoosAvailable()) Result.Insert({FaceInk,Tattoos},Result.Num()-2);
+            if (StreetFitting::Installed()) Result.Add(Clothing);
             return Result;
         }();
         return Pages;
@@ -137,6 +138,7 @@ namespace StreetPage
             if (HushFaceAvailable()) Result.Add(BeardCut);
             if (HushTattoosAvailable()) Result.Append({FaceInk,Tattoos});
             if (HushScarsAvailable()) Result.Add(Scars);
+            if (StreetFitting::Installed()) Result.Add(Clothing);
             return Result;
         }();
         return Raven ? RavenPages() : His;
@@ -636,7 +638,6 @@ void AShadyportGallery::OpenStreetSection(int32 Section)
 
 void AShadyportGallery::WearStreet(const ShadyportStreet::FLook& Next,int32 Pieces)
 {
-    if (StreetPage::IsRaven(Next) || ShadyportStreet::HushAvailable()) Pieces=0;
     if (Pieces==INDEX_NONE) Pieces=StreetPieces;
     if (!StreetRig || (Next==Street && StreetPieces==Pieces)) return;
     if (Pieces && Pieces!=StreetPieces && !StreetFitting::Installed())
