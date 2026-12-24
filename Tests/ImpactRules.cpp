@@ -4,14 +4,18 @@ using namespace ShadyportImpact;
 static_assert(Landing(1800) == 0 && Landing(-455) == 0);
 static_assert(Landing(-800) == 0 && Landing(-801) > 0);
 static_assert(Landing(-1799) < 100 && Landing(-1800) == 100);
-static_assert(CanExit(0,false) && CanExit(MaxExitSpeed,false));
-static_assert(!CanExit(MaxExitSpeed+.001,false) && CanExit(2950,true));
+// Leaving a moving car: free up to 30 km/h, everything from 150 km/h.
+constexpr int ExitKmh(double Kmh) { return Exit(Kmh/3.6*100.); }
+static_assert(Exit(0) == 0 && Exit(SafeExitSpeed) == 0 && Exit(SafeExitSpeed+.001) == 1);
+static_assert(ExitKmh(50) == 8 && ExitKmh(80) == 26 && ExitKmh(100) == 42 && ExitKmh(120) == 62);
+static_assert(Exit(LethalExitSpeed-.001) < 100 && Exit(LethalExitSpeed) == 100 && Exit(9000) == 100);
 
 constexpr bool CheckCurve()
 {
     for (int i=1; i<=4000; ++i)
     {
         if (Landing(-i)<Landing(1-i) || Landing(-i)>100) return false;
+        if (Exit(i)<Exit(i-1) || Exit(i)>100) return false;
     }
     return true;
 }

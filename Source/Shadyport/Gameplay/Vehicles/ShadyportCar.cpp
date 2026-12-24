@@ -1759,7 +1759,7 @@ void AShadyportCharacter::CancelUseTap() { GUseTap={}; }
 void AShadyportCharacter::ServerExitHold_Implementation(bool Start)
 {
     if (!Ride) return;
-    if (Start && (Out() || bKnocked || !ShadyportImpact::CanExit(Ride->ExitSpeedCmSec(),false))) return;
+    if (Start && (Out() || bKnocked)) return;
     Ride->ExitHold(RideSeat,Start);
 }
 
@@ -1772,8 +1772,7 @@ void AShadyportCharacter::PressCar()
         if (auto* Target=AShadyportCar::UnderCrosshair(*this,bBoot)) ServerUseVehicle(Target,GetControlRotation());
         return;
     }
-    const bool Opening=AShadyportCar::HasScissorDoors(Ride->FleetIndex()) &&
-        ShadyportImpact::CanExit(Ride->ExitSpeedCmSec(),false);
+    const bool Opening=AShadyportCar::HasScissorDoors(Ride->FleetIndex());
     GCarHold={this,GetWorld()->GetTimeSeconds(),Ride.Get(),RideSeat,Opening};
     if (Opening)
     {
@@ -1813,7 +1812,7 @@ void AShadyportCharacter::CarHoldTick()
     if (!Ride || Ride!=GCarHold.Car.Get() || RideSeat!=GCarHold.Seat ||
         !IsLocallyControlled() || Out() || bKnocked) { ReleaseCar(); return; }
     if (GetWorld()->GetTimeSeconds()-GCarHold.Start<CarHoldSeconds) return;
-    // One exit per hold: release and press again to retry if the car is still too fast.
+    // One exit per hold: release and press again to retry if every way out was blocked.
     GCarHold={};
     UseCar();
 }
@@ -1883,7 +1882,9 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
 {
     if (!Ride) return;
     auto* Car=Ride.Get();
-    if (!ShadyportImpact::CanExit(Car->ExitSpeedCmSec(), bForce)) return;
+    // Read before the driver lets go. Forced exits (arrest, wreck, leaving the match) never hurt.
+    const double ExitSpeed=Car->ExitSpeedCmSec();
+    const int32 Loss=bForce ? 0 : ShadyportImpact::Exit(ExitSpeed);
     FVector Exit=Car->GetActorLocation();
     bool Free=false;
     const bool bRollingExit=!bForce && FMath::Abs(Car->Speed)>420;
@@ -1945,6 +1946,9 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
         // The owning client retains its latest local camera while waiting for Ride to replicate.
         if (bForce) PC->ClientSetRotation(Facing,true);
     }
+    if (Loss>0) UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CAR_EXIT speed=%.0f loss=%d"),ExitSpeed,Loss);
+    // Last: it can knock the person out, who by now is on foot beside the car.
+    ApplyImpactLoss(Loss);
     ForceNetUpdate();
 }
 void AShadyportCharacter::ServerDrive_Implementation(int8 Throttle,int8 Steer,bool bBrake,int8 PitchInput)

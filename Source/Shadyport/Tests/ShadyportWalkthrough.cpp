@@ -599,7 +599,7 @@ namespace ShadyportWalkthrough
             if (Age<.8) return;
             Report(TEXT("driver_mouse_wins"));
             Key(EKeys::W,false);
-            Car->Speed=600.f; // Below the 30 km/h exit limit.
+            Car->Speed=600.f; // Below 30 km/h leaving is free.
             Step=10;
             Changed=Now;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE exit_view=%s car_yaw=%.1f"),*BeforeExit.ToString(),Car->GetActorRotation().Yaw);
@@ -2061,7 +2061,7 @@ namespace ShadyportWalkthrough
             else if (Step==4 && !bReplica && Now-Changed>.10)
             {
                 if (Driver->Ride!=Car || Car->Driver!=Driver || Driver->HP!=100)
-                    return Fail(TEXT("fast exit was not blocked"));
+                    return Fail(TEXT("a short press left the car"));
                 Key(EKeys::F,false);
                 Step=8;
             }
@@ -2078,7 +2078,7 @@ namespace ShadyportWalkthrough
                 if (Car->Speed<(bReplica ? 400.f : 700.f) || Car->Speed>834 || FMath::Abs(Car->Slip)>2)
                     return Fail(TEXT("car failed to roll immediately after exit"));
                 if (!bReplica) Key(EKeys::F,false);
-                // Retry at 30 km/h after a blocked fast exit. Check health immediately.
+                // Leaving at 30 km/h costs nothing. Check health immediately.
                 if (!bReplica)
                 {
                     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK Coast exit HP=%d"),Driver->HP);

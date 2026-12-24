@@ -78,6 +78,21 @@ With the DebugGame build, run in PowerShell from the project root.
 - `./Tests/GlassNet.ps1 -DebugGame` and `./Tests/GlassNet.ps1 -DebugGame -Windshield` exercise the shot at the driver's window and at the windscreen, respectively.
 - If the engine is not in the Windows registry, give the installation folder with `-EngineRoot`. The captures and logs are kept in `output/glass-net-*`.
 
+## Leaving a moving car · 24 December 2026
+
+Anyone can leave at any speed, with the same hold as before. Up to 30 km/h it is free. Above that the person loses health by the square of the speed, on the same curve as a fall:
+
+| Speed | Health lost |
+| --- | --- |
+| 30 km/h | 0 |
+| 50 km/h | 8 |
+| 80 km/h | 26 |
+| 100 km/h | 42 |
+| 120 km/h | 62 |
+| 150 km/h or more | 100 |
+
+The vest does not absorb it. Reaching zero follows the normal rules for being knocked. Driver and passengers count alike. Forced exits, such as an arrest or a wrecked car, never hurt. Rule in `ShadyportImpact::Exit`, applied in `AShadyportCharacter::Dismount`. Checks in `Tests/ImpactRules.cpp` and `Shadyport.TestExitSide`.
+
 ## Running people over · 22 December 2026
 
 The direction of the contact decides whether a car knocks someone down. Nobody loses health or vest. People never slow or stop a car. Any of these knocks:

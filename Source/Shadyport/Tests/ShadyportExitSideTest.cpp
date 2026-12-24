@@ -2,6 +2,7 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCar.h"
 #include "ShadyportCharacter.h"
+#include "ShadyportImpactRules.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -11,6 +12,7 @@
 
 // Shadyport.TestExitSide in the TestZone. Every occupant leaves on the side they sit on.
 // The other side is only for a blocked own side, and the ends for two blocked sides.
+// Leaving is possible at any speed and costs health above 30 km/h.
 namespace
 {
     void TestExitSide(UWorld* World)
@@ -89,6 +91,26 @@ namespace
                     Rider->SetActorLocation(Centre+FVector(0,1500,100));
                     for (AActor* Block:Walls) { Made.Remove(Block); Block->Destroy(); }
                 }
+            }
+            for (const double Kmh:{0.,30.,50.,80.,100.,140.}) for (const bool bForced:{false,true})
+            {
+                Car->Slip=0;
+                Car->Speed=Kmh/3.6*100.;
+                const int32 Loss=bForced ? 0 : ShadyportImpact::Exit(Car->ExitSpeedCmSec());
+                Rider->HP=100;
+                Rider->Ride=Car;
+                Rider->RideSeat=0;
+                Car->Driver=Rider;
+                Rider->Dismount(bForced,FRotator::ZeroRotator);
+                const bool bOk=!Rider->Ride && Rider->HP==100-Loss;
+                ++Checks;
+                if (!bOk) ++Failed;
+                UE_LOG(LogTemp,Display,TEXT("EXIT_SIDE %s model=%d speed=%.0f forced=%d hp=%d"),
+                    bOk ? TEXT("ok") : TEXT("FAIL"),Model,Kmh,int32(bForced),Rider->HP);
+                Rider->Ride=nullptr;
+                Car->Driver=nullptr;
+                Car->Speed=0;
+                Rider->SetActorLocation(Centre+FVector(0,1500,100));
             }
             for (AActor* Actor:TArray<AActor*>{Car,Rider,Other}) { Made.Remove(Actor); Actor->Destroy(); }
         }

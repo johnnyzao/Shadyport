@@ -16,10 +16,13 @@ namespace ShadyportImpact
         return Loss(-VerticalCmSec, 800., 1800.);
     }
 
-    constexpr double MaxExitSpeed = 3000. / 3.6;
-    constexpr bool CanExit(double HorizontalCmSec, bool Forced)
+    // Stepping out of a moving car. Free up to 30 km/h, then it hurts more the faster it goes.
+    // Same scale as a fall, straight to health: 50 km/h 8, 80 km/h 26, 100 km/h 42, 150 km/h everything.
+    constexpr double SafeExitSpeed = 3000. / 3.6;
+    constexpr double LethalExitSpeed = 15000. / 3.6;
+    constexpr int Exit(double HorizontalCmSec)
     {
-        return Forced || HorizontalCmSec <= MaxExitSpeed;
+        return Loss(HorizontalCmSec, SafeExitSpeed, LethalExitSpeed);
     }
 
     // A car meeting someone on foot. The direction of the contact decides: a knock takes a hit along
