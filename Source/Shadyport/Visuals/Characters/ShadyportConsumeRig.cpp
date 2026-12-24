@@ -104,10 +104,12 @@ namespace
                 Powder->SetMaterial(0,Paint);
             // A small heap of 1.1 x 1.1 x 0.6 cm.
             Powder->SetRelativeScale3D(FVector(.011,.011,.006));
+            Powder->SetHiddenInGame(true);
             Powder->RegisterComponent();
         }
         if (bShow) Powder->SetRelativeLocation(InHand);
         if (Powder->bOwnerNoSee!=bOwnerNoSee) Powder->SetOwnerNoSee(bOwnerNoSee);
+        if (Powder->bHiddenInGame==bShow) Powder->SetHiddenInGame(!bShow);
         if (Powder->IsVisible()!=bShow) Powder->SetVisibility(bShow);
     }
 }

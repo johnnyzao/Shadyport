@@ -28,10 +28,18 @@ namespace ShadyportDrink
     }
     bool Active(const AShadyportCharacter& Runner) { return Runner.Drink.Start>=0. && Runner.Drink.Weight>0.f; }
 
+    void SetShown(UStaticMeshComponent* Part,bool bShow)
+    {
+        if (!Part) return;
+        // Parent visibility changes (vehicle exit, ragdoll) propagate to children; HiddenInGame stays closed.
+        if (Part->bHiddenInGame==bShow) Part->SetHiddenInGame(!bShow);
+        if (Part->IsVisible()!=bShow) Part->SetVisibility(bShow);
+    }
+
     void Hide(FShadyportDrink& Drink)
     {
         for (const auto& Part:{Drink.Vial,Drink.Liquid,Drink.Cap})
-            if (auto* Object=Part.Get(); Object && Object->IsVisible()) Object->SetVisibility(false);
+            SetShown(Part.Get(),false);
         Drink.bVial=Drink.bCap=false;
         Drink.Spat=-1;
     }
@@ -43,6 +51,7 @@ namespace ShadyportDrink
         Part->SetGenerateOverlapEvents(false);
         Part->SetCanEverAffectNavigation(false);
         Part->SetCastShadow(false);
+        Part->SetHiddenInGame(true);
         Part->SetVisibility(false);
         Part->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Shadyport/Equipment/Drinks/%s.%s"),Name,Name)));
         Part->SetupAttachment(Runner.GetMesh());
@@ -99,7 +108,7 @@ namespace ShadyportDrink
         const FVector At=From+Drink.CapSpeed*Air-FVector(0,0,.5*Gravity*Air*Air)+FVector(Drink.CapSpeed.X,Drink.CapSpeed.Y,0)*.075*Slide;
         const FQuat Turn=FQuat(Drink.CapAxis,FMath::DegreesToRadians(900.*Air+70.*Slide))*Drink.CapFrom.GetRotation();
         Cap->SetWorldLocationAndRotation(At-Turn.RotateVector(Middle),Turn);
-        if (!Cap->IsVisible()) Cap->SetVisibility(true);
+        SetShown(Cap,true);
     }
 
     void Update(AShadyportCharacter& Runner,float Dt)
@@ -143,8 +152,8 @@ namespace ShadyportDrink
             if (Drink.Weight<=0.f)
             {
                 for (const auto& Part:{Drink.Vial,Drink.Liquid})
-                    if (auto* Object=Part.Get(); Object && Object->IsVisible()) Object->SetVisibility(false);
-                if (Drink.Spat<0. && Drink.Cap.IsValid() && Drink.Cap->IsVisible()) Drink.Cap->SetVisibility(false);
+                    SetShown(Part.Get(),false);
+                if (Drink.Spat<0.) SetShown(Drink.Cap.Get(),false);
                 Drink.bVial=Drink.bCap=false;
                 if (!bUse) Drink.Start=-1;
             }
@@ -155,7 +164,7 @@ namespace ShadyportDrink
             else
             {
                 Drink.Spat=-1;
-                if (auto* Cap=Drink.Cap.Get()) Cap->SetVisibility(false);
+                SetShown(Drink.Cap.Get(),false);
             }
         }
     }
@@ -255,7 +264,6 @@ namespace ShadyportDrink
         };
         // On the way back from a shot the vial returns with the hand already near it.
         Drink.bVial=Held.bVial && (Drink.Weight>=.4f || (Drink.bVial && !Drink.bOwns));
-        const auto Show=[](UStaticMeshComponent* Part,bool bShow) { if (Part->IsVisible()!=bShow) Part->SetVisibility(bShow); };
         if (Drink.bVial)
         {
             const FTransform At=With(Shown(Held.Vial),Palm,Hand);
@@ -265,8 +273,8 @@ namespace ShadyportDrink
             const FVector Up=Surface(At.GetRotation(),Held.Level,Depth);
             Liquid->SetCustomPrimitiveDataVector4(0,FVector4(Up.X,Up.Y,Up.Z,Depth));
         }
-        Show(Vial,Drink.bVial);
-        Show(Liquid,Drink.bVial && Held.Level>.01);
+        SetShown(Vial,Drink.bVial);
+        SetShown(Liquid,Drink.bVial && Held.Level>.01);
         if (Drink.Spat>=0.) return;
         Drink.bCap=Held.bCap && Drink.bVial;
         if (Drink.bCap)
@@ -275,6 +283,6 @@ namespace ShadyportDrink
             const FTransform At=T<Bite ? With(Shown(Held.Cap),Palm,Hand) : With(Shown(Held.Cap),Skull,Head);
             Cap->SetRelativeLocationAndRotation(At.GetLocation(),At.GetRotation());
         }
-        Show(Cap,Drink.bCap);
+        SetShown(Cap,Drink.bCap);
     }
 }
