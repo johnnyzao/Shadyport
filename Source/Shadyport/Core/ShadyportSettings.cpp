@@ -256,6 +256,7 @@ const TCHAR* ShadyportSettings::FValues::Label(EShadyportSetting Setting)
     case EShadyportSetting::Borderless: return TEXT("Borderless fullscreen");
     case EShadyportSetting::Language: return TEXT("Language");
     case EShadyportSetting::DrivingCrosshair: return TEXT("Crosshair while driving");
+    case EShadyportSetting::VisualSoundEffects: return TEXT("Visual sound effects");
     default: return TEXT("");
     }
 }
@@ -268,6 +269,7 @@ bool ShadyportSettings::FValues::Enabled(EShadyportSetting Setting) const
     if (Setting==EShadyportSetting::AutoReload) return bAutoReload;
     if (Setting==EShadyportSetting::ConfirmDelete) return bConfirmDelete;
     if (Setting==EShadyportSetting::DrivingCrosshair) return DrivingCrosshair();
+    if (Setting==EShadyportSetting::VisualSoundEffects) return VisualSoundEffects();
     return Setting==EShadyportSetting::Confirmation && bConfirm;
 }
 
@@ -386,6 +388,18 @@ bool ShadyportSettings::FValues::Slide(EShadyportSetting Setting,float Fraction,
 
 namespace
 {
+    constexpr TCHAR VisualSoundEffectsKey[]=TEXT("VisualSoundEffects");
+    bool& VisualSoundEffectsValue()
+    {
+        static bool bValue=[]
+        {
+            bool bSaved=false;
+            if (UseMatchSettingsConfig()) GConfig->GetBool(ShadyportSettings::Section,VisualSoundEffectsKey,bSaved,GGameUserSettingsIni);
+            return bSaved;
+        }();
+        return bValue;
+    }
+
     constexpr TCHAR DrivingCrosshairKey[]=TEXT("DrivingCrosshair");
     bool& DrivingCrosshairValue()
     {
@@ -397,6 +411,15 @@ namespace
         }();
         return bValue;
     }
+}
+
+bool ShadyportSettings::VisualSoundEffects() { return VisualSoundEffectsValue(); }
+
+void ShadyportSettings::SetVisualSoundEffects(bool bShow)
+{
+    VisualSoundEffectsValue()=bShow;
+    if (UseMatchSettingsConfig()) GConfig->SetBool(Section,VisualSoundEffectsKey,bShow,GGameUserSettingsIni);
+    Save();
 }
 
 bool ShadyportSettings::DrivingCrosshair() { return DrivingCrosshairValue(); }
@@ -417,6 +440,7 @@ void ShadyportSettings::Save()
 
 bool ShadyportSettings::FValues::Step(EShadyportSetting Setting,int32 Direction,UWorld* World)
 {
+    if (Setting==EShadyportSetting::VisualSoundEffects) { SetVisualSoundEffects(!VisualSoundEffects()); return true; }
     if (Setting==EShadyportSetting::AdsSensitivity || Setting==EShadyportSetting::ScopeSensitivity)
     {
         if (!AimMultiplier(Setting).Set(AimMultiplier(Setting).Value+ScopeNotch*Direction)) return false;
@@ -520,7 +544,8 @@ bool AShadyportCharacter::AdjustMatchSetting(EShadyportSetting Setting,int32 Dir
 {
     using namespace ShadyportSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
-    if (Setting==EShadyportSetting::AdsSensitivity || Setting==EShadyportSetting::ScopeSensitivity) return FValues().Step(Setting,Direction,GetWorld());
+    if (Setting==EShadyportSetting::AdsSensitivity || Setting==EShadyportSetting::ScopeSensitivity ||
+        Setting==EShadyportSetting::VisualSoundEffects) return FValues().Step(Setting,Direction,GetWorld());
     if (Setting==EShadyportSetting::DrivingCrosshair) { ShadyportSettings::SetDrivingCrosshair(!ShadyportSettings::DrivingCrosshair()); return true; }
     if (ShadyportNametags::Owns(Setting)) return ShadyportNametags::Step(Setting,Direction);
     if (Setting>=EShadyportSetting::VSync) return ShadyportVideo::Step(Setting,Direction);

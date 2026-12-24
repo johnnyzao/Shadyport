@@ -799,12 +799,14 @@ void AShadyportPlayerController::Probe()
                     GS->Bag=Runner->GetActorLocation();
                     Mode->Interact(Runner,GS->Revision,false,GS);
                 }
-                if (Verb==TEXT("drive"))
+                const bool bArcBike=Verb==TEXT("arcbike") && FParse::Param(FCommandLine::Get(),TEXT("ShadyportArcProbe"));
+                if (Verb==TEXT("drive") || bArcBike)
                 {
                     const FVector At=FShadyportBlock::Origin+FVector(-3500,-1800,73);
                     if (auto* Car=World->SpawnActor<AShadyportCar>(At,FRotator::ZeroRotator))
                     {
-                        Runner->StartLife(At+FVector(0,155,27),FRotator::ZeroRotator);
+                        if (bArcBike && !Car->SelectFleetCar(8)) return;
+                        Runner->StartLife(At+FVector(0,bArcBike ? 95 : 155,27),FRotator::ZeroRotator);
                         Runner->UseCar();
                     }
                 }

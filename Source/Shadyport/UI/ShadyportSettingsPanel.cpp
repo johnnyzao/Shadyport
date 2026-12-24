@@ -40,8 +40,13 @@ namespace ShadyportSettingsPanel
             {TEXT("Nametags"),{36,37,38,39,-1,-1,-1,-1,-1}},
             {TEXT("Guild emblem"),{40,41,42,43,44,-1,-1,-1,-1}}
         };
+        constexpr FSection AudioGroups[]={
+            Sections[int32(EPage::Audio)],
+            {TEXT("Accessibility"),{51,-1,-1,-1,-1,-1,-1,-1,-1}}
+        };
         TConstArrayView<FSection> Groups(EPage Page)
         {
+            if (Page==EPage::Audio) return AudioGroups;
             if (Page==EPage::Graphics) return Video;
             if (Page==EPage::General) return Match;
             return {};
@@ -62,6 +67,8 @@ namespace ShadyportSettingsPanel
         {
             switch (Setting)
             {
+            case EShadyportSetting::VisualSoundEffects:
+                return TEXT("Show where nearby sounds come from.");
             case EShadyportSetting::Confirmation:
                 return TEXT("Plays a short audio cue when a shot hits or confirms an elimination.");
             case EShadyportSetting::AimBehavior:
@@ -129,6 +136,7 @@ namespace ShadyportSettingsPanel
         static_assert(General[36]==EShadyportSetting::NametagNames && General[40]==EShadyportSetting::Guild && General[44]==EShadyportSetting::GuildColor);
         static_assert(General[45]==EShadyportSetting::ScopeSensitivity && General[47]==EShadyportSetting::Statistics && General[48]==EShadyportSetting::Music);
         static_assert(General[49]==EShadyportSetting::DrivingCrosshair && General[50]==EShadyportSetting::AdsSensitivity);
+        static_assert(General[51]==EShadyportSetting::VisualSoundEffects);
 
         EResult Result(ShadyportCrosshairPage::EAnswer Answer)
         {
@@ -181,7 +189,7 @@ namespace ShadyportSettingsPanel
     FString FPanel::GroupName(int32 Group) const
     {
         return ShadyportType::Upper(Say(OnCrosshair() ? Sight[Group] : Group ? Groups(Page)[Group].Name :
-            Page==EPage::Graphics ? TEXT("Display") : TEXT("General")));
+            Page==EPage::Graphics ? TEXT("Display") : Page==EPage::Audio ? TEXT("Sound") : TEXT("General")));
     }
 
     FBox2D FPanel::GroupArea(int32 Group) const

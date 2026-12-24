@@ -77,7 +77,7 @@ void AShadyportGallery::CrosshairProbe(const FString& Path)
         }},
         {2.f,[Shot](AShadyportGallery&){ Shot(TEXT("original")); }},
         {2.4f,[Report,Click](AShadyportGallery& G){
-            Click(G,Shape,.55f);     // second of the five shapes
+            Click(G,Shape,.25f);     // second of the five knob positions
             Report(TEXT("shape"),Current().Shape==EShape::Cross);
             Click(G,Motion,.95f);
             Report(TEXT("motion"),Current().Motion==EMotion::Dynamic);
@@ -141,10 +141,12 @@ void AShadyportGallery::CrosshairProbe(const FString& Path)
             Click(G,ShadyportCrosshairPage::Reset);
             Report(TEXT("reset"),Current()==FStyle());
             // The crosshair at the wheel starts on, switches from its row and is written to the file.
-            const int32 Row=int32(EShadyportSetting::Count)-1;
+            int32 Row=INDEX_NONE;
+            for (int32 I=0;I<ShadyportSettingsPanel::SettingCount;++I)
+                if (ShadyportSettingsPanel::General[I]==EShadyportSetting::DrivingCrosshair) { Row=I; break; }
             bool bSaved=true;
             const bool bStart=ShadyportSettings::DrivingCrosshair();
-            const bool bOff=G.Prefs.Step(ShadyportSettingsPanel::General[Row],1,G.GetWorld()) && !ShadyportSettings::DrivingCrosshair();
+            const bool bOff=Row!=INDEX_NONE && G.Prefs.Step(ShadyportSettingsPanel::General[Row],1,G.GetWorld()) && !ShadyportSettings::DrivingCrosshair();
             GConfig->GetBool(ShadyportSettings::Section,TEXT("DrivingCrosshair"),bSaved,GGameUserSettingsIni);
             Report(TEXT("driving"),bStart && bOff && !bSaved && G.Prefs.Step(EShadyportSetting::DrivingCrosshair,1,G.GetWorld()) &&
                 ShadyportSettings::DrivingCrosshair());
@@ -152,10 +154,30 @@ void AShadyportGallery::CrosshairProbe(const FString& Path)
         {7.6f,[Report](AShadyportGallery& G){
             G.Action(EKeys::Tab);
             Report(TEXT("next"),!G.SettingsPanel.OnCrosshair());
+            using namespace ShadyportSettingsPanel;
+            G.SettingsTouch(SectionArea(EPage::Audio).GetCenter(),true);
+            G.Action(EKeys::PageDown);
+            const int32 Id=G.SettingsPanel.Setting(0);
+            const bool bDefault=Id!=INDEX_NONE && General[Id]==EShadyportSetting::VisualSoundEffects &&
+                !G.Prefs.Enabled(EShadyportSetting::VisualSoundEffects);
+            if (bDefault)
+            {
+                G.SettingsTouch(ShadyportSettingsPlane::RowArea(G.SettingsPanel.RowY(0)).GetCenter(),true);
+                bool bSaved=false;
+                const bool bOn=ShadyportSettings::VisualSoundEffects() &&
+                    GConfig->GetBool(ShadyportSettings::Section,TEXT("VisualSoundEffects"),bSaved,GGameUserSettingsIni) && bSaved;
+                G.Action(EKeys::Enter);
+                Report(TEXT("visualSoundEffects"),bOn && !ShadyportSettings::VisualSoundEffects() &&
+                    GConfig->GetBool(ShadyportSettings::Section,TEXT("VisualSoundEffects"),bSaved,GGameUserSettingsIni) && !bSaved);
+            }
+            else Report(TEXT("visualSoundEffects"),false);
+        }},
+        {8.1f,[Shot](AShadyportGallery&){ Shot(TEXT("audio-accessibility")); }},
+        {8.6f,[Report](AShadyportGallery& G){
             G.Action(EKeys::Escape);
             Report(TEXT("closed"),!G.bSettings);
         }},
-        {8.2f,[](AShadyportGallery& G){ UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); }},
+        {9.f,[](AShadyportGallery& G){ UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); }},
     };
     for (const FStep& Step : Steps)
     {

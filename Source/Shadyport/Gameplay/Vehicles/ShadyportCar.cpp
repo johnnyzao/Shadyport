@@ -1,4 +1,5 @@
 #include "ShadyportCar.h"
+#include "ShadyportArc.h"
 #include "../ShadyportInteraction.h"
 #include "ShadyportRoadStep.h"
 #include "ShadyportRewind.h"
@@ -1421,14 +1422,20 @@ void AShadyportCar::Tick(float Dt)
     }
     Body->SetWorldLocationAndRotation(Origin,BodyAngle);
     auto* PC=GetWorld()->GetFirstPlayerController();
-    if (!Motor->GetSound() || !PC) return;
+    if (!PC) return;
+    // A client without an audio device must still see passing vehicles.
+    const bool Powered=Running() && Driver!=nullptr;
+    const float V=FMath::Min(K,1.f);
+    AudioLoad=FMath::FInterpTo(AudioLoad,Powered ? FMath::Abs(Gas) : 0.f,Dt,12.f);
+    const float Power=FMath::Clamp(V*4.f+AudioLoad,0.f,1.f);
+    const float Range=FMath::Lerp(6500.f,15000.f,Power);
+    if (Powered && FMath::Abs(Speed)>45.f)
+        FShadyportArc::Emit(*this,IsMotorcycle() ? EShadyportCue::Motorcycle : EShadyportCue::Car,GetActorLocation(),Range);
+    if (!Motor->GetSound()) return;
     FVector Listener,Front,Right;
     PC->GetAudioListenerPosition(Listener,Front,Right);
     const float Distance=FVector::Distance(Listener,GetActorLocation());
     const float Close=FMath::Clamp(1.f-Distance/3200.f,0.f,1.f);
-    const float V=FMath::Min(K,1.f);
-    const bool Powered=Running() && Driver!=nullptr;
-    AudioLoad=FMath::FInterpTo(AudioLoad,Powered ? FMath::Abs(Gas) : 0.f,Dt,12.f);
     // Fleet selection can replicate after BeginPlay. Rebind once per model change.
     if (AudioVariant!=FleetVariant)
     {
@@ -1487,9 +1494,6 @@ void AShadyportCar::Tick(float Dt)
     }
     const float Slide=FMath::Clamp((FMath::Abs(Slip)-7.f)/19.f,0.f,1.f);
     AudioSlide=FMath::FInterpTo(AudioSlide,Slide*FMath::Min(1.f,V*4.f),Dt,16.f);
-    // Short reach at idle, full projection on the move or under load.
-    const float Power=FMath::Clamp(V*4.f+AudioLoad,0.f,1.f);
-    const float Range=FMath::Lerp(6500.f,15000.f,Power);
     // Round the peak at closest approach. Smooth only propagation, so gear
     // changes and throttle transients keep their timing on every layer.
     const float TargetGain=(1.f-FMath::SmoothStep(.58f*Range,Range,Distance))/

@@ -1,4 +1,5 @@
 #include "ShadyportCharacter.h"
+#include "ShadyportArc.h"
 #include "ShadyportMaps.h"
 #include "Heists/Security/HeistSecurity.h"
 #include "Heists/ShadyportCaseWatch.h"
@@ -751,6 +752,35 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
+        // FootAudio only runs on the owning player. Use its grounded movement threshold.
+        if (GetNetMode()!=NM_DedicatedServer && ShadyportSettings::VisualSoundEffects())
+        {
+            const double Pace=GetVelocity().Size2D();
+            const auto* Movement=GetCharacterMovement();
+            const float Reach=bIsCrouched ? 450.f : Pace>=540. ? 1800.f : 1200.f;
+            const auto* Local=GetWorld()->GetFirstPlayerController();
+            const APawn* Listener=Local ? Local->GetPawn() : nullptr;
+            const FVector Here=GetActorLocation();
+            if (Pace>=45. && Listener && FVector::DistSquared(Here,Listener->GetActorLocation())<FMath::Square(Reach))
+            {
+                bool Grounded=Movement->IsMovingOnGround();
+                if (!Grounded && GetLocalRole()==ROLE_SimulatedProxy)
+                {
+                    // A remote pawn can move on replicated samples with local simulation disabled.
+                    TEnumAsByte<EMovementMode> Mode,GroundMode;
+                    uint8 Custom;
+                    Movement->UnpackNetworkMovementMode(GetReplicatedMovementMode(),Mode,Custom,GroundMode);
+                    Grounded=Mode==MOVE_Walking || Mode==MOVE_NavWalking;
+                    if (Mode==MOVE_None && FMath::Abs(GetVelocity().Z)<45.)
+                    {
+                        const FVector Below=Here-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+10.);
+                        Grounded=GetWorld()->LineTraceTestByChannel(Here,Below,ECC_WorldStatic,
+                            FCollisionQueryParams(SCENE_QUERY_STAT(ArcFooting),false,this));
+                    }
+                }
+                if (Grounded) FShadyportArc::Emit(*this,EShadyportCue::Steps,Here,Reach);
+            }
+        }
         UpdateRig(DeltaSeconds);
         return;
     }

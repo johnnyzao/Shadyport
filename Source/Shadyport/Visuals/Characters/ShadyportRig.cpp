@@ -1,4 +1,5 @@
 #include "ShadyportRewind.h"
+#include "ShadyportArc.h"
 #include "ShadyportShoulderCover.h"
 #include "ShadyportSCView.h"
 #include "ShadyportPlayerState.h"
@@ -931,6 +932,7 @@ void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQua
     if (!Listener) return;
     const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
     if (Distance>4900) return;
+    FShadyportArc::Emit(*this,EShadyportCue::Gunfire,GetActorLocation(),4900.f);
     const int32 Index=DesignIndex();
     const float Gain=.7f*ShadyportAccessories::Gain(ActiveKit())*(1-Distance/5000)*Shipyard::Designs[Index].ShotGain;
     if (auto* Cue=SnapTake(SnapShots,Index))
