@@ -314,6 +314,8 @@ public:
     UFUNCTION(NetMulticast,Unreliable) void RemotePulse(const TArray<FVector_NetQuantize>& EndPoints);
     double RemoteAt=-10;
     UFUNCTION(Client,Reliable) void ConfirmOpponent(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak,bool bRaven=false);
+    UFUNCTION(Client,Reliable) void ConfirmKnock();
+    void RecordKnock(const FShadyportKillCredit& Credit);
     UFUNCTION(Client,Reliable) void ResetView(FVector Place);
     // Struck by a car: the server launches the body, the owning client predicts the same launch.
     void Strike(const FVector& Launch);

@@ -95,6 +95,15 @@ try {
         } until ($done -eq 3)
         Start-Sleep -Seconds 2
         if (($Knock -or $Bleed) -and !(Select-String -LiteralPath (Join-Path $dir 'server.log') -Pattern 'SHADYPORT_KILLDOWN knocked=1')) { throw 'The victim was never knocked' }
+        if ($Knock -or $Bleed) {
+            # Exactly one knock cue, only for the player who knocked, and before the kill cue.
+            $heard=@{}
+            foreach ($role in $clients) {
+                $heard[$role]=@(Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'SHADYPORT_(KNOCK|KILL)_CUE' | ForEach-Object { $_.Matches[0].Groups[1].Value }) -join ','
+            }
+            if ($heard.first -ne 'KNOCK,KILL' -or $heard.second) { throw "Unexpected cues: first=$($heard.first) second=$($heard.second)" }
+            Write-Output 'PASS one knock cue and one kill cue, only for the player who knocked'
+        }
         Write-Output "PASS fatal headshot through smoke while blinded on both clients"
         return
     }

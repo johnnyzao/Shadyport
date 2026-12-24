@@ -1,5 +1,7 @@
 # Kill cue: bone
 
+**Retired on 24 December 2026:** the user chose the [knock and kill cues](../KnockKill/README.md). The game no longer plays this bank and the importer no longer covers it. The text below is history.
+
 Chosen by the user on 23 December 2026 (proposal Osso) to replace the [kill grunts](../KillGrunts/README.md), which felt out of place in the game. The bullet goes in, the skull cracks about 0.1 s later, shards scatter to both sides and two small ticks close the sound as the notes fall. It follows the [bone skull animation](../../../Interface/HUD/SafeBase/README.md).
 
 `Series13_Bone_A` and `Series13_Bone_B` alternate and are the same for every victim. Only the credited killer hears them, with the same delays and ducking as before.

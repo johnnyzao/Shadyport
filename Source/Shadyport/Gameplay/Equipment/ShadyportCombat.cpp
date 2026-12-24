@@ -226,7 +226,7 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
             RecordKill(*Other,Credit);
             if (!bPracticeTarget) ++KOs;
         }
-        else if (Other->Downed()) Other->DownCredit=Credit;
+        else if (Other->Downed()) Other->RecordKnock(Credit);
     }
     Other->ForceNetUpdate();
     if (!IsBot()) ConfirmOpponent(Other->Out(),Head,Result.Applied,Before.Armor-After.Armor,Before.Armor>0 && After.Armor==0);
@@ -236,6 +236,20 @@ void AShadyportCharacter::React_Implementation(FVector_NetQuantizeNormal Directi
     HurtAt=ReactAt=Clock();
     Reaction=Direction;
     if (IsLocallyControlled() && !IsBot() && HurtCue) UGameplayStatics::PlaySound2D(this,HurtCue,.58f);
+}
+void AShadyportCharacter::RecordKnock(const FShadyportKillCredit& Credit)
+{
+    DownCredit=Credit;
+    auto* Knocker=Credit.Killer.Get();
+    if (Knocker && Knocker!=this && !Knocker->IsBot()) Knocker->ConfirmKnock();
+}
+void AShadyportCharacter::ConfirmKnock_Implementation()
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillNet")))
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KNOCK_CUE local=%d"),int32(IsLocallyControlled()));
+    if (!bConfirmSound || !IsLocallyControlled()) return;
+    Feedback.Prepare();
+    Feedback.Announce(this,true);
 }
 void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak,bool bRaven)
 {
@@ -247,7 +261,7 @@ void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,i
         MarkerSeconds=.25f;
         if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillNet")))
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KILL_CUE count=%d atlas=%d raven=%d"),Feedback.Count,int32(Feedback.Sheet()!=nullptr),int32(bRaven));
-        if (bConfirmSound && IsLocallyControlled()) Feedback.Announce(this,bRaven);
+        if (bConfirmSound && IsLocallyControlled()) Feedback.Announce(this);
         return;
     }
     if (Damage<=0) return;

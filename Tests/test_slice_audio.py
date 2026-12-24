@@ -65,17 +65,17 @@ class SliceBank(unittest.TestCase):
         self.assertIn('Audio/Furniture/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
 
     def test_kill_cue(self):
-        """Two stereo takes, matching their packages and reachable from the code."""
+        """Two stereo takes of the knock and of the kill, matching their packages and reachable from the code."""
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Kill cue']
-        names = {'Series13_Bone_A', 'Series13_Bone_B'}
+        names = {f'Series13_{cue}_{take}' for cue in ('Knock', 'Kill') for take in 'AB'}
         self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, names)
         for row in rows:
             package = ROOT / row['Pacote Unreal']
             self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
             with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
                 self.assertEqual(clip.getparams()[:3], (2, 2, 48000))
-                self.assertEqual(clip.getnframes(), 64800)
+                self.assertEqual(clip.getnframes(), 62400)
                 pcm = clip.readframes(clip.getnframes())
                 self.assertEqual(pcm[:4] + pcm[-4:], bytes(8))
                 self.assertLess(max(abs(v) for v in memoryview(pcm).cast('h')), 32000)
@@ -83,7 +83,7 @@ class SliceBank(unittest.TestCase):
         feedback = (ROOT / 'Source/Shadyport/UI/ShadyportHitFeedback.cpp').read_text(encoding='utf-8')
         for name in names:
             self.assertIn(f'TEXT("{name}")', feedback)
-        self.assertIn('Audio/KillBone/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
+        self.assertIn('Audio/KnockKill/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
 
     def test_glass(self):
         """The glass that cracks and the glass that breaks: one sound per take, matching their packages."""

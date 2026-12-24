@@ -10,7 +10,7 @@ Source/render.py rebuilds both files from Source/skull.png, shield.png and note.
 
 ## History and sound
 
-**Kill cue since 23 December 2026:** the [bone cue](../../../Shared/Audio/KillBone/README.md) replaces the kill grunts, which had replaced the Safe. It keeps the times and ducking described here for the Safe. The gains are half, because it is stereo.
+**Kill cue since 24 December 2026:** the [knock and kill cues](../../../Shared/Audio/KnockKill/README.md) replace the bone cue, which had replaced the kill grunts and, before them, the Safe. It keeps the times and ducking described here for the Safe. The gains are half, because it is stereo.
 
 Approved by the player on 20 December 2026 in the comparison of the Duna bursts, option 05. The confirmation applies to every elimination attributed by the server. Knocking down or assisting does not trigger the effect. The sequence keeps the counter and always uses Base. The five variants Series13_2 to Series13_6 are reserved for Prestige, with no unlocking by streak.
 

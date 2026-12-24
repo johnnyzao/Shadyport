@@ -21,7 +21,7 @@ struct FShadyportHitFeedback
     void Prepare();
     void Reset();
     void Show(double Now,int32 Amount,bool HeadHit,bool Eliminated);
-    void Announce(UObject* Owner,bool bRaven=false);
+    void Announce(UObject* Owner,bool bKnock=false);
     FLinearColor Marker(bool Cleared,bool Headshot,const FLinearColor& Body) const
     {
         if (Cleared) return FLinearColor(1.f,.067f,.078f);

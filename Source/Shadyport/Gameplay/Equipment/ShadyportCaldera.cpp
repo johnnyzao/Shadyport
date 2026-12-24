@@ -583,7 +583,7 @@ void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source
             RecordKill(*this,Credit);
             if (!bPracticeTarget) ++Source->KOs;
         }
-        else if (Downed()) DownCredit=Credit;
+        else if (Downed()) RecordKnock(Credit);
     }
     if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(Out(),false,Before.HP+Before.Armor-After.HP-After.Armor,Before.Armor-After.Armor,Before.Armor>0 && After.Armor==0);
     ForceNetUpdate();
