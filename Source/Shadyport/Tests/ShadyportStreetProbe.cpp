@@ -104,7 +104,7 @@ void AShadyportGallery::StreetProbe()
             });
             Acts.Add([this,Expect]{
                 const auto Before=Read();
-                StreetKey(StreetFocus ? EKeys::Left : EKeys::Right);
+                StreetKey(StreetFocus ? EKeys::Right : EKeys::Left);
                 Expect(Before==Read() && bStreetPair,TEXT("looking saves nothing"));
             });
             Acts.Add([Shot]{ Shot(TEXT("pair-other"),true); });
@@ -117,7 +117,7 @@ void AShadyportGallery::StreetProbe()
             Acts.Add([Shot]{ Shot(TEXT("chosen"),true); });
             Acts.Add([this,Expect]{ StreetKey(EKeys::Escape); Expect(bStreetPair && StreetOther->IsVisible(),TEXT("back to both")); });
             Acts.Add([this,Expect]{
-                StreetKey(StreetFocus ? EKeys::Left : EKeys::Right);
+                StreetKey(StreetFocus ? EKeys::Right : EKeys::Left);
                 StreetKey(EKeys::Enter);
                 Expect(!bStreetPair && Street[Sex]==StreetFocus,TEXT("the other one"));
             });

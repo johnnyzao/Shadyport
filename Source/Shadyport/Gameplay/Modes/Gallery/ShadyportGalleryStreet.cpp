@@ -23,7 +23,8 @@ namespace StreetPage
     constexpr float Left=38.4f, Right=1241.6f, Bottom=676;
     // The two characters side by side, in centimetres, and the middle of the pair in the picture.
     constexpr double PairSide=42, PairMiddle=905;
-    double SideOf(int32 Card) { return Card ? PairSide : -PairSide; }
+    // Raven stands on the left and Hush on the right.
+    double SideOf(int32 Card) { return Card ? -PairSide : PairSide; }
     constexpr float IconY=160.6f, IconSide=44, IconStep=49.1f;
     constexpr float Grid=104, GridRight=567, HeadMid=144;
     constexpr float UndoW=110, UndoX=Right-UndoW, UndoY=621, TurnWide=84;
@@ -552,7 +553,7 @@ void AShadyportGallery::AimStreet(float Seconds)
     const double Across=StreetSection==Faces || StreetSection==StreetPage::Paint || !Page.Palettes.IsEmpty() ? 1030 : 960;
     const FView Portrait{195,Tall*.946,Tall*.938,30,Across};
     FView Pose{470,120*Part,98*Part,46,890};
-    if (bStreetPair) Pose={510,118,90,46,PairMiddle};
+    if (bStreetPair) Pose={510,118,83,46,PairMiddle};
     else if (InZone(StreetSection,Street,StreetArea))
     {
         const FZone& Zone=ZoneOf(Street,StreetArea);
@@ -689,7 +690,7 @@ bool AShadyportGallery::StreetKey(FKey Key)
         }
         else if (Key==EKeys::Left || Key==EKeys::Right || Key==EKeys::A || Key==EKeys::D)
         {
-            const int32 Card=Key==EKeys::Right || Key==EKeys::D;
+            const int32 Card=Key==EKeys::Left || Key==EKeys::A;
             if (Card!=StreetFocus) ShadyportSfx::Menu(this,EMenu::Move);
             FocusStreet(Card);
         }
@@ -940,7 +941,13 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
     };
     if (P.bStreetPair && P.WardrobeSet)
     {
-        // Only the one the player looks at is marked: gold around the feet and the key that opens the page.
+        // Both have their name at the feet. The one the player looks at also has gold around them and the key that opens the page.
+        for (int32 Card=0;Card<2;++Card)
+        {
+            FVector2D Feet;
+            if (!P.WardrobeSet->Project(AShadyportWardrobeSet::Mark+FVector(-46,SideOf(Card),0),Feet)) continue;
+            Say(Feet.X,Feet.Y+21,24,Capitals(Card ? ShadyportStreet::RavenName : ShadyportStreet::HushName),Card==P.StreetFocus ? White : Quiet,.5f,true,true);
+        }
         const FVector Stand=AShadyportWardrobeSet::Mark+FVector(0,SideOf(P.StreetFocus),0);
         TArray<FVector2f> Arc;
         for (int32 I=0;I<=24;++I)
@@ -956,7 +963,7 @@ int32 UShadyportGalleryUI::PaintStreet(const AShadyportGallery& P,const FGeometr
             D.Line(MoveTemp(Arc),Gold,3.f);
             const float Wide=ShadyportDrumMenu::FPen::Width(TEXT("Enter"),14.3f/ShadyportType::Fit(LabelFace));
             const float More=ShadyportDrumMenu::FPen::Width(ShadyportText::Show(TEXT("Customize")),14.25f/ShadyportType::Fit(LabelFace));
-            Key(Centre.X-(Wide+7+More)*.5f,FMath::Min(Centre.Y+20,Bottom+22),TEXT("Enter"),TEXT("Customize"),true);
+            Key(Centre.X-(Wide+7+More)*.5f,FMath::Min(Centre.Y+47,Bottom+22),TEXT("Enter"),TEXT("Customize"),true);
         }
         Key(Left,Bottom,TEXT("Esc"),TEXT("Back"),Hot(Left-8,Bottom-16,110,32));
         Curtain();

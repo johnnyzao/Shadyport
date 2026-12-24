@@ -65,7 +65,7 @@ private:
     UPROPERTY(Transient) TObjectPtr<class USkeletalMeshComponent> StreetOther;
     ShadyportStreet::FLook StreetOtherLook;
     bool bStreetPair=false;
-    int32 StreetFocus=0;            // 0 is Hush on the left, 1 is Raven on the right
+    int32 StreetFocus=0;            // 0 is Hush on the right, 1 is Raven on the left
     float StreetCut=-1;             // age of the set when the picture last went to black
     void OpenWardrobe();
     void PairStreet();

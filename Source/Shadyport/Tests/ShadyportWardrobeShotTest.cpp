@@ -131,7 +131,7 @@ struct FShadyportWardrobeShot
         const auto Kept=Read();
         const int32 First=P->StreetFocus;
         Shot(TEXT("both"));
-        P->StreetKey(First ? EKeys::Left : EKeys::Right);
+        P->StreetKey(First ? EKeys::Right : EKeys::Left);
         Test.TestTrue(TEXT("looking saves nothing"),P->bStreetPair && P->StreetFocus!=First && Read()==Kept);
         Shot(TEXT("both-other"));
         const auto Other=P->StreetOtherLook;
@@ -141,7 +141,7 @@ struct FShadyportWardrobeShot
         P->OpenStreetSection(3);
         P->StreetKey(EKeys::Escape);
         Test.TestTrue(TEXT("back to both"),P->bStreetPair && P->StreetOther->IsVisible() && P->StreetOtherLook==Kept);
-        P->StreetKey(First ? EKeys::Right : EKeys::Left);
+        P->StreetKey(First ? EKeys::Left : EKeys::Right);
         P->StreetKey(EKeys::Enter);
         Test.TestTrue(TEXT("the first enters again"),!P->bStreetPair && P->Street==Kept && Read()==Kept);
         Shot(TEXT("chosen"));
