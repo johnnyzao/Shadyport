@@ -55,13 +55,13 @@ namespace ShadyportRules
     struct DamagePoint { double Metres, Head, Upper; };
     // Head/upper knots in metres. See Docs/Identity/Damage-Distance.md for TTK thresholds.
     inline constexpr DamagePoint MK4ACurve[]={{50,32,26},{75,29,23},{100,26,21},{150,23,18}};
-    inline constexpr DamagePoint PX9SCurve[]={{45,13.5,10}}; // Preserve the original unrounded damage at range.
-    inline constexpr DamagePoint KA47Curve[]={{50,32,26},{75,30,24},{100,28,22},{150,25,19}};
-    inline constexpr DamagePoint MX7Curve[]={{20,21,14},{35,16,10},{50,12,7},{75,9,5},{100,8,5}};
-    inline constexpr DamagePoint VX9Curve[]={{20,18,12},{35,13,8},{50,10,6},{75,8,4},{100,7,4}};
+    inline constexpr DamagePoint PX9SCurve[]={{45,13.5,10}}; // Strong up close, support damage at range.
+    inline constexpr DamagePoint KA47Curve[]={{50,36,29},{75,32,24},{100,28,22},{150,25,19}};
+    inline constexpr DamagePoint MX7Curve[]={{20,26,18},{35,18,11},{50,12,7},{75,9,5},{100,8,5}};
+    inline constexpr DamagePoint VX9Curve[]={{20,22,15},{35,14,9},{50,10,6},{75,8,4},{100,7,4}};
 
-    // The head loses half by 60 m, the body keeps 80% at 100 m.
-    inline constexpr DamagePoint DesertHawkCurve[]={{40,71,48},{60,45,44.8},{100,45,38.4}};
+    // The head drops to 45 by 60 m, the body keeps 80% at 100 m.
+    inline constexpr DamagePoint DesertHawkCurve[]={{40,57,38},{60,45,35.5},{100,45,30.4}};
 
     struct DamageProfile
     {
@@ -100,14 +100,14 @@ namespace ShadyportRules
     // Shipyard design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
         {{35,30,22},40,150,18./30.,0,MK4ACurve,sizeof(MK4ACurve)/sizeof(DamagePoint)},    // MK4-A · automatic rifle
-        {{16,12,9},18,45,10./12.,0,PX9SCurve,sizeof(PX9SCurve)/sizeof(DamagePoint)},    // PX9-S · pistol
+        {{28,20,15},18,45,10./20.,0,PX9SCurve,sizeof(PX9SCurve)/sizeof(DamagePoint)},    // PX9-S · pistol
         {{15,14,10},8,20,0.,110},      // R-880 · eight pellets
         {{150,95,62},50,150,1.},  // AWX · precision rifle
-        {{35,28,21},45,150,19./28.,0,KA47Curve,sizeof(KA47Curve)/sizeof(DamagePoint)},    // KA-47 · automatic rifle (KA-47, 400 rpm)
-        {{24,17,13},15,100,5./17.,0,MX7Curve,sizeof(MX7Curve)/sizeof(DamagePoint)},    // MX7 · compact automatic
+        {{40,33,25},45,150,19./33.,0,KA47Curve,sizeof(KA47Curve)/sizeof(DamagePoint)},    // KA-47 · automatic rifle (KA-47, 400 rpm)
+        {{29,21,16},15,100,5./21.,0,MX7Curve,sizeof(MX7Curve)/sizeof(DamagePoint)},    // MX7 · compact automatic
         {{9,7,5},10,20,0.,65},        // GR-12 · eight pellets capped per target
-        {{21,15,11},12,100,4./15.,0,VX9Curve,sizeof(VX9Curve)/sizeof(DamagePoint)}, // VX-9 · compact automatic (VX-9, 1000 rpm)
-        {{90,48,34},25,100,38.4/48.,0,DesertHawkCurve,sizeof(DesertHawkCurve)/sizeof(DamagePoint)} // Desert Hawk · heavy pistol (Desert Hawk)
+        {{25,18,13},12,100,4./18.,0,VX9Curve,sizeof(VX9Curve)/sizeof(DamagePoint)}, // VX-9 · compact automatic (VX-9, 1000 rpm)
+        {{71,38,27},25,100,30.4/38.,0,DesertHawkCurve,sizeof(DesertHawkCurve)/sizeof(DamagePoint)} // Desert Hawk · heavy pistol (Desert Hawk)
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)

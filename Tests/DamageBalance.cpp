@@ -11,8 +11,8 @@ int main()
 {
     using namespace ShadyportRules;
     constexpr int expected[][3]={
-        {35,30,22},{16,12,9},{15,14,10},{150,95,62},
-        {35,28,21},{24,17,13},{9,7,5},{21,15,11},{90,48,34}};
+        {35,30,22},{28,20,15},{15,14,10},{150,95,62},
+        {40,33,25},{29,21,16},{9,7,5},{25,18,13},{71,38,27}};
     constexpr int models=sizeof(Designs)/sizeof(Designs[0]);
     static_assert(models>=8 && models<=sizeof(expected)/sizeof(expected[0]));
     constexpr int armorLevels[]={0,25,33,50,67,75,100};
@@ -38,7 +38,7 @@ int main()
     assert(ShadyportCheckFalloff());
     for (double metres : {18.,45.,200.})
     {
-        constexpr int close[]={16,12,9}, distant[]={14,10,8};
+        constexpr int close[]={28,20,15}, distant[]={14,10,8};
         for (int zone=0;zone<3;++zone)
         {
             DamageEvent shot;
@@ -46,7 +46,7 @@ int main()
             assert(DamageProfile::Round(shot.Total)==(metres==18. ? close : distant)[zone]);
         }
     }
-    constexpr int knots[][4]={{0,40,35,30},{4,45,35,28},{5,15,24,17},{7,12,21,15},{2,8,15,14},{6,10,9,7}};
+    constexpr int knots[][4]={{0,40,35,30},{4,45,40,33},{5,15,29,21},{7,12,25,18},{2,8,15,14},{6,10,9,7}};
     for (const auto& k:knots)
         for (int zone=0;zone<2;++zone)
         {
@@ -71,10 +71,10 @@ int main()
             return 10.;
         };
         const double mk4a=elapsed(4,ShadyportFps::MK4AInterval);
-        const double mx7=elapsed(6,ShadyportFps::MX7Interval);
+        const double mx7=elapsed(5,ShadyportFps::MX7Interval);
         const double gr12=elapsed(2,ShadyportFps::GR12Interval);
         assert(gr12>=.25 && gr12<=.25+1.0/fps+1e-9);
-        assert(fps<60 ? mx7<=mk4a : mx7<mk4a);
+        assert(mx7<mk4a);
         assert(elapsed(8,ShadyportFps::MX7Interval)>mk4a);
     }
     assert(ShadyportFps::PX9SInterval==.050);
@@ -128,6 +128,20 @@ int main()
             slow.Update(20.+n*.46,8,0.);
             assert(std::abs(slow.Fire(20.+n*.46,8,true,false,0.,ShadyportFps::DesertHawkInterval)-.70)<1e-9);
         }
+        // Ten held shots: the MK4-A stays easy to hold and the KA-47 climbs twice as much.
+        const auto burst=[](int design,double interval)
+        {
+            ShadyportFps::FVerticalRecoil held;
+            double rise=0.;
+            for (int n=0;n<10;++n)
+            {
+                held.Update(30.+n*interval,design,0.,true);
+                rise+=held.Fire(30.+n*interval,design,true,false,0.,interval);
+            }
+            return rise;
+        };
+        assert(std::abs(burst(0,ShadyportFps::MK4AInterval)-1.40)<1e-9);
+        assert(std::abs(burst(4,ShadyportFps::KA47Interval)-2.80)<1e-9);
         ShadyportFps::FVerticalRecoil awx;
         assert(std::abs(awx.Fire(1.,3,true,false,0.,.82)-2.20)<1e-9);
     }

@@ -82,7 +82,7 @@ struct FShadyportAimPoseTest
     static void CheckRecoil(AShadyportCharacter& Runner,APlayerController& PC,double Now)
     {
         static constexpr int32 Models[]={0,4,5,7,1,8,2,6,3};
-        static constexpr double ExpectedPeak[]={2.24,1.82,1.26,1.40,.14,.70,1.10,1.45,2.20};
+        static constexpr double ExpectedPeak[]={1.40,2.80,1.26,1.40,.14,.70,1.10,1.45,2.20};
         static int32 Index=0,Phase=0;
         static double At=0,Peak=0,Yaw=0;
         static bool Ok=true;

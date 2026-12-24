@@ -5,7 +5,7 @@
 namespace ShadyportFps
 {
     // Degrees after each shot at full climb, in Shipyard design order.
-    inline constexpr double Climb[]={.32,.35,1.10,2.20,.26,.18,1.45,.20,.70};
+    inline constexpr double Climb[]={.20,.35,1.10,2.20,.40,.18,1.45,.20,.70};
 
     // The Desert Hawk climbs harder from the third shot. A pause as long as its old cadence resets it.
     inline constexpr int HawkDesign=8;

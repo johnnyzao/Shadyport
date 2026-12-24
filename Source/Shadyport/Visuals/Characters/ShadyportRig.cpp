@@ -194,10 +194,11 @@ void AShadyportCharacter::ServerSwap_Implementation()
 {
     if (Utility) { ServerUtility_Implementation(0); return; }
     if (const auto* Shop=FShadyportBlockShop::For(*this); Shop && !Shop->bLab) return;
-    if (!OnFootNow() || HasCase() || ReloadUntil || SwapLocked()) return;
+    if (!OnFootNow() || HasCase() || SwapLocked()) return;
     if (const auto* PC=Cast<AShadyportPlayerController>(GetController()); PC && PC->FieldReady() &&
         !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : SidearmDesign)) return;
     TickDrawClock(0.f);
+    CancelReload();
     bCompact=!bCompact;
     bHolstered=false;
     SwapReady=Clock()+.47;
@@ -210,13 +211,14 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
     if (const auto* S=FShadyportBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
     // Choosing a weapon puts the utility away, ready or recharging, and always draws the weapon.
     const bool bStow=Utility!=0;
-    if (Choice>=Shipyard::Count || !OnFootNow() || HasCase() || ReloadUntil || (!bStow && SwapLocked())) return;
+    if (Choice>=Shipyard::Count || !OnFootNow() || HasCase() || (!bStow && SwapLocked())) return;
     if (bStow) ServerUtility_Implementation(0);
     else TickDrawClock(0.f);
     {
         if (!bStow && Choice==DesignIndex())
         {
             if (!bToggle && !bHolstered) return;
+            CancelReload();
             bHolstered=!bHolstered;
             if (bHolstered) { bAimPose=false; EndAim(); }
             else
@@ -227,6 +229,7 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             ForceNetUpdate();
             return;
         }
+        CancelReload();
         bCompact=Shipyard::IsPistol(Choice);
         (bCompact ? SidearmDesign : PrimaryDesign)=Choice;
         int32& Loaded=bCompact ? SpareCharge : Charge;
@@ -243,6 +246,12 @@ void AShadyportCharacter::ServerPendant_Implementation()
     if (!OnFootNow() || HasCase()) return;
     Pendant=(Pendant+1)%UE_ARRAY_COUNT(Shipyard::Tags);
     ForceNetUpdate();
+}
+// Another weapon, the holster or a grenade cuts the reload short. The rounds move only at its end, so none are lost.
+void AShadyportCharacter::CancelReload()
+{
+    ReloadUntil=0;
+    bReloadChain=false;
 }
 bool AShadyportCharacter::CanBreakReload() const
 {
@@ -514,6 +523,10 @@ void AShadyportCharacter::UpdateRig(float Dt)
     // A shot that interrupts a supply needs the weapon in the hand at once, without the draw.
     if (bWorldGesture && bJustShot && !Gesture.Visible() && (bSupplyShown || Unlock.Start>=0. || ShadyportConsume::ShotCancels(Consuming)))
         Gesture.Initialized=false;
+    // A reload pauses this gesture. Cut short by another weapon, it resumes from the one still in the hand,
+    // which goes back to the holster instead of vanishing.
+    if (bWorldGesture && !Gesture.Initialized && LastPose>=0 && LastPose<8 && LastPose%4==2 && Models.IsValidIndex(LastModel))
+        Gesture.Tick(LastModel,0.);
     const auto Beat=ShadyportConsume::GestureBeat(Consuming,ConsumeStart,ConsumeEnd,Now);
     const bool bPutAway=Consuming && !bJustShot && Now<ConsumeEnd && Beat!=ShadyportConsume::EBeat::Draw &&
         (Beat==ShadyportConsume::EBeat::Stow || Now-(Local ? LastShotAt : RemoteAt)<=ShadyportConsume::ShotPause(Consuming));

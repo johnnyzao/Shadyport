@@ -538,7 +538,7 @@ def exercise_ammo(probe, capture):
     print("PASS / ammo: icons, stacks, transfer and administrator menu", flush=True)
 
 
-MAGAZINES = (30, 12, 6, 1, 30, 24, 12, 24)
+MAGAZINES = (30, 12, 6, 1, 30, 32, 12, 32)
 if 'TEXT("Desert Hawk")' in (ROOT / "Source/Shadyport/Gameplay/Equipment/ShadyportShipyard.h").read_text(encoding="utf-8"):
     MAGAZINES += (7,)
 

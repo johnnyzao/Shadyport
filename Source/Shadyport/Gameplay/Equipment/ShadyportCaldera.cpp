@@ -101,7 +101,7 @@ namespace
     {
         const auto* GS=P.GetWorld()->GetGameState<AShadyportGameState>();
         return GS && GS->Elapsed()>=0 && P.GetController() && P.OnFootNow()
-            && !P.HasCase() && !Civilian(P) && !P.ReloadUntil && !P.UseStart;
+            && !P.HasCase() && !Civilian(P) && !P.UseStart;
     }
     bool Clear(UWorld* W,FVector From,FVector To)
     {
@@ -215,6 +215,7 @@ void AShadyportCharacter::ServerUtility_Implementation(uint8 Slot)
     PreparedUtility=HeldUtility=0;
     HoldStarted=-1.;
     UtilitySwitch=Now;
+    if (Slot) CancelReload();
     Utility=Slot;
     SwapReady=EquipUntil=Now+.25;
     ForceNetUpdate();

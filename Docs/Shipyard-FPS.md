@@ -45,7 +45,7 @@ Each weapon has its own magazine and spends bullets from the backpack (19/12/202
 | Type | Weapons | Magazine | Stack in the backpack |
 | --- | --- | --- | --- |
 | Rifle | KA-47, MK4-A | 30 | 120 |
-| SMG | MX7, VX-9 | 24 | 144 |
+| SMG | MX7, VX-9 | 32 | 144 |
 | Pistol | PX9-S (semi-automatic, 50 ms) | 12 | 60 |
 | Pistol | Desert Hawk (shot by shot, 225 ms) | 7 | 60 |
 | Shotgun | GR-12 (semi-automatic, 250 ms) | 12 | 24 |

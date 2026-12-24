@@ -437,6 +437,7 @@ private:
     void UpdateRig(float Dt);
     void PlayReloadAudio(int32 Design,float Phase,float Seconds);
     void StopReloadAudio();
+    void CancelReload();
     void PlayPumpAudio(int32 Design); // INDEX_NONE cuts it.
     void EmitPulse();
     uint16 TraceAttempt(FRotator View,float Third,float ShoulderAim,float Side,int32 Sequence,bool Visual,uint16 Seen=0);

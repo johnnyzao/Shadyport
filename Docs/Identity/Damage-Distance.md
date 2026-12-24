@@ -15,11 +15,11 @@ Each pair gives head/upper body in points. The upper body joins torso and arms, 
 | Model | Initial plateau | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
 |---|---|---|---|---|---|---|---|
 | MK4-A | 35/30 up to 40 m | 35/30 | 35/30 | 32/26 | 29/23 | 26/21 | 23/18 |
-| KA-47 | 35/28 up to 45 m | 35/28 | 35/28 | 32/26 | 30/24 | 28/22 | 25/19 |
-| MX7 | 24/17 up to 15 m | 21/14 | 16/10 | 12/7 | 9/5 | 8/5 | 8/5 |
-| VX-9 | 21/15 up to 12 m | 18/12 | 13/8 | 10/6 | 8/4 | 7/4 | 7/4 |
+| KA-47 | 40/33 up to 45 m | 40/33 | 40/33 | 36/29 | 32/24 | 28/22 | 25/19 |
+| MX7 | 29/21 up to 15 m | 26/18 | 18/11 | 12/7 | 9/5 | 8/5 | 8/5 |
+| VX-9 | 25/18 up to 12 m | 22/15 | 14/9 | 10/6 | 8/4 | 7/4 | 7/4 |
 
-The MK4-A favours close combat. The KA-47 has less spread and at 150 m needs four head hits against five for the MK4-A. The MX7 saves ammunition and has the advantage on the torso at 35 m. The VX-9 recovers faster from a miss and kills with five head shots in 240 ms up close. At 35 m both already lose on the torso against the rifles.
+Tuning of 24 December 2026, asked by the user after a match: the KA-47 hits harder and climbs twice as much as the MK4-A, which is the easy rifle to hold. The KA-47 stays at 33 on the torso, below the 34 that would kill in three shots without a vest. The SMGs win up close against both rifles, the PX9-S hits hard up close and keeps its old damage from 45 m, and the Desert Hawk lost about a fifth of its damage up close in every zone, with the far headshot kept at 45. The MX7 saves ammunition and has the advantage on the torso at 35 m. The VX-9 recovers faster from a miss and kills with four head shots in 180 ms up close. At 35 m both already lose on the torso against the rifles.
 
 ## Shotguns
 
@@ -34,7 +34,7 @@ Damage per pellet was lowered so that a full hit keeps the previous total. Six p
 
 ## Secondary and precision
 
-The semi-automatic PX9-S fires every 50 ms. Up to 18 m it deals 16 damage to the head, 12 to the torso and 9 to the legs. Damage decreases linearly up to 45 m, where it stays at 13.5/10/7.5 before rounding (14/10/8 per shot). The AWX keeps 150/95 over its whole range. One bullet to the head eliminates without a vest. The mandatory reload between shots lasts 2.8 s and rules out using the 820 ms interval as the real time of a second impact.
+The semi-automatic PX9-S fires every 50 ms. Up to 18 m it deals 28 damage to the head, 20 to the torso and 15 to the legs. Damage decreases linearly up to 45 m, where it stays at 13.5/10/7.5 before rounding (14/10/8 per shot). The AWX keeps 150/95 over its whole range. One bullet to the head eliminates without a vest. The magazine holds five bullets and the bolt is worked between shots, so the second impact comes 1.5 s after the first. Changing the empty magazine takes 2.8 s.
 
 ## Verification
 
@@ -49,28 +49,28 @@ R-880 and GR-12 require a new press per shot, as do the PX9-S and AWX. The GR-12
 | Weapon | Interval | 5 m | 12 m | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | MK4-A | 146 ms | 4 / 438 | 4 / 438 | 4 / 438 | 4 / 438 | 4 / 438 | 5 / 584 | 5 / 584 | 6 / 730 |
-| PX9-S | 50 ms | 9 / 400 | 9 / 400 | 9 / 400 | 10 / 450 | 10 / 450 | 10 / 450 | 10 / 450 | 10 / 450 |
+| PX9-S | 50 ms | 5 / 200 | 5 / 200 | 6 / 250 | 8 / 350 | 10 / 450 | 10 / 450 | 10 / 450 | 10 / 450 |
 | R-880 | 720 ms | 1 / 0 | 2 / 720 | — | — | — | — | — | — |
 | AWX | 820 ms | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ | 2 / 820∗ |
 | KA-47 | 150 ms | 4 / 450 | 4 / 450 | 4 / 450 | 4 / 450 | 4 / 450 | 5 / 600 | 5 / 600 | 6 / 750 |
-| MX7 | 70 ms | 6 / 350 | 6 / 350 | 8 / 490 | 10 / 630 | 15 / 980 | 20 / 1330 | 20 / 1330 | 20 / 1330 |
+| MX7 | 70 ms | 5 / 280 | 5 / 280 | 6 / 350 | 10 / 630 | 15 / 980 | 20 / 1330 | 20 / 1330 | 20 / 1330 |
 | GR-12 | 250 ms | 2 / 250 | 3 / 500 | — | — | — | — | — | — |
-| Desert Hawk | 225 ms | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 |
-| VX-9 | 60 ms | 7 / 360 | 7 / 360 | 9 / 480 | 13 / 720 | 17 / 960 | 25 / 1440∗ | 25 / 1440∗ | 25 / 1440∗ |
+| Desert Hawk | 225 ms | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 3 / 450 | 4 / 675 | 4 / 675 |
+| VX-9 | 60 ms | 6 / 300 | 6 / 300 | 7 / 360 | 12 / 660 | 17 / 960 | 25 / 1440 | 25 / 1440 | 25 / 1440 |
 
 ### 100 health and 100 vest
 
 | Weapon | Interval | 5 m | 12 m | 20 m | 35 m | 50 m | 75 m | 100 m | 150 m |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | MK4-A | 146 ms | 7 / 876 | 7 / 876 | 7 / 876 | 7 / 876 | 8 / 1022 | 9 / 1168 | 10 / 1314 | 12 / 1606 |
-| PX9-S | 50 ms | 17 / 800∗ | 17 / 800∗ | 17 / 800∗ | 19 / 900∗ | 20 / 950∗ | 20 / 950∗ | 20 / 950∗ | 20 / 950∗ |
+| PX9-S | 50 ms | 10 / 450 | 10 / 450 | 11 / 500 | 15 / 700∗ | 20 / 950∗ | 20 / 950∗ | 20 / 950∗ | 20 / 950∗ |
 | R-880 | 720 ms | 2 / 720 | 3 / 1440 | — | — | — | — | — | — |
 | AWX | 820 ms | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ | 3 / 1640∗ |
-| KA-47 | 150 ms | 8 / 1050 | 8 / 1050 | 8 / 1050 | 8 / 1050 | 8 / 1050 | 9 / 1200 | 10 / 1350 | 11 / 1500 |
-| MX7 | 70 ms | 12 / 770 | 12 / 770 | 15 / 980 | 20 / 1330 | 29 / 1960∗ | 40 / 2730∗ | 40 / 2730∗ | 40 / 2730∗ |
+| KA-47 | 150 ms | 7 / 900 | 7 / 900 | 7 / 900 | 7 / 900 | 7 / 900 | 9 / 1200 | 10 / 1350 | 11 / 1500 |
+| MX7 | 70 ms | 10 / 630 | 10 / 630 | 12 / 770 | 19 / 1260 | 29 / 1960 | 40 / 2730∗ | 40 / 2730∗ | 40 / 2730∗ |
 | GR-12 | 250 ms | 4 / 750 | 5 / 1000 | — | — | — | — | — | — |
-| Desert Hawk | 225 ms | 5 / 900 | 5 / 900 | 5 / 900 | 5 / 900 | 5 / 900 | 5 / 900 | 6 / 1125 | 6 / 1125 |
-| VX-9 | 60 ms | 14 / 780 | 14 / 780 | 17 / 960 | 25 / 1440∗ | 34 / 1980∗ | 50 / 2940∗ | 50 / 2940∗ | 50 / 2940∗ |
+| Desert Hawk | 225 ms | 6 / 1125 | 6 / 1125 | 6 / 1125 | 6 / 1125 | 6 / 1125 | 6 / 1125 | 7 / 1350 | 7 / 1350 |
+| VX-9 | 60 ms | 12 / 660 | 12 / 660 | 14 / 780 | 23 / 1320 | 34 / 1980∗ | 50 / 2940∗ | 50 / 2940∗ | 50 / 2940∗ |
 
 ## Validation of 20 December 2026
 

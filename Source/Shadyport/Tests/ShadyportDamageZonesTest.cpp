@@ -466,8 +466,8 @@ struct FShadyportDamageTest
         Target->Armor=0; // TestZone spawns wear a vest, these checks measure unarmoured damage.
         // Independent expected HP deltas in documentation order: head, chest, both arms, legs.
         constexpr int Expected[][5]={
-            {35,30,30,30,22},{16,12,12,12,9},{15,14,14,14,10},{150,95,95,95,62},
-            {35,28,28,28,21},{24,17,17,17,13},{9,7,7,7,5},{21,15,15,15,11},{90,48,48,48,34}
+            {35,30,30,30,22},{28,20,20,20,15},{15,14,14,14,10},{150,95,95,95,62},
+            {40,33,33,33,25},{29,21,21,21,16},{9,7,7,7,5},{25,18,18,18,13},{71,38,38,38,27}
         };
         int Passed=0;
         for (const float Half : {92.f,ShadyportLocomotion::CrouchHalfHeight})
@@ -631,7 +631,7 @@ struct FShadyportDamageTest
         GS->StartSeconds=SavedStart;
         // Distance falloff measured from the shooter to each contact.
         struct FRange { int Profile; double Metres; bool Head; int Expected; };
-        constexpr FRange Ranges[]={{0,15,true,35},{5,50,true,12},{0,150,true,23},{0,100,false,21},{3,100,true,150},{2,30,false,0},{5,5,false,17},{7,5,false,15},{5,150,false,5},{7,150,false,4}};
+        constexpr FRange Ranges[]={{0,15,true,35},{5,50,true,12},{0,150,true,23},{0,100,false,21},{3,100,true,150},{2,30,false,0},{5,5,false,21},{7,5,false,18},{5,150,false,5},{7,150,false,4}};
         for (const FRange& R : Ranges)
         {
             Source->PrimaryDesign=R.Profile;

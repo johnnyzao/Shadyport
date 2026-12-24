@@ -59,8 +59,8 @@ namespace
         // is at 16.6 m, the sides at ~16.75 m and the head near 17 m.
         // Shotgun pellets are random at that range, so both only appear up close, where all eight land.
         // Include both the camera ray and the sight line from the eyes.
-        constexpr int Values[][5]={{35,30,30,30,22},{16,12,12,12,9},{},
-            {100,95,95,95,62},{35,28,28,28,21},{23,16,16,16,12},{},{19,13,13,13,10},{55,36,36,36,26}};
+        constexpr int Values[][5]={{35,30,30,30,22},{28,20,20,20,15},{},
+            {100,95,95,95,62},{40,33,33,33,25},{28,20,20,20,15},{},{23,16,16,16,12},{71,38,38,38,27}};
         for (int Model=0;Model<9;++Model)
             if (Model!=2 && Model!=6)
             for (int Zone=0;Zone<5;++Zone) Out.Add(FDamageCase{Model,Zone,Values[Model][Zone]});

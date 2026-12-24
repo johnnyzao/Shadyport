@@ -20,8 +20,8 @@ namespace ShadyportFps
     inline constexpr FMatchSlot Compact{1.05};
 
     // Most rounds each design holds, in the order of Shipyard::Designs. Rifles 30, pistols 12 and 7, pump shotgun 6,
-    // drum shotgun 12, sniper 1 and SMGs 24. The calibre of each one is ShadyportFieldGrid::AmmoOf.
-    inline constexpr int32 Magazines[]={30,12,6,1,30,24,12,24,7};
+    // drum shotgun 12, sniper 1 and SMGs 32. The calibre of each one is ShadyportFieldGrid::AmmoOf.
+    inline constexpr int32 Magazines[]={30,12,6,1,30,32,12,32,7};
     inline constexpr int32 Magazine(int32 Design) { return Magazines[Design]; }
     inline constexpr const FMatchSlot& MatchSlot(bool bCompact) { return bCompact ? Compact : Primary; }
 

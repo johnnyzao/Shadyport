@@ -7,14 +7,14 @@ The values below are Shadyport balance decisions for characters with 100 health 
 | Model | Profile | Head | Upper body | Legs | Contacts per event |
 | --- | --- | ---: | ---: | ---: | ---: |
 | MK4-A | Conventional rifle | 35 | 30 | 22 | 1 |
-| PX9-S | Support pistol | 16 | 12 | 9 | 1 |
+| PX9-S | Support pistol | 28 | 20 | 15 | 1 |
 | R-880 | Conventional shotgun | 15 | 14 | 10 | up to 8 |
 | AWX | Conventional sniper | 150 | 95 | 62 | 1 |
-| KA-47 | Automatic rifle, 400 rounds/min | 35 | 28 | 21 | 1 |
-| MX7 | Conventional SMG | 24 | 17 | 13 | 1 |
+| KA-47 | Automatic rifle, 400 rounds/min | 40 | 33 | 25 | 1 |
+| MX7 | Conventional SMG | 29 | 21 | 16 | 1 |
 | GR-12 | Semi-automatic shotgun | 9 | 7 | 5 | up to 8 |
-| VX-9 | Suppressed SMG, 1000 rounds/min | 21 | 15 | 11 | 1 |
-| Desert Hawk | Heavy pistol | 90 | 48 | 34 | 1 |
+| VX-9 | Suppressed SMG, 1000 rounds/min | 25 | 18 | 13 | 1 |
+| Desert Hawk | Heavy pistol | 71 | 38 | 27 | 1 |
 
 Each trajectory that hits a character contributes the value of its zone. The server adds up per character and issues a single confirmation. With eight contacts on the torso at point-blank range, the R-880 reaches the ceiling of 110 and the GR-12 adds up to 56. The GR-12 ceiling is 65. One contact on the head is enough for the confirmation to indicate a headshot. The confirmation uses the actual loss of vest and health. The X on the crosshair always keeps the size and thickness of the white cross. It turns orange on headshots and red on the shot that eliminates the opponent, even if it hits the head. Damage absorbed by the vest appears in blue and damage to health in white. When the same shot depletes the vest and takes health, the two values appear separated by a plus sign, first the vest and then the health. An exact break shows only the blue number. The sound priority stays the same.
 
@@ -24,7 +24,7 @@ The server preserves the restrictions on teams, initial protection and civilian 
 
 The [damage by distance identity](Identity/Damage-Distance.md) sets the curves, the shotgun spread and the time to kill with and without a vest.
 
-The Desert Hawk (tuning of 21 December 2026) fires at most every 225 ms, with 7 rounds in the magazine. To the head it takes 90 up to 25 m and drops to 45 at 60 m, a value it keeps from there on. To the torso and legs it keeps its damage up to 40 m and drops to 80% at 100 m. Without a vest, two headshots are needed up to about 55 m and three further away. To the torso three are needed, in 450 ms at the maximum rate. The recoil rises from the third consecutive shot.
+The Desert Hawk (tuning of 21 December 2026, all zones lowered on 24 December) fires at most every 225 ms, with 7 rounds in the magazine. To the head it takes 71 up to 25 m and drops to 45 at 60 m, a value it keeps from there on. To the torso and legs it keeps its damage up to 40 m and drops to 80% at 100 m. Without a vest, two headshots are needed up to about 52 m and three further away. To the torso three are needed, in 450 ms at the maximum rate, and four from about 76 m. With a full vest six are needed. The recoil rises from the third consecutive shot.
 
 ## Pre-V2 references for future models
 

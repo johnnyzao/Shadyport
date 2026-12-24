@@ -1146,7 +1146,7 @@ extern "C" int RunTests()
     CHECK(game.Drop(18));
     CHECK(AfterHit(100,true,false,93)==100);
     CHECK(AfterHit(100,false,true,60)==100);
-    CHECK(AfterHit(100,false,false,Designs[1].At(HitZone::Upper))==88); // PX9-S: 12 damage at close range.
+    CHECK(AfterHit(100,false,false,Designs[1].At(HitZone::Upper))==80); // PX9-S: 20 damage at close range.
     CHECK(AfterHit(100,false,false,Designs[0].At(HitZone::Upper))==70);
     CHECK(AfterHit(20,false,false,31)==0);
     CHECK(AfterHit(0,false,false,35)==0);
