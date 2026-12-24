@@ -1,36 +1,65 @@
 ---
 name: shadyport-character
-description: Create or integrate a complete playable character in Shadyport, male or female, from the local references and the Humanoit base to Blender, Wardrobe and matches in Unreal. For independent options on an existing character use shadyport-customization.
+description: Create, reshape, lighten, dress, repair or import a Shadyport character body, male or female, with the approved method of Raven 08 and Hush - our own base sculpted by a table of numbers, a light skin of about 9 000 triangles with baked detail, clothes that replace the skin they hide, one game mesh of up to 12 388 triangles. Use for a new character, new body proportions, a new head or face type, a mesh that is too heavy, skin through clothes, broken armpits, or a body that looks different in the game than in Blender. For hair and beards use shadyport-hair, for choices on an existing character shadyport-customization.
 ---
 
 # Shadyport characters
 
-Start in the root with Shadyport.uproject. Read AGENTS.md, the rules of the areas involved and Assets/Characters/Models/Street/README.md. Consult EvelynMercer.json as an identity example. Distinguish creation, revision of a copy and integration of an approved model. Resume at the first missing phase. Respect the last approval, the scope and the open windows.
+Two characters exist, Raven (`SK_Model_F`) and Hush (`SK_Model_M`). Both came out of this method and the user approved both. Every character made here ends as **one skinned mesh of up to 12 388 triangles, dressed**, on the skeleton all characters share. Earlier methods are gone. Do not look for them in the Git history.
 
-## Prepare the run
+Apply the [project rules](../../../AGENTS.md). Hair and beards belong to [shadyport-hair](../shadyport-hair/SKILL.md), the other half of this system: it reads the head from the dressed scene made here. Skins, scars, tattoos and saved choices belong to [shadyport-customization](../shadyport-customization/SKILL.md). Speak to the user in European Portuguese.
 
-First look for the existing identity, references and versions. Use the civil name, the nickname and a persistent ID independent of the appearance. Keep unknown fields of an existing identity. Do not invent a story. For a new character also check collisions in the catalogue. Run from the root with Python and Pillow. Example for a male base, replacing the values with those of the task.
+## Read before you start
 
-~~~powershell
-$tools = '.agents/skills/shadyport-character/scripts'
-python "$tools/character.py" init male-01 --id TestMale --name "Test Male" --rig M --refs $refs
-~~~
+| Need | File |
+| --- | --- |
+| Shape a body or face, and judge it | [Shape](references/shape.md) |
+| Clothes, textures, weights and the joined mesh | [Dress](references/dress.md) |
+| Bring it into Unreal, or find why it differs there | [Unreal](references/unreal.md) |
 
-Use F or M according to the destination skeleton and add --alias if applicable. The reference folder must contain only the images for the comparison, one per view, with distinct names. Omitting --refs allows the conversion to be tested without comparison. The record output/male-01/job.json stores the hashes, the dimensions and the local availability of the rig. Fill in approvals and evidence only with real decisions and proof. Keep permanent versions in authorised private storage. Do not publish local records with personal paths.
+## Rules from the user
 
-## Produce and compare
+- **Our own mesh, always.** Start from our licensed base and move its points. Other characters are only measured, in widths and depths. Never read, trace, fit to or copy their points.
+- **Light.** 12 388 triangles for the whole dressed character without hair, near level. Quality comes from clean topology and good textures, not from more triangles.
+- **Pictures first, one step at a time.** Show the body beside the previous one and stop. Continue after the yes. An approval covers that step only, and an approved version is never overwritten: save the next one under a new name.
+- **Every character stands and moves like Raven.** Same skeleton, joints and animations. Arms never stand open.
+- "Um pouco" means under 10%.
+- Hush has no make-up. Raven is always Raven: face types are named by type, never by nickname.
+- Jacket, mask and other finished clothes stay as they are unless asked.
+- Work in `output/`, which git ignores. Send nothing to outside services. Commit only when asked. Stop only the processes you started.
 
-1. Before creating or adapting 3D apply shadyport-graphics and the route in Assets.md. Use nano-banana-blender-pbr for the concept and the three passes when applicable. For authorisation of art direction and preview follow Previews.md, including Astra 6.3 low and desktop Chrome. Do not submit references to suppliers or spend credits on your own initiative. Apply the Tripo confirmation to each operation.
-2. In the Humanoit MCP read humanoit://guide. If necessary pair transiently without storing the code. Call humanoit_inspect before humanoit_wizard_poll with the wizardId of the current session and read humanoit://wizard. Confirm the editor, the profile and the seven views by the function shown in the wizard. Do not confuse seven files with seven correct angles. Preserve the wizard's approvals. Work on a copy, by body, head and hair. Keep clothing and equipment separate.
-3. Open the original images and the corresponding captures side by side. With the same view names run the check below. Read pairs.json and inspect each pair at normal scale and in detail. The command detects missing views, altered originals and identical copies. It does not measure artistic likeness. Repeat in a new run for each revision, preserving the previous one.
-4. Use [shadyport-hair](../shadyport-hair/SKILL.md) for hairstyles, Groom fitting, Hair Cards and LOD tests. Consult [the Raven recipe](references/raven.md) for materials, export and engine proofs. Apply only the details compatible with the current concept. For removable options pass ID, clean base, UVs and approved appearance to [shadyport-customization](../shadyport-customization/SKILL.md). For clothing and accessories use [shadyport-wardrobe](../shadyport-wardrobe/SKILL.md).
+## The method
 
-~~~powershell
-python "$tools/character.py" compare male-01 $capturas
-~~~
+1. **Measure.** `measure.py` prints widths and depths in centimetres. Compare with an approved character and decide each change as a number before moving anything.
+2. **Sculpt.** Write a table like `data/hush-sculpt.json` and run `sculpt.py`. Four seconds a try. The skeleton follows the shoulders. **Show it and stop.**
+3. **Light skin.** `light.py` removes the hidden inside of mouth, nose and eyes and spends 9 000 triangles by region, a third of them on the head.
+4. **Layout and detail.** `skin_map.py` keeps the texture layout of the head, lays out the body again and bakes the sculpt into a normal map. **Show it beside the sculpt.**
+5. **Dress.** Model the clothes on the light skin, then `cover.py` deletes the skin they hide. Whole feet go when there are shoes.
+6. **Join.** `game_mesh.py` makes the one mesh with three slots and refuses anything the game cannot use.
+7. **Armpits**, only for sleeveless clothes: `armpits.py`.
+8. **Pose.** `pose.py` shows standing, walking and running as recorded in a match, and arms, elbows and squat. **Show it dressed.**
+9. **Face types**, if wanted: `faces.py`, and `faces_follow.py` for the beards.
+10. **Unreal.** `import_body.ps1`, then again with `-Levels`.
 
-## Integrate when requested
+```bash
+S=.agents/skills/shadyport-character; O=output/<work>; B="blender -b --factory-startup"
+$B "<our base>.blend"     --python-exit-code 1 -P $S/scripts/sculpt.py   -- $O/<recipe>.json $O/sculpt.blend
+$B $O/sculpt.blend        --python-exit-code 1 -P $S/scripts/measure.py  -- "Skin"
+$B $O/sculpt.blend        --python-exit-code 1 -P $S/scripts/light.py    -- "Skin" "Eyes" $O/light.blend
+$B $O/light.blend         --python-exit-code 1 -P $S/scripts/skin_map.py -- "Skin" $O/map.blend
+$B $O/dressed.blend       --python-exit-code 1 -P $S/scripts/cover.py    -- "Light skin" "<cloth>,<cloth>" $O/covered.blend
+$B $O/covered.blend       --python-exit-code 1 -P $S/scripts/game_mesh.py -- $O/<parts>.json $O/game
+$B $O/game/<Name>.blend   --python-exit-code 1 -P $S/scripts/pose.py     -- $O/poses
+$B $O/game/<Name>.blend   --python-exit-code 1 -P $S/scripts/faces.py    -- $S/data/hush-faces.json <eye x,y,z> $O/faces
+```
 
-Follow Bulk before writing to the game. Keep the identity separate from the sex field, preserve the existing IDs, profiles, bots, replication and substitution when resources are missing. Test the portrait, the face view, the save and reopen cycle and the same selection in a match. Confirm the equipment in motion. Check languages, catalogue and tests of the area. If the delivery is only a model, record what is missing for integration.
+Each script explains its arguments in its first lines. All of them read one skeleton per file and work in metres, Z up, face towards −Y, the character's left on +X. The tables were measured on one body; `Marks` in `body.py` finds the joints, eyes and crown of yours and moves the numbers there, so do not rewrite the tables for a taller or shorter character.
 
-Report separately the observed proofs, the visual approval, the local availability and the possibility of distribution. The private assembly of Raven in the Editor does not authorise packaging derivatives. Do not publish private assets in the repository.
+Our bases, sculpts and dressed scenes are private and stay outside the repository. If they are not where your notes say, ask the user.
+
+## Before saying it is done
+
+- Triangles, bones and influences printed by `game_mesh.py`, with no refusal.
+- Looked at from the front, both sides, the back and three quarters, close up on eyes, nose, mouth and ears, and at five metres.
+- Looked at in the match poses beside Raven or Hush, not only at rest.
+- Say what was not tested: animation in a real match, distance levels, other clothes, frame rate, online.

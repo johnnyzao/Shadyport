@@ -1,6 +1,7 @@
 """Runs inside Unreal through import_locks.ps1: one static mesh with four levels, then photographs of levels 1 and 2 around the head.
 LOCKS_FBX folder of the FBX files, LOCKS_NAME cut, LOCKS_DEST package folder, LOCKS_BODY skeletal mesh to stand under the hair,
-LOCKS_COLOUR r,g,b for the photographs, LOCKS_OUT folder of the photographs, LOCKS_SCALP material for the Hair_Scalp slot."""
+LOCKS_COLOUR r,g,b for the photographs, LOCKS_OUT folder of the photographs, LOCKS_SCALP material for the Hair_Scalp slot,
+LOCKS_CARDS another material for the locks, LOCKS_SCREENS screen sizes of the four levels."""
 import math, os, time
 import unreal as u
 from pathlib import Path
@@ -12,8 +13,8 @@ LIB = u.EditorAssetLibrary
 u.load_module('StaticMeshEditor')
 SM = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 u.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
-cards = LIB.load_asset(HAIR + '/M_Raven_Locks')
-assert cards, 'M_Raven_Locks is missing'
+cards = LIB.load_asset(env.get('LOCKS_CARDS') or HAIR + '/M_Raven_Locks')
+assert cards, 'the hair material is missing'
 scalp = LIB.load_asset(env['LOCKS_SCALP']) if env.get('LOCKS_SCALP') else None
 
 
@@ -55,7 +56,7 @@ mesh = LIB.duplicate_asset(levels[0].get_path_name(), path)
 assert mesh
 for i in (1, 2, 3):
     assert SM.set_lod_from_static_mesh(mesh, i, levels[i], 0, True) == i
-assert SM.set_lod_screen_sizes(mesh, [1., .10, .04, .015])
+assert SM.set_lod_screen_sizes(mesh, [float(x) for x in (env.get('LOCKS_SCREENS') or '1,.10,.04,.015').split(',')])
 save(mesh)
 u.log(f'LOCKS_IMPORTED {path} triangles {[mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]}')
 

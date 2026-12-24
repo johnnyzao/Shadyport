@@ -1,13 +1,16 @@
 """Four levels of a cut to FBX, with the open air around every point baked into the second UV set.
-blender -b --factory-startup --python-exit-code 1 -P export_locks.py -- <prefix of the .npz levels> <head.npz> <out folder> <Name> [scalp .fbx for levels 0,1,2,3]
-Writes SM_<Name>.fbx, _1, _2 and _3. Slots: Hair_Cards, and Hair_Scalp when a painted scalp is given."""
+blender -b --factory-startup --python-exit-code 1 -P export_locks.py -- <prefix of the .npz levels> <head.npz> <out folder> <Name> [scalp .fbx for levels 0,1,2,3] [--light-roots]
+Writes SM_<Name>.fbx, _1, _2 and _3. --light-roots lifts the shade where long locks
+are born, for Hush. Two-tone cuts carry T, which locks are dark, and it goes along by itself. Slots: Hair_Cards, and Hair_Scalp when a painted scalp is given."""
 import bpy, sys
 import numpy as np
 from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-prefix, head, out, name, *scalps = sys.argv[sys.argv.index('--') + 1:]
+LIGHT = '--light-roots' in sys.argv
+prefix, head, out, name, *scalps = [a for a in sys.argv[sys.argv.index('--') + 1:] if a != '--light-roots']
+Path(out).mkdir(parents=True, exist_ok=True)
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
@@ -41,14 +44,19 @@ def soften(A, F):
 
 cards = bpy.data.materials.new('Hair_Cards')
 for lv in range(4):
-    V, N, U, F = (np.load(f'{prefix}{lv}.npz')[c] for c in 'VNUF')
+    z = np.load(f'{prefix}{lv}.npz')
+    V, N, U, F = (z[c] for c in 'VNUF')
+    dark = z['T'] if 'T' in z.files else np.zeros(len(V))
     N = unit(N)
-    A = soften(air(V, N), F)
+    A = z['A'] if 'A' in z.files else soften(air(V, N), F)     # beards bring their own shade
+    if LIGHT:
+        root = np.clip((U[:, 1] - .80) / .14, 0, 1)
+        A = np.maximum(.27 + .73 * np.clip(A, 0, 1), .62 * root * root * (3 - 2 * root))
     me = bpy.data.meshes.new('locks')
     me.from_pydata(V.tolist(), [], F.tolist())
     loops = np.empty(len(me.loops), int)
     me.loops.foreach_get('vertex_index', loops)
-    for n, x in (('UVMap', U), ('Tone', np.c_[A, A * 0])):
+    for n, x in (('UVMap', U), ('Tone', np.c_[A, dark])):
         me.uv_layers.new(name=n).data.foreach_set('uv', x[loops].astype('f').ravel())
     me.materials.append(cards)
     me.polygons.foreach_set('use_smooth', np.ones(len(F), bool))

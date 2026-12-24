@@ -31,9 +31,9 @@ Centimetres, Z up, face towards −Y. Azimuth 0 is the front, 90 the character's
 5. **Short roots** across the ends of a part or whorl, where bare scalp shows first.
 6. **Few loose locks** to break the outline. If one reads as a mistake, remove it.
 
-The Wolf cut: nape, lower back, middle, crown around the whorl, the part, a drawn curtain fringe, locks before the ears, 14 loose ones. The bob: short nape, long jaw, round back, tapered tips. The bun: hairline to tie in three layers, then a closed ball with a coil over it.
+The Wolf cut: nape, lower back, middle, crown around the whorl, the part, a drawn curtain fringe, locks before the ears, 14 loose ones. The bun: hairline to tie in three layers, then a closed ball with a coil over it.
 
-The approved recipes stay on this computer, outside git: `output/raven-08/l/v6/wolf.py` (Wolf) and `cortes.py` (Swept back, bob, bun, crest). Read them for the way they are built. Their numbers belong to Raven's head.
+Every approved cut is in [recipes](../recipes/) with the head it was drawn on, and [cuts.md](cuts.md) says which file makes which. Read the closest one for the way it is built and copy it to `output/`. Its numbers belong to that head. `python recipes/check.py <new folder>` rebuilds all fifteen in about a minute.
 
 ## Faults and their causes
 

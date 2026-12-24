@@ -1,0 +1,91 @@
+{
+ "Mediterranean": {
+  "bridge": {"move": [0, -3.4, 0]},
+  "dorsum": {"move": [0, -4.2, 0]},
+  "tip": {"move": [0, -1, -2.6]},
+  "brow": {"move": [0, -1.8, -1]},
+  "jaw": {"move": [-2, 0, 0]},
+  "chin": {"move": [0, -1.2, -1.5]},
+  "hollow": {"move": [-1.6, 1, 0]},
+  "upper": {"scale": {"z": 0.12}}
+ },
+ "Asian": {
+  "bridge": {"move": [0, 3.8, 0], "scale": {"x": 0.2}},
+  "dorsum": {"move": [0, 3.2, 0], "scale": {"x": 0.12}},
+  "tip": {"move": [0, 1.8, 0.8]},
+  "wing": {"move": [1.2, 0, 0]},
+  "cheek": {"move": [3.4, -2.6, 1]},
+  "brow": {"move": [0, 2.4, 1]},
+  "lidtop": {"move": [0, -0.8, -2.2]},
+  "lidout": {"move": [0.5, 0, 1.9]},
+  "lidlow": {"move": [0, -0.4, 0.8]},
+  "jaw": {"move": [-1.5, 0, 0]},
+  "chin": {"move": [0, 0.8, 0], "scale": {"x": -0.08}}
+ },
+ "Latino": {
+  "dorsum": {"move": [0, -1.4, 0], "scale": {"x": 0.1}},
+  "wing": {"move": [2, 0, 0]},
+  "tip": {"scale": {"x": 0.12}},
+  "upper": {"move": [0, -1.4, 0.7], "scale": {"z": 0.2}},
+  "lower": {"move": [0, -1.6, -0.7], "scale": {"z": 0.22}},
+  "corner": {"move": [1.4, 0, 0]},
+  "cheek": {"move": [2, -1.6, 0]},
+  "hollow": {"move": [1.8, 0, 0]},
+  "jaw": {"move": [1.4, 0, 1]},
+  "chin": {"move": [0, 1, 1]}
+ },
+ "Polynesian": {
+  "bridge": {"scale": {"x": 0.25}},
+  "dorsum": {"scale": {"x": 0.25}},
+  "tip": {"move": [0, 0.6, 0], "scale": {"x": 0.25}},
+  "wing": {"move": [4, -0.6, 0]},
+  "upper": {"move": [0, -1.2, 0.5], "scale": {"z": 0.15}},
+  "lower": {"move": [0, -1.4, -0.5], "scale": {"z": 0.18}},
+  "corner": {"move": [2.4, 0, 0]},
+  "cheek": {"move": [3, -1, -1]},
+  "hollow": {"move": [1.9, 0, 0]},
+  "jaw": {"move": [3.3, 0, -2]},
+  "chin": {"move": [0, 0, -1], "scale": {"x": 0.16}},
+  "brow": {"move": [0, -1.4, -1]}
+ },
+ "African": {
+  "bridge": {"move": [0, 2.4, 0], "scale": {"x": 0.15}},
+  "dorsum": {"move": [0, 2.4, 0], "scale": {"x": 0.25}},
+  "tip": {"move": [0, 2, 1.4], "scale": {"x": 0.3}},
+  "wing": {"move": [4.4, -1, 0.6]},
+  "upper": {"move": [0, -3.4, 1.6], "scale": {"z": 0.35}},
+  "lower": {"move": [0, -3.6, -1.4], "scale": {"z": 0.38}},
+  "corner": {"move": [1.6, -0.6, 0]},
+  "cheek": {"move": [1.6, -2.4, 2]},
+  "hollow": {"move": [-2.4, 0, 0]},
+  "jaw": {"move": [-1.6, 0, 0]},
+  "chin": {"move": [0, 0.6, 0]},
+  "brow": {"move": [0, 0.8, 0]}
+ },
+ "Slavic": {
+  "bridge": {"move": [0, 0.8, 0]},
+  "dorsum": {"move": [0, 1.6, 0], "scale": {"x": -0.08}},
+  "tip": {"move": [0, 0.4, 1.3], "scale": {"x": 0.06}},
+  "wing": {"move": [-0.3, 0, 0.6]},
+  "cheek": {"move": [3.6, -1.4, 2]},
+  "brow": {"move": [0, -2.4, -1.8]},
+  "lidtop": {"move": [0, 0, -1]},
+  "jaw": {"move": [2.7, 0, -1.6]},
+  "chin": {"move": [0, -2, -1.5], "scale": {"x": 0.18}},
+  "upper": {"move": [0, 1, 0], "scale": {"z": -0.2}},
+  "lower": {"move": [0, 0.8, 0], "scale": {"z": -0.15}}
+ },
+ "Caribbean": {
+  "bridge": {"move": [0, -0.6, 0]},
+  "dorsum": {"move": [0, -1, 0], "scale": {"x": 0.15}},
+  "tip": {"move": [0, 0.4, -0.6], "scale": {"x": 0.2}},
+  "wing": {"move": [2.8, -0.6, 0]},
+  "upper": {"move": [0, -1.8, 0.8], "scale": {"z": 0.2}},
+  "lower": {"move": [0, -3, -1.2], "scale": {"z": 0.32}},
+  "cheek": {"move": [0.6, -2, 2.4]},
+  "hollow": {"move": [-3, 1, 0]},
+  "jaw": {"move": [-3, 0, 1]},
+  "chin": {"move": [0, -2.4, -3], "scale": {"x": -0.1}},
+  "lidout": {"move": [0, 0, 0.8]}
+ }
+}

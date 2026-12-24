@@ -1,13 +1,13 @@
 ---
 name: shadyport-hair
-description: Create, rebuild, repair or import Shadyport hairstyles for any character, male or female, with the approved method of separate layered locks (the Wolf cut method). Use for a new cut, for converting an old strand cut, for hair that looks wrong (holes, stripes, floating or upright strands, big forehead, helmet shape, patches at a distance), for hair levels of detail, and for the older strand grooms and beards.
+description: Create, rebuild, repair or import Shadyport hairstyles and beards for any character, male or female, with the approved method of separate layered locks (the Wolf cut method). Use for a new cut, for hair that looks wrong (holes, stripes, floating or upright strands, big forehead, helmet shape, patches at a distance), for beards, shaved and painted hair, highlights, and hair levels of detail.
 ---
 
 # Shadyport hair
 
-Hair is a few dozen to about 170 **separate locks**: curved strips in layers, each with its own path, all sharing one painted sheet. The user chose this look for Raven ("Wolf cut and Swept back are very cool"). It replaced strand grooms and strips made automatically from strands, both rejected. One static mesh, 4 000 to 6 700 triangles near, one texture for every cut.
+Hair is a few dozen to about 170 **separate locks**: curved strips in layers, each with its own path, all sharing one painted sheet. The user chose this look for Raven ("Wolf cut and Swept back are very cool"). Beards are the same idea with short cards. Hair made of strands was rejected and is gone. One static mesh, 4 000 to 6 700 triangles near, one texture for every cut.
 
-Apply the [project rules](../../../AGENTS.md) and [shadyport-character](../shadyport-character/SKILL.md) for the body, [shadyport-customization](../shadyport-customization/SKILL.md) for choices and dyes. Speak to the user in European Portuguese.
+Apply the [project rules](../../../AGENTS.md) and [shadyport-character](../shadyport-character/SKILL.md) for the body: it makes the dressed scene from which this skill takes the head, [shadyport-customization](../shadyport-customization/SKILL.md) for choices and dyes. Speak to the user in European Portuguese.
 
 ## Read before you start
 
@@ -15,8 +15,9 @@ Apply the [project rules](../../../AGENTS.md) and [shadyport-character](../shady
 | --- | --- |
 | Draw a cut, or fix one that looks wrong | [Drawing](references/drawing.md) |
 | Put it in Unreal, or find why it differs there | [Unreal](references/unreal.md) |
-| Which cuts are done, and what the man's hair still needs in the code | [Cuts and heads](references/cuts.md) |
-| Strand grooms, beards and older measurements | [Strands](references/strands.md) |
+| Which cuts are done, painted hair, two tones, highlights and the code | [Cuts and heads](references/cuts.md) |
+| Beards | [Beards](references/beards.md) |
+| Rebuild an approved cut, or see how it is built | [Recipes](recipes/check.py) |
 
 ## Rules from the user
 
@@ -45,11 +46,11 @@ S=.agents/skills/shadyport-hair/scripts; O=output/<work>; export MSYS_NO_PATHCON
 blender -b "<dressed scene>.blend" --python-exit-code 1 -P $S/head.py -- "<skin object>" $O/head.npz 145
 PYTHONPATH=$S python $O/cut.py $O/head.npz $O/<Name>
 blender -b "<dressed scene>.blend" --python-exit-code 1 -P $S/look.py -- $O/<Name>0.npz <sheet>.png $O/look 0,45,90,135,180,225,270,315 .04,.021,.0115
-blender -b --factory-startup --python-exit-code 1 -P $S/export_locks.py -- $O/<Name> $O/head.npz $O <Name>
+blender -b --factory-startup --python-exit-code 1 -P $S/export_locks.py -- $O/<Name> $O/head.npz $O <Name> --light-roots
 powershell -NoProfile -File $S/import_locks.ps1 -Name <Name> -Fbx $O -Body /Game/Shadyport/People/Street/SK_Model_M -Colour .04,.021,.0115
 ```
 
-`145` is the lowest height kept, just under the neck. `python $S/sheet.py <sheet>.png` paints the sheet again, identical to `T_Hair_Locks` in the game. The import keeps the game's own cut unless you add `-Install`, which needs the user's yes. It waits while the game or a build is open, so run it in the background and tell the user it starts when they close the game.
+`145` is the lowest height kept, just under the neck. `--light-roots` is for Hush, leave it out for Raven. `python $S/sheet.py <sheet>.png` paints the sheet again, identical to `T_Hair_Locks` in the game. The import keeps the game's own cut unless you add `-Install`, which needs the user's yes. It waits while the game or a build is open, so run it in the background and tell the user it starts when they close the game.
 
 ## Before saying it is done
 

@@ -1,0 +1,31 @@
+{
+ "name": "Skin",
+ "skin": ["Body", "Head"],
+ "drop": ["Hair", "Jacket"],
+ "mix": {"Cara_angular": 0.55, "Cara_sharp": 0.25, "Cara_lean": 0.20, "Corpo_slim": 0.8},
+ "shoulders": 24,
+ "width": [[800, 920, 1000, 1100, 1200, 1300, 1400, 1480, 1540, 1600], [0.97, 0.96, 0.95, 0.915, 0.92, 0.895, 0.885, 0.885, 0.95, 1.0]],
+ "arms": [0.87, 0.885, 0.95],
+ "legs": [0.945, 0.96, 0.97],
+ "head": [0.945, 0.955, 0.975],
+ "head_from": 1600,
+ "head_start": [1570, 70],
+ "moves": [
+  {"why": "flat belly", "on": "trunk", "front": [0, 90], "at": [null, 1100], "reach": [null, 85], "move": [0, 30, 0]},
+  {"why": "lower belly", "on": "trunk", "front": [0, 90], "at": [null, 985], "reach": [null, 60], "move": [0, 16, 0]},
+  {"why": "under the ribs", "on": "trunk", "front": [0, 90], "at": [null, 1215], "reach": [null, 55], "move": [0, 12, 0]},
+  {"why": "chest", "on": "trunk", "front": [0, 90], "at": [null, 1330], "reach": [null, 50], "move": [0, 4, 0]},
+  {"why": "upper back", "on": "trunk", "back": [20, 80], "at": [null, 1400], "reach": [null, 90], "move": [0, -10, 0]},
+  {"why": "trapezius lower", "on": "collar", "at": [120, 1525], "reach": [50, 40], "move": [0, 0, -6]},
+  {"why": "crotch flatter", "on": "body", "front": [70, 50], "at": [0, 885], "reach": [50, 50], "move": [0, 22, 0]},
+  {"why": "thinner neck", "on": "neck", "at": [null, 1560], "reach": [null, 45], "scale": -0.05},
+  {"why": "jaw corners in", "on": "head", "front": [30, 60], "at": [50, 1625], "reach": [20, 20], "move": [-3.5, 0, 0]},
+  {"why": "chin", "on": "head", "front": [30, 60], "at": [0, 1612], "reach": [22, 12], "move": [0, -2, 0]},
+  {"why": "fill the hollow cheek", "on": "head", "front": [30, 60], "at": [50, 1643], "reach": [16, 21], "move": [4.2, -3, 0]},
+  {"why": "softer cheekbone", "on": "head", "front": [30, 60], "at": [66, 1682], "reach": [14, 12], "move": [-1.8, 0, 0]}
+ ],
+ "smooth": [
+  {"front": [40, 40], "at": [44, 1648], "reach": [14, 20], "out": [30, 8], "amount": 0.55},
+  {"front": [50, 40], "at": [0, 885], "reach": [55, 50], "amount": 0.7}
+ ]
+}

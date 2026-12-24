@@ -1,6 +1,6 @@
 ---
 name: shadyport-hair
-description: Create, rebuild, repair or import Shadyport hairstyles for any character, male or female, with the approved method of separate layered locks (the Wolf cut method). Use for a new cut, for converting an old strand cut, for hair that looks wrong (holes, stripes, floating or upright strands, big forehead, helmet shape, patches at a distance), for hair levels of detail, and for the older strand grooms and beards.
+description: Create, rebuild, repair or import Shadyport hairstyles and beards for any character, male or female, with the approved method of separate layered locks (the Wolf cut method). Use for a new cut, for hair that looks wrong (holes, stripes, floating or upright strands, big forehead, helmet shape, patches at a distance), for beards, shaved and painted hair, highlights, and hair levels of detail.
 ---
 
 # Shadyport Hair

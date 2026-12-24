@@ -16,6 +16,17 @@ State on 2026-12-24. Confirm in the game files before relying on it.
 
 Side crest and Layered bob were removed at the user's order. The approved cuts are closed: do not change them unasked. Her code loads `SM_<Id>` by name, so a better version of a cut needs no C++. The order of `RavenCuts` is part of the network packet and of saved profiles: a new cut takes the place of a removed one, entries never move.
 
+### Recipes
+
+| Cut | Recipe |
+| --- | --- |
+| Wolf cut | `raven_wolf.py <out prefix>` |
+| Swept back, High bun | `raven_cuts.py Sweep` or `Knot`, then the prefix; `LV=1` to `3` for the lighter levels |
+| Mullet punk, Boxer | `raven_mullet.py`, `raven_boxer.py`, both on `two_tones.py` |
+| Buzz cut, Shadow shave | `raven_short.py buzz` or `shave` for the texture, `scalp_shells.py` for the meshes |
+
+`scalp_shells.py` also writes `SM_Scalp`, the painted scalp that goes to `export_locks.py` under her cuts.
+
 ### Near-shaved cuts
 
 Too short for locks. Paint them: a texture with pores, strand height, density and cover, on thin copies of the scalp for the Buzz cut and on the scalp alone for the shave. The shave multiplies the skin colour, so it follows any skin. Multiply by a bluish grey for silver hair: an even dark tone over skin turns brown. Keep the pores much darker than the shade or they vanish in Unreal. Fade the edge at the nape over several millimetres, a sharp mask shows teeth.
@@ -33,7 +44,7 @@ Too short for locks. Paint them: a texture with pores, strand height, density an
 A second hair colour in **fine threads**, on every cut made of locks. The user refused whole locks in the second colour.
 
 - The threads are noise along the painted strands inside the material, so they need no texture. Their density travels with the mesh: in the second value of `Tone` for Wolf, Swept back and High bun (read as `1 - y`), and in a third UV set, `Thread`, for Mullet and Boxer, where `Tone` already says which locks are dark. A new cut has to carry one of the two.
-- `HasTips` 0 is the plain look. `Tips` is the colour. `M_Raven_LocksCalm` and `M_Raven_LocksTwo` have them. `M_Raven_Locks` does not. Hush uses it until a highlight is chosen, then `HushGroom` changes to `M_Raven_LocksCalm`. The density of his nine cuts is written in all four levels by the local `output/hush-ink/threads4.py`, run on the finished FBX. Run it again after rebuilding one of his cuts, or its highlights disappear.
+- `HasTips` 0 is the plain look. `Tips` is the colour. `M_Raven_LocksCalm` and `M_Raven_LocksTwo` have them. `M_Raven_Locks` does not. Hush uses it until a highlight is chosen, then `HushGroom` changes to `M_Raven_LocksCalm`. The density of his nine cuts is written in all four levels by `recipes/threads.py`, run on the finished FBX. Run it again after rebuilding one of his cuts, or its highlights disappear.
 - Far away the threads become an average colour, or they flicker.
 - Shaved cuts have none, and the Wardrobe hides the palette there (`RavenTipsAvailable`).
 
@@ -41,43 +52,26 @@ The hair and the highlights share 24 colours, in `RavenTone`.
 
 ## Hush
 
-**Swept back** is made of locks: shape approved in pictures and installed on 2026-12-24 as `SM_HushSwept`, not yet seen in the game. Recipe in `output/hush-locks/swept.py`, 98 locks, 4 984 triangles near. Its sides are only the painted fade: short locks laid there looked like loose tufts in Unreal. Space the locks evenly round the skull, not in plan, or the lower sides turn into steps.
+All ten cuts are made of locks or painted shade, approved in Unreal photographs, installed on 2026-12-24 and closed. Not confirmed by the user in the game.
 
-The other nine cuts are made of locks too, approved in Unreal photographs and installed on 2026-12-24, not yet seen in the game. Seven of them (Crop, Side part, Buzz cut, Classic, Mohawk, Middle part, Top knot) are second versions: the user sent the first ones back. Recipes in `output/hush-locks/hush.py`. The eight beards were converted the same day, see Beards below.
+| Cut | Recipe |
+| --- | --- |
+| Swept back | `hush_swept.py <head.npz> <out prefix>`, 98 locks, 4 984 triangles near |
+| Crop, Mop, Buzz, Classic, Middle, Undercut, Knot, Mohawk, Parted | `hush_cuts.py <Cut> <head.npz> <out prefix>` |
+| The shade under a cut | `hush_shade.py <Cut> <out folder>` |
 
 - **Buzz cut** is only the painted shade. Locks looked like scales, so its mesh is a token one hidden inside the head.
+- **Sides of Swept back** are only the painted fade: short locks laid there looked like loose tufts in Unreal. Space the locks evenly round the skull, not in plan, or the lower sides turn into steps.
 - **Crown.** Start the locks on the far side of the crown so they cross over it. A ring of roots leaves a hole, and a plug over the hole looks like a button.
-- **Temple.** Use one family of locks from the temple to behind the ear. Two families leave a window of skin.
-- **Shade on top.** On `SK_Model_M` some triangles on top of the head cross an empty part of the skin texture, which showed as a pale strip on the Buzz cut and Middle part. `output/hush-locks/fill.py` finds those texels and the corrected shades are `output/hush-locks/w/Scalp-<Cut>.png`. The tool there installs them with the mesh. Reimporting from `output/hush-hair` brings the strip back.
-- **Shade hair by hair.** `output/hush-locks/paint.py <Cut>` paints the clipped part and the hairline hair by hair at 2048, dark under the edge of the long hair so it melts in. It replaces the flat shade of the seven corrected cuts.
-- **Black roots.** `T_Hair_Locks` darkens the first 22% of every lock, a wide black band on long hair. The local `output/hush-locks/locks.py` has `v0`, `quick` and `soon` to pass that part sooner. At the temples use narrow roots (`rw` about .3) or the hairline turns into steps.
+- **Temple.** Use one family of locks from the temple to behind the ear. Two families leave a window of skin. Narrow roots (`rw` about .3), or the hairline turns into steps.
+- **Shade.** His skin material paints it per cut with `T_Hush_Scalp_<Cut>`, so his meshes need only `Hair_Cards`. `hush_shade.py` paints it hair by hair at 2048 and dark under the edge of the long hair, so the edge melts in. It also covers the triangles on top of the head that cross an empty part of the skin texture: a shade without them shows a pale strip there. The hairline and the clipper line by angle are the tables `LINE` and `FADE` in it.
+- **Photographs** from `import_locks.py` lack that shade, so clipped parts look bald in them. Say so when showing them.
+- **Black roots.** `T_Hair_Locks` darkens the first 22% of every lock, a wide black band on long hair. `v0`, `quick` and `soon` in `locks.py` pass that part sooner, and `--light-roots` lifts the shade there.
+- **Colour.** 24 colours in `HushTone`. The lock material is silver by default, so colour 0 must also be set.
 - **Known limit.** Seen from behind, the farthest level of the Mohawk loses pieces.
-
-- **Head.** Any `output/hush-hair/Hush-<Cut>.blend`, object `Skin dressed`. Open it, never save it.
-- **Hairline and fades.** `line()` and `fade()` in `output/hush-hair/HushHair.py` hold his measured hairline and clipper line by angle. Use those numbers. The example cut has only a rough line.
-- **Scalp shade.** His skin material already paints it per cut with `T_Hush_Scalp_<Cut>`, so his meshes need only `Hair_Cards`. The `Hair_Scalp` slot is not needed. The standard photographs lack that shade. The copy in `output/hush-locks/tool` turns it on and photographs all four levels.
-- **Colour.** 24 colours in `HushTone` since 2026-12-24. The strand groom already carries colour 0, so the present code skips it. The lock material is silver by default, so colour 0 must also be set.
-
-### Beards
-
-The eight beards are made of small cards since 2026-12-24: approved in Unreal photographs and installed, not yet seen in the game. Recipes and tools in `output/hush-beards/` (local).
-
-- **Stubble** is only the painted shade, hair by hair, with a token mesh. The others have a painted shade `T_Hush_Beard_<Id>` under the cards.
-- **Sheet.** Beards have their own `T_Hush_BeardLocks` through `MI_Hush_Beard`, an instance of `M_Raven_Locks`. Leave gaps between the hairs and give each its own tone, or the beard turns into one flat dark piece.
-- **Colour.** That sheet is dark, so `HushGroom` uses the hair colour x 5 + .02. Checked in photographs on all 14 colours with Full and Circle.
-- **Shine.** Keep the light channel of the sheet low and stop the normals under the chin from pointing down, or the chin shines grey.
-- **Holes.** Choose the cards by what they cover, and for Full by the gaps seen from five sides. The far levels keep the cards that cover most.
-- **Triangles near.** 4 to 2 490. The user accepted up to 2 500 per beard.
-- **One beard per face type.** Beards are rigid, so each of the eight faces has its own set: `SM_HushBeard<Id>` for the first and `SM_HushBeard<Id>1` to `7` for the others. A new or rebuilt beard needs all eight (`output/hush-faces/beards.py`).
-- **Far levels of the face.** Reimporting `SK_Model_M` or `SK_Model_F` loses the face shapes in levels 1 and 2. Run `output/hush-faces/tool/lod.py` through `run-lod.ps1` with `MESH` and `PART=write`, which turns on SkeletalReduction. `Shadyport.HushLook` catches it.
-- **Wardrobe photographs.** `tool/wall.py` and `wall.py` retake the beards and the cuts. A second picture with a light screen behind gives the outline of dark hair.
 
 ### Code
 
-Done on 2026-12-24 in `HushGroom` and `HushCutAvailable` of `ShadyportStreet.cpp`: when `Hair/SM_Hush<Cut>` exists it is used in place of the groom, with a turn of 0 degrees, colour 0 applied and the crown correction Raven has. Beards follow the same rule since the same day, with `Hair/SM_HushBeard<Id>`. Anything not converted keeps its groom, so a new cut or beard needs only its mesh. Open: compare the crown in the wardrobe and in a match, and `ShadyportMenuScene.cpp` still preloads the groom.
+`HushGroom` and `HushCutAvailable` in `ShadyportStreet.cpp` load `Hair/SM_Hush<Cut>` and `Hair/SM_HushBeard<Id>` by name, so a better version of a cut needs no C++.
 
 The order in `HushCuts` is part of the network packet and of saved profiles. Never reorder or remove entries.
-
-### Suggested order
-
-Crop, Buzz cut and the sides of Undercut and Mohawk are short: locks on top, painted shade on the sides.

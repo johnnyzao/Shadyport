@@ -193,7 +193,7 @@ class Cut:
                 V.append(Q + sd * (q * wd)[:, None] - nr * (l.get('ar', .16) * l['w'] * q * q))
                 N.append(unit(nr * .75 + rad * .45 + sd * q * .42))
                 across = (1 - q) / 2 if l['flip'] else (q + 1) / 2
-                U.append(np.stack([np.full(n, x0 + (x1 - x0) * across), 1 - e * l.get('vf', 1.)], 1))
+                U.append(np.stack([np.full(n, x0 + (x1 - x0) * across), 1 - l.get('v0', 0.) - (e + l.get('quick', 0.) * (1 - e) * (1 - np.exp(-e / l.get('soon', .03)))) * (l.get('vf', 1.) - l.get('v0', 0.))], 1))
             for i in range(n - 1):
                 for j in range(m - 1):
                     a0, a1 = b + j * n + i, b + (j + 1) * n + i
