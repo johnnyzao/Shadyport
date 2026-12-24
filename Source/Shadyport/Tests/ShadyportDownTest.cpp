@@ -18,7 +18,7 @@
 // Runs on the standalone server with the local player and two bots, then quits.
 namespace
 {
-    int32 Step=0, Failures=0;
+    int32 Step=0, Failures=0, HealthAtRevive=0;
     double Mark=0;
     double Deadline=0;
     TWeakObjectPtr<AShadyportCharacter> Mate, Rival, Lent;
@@ -97,14 +97,16 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         return;
     }
     case 2:
-        Check(P->Downed() && P->DownHP>=86 && P->DownHP<=92,TEXT("bleeds"),State(*P));
+        Check(P->Downed() && P->DownHP>=141 && P->DownHP<=144,TEXT("bleeds"),State(*P));
         B->SetActorLocation(P->GetActorLocation()+P->GetActorRightVector()*120.,false,nullptr,ETeleportType::TeleportPhysics);
         P->GiveUpInput(true);
         Check(Mode.SquadInteract(B) && !P->UseStart && P->Rescuer==B && B->Patient==P,TEXT("revive_starts"),State(*P));
+        HealthAtRevive=P->DownHP;
         Step=40;
         Mark=Now+1;
         return;
     case 40:
+        Check(P->DownHP==HealthAtRevive,TEXT("no_bleed_while_reviving"),State(*P));
         B->ReleaseUse();
         Check(!B->Patient && !P->Rescuer && P->Downed(),TEXT("release_frees_patient"),State(*P));
         Next(1.3);

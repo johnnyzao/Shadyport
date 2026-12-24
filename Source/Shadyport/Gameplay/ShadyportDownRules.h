@@ -4,9 +4,9 @@
 namespace ShadyportDown
 {
     // Extra health a knocked runner has for an opponent to finish.
-    constexpr int Health=100;
+    constexpr int Health=150;
     // Knock health bleeds out on its own in this time.
-    constexpr double BleedSeconds=30.;
+    constexpr double BleedSeconds=60.;
     constexpr double GiveUpSeconds=3.;
     // A squad mate holds Interact this long; the runner stands with ReviveHealth.
     constexpr double ReviveSeconds=5.;

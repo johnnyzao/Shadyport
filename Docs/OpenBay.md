@@ -107,7 +107,7 @@ The bank keeps the civilian job. The configured limit of 24 connections is provi
 
 ## Knockdown, squads and syringe
 
-**Request of 17 December 2026.** When health reaches zero through damage, the player is knocked down if they have a squad mate standing. While down, they have a further **100 health** for others to finish them, which bleeds out in about **30 s**. They crawl slowly and cannot shoot, aim, drive or interact. Armour plates stop protecting. Whoever finishes them gets the elimination.
+**Request of 17 December 2026.** When health reaches zero through damage, the player is knocked down if they have a squad mate standing. While down, they have a further **150 health**. Without further damage, bleeding drains **2.5 health per second** for **60 s**. They crawl slowly and cannot shoot, aim, drive or interact. Armour plates stop protecting. Whoever finishes them gets the elimination.
 
 - **Last one standing:** with no mate standing, the player dies at once. When the last one standing falls, the downed members of the squad die too, unless one of them has the syringe.
 - **Giving up:** while down, hold the space bar for 3 s to bring forward the elimination by bleeding. Releasing the key, starting to use the syringe or receiving help from a mate cancels giving up.
