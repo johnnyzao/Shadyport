@@ -514,6 +514,11 @@ def settings():
         for k, v in dict(generate_lightmap_u_vs=False, use_full_precision_u_vs=short == 'Page', recompute_normals=False).items():
             build.set_editor_property(k, v)
         tool.set_lod_build_settings(mesh, 0, build)
+        if short in ('Body', 'Lid'):
+            # The slats and the bolt lie half a millimetre over the door: keep them exact at any distance.
+            nanite = mesh.get_editor_property('nanite_settings')
+            nanite.set_editor_property('enabled', False)
+            tool.set_nanite_settings(mesh, nanite, True)
         # The paint of the key cabinet.
         mesh.set_material(0, m if short == 'Page' else load(ART + '/M_GuildSkin'))
         assert u.EditorAssetLibrary.save_loaded_asset(mesh, False)

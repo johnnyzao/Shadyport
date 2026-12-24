@@ -31,10 +31,10 @@ class Mesh:
         n = len(s.v); s.v += [tuple(v) for v in vs]
         for f in fs: s.f.append([n + i for i in f]); s.smooth.append(smooth); s.uv.append([uv(vs[i]) for i in f])
     def box(s, x, y, w, h, near, far, uv, drop=''):
-        """Middle and size on the page; near and far are distances in front of the plate."""
+        """Middle and size on the page; near and far are distances in front of the plate. In drop, f is the face at near and b the one at far."""
         a, b = P(x - w / 2, y + h / 2, far), P(x + w / 2, y - h / 2, near)
         vs = [((a, b)[i][0], (b, a)[j][1], (a, b)[k][2]) for k in (0, 1) for j in (1, 0) for i in (0, 1)]
-        fs = dict(d=(0, 2, 3, 1), u=(4, 5, 7, 6), f=(0, 1, 5, 4), b=(2, 6, 7, 3), l=(0, 4, 6, 2), r=(1, 3, 7, 5)); s.add(vs, [f for k, f in fs.items() if k not in drop], uv)
+        fs = dict(d=(0, 2, 3, 1), u=(4, 5, 7, 6), f=(2, 3, 7, 6), b=(0, 4, 5, 1), l=(0, 4, 6, 2), r=(1, 3, 7, 5)); s.add(vs, [f for k, f in fs.items() if k not in drop], uv)
     def tube(s, a, b, r, uv, sides=10, r2=None):
         a, b = Vector(a), Vector(b); way = (b - a).normalized(); side = way.orthogonal().normalized(); up = way.cross(side)
         vs = [p + (side * math.cos(2 * pi * k / sides) + up * math.sin(2 * pi * k / sides)) * q * U for p, q in ((a, r), (b, r2 or r)) for k in range(sides)]
@@ -45,7 +45,7 @@ class Mesh:
             p.use_smooth = sm
             for i, u in zip(p.loop_indices, uv): l.data[i].uv = u
         bm = bmesh.new(); bm.from_mesh(me)
-        if solid: bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if solid: bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if any(len(e.link_faces) > 1 for e in f.edges)])  # a loose face keeps its own side
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); bm.to_mesh(me); bm.free()
         o = D.objects.new(name, me); S.collection.objects.link(o); return o
 
@@ -57,7 +57,7 @@ PROFILE = [(-11, 1), (-11, 12), (-8, 15), (8, 15), (11, 12), (11, -190)]
 ring = [P(x, y, out) for t, out in PROFILE for x, y in ((L - t, T - t), (R + t, T - t), (R + t, B + t), (L - t, B + t))]
 b.add(ring, [(i * 4 + k, i * 4 + (k + 1) % 4, i * 4 + 4 + (k + 1) % 4, i * 4 + 4 + k) for i in range(len(PROFILE) - 1) for k in range(4)], paint)
 for x, r in ((620, 16), (668, 16), (1290, 24)):
-    b.tube(P(x, 82, -90), P(x, -1440, -90), r, spot('steel'), 12); b.tube(P(x, 80, -90), P(x, 62, -90), r * 1.7, spot('steel'), 12)
+    b.tube(P(x, 82, -90), P(x, -1440, -90), r, spot('steel'), 12); e = 2 * (x == 668); b.tube(P(x, 80 - e, -90), P(x, 62 - e, -90), r * 1.7, spot('steel'), 12)
 for x in (644, 1290): b.box(x, -20, 134 if x == 644 else 86, 16, -60, -190, spot('steel'), 'b')
 for y in (210, 890): b.tube(P(HINGE[0], y - 38, HINGE[2] - 14), P(HINGE[0], y + 38, HINGE[2] - 14), 13, spot('steel'), 10); b.box(HINGE[0] - 8, y, 14, 70, HINGE[2] - 16, 10, spot('steel'))
 OBJ['SM_PanelBody'] = b

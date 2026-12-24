@@ -14,6 +14,8 @@ Light version of the preview approved by the player on 23 December 2026. Made by
 | `SM_PanelLatch` | 56 | A quarter of a turn, with the door |
 | `SM_PanelPage` | 2 | The face that the game writes |
 
+`SM_PanelBody` and `SM_PanelLid` stay without Nanite: the slats and the bolt lie half a millimetre over the door and must never share its plane, or they flicker in the menu.
+
 The metal wears `M_GuildSkin`, the paint of the key cabinet. The page material, `M_SettingsPage`, undoes the exposure, the tone curve and the colour table of the basement, so the picture keeps its approved colours. If any of those change in `Tools/Menu/build_menu_basement.py`, `UNTONE` has to be fitted again.
 
 | Picture | What it holds |
