@@ -47,7 +47,7 @@ void ShadyportStreetRunTick(class AShadyportCharacter& Runner);
 #include "ShadyportWeaponAudio.h"
 #include "TimerManager.h"
 #if !UE_BUILD_SHIPPING
-namespace ShadyportGestureTest { void Network(AShadyportCharacter&,const FShadyportGesture10&,bool,bool); void Tick(AShadyportCharacter&,const FShadyportGesture10&,UStaticMeshComponent&,UStaticMesh*); }
+namespace ShadyportGestureTest { void Network(AShadyportCharacter&,const FShadyportGesture10&,bool,bool,bool); void Tick(AShadyportCharacter&,const FShadyportGesture10&,UStaticMeshComponent&,UStaticMesh*); }
 namespace ShadyportConsumeTest { void Tick(AShadyportCharacter&); }
 namespace ShadyportPoseSkin { void Dump(AShadyportCharacter&,USkeletalMeshComponent&,const FString&,const TCHAR*,int32,double); }
 namespace ShadyportPoseMotionTest { void Tick(AShadyportCharacter&); void LowFire(AShadyportCharacter&); }
@@ -559,7 +559,12 @@ void AShadyportCharacter::UpdateRig(float Dt)
         // A new weapon clip (reload, equip, the other weapon model) starts in one frame. Ease the upper body
         // into it; the empty-handed carry clips are eased by the motion player.
         // The grenade's own layer already joins both holds.
-        if (PreviousPose>=0 && (PreviousPose<8 || Pose<8) && !Throw.Active())
+        // The gait and the 215 ms aim envelope already blend a start or stop.
+        // Replaying the previous upper body here leaves the barrel upright while
+        // the support hand reaches for the firing grip after a long frame.
+        const bool bStrideOnly=bGun && OnFootNow() && !Gesture.Active() && Action<2 &&
+            PreviousPose==BasePose+1-Action;
+        if (!bStrideOnly && PreviousPose>=0 && (PreviousPose<8 || Pose<8) && !Throw.Active())
             CastChecked<UShadyportBodyMesh>(GetMesh())->BeginPoseBlend(PreviousPose%4==2 && PreviousPose<8 ? .22 : .16);
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)
@@ -735,7 +740,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         OuterProp->SetVisibility(Gesture.Visible(),true);
 #if !UE_BUILD_SHIPPING
     static const bool bNetTest=FParse::Param(FCommandLine::Get(),TEXT("ShadyportGestureNet"));
-    if (bNetTest) ShadyportGestureTest::Network(*this,Gesture,OuterProp->IsVisible(),Local ? bAiming : bAimPose);
+    if (bNetTest) ShadyportGestureTest::Network(*this,Gesture,OuterProp->IsVisible(),Local ? bAiming : bAimPose,Action==3);
 #endif
     if (!Local) return;
 #if !UE_BUILD_SHIPPING

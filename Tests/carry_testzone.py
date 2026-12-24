@@ -38,8 +38,12 @@ def network(folder):
     try:
         jobs.append(launch(folder,'server',TESTZONE,'-server','-NullRHI',f'-port={args_cli.port}',*common))
         wait_for(jobs[0],rf'GameNetDriver.*listening on port {args_cli.port}\b',args_cli.startup_timeout)
-        for name in ('GestureA','GestureB'):
+        # Load the observer first. A cold client can otherwise miss the first
+        # weapon swap while the owner is already playing the input sequence.
+        for name in ('GestureB','GestureA'):
             jobs.append(launch(folder,name,f'127.0.0.1:{args_cli.port}?Profile=1?ShadyportName={name}?Name={name}?Kit','-game',*gpu(480,270),*common))
+            if name=='GestureB':
+                wait_for(jobs[-1],r'Load map complete /Game/Shadyport/Maps/TestZone',args_cli.startup_timeout)
         for job in jobs[1:]: wait_for(job,r'GESTURE_SAMPLE 2[34]\.',args_cli.startup_timeout+50)
     finally:
         for j in reversed(jobs): stop(j)

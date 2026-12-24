@@ -25,6 +25,7 @@ struct FShadyportMotionPlayer
     // Facing is the visible yaw. Strafing keeps the body on the view; otherwise it runs along its path.
     // A mirrored (left-handed) body plays the opposite side, because the whole pose is reflected later.
     struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false, FreeHands=false; };
+    static bool GroundedForPose(const AShadyportCharacter& Actor);
     void Update(const AShadyportCharacter& Actor, float Dt, const FStance& Stance);
     // Torso, neck and arms of the sampled gait, blended over an equipped pose. Joints is how far the joints also
     // leave the equipped clip's offsets for the body's own, which empty hands use. Open is the share of that for

@@ -16,6 +16,9 @@
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "UnrealClient.h"
+#include "Components/CapsuleComponent.h"
+#include "Engine/StaticMesh.h"
 
 // Dedicated Baia + two clients, all with -ShadyportGestureNet -NoBots.
 // Actor: ?Profile=1?ShadyportName=GestureA. Observer: ?Profile=0?ShadyportName=GestureB.
@@ -24,7 +27,7 @@ namespace ShadyportPoseSkin { void Dump(AShadyportCharacter&,USkeletalMeshCompon
 namespace ShadyportPoseMotionTest { void ShellNetwork(AShadyportCharacter&); void ShellAmmo(AShadyportPlayerController&,AShadyportCharacter&); }
 namespace ShadyportGestureTest
 {
-    void Network(AShadyportCharacter& P,const FShadyportGesture10& G,bool Visible,bool Aim)
+    void Network(AShadyportCharacter& P,const FShadyportGesture10& G,bool Visible,bool Aim,bool Equipping)
     {
         const auto* PS=P.GetPlayerState<AShadyportPlayerState>();
         if (!PS || P.IsBot()) return;
@@ -40,6 +43,8 @@ namespace ShadyportGestureTest
         }
         if (!Other) return;
         const FVector Origin(-12000,-11500,5000);
+        static const bool Fight=FParse::Param(FCommandLine::Get(),TEXT("RunnerFight"));
+        static const float Range=[](){float D=1200.f; FParse::Value(FCommandLine::Get(),TEXT("FightRange="),D); return FMath::Clamp(D,600.f,6000.f);}();
         static TWeakObjectPtr<UBoxComponent> Floor;
         if (!Floor.IsValid())
         {
@@ -52,6 +57,15 @@ namespace ShadyportGestureTest
             Box->SetWorldLocation(Origin-FVector(0,0,118));
             Box->RegisterComponent();
             Floor=Box;
+            if (Fight && World->GetNetMode()==NM_Client)
+            {
+                auto* Deck=NewObject<UStaticMeshComponent>(World->GetWorldSettings());
+                Deck->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
+                Deck->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Deck->SetWorldScale3D(FVector(72,32,.4));
+                Deck->SetWorldLocation(Box->GetComponentLocation());
+                Deck->RegisterComponent();
+            }
         }
         // Optional replicated pose fixture. Actual inventory/use rules run in ShadyportDownTest.
         static const bool SyringeNet=FParse::Param(FCommandLine::Get(),TEXT("DownSyringeNet"));
@@ -93,8 +107,10 @@ namespace ShadyportGestureTest
             {
                 Player->GetCharacterMovement()->StopMovementImmediately();
                 Player->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-                Player->SetActorLocationAndRotation(Player==&P ? Origin : Origin+FVector(-370,0,0),
-                    FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
+                if (Fight) Player->HP=1000; // Keep both shooters alive across repeated bursts.
+                const double X=Fight ? (Player==&P ? Range*.5 : -Range*.5) : (Player==&P ? 0. : -370.);
+                Player->SetActorLocationAndRotation(Origin+FVector(X,0,0),
+                    FRotator(0,Fight && Player==&P ? 180. : 0.,0),false,nullptr,ETeleportType::TeleportPhysics);
                 Player->ForceNetUpdate();
             }
             if (Pistol>=0)
@@ -108,6 +124,55 @@ namespace ShadyportGestureTest
             return;
         }
         if (World->GetNetMode()!=NM_Client) return;
+        if (Fight)
+        {
+            if (!P.IsLocallyControlled() || !G.Initialized || FMath::Abs(P.GetActorLocation().Z-Origin.Z)>100. ||
+                FMath::Abs(Other->GetActorLocation().Z-Origin.Z)>100.) return;
+            auto* PC=Cast<APlayerController>(P.GetController());
+            if (!PC) return;
+            static const double Start=World->GetTimeSeconds();
+            const double T=World->GetTimeSeconds()-Start;
+            const auto Key=[&](EShadyportAction Action,bool Down)
+            {
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                    ShadyportKeys::Get(Action),Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            };
+            const auto* Body=CastChecked<UShadyportBodyMesh>(Other->GetMesh());
+            const FVector Target=Body->GetSocketLocation(TEXT("spine_03"));
+            const FVector Eye=P.ShotOrigin();
+            const float Offset=CastChecked<UShadyportBodyMesh>(P.GetMesh())->ShoulderHeight()-
+                P.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-float(Eye.Z-P.GetActorLocation().Z);
+            FRotator Look=(Target-Eye).Rotation(),Unused;
+            for (int32 I=0;I<4;++I)
+            {
+                const FVector Lens=ShadyportPerspective::Place(*World,&P,Eye,Look,P.Aim,Unused,Offset,
+                    P.PerspectiveOptions.PreferredSide(),ShadyportPerspective::Scoped(P.DesignIndex(),P.Aim));
+                Look=(Target-Lens).Rotation();
+            }
+            PC->SetControlRotation(Look);
+            if (T>1. && T<13.) P.AddMovementInput(FVector::RightVector,(Actor ? 1.f : -1.f)*(FMath::Cos(T*2.7)>0. ? 1.f : -1.f));
+            static bool Aiming=false,Firing=false;
+            const bool WantAim=T>5. && T<9.;
+            const bool WantFire=T>2. && T<12. && FMath::Fmod(T-2.,1.4)<.21;
+            if (WantAim!=Aiming) Key(EShadyportAction::Aim,Aiming=WantAim);
+            if (WantFire!=Firing) Key(EShadyportAction::Fire,Firing=WantFire);
+            const auto Z=[&](const TCHAR* Bone){return Body->GetSocketLocation(FName(Bone)).Z;};
+            const double Head=Z(TEXT("head"));
+            UE_LOG(LogTemp,Display,TEXT("RUN_FIGHT %.3f %.1f %d %d %.3f %d %.2f %.2f %.2f %.2f %.2f %.2f %.2f %d %d"),
+                T,Other->GetVelocity().Size2D(),int(Other->GetCharacterMovement()->MovementMode),Body->Motion.Clip(),
+                Other->Clock()-Other->ShownShotAt(),int(Body->WorldPoseWeight()>.99f),Z(TEXT("hand_l"))-Head,Z(TEXT("hand_r"))-Head,
+                Z(TEXT("foot_l"))-Origin.Z+98.,Z(TEXT("foot_r"))-Origin.Z+98.,Body->Motion.Stride(),
+                Other->GetActorLocation().Z-Origin.Z,Head-Origin.Z,P.Ammo(),P.HP);
+            static FString Folder;
+            static const bool Capture=FParse::Value(FCommandLine::Get(),TEXT("FightCapture="),Folder);
+            static int32 Frame=0;
+            if (Capture && T>1. && T<14. && int32(T*5)>Frame && !FScreenshotRequest::IsScreenshotRequested())
+            {
+                Frame=int32(T*5);
+                FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("fight_%03d.png"),Frame),false,false);
+            }
+            return;
+        }
         static const bool ShellNet=FParse::Param(FCommandLine::Get(),TEXT("ShellNet"));
         if (ShellNet)
         {
@@ -170,6 +235,28 @@ namespace ShadyportGestureTest
         static double Start=Now,Last=-1.;
         const double T=Now-Start;
         if (T>(NeckNet ? 35. : 25.)) return;
+        // Simulate a missed floor query on a separate animation player. Restore
+        // the proxy mode before movement ticks and leave the visible rig alone.
+        static bool CheckedStride=false;
+        auto* Move=P.GetCharacterMovement();
+        if (!CheckedStride && P.GetLocalRole()==ROLE_SimulatedProxy && Move->IsMovingOnGround() &&
+            P.GetVelocity().Size2D()>85. && P.GetReplicatedMovementMode()==Move->PackNetworkMovementMode())
+        {
+            FShadyportMotionPlayer Probe;
+            const FShadyportMotionPlayer::FStance Stance{P.GetActorRotation().Yaw,false,false,false};
+            Probe.Update(P,1.f/60.f,Stance);
+            const double Before=Probe.Stride();
+            {
+                TGuardValue<TEnumAsByte<EMovementMode>> Miss(Move->MovementMode,MOVE_Falling);
+                Probe.Update(P,1.f/60.f,Stance);
+            }
+            const double During=Probe.Stride();
+            Probe.Update(P,1.f/60.f,Stance);
+            const double After=Probe.Stride();
+            UE_LOG(LogTemp,Display,TEXT("PROXY_STRIDE before=%.4f during=%.4f after=%.4f"),Before,During,After);
+            ensureAlwaysMsgf(Before>=0. && During>Before && After>During,TEXT("False fall interrupted the remote stride"));
+            CheckedStride=true;
+        }
         static bool Reported=false;
         if (!Reported && ShadyportCarryLayers::WeightFor(&P)>.99 && P.GetVelocity().Size2D()>85.)
         {
@@ -281,10 +368,10 @@ namespace ShadyportGestureTest
         static FString Capture;
         static const bool Record=FParse::Value(FCommandLine::Get(),TEXT("CarrySkin="),Capture);
         if (Record) ShadyportPoseSkin::Dump(P,*P.GetMesh(),Capture,P.PerspectiveOptions.PreferredSide()<0.f ? TEXT("net_l") : TEXT("net"),G.Model,T);
-        UE_LOG(LogTemp,Display,TEXT("GESTURE_SAMPLE %.3f %.3f %d %d %d %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.6f %.6f %.6f %.6f %.6f"),
+        UE_LOG(LogTemp,Display,TEXT("GESTURE_SAMPLE %.3f %.3f %d %d %d %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.6f %.6f %.6f %.6f %.6f %d"),
             T,P.Clock(),G.Model,int(Visible),int(Aim),G.Sample(),R.X,R.Y,R.Z,L.X,L.Y,L.Z,P.GetVelocity().Size2D(),
             Body->WorldPoseWeight(),Body->GestureFocus(),Left.AngularDistance(PrevLeft),
-            Right.AngularDistance(PrevRight),Arm.AngularDistance(PrevArm));
+            Right.AngularDistance(PrevRight),Arm.AngularDistance(PrevArm),int(Equipping));
         PrevLeft=Left;
         PrevRight=Right;
         PrevArm=Arm;
