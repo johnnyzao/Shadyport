@@ -16,6 +16,8 @@ node Services/Guilds/local/server.mjs
 node Services/Guilds/local/server.mjs --host 0.0.0.0
 ```
 
+`Tools/Shadyport.ps1` starts the first command by itself, hidden, whenever it opens the game from the project and nothing answers on port 8787 (`Tools/GuildService.ps1`, log in `Saved/Logs/GuildService.log`). It stays running after the game closes. To use the second command, stop the running service first.
+
 The first command serves only the local PC. The second lets the testers use a single service on a private network, such as Tailscale. Do not open port 8787 to the Internet. For a remote service use HTTPS. Configure the game with `-ShadyportGuild=http://<endereço-privado>:8787` or through the Guild page. Restart the Node process after an update. Opening the database applies the new tables additively.
 
 The SQLite and the local signing key belong to `Saved/GuildService`. Preserve both in backups. The public key is obtained at `/v1/key` and stored for that service. The first connection requires a trusted network.
