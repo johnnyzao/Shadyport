@@ -203,7 +203,7 @@ void AShadyportCar::UpdateRims(float Dt)
         Place/=Bare;
         Place.Y+=Right ? 350. : -350.;
         Voice->SetRelativeLocation(Place);
-        Voice->SetVolumeMultiplier(Gain);
+        Voice->SetVolumeMultiplier(ShadyportVehicleLevel*Gain);
         Voice->SetPitchMultiplier(.72f+.62f*V);
         // Two sides never start on the same sample, which would fold them into one centred source.
         if (!Voice->IsPlaying()) Voice->FadeIn(.05f,1.f,Right ? 1.7f : 0.f);

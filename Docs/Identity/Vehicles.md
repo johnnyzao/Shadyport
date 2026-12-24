@@ -143,6 +143,10 @@ The server blocks acceleration and reverse for 1.5 seconds whenever someone take
 
 In the cars, the engine catches after 1.5 seconds, when the server unlocks the throttle (`CarIgnitionSeconds`). The `*_KeyStart.wav` recordings in `Assets/Vehicles/Audio/Engines/` extend only the starter motor. The initial click and the transition to the running engine are heard once, at the original speed and pitch. If the wait changes, also adjust the WAVs and import them again with `Tools/Audio/import_key_start.py`.
 
+## Volume of the vehicles · 24 December 2026
+
+`ShadyportVehicleLevel` in `ShadyportMotorGears.h` lowers engine, ignition, road, skid and bare rims together, to 30% (−10.5 dB). Timbre and balance between the layers did not change. Doors, bonnet, burst tyres and collisions are outside it. In an offline simulation of the master compressor, with three cars, full throttle at top speed went from −8.3 to −12.6 dB and the ducking of the other sounds from 6.5 to 0.3 dB. The KA-47 shot sits at −11.3 dB on the same scale.
+
 ## Garage acceleration · 19 December 2026
 
 In `FleetProfile`, the curve per variant already includes the intended effect of weight and traction. The braking keeps the previous calibration.
