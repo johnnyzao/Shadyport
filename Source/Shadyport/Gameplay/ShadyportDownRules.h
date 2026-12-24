@@ -10,10 +10,10 @@ namespace ShadyportDown
     constexpr double GiveUpSeconds=3.;
     // A squad mate holds Interact this long; the runner stands with ReviveHealth.
     constexpr double ReviveSeconds=5.;
-    constexpr int ReviveHealth=75;
+    constexpr int ReviveHealth=50;
     // The legendary syringe: self-injection, interrupted by damage, allowed while crawling.
     constexpr double SyringeSeconds=4.;
-    constexpr int SyringeHealth=100;
+    constexpr int SyringeHealth=ReviveHealth;
     // Reach between reviver and patient (cm). Both may move while they stay inside it.
     constexpr double ReviveReach=220.;
     constexpr double ReviveKeep=260.;

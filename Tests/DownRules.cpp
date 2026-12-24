@@ -9,8 +9,8 @@ namespace DownChecks
     // Knock health: 100 to finish, then gone. Armour does not apply.
     static_assert(Health==100 && AfterHit(Health,30)==70 && AfterHit(70,70)==0 && AfterHit(10,95)==0);
     static_assert(AfterHit(0,50)==0 && AfterHit(40,0)==40 && AfterHit(40,-5)==40);
-    // Approved values: revive 75 health, syringe 100 in 4 s, bleed out in about 30 s, squads of three.
-    static_assert(ReviveHealth==75 && SyringeHealth==100 && SyringeSeconds==4.);
+    // Both revives leave the runner at half health.
+    static_assert(ReviveHealth==50 && SyringeHealth==50 && SyringeSeconds==4.);
     static_assert(BleedSeconds==30. && BleedRate*BleedSeconds==Health);
     static_assert(SquadSize==3 && ReviveKeep>ReviveReach);
 }

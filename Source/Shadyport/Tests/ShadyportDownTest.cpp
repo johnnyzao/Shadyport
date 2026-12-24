@@ -127,7 +127,7 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         Mark=Now+3.4;
         return;
     case 3:
-        Check(!P->bKnocked && P->HP==ShadyportDown::ReviveHealth && !B->Patient,TEXT("revived_75"),State(*P));
+        Check(!P->bKnocked && P->HP==ShadyportDown::ReviveHealth && !B->Patient,TEXT("revived_50"),State(*P));
         P->Armor=10;
         Step=30;
         Mark=Now+6;
@@ -190,7 +190,7 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         return;
     case 6:
         Check(!P->bKnocked && P->HP==ShadyportDown::SyringeHealth &&
-            !ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Syringe),TEXT("syringe_stands_100"),State(*P));
+            !ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Syringe),TEXT("syringe_stands_50"),State(*P));
         PC->Wallet.Carry+=ShadyportTrade::Unit(ShadyportTrade::Syringe);
         P->HP=0;
         Mode.Fall(P);
@@ -296,7 +296,7 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
     case 13:
         P->ShieldUntil=Now+60;
         if (P->Downed() && Now<Deadline) return;
-        Check(!P->bKnocked && !P->Out() && P->HP>=ShadyportDown::ReviveHealth,TEXT("admin_squad_bot_revives"),State(*P));
+        Check(!P->bKnocked && !P->Out() && P->HP==ShadyportDown::ReviveHealth,TEXT("admin_squad_bot_revives"),State(*P));
         Next(0);
         return;
     case 14:
