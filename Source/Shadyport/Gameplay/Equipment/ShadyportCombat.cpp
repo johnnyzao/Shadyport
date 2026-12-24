@@ -608,8 +608,7 @@ void AShadyportCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         const FRotator Look=GetBaseAimRotation();
         View.Rotation=Look;
         View.Location=ShoulderCamera(Eye,Look,Aim,Shoulder.Side());
-        // In a tight corner the lens falls back to the eye: hide the own body instead of looking out of the head.
-        SetOwnBodyHidden(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
+        SetOwnBodyHidden(bScoped);
         View.FOV=bScoped ? FMath::Lerp(45.f,ScopeCurrentFov,ShadyportPerspective::ScopeBlend(Aim)) : BaseFov-9.f*Aim;
         return;
     }

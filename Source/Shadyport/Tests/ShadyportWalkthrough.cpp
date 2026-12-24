@@ -25,6 +25,7 @@
 #include "ShadyportAdminMenu.h"
 #include "ShadyportContact.h"
 #include "ShadyportShoulderCover.h"
+#include "ShadyportPerspective.h"
 #include "EngineUtils.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/BoxComponent.h"
@@ -157,6 +158,38 @@ namespace ShadyportWalkthrough
         static TWeakObjectPtr<ACameraActor> RearLens;
         const bool AllBoots=FParse::Param(FCommandLine::Get(),TEXT("FleetBootCheck"));
         static double StandingZ=0.;
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShoulderRoom")))
+        {
+            // Back up to the inside of the terrace entrance, looking at the kitchen.
+            if (Step==0)
+            {
+                const FRotator Facing(0,-90,0);
+                Runner.StartLife(FShadyportBlock::Origin+FVector(-10050,-930,100),Facing);
+                PC.SetControlRotation(Facing);
+                return Next();
+            }
+            PC.SetControlRotation(FRotator(0,-90,0));
+            if (Age<.8) return;
+            if (Step==5) return Finish(true);
+            const double Behind=FVector::DotProduct(Eye-View.Location,View.Rotation.Vector());
+            static int32 CapturedStep=0;
+            if (CapturedStep!=Step)
+            {
+                CapturedStep=Step;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE room step=%d depth=%.1f lateral=%.1f aim=%.2f eye=%s yaw=%.1f"),Step,Behind,Lateral,Runner.Aim,*Eye.ToString(),View.Rotation.Yaw);
+                if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Room%d.png"),Step),true,false);
+                return;
+            }
+            if (Age<1.) return;
+            if (Runner.GetMesh()->bOwnerNoSee || Behind<10. || (Step>=3 && Behind>65.) ||
+                (Step==4 && Runner.Aim<.95f)) return Finish(false);
+            if (Step<3)
+                Runner.SetActorLocation(FShadyportBlock::Origin+FVector(-10050,Step==1 ? -790. : -720.,100));
+            else if (Step==3) Key(EKeys::RightMouseButton,true);
+            else Key(EKeys::RightMouseButton,false);
+            return Next();
+        }
         switch (Step)
         {
         case 0:
@@ -184,6 +217,35 @@ namespace ShadyportWalkthrough
             for (float Zoom : {0.f,1.f})
             {
                 const FVector Lens=FShadyportScopeTest::Lens(Runner,Eye,Zoom,Side);
+                auto* RearWall=PlaceBox(Eye-FVector(65,0,0),FVector(10,150,150));
+                for (double Back : {65.,85.,105.,125.,145.,165.,185.,205.,225.})
+                {
+                    RearWall->SetWorldLocation(Eye-FVector(Back,0,0));
+                    const FVector Tight=FShadyportScopeTest::Lens(Runner,Eye,Zoom,Side);
+                    const double Depth=Eye.X-Tight.X;
+                    if (Depth<40. || Depth>Back-21. || FMath::Abs(Tight.Y-Lens.Y)>.5 || FMath::Abs(Tight.Z-Lens.Z)>.5)
+                        return Finish(false);
+                }
+                RearWall->GetOwner()->Destroy();
+                // Offset jamb behind the player, clear of the diagonal eye-to-lens path.
+                auto* Jamb=PlaceBox(FVector(Eye.X-25.,Lens.Y,Lens.Z),FVector(4,8,90));
+                const FVector Inside=FShadyportScopeTest::Lens(Runner,Eye,Zoom,Side);
+                const bool Clear=!World->LineTraceTestByChannel(Inside, FVector(Eye.X,Inside.Y,Inside.Z),
+                    ECC_Camera,FCollisionQueryParams(SCENE_QUERY_STAT(ShoulderJamb),false,&Runner));
+                Jamb->GetOwner()->Destroy();
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE jamb side=%.0f zoom=%.0f clear=%d"),Side,Zoom,Clear);
+                if (!Clear || (Inside.Y-Eye.Y)*Side<=0. || Inside.Equals(Lens) || !FShadyportScopeTest::Lens(Runner,Eye,Zoom,Side).Equals(Lens)) return Finish(false);
+                if (Zoom==0.f)
+                {
+                    // The middle beam of the TestZone terrace flat is 17 cm below the 300 cm ceiling.
+                    const FVector RoomEye=FShadyportBlock::Origin+FVector(-10200.-62.*Side,-1100.,160.);
+                    const FRotator Down(-35.,-90.,0.);
+                    FRotator Rotation;
+                    const FVector RoomLens=ShadyportPerspective::Place(*World,&Runner,RoomEye,Down,0.f,Rotation,0.f,Side,false);
+                    const double Gap=FShadyportBlock::Origin.Z+283.-RoomLens.Z;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE terrace side=%.0f gap=%.1f"),Side,Gap);
+                    if (Gap<12. || !Rotation.Equals(Down) || (RoomLens.X-RoomEye.X)*Side<30.) return Finish(false);
+                }
                 const FVector Target=Lens+FVector(1100,0,0);
                 FCollisionQueryParams Query(SCENE_QUERY_STAT(ShoulderEdge),false,&Runner);
                 Query.AddIgnoredActor(Panel->GetOwner());
@@ -222,7 +284,7 @@ namespace ShadyportWalkthrough
         case 2:
             if (Age<.3) return;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE wall offset=%.1f"),Distance);
-            if (Distance>70.) return Finish(false);
+            if (Runner.GetMesh()->bOwnerNoSee || Eye.X-View.Location.X<40. || Eye.X-View.Location.X>45.) return Finish(false);
             Step=4;
             Changed=Now;
             [[fallthrough]];
