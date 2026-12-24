@@ -142,7 +142,7 @@ void FShadyportBlockShop::BeginCarDraw(AShadyportPlayerController& PC)
 float FShadyportBlockShop::ReelPosition() const
 {
     const float Left=1.f-FMath::Clamp(DrawTime/SpinSeconds,0.f,1.f);
-    return DrawCars.Num()*(2.f-1.6f*Left*Left);
+    return DrawCars.Num()*(2.f-.6f*Left*Left);
 }
 
 void FShadyportBlockShop::TickCarDraw(AShadyportPlayerController& PC,float Delta)

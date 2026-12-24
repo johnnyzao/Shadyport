@@ -15,8 +15,8 @@ struct FShadyportBlockShop
     enum class EView : uint8 { Closed, Shop, Inventory, Cars, Showroom, Teams, CombatKits, CarDraw };
     TArray<int32> DrawCars;
     float DrawTime=0;
-    static constexpr float SpinSeconds=3.2f;
-    static constexpr float RevealSeconds=.95f;
+    static constexpr float SpinSeconds=1.2f;
+    static constexpr float RevealSeconds=.4f;
     void BeginCarDraw(AShadyportPlayerController& PC);
     void TickCarDraw(AShadyportPlayerController& PC,float Delta);
     float ReelPosition() const;

@@ -7,7 +7,7 @@ namespace ShadyportCombatKits
 {
     struct FPair { int32 Primary, Sidearm; };
     // Keep existing indices stable when carrying a selection into a TestZone room.
-    inline constexpr FPair Choices[]={{0,1},{4,1},{5,8},{7,1},{2,8},{6,1},{3,8}};
+    inline constexpr FPair Choices[]={{0,1},{4,1},{5,8},{7,8},{2,8},{6,8},{3,1}};
     inline constexpr int32 Count=UE_ARRAY_COUNT(Choices);
     inline constexpr uint8 Supplies[]={ShadyportTrade::MedicKit,ShadyportTrade::Pills,ShadyportTrade::Syringe,
         ShadyportTrade::Adrenaline,ShadyportTrade::Regenerator,ShadyportTrade::Plate};
