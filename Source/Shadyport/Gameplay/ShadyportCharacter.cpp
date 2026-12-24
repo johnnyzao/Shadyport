@@ -343,7 +343,7 @@ void AShadyportCharacter::UpdateFacing()
             SetActorRotation(FRotator(0.,Yaw,0.));
         return;
     }
-    const bool bFiringNow=IsLocallyControlled() ? (bFiring || bPressPending || BurstLeft>0) : (ServerBurstLeft>0);
+    const bool bFiringNow=IsLocallyControlled() ? (Ammo()>0 && (bFiring || bPressPending || BurstLeft>0)) : (ServerBurstLeft>0);
     const bool bAimingNow=IsLocallyControlled() ? bAiming : bAimPose;
     const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<ShadyportFps::ShotHoldSeconds(DesignIndex(),bIsCrouched));
     if (!bLockFacing)

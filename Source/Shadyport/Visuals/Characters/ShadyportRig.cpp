@@ -426,11 +426,13 @@ void AShadyportCharacter::UpdateRig(float Dt)
     const bool bReviving=OnFootNow() && Patient!=nullptr;
     // So does a lock: the pick and the wrench take both.
     const bool bConsuming=HandsTaken() || bReviving;
+    // A dry press leaves the carry alone. The last real shot keeps its normal hold time.
+    const bool bSightRequested=Local ? (bAiming || (bFiring && Ammo()>0)) : bAimPose;
     auto& Throw=CastChecked<UShadyportBodyMesh>(GetMesh())->Throw;
     {
         const bool bBusy=!OnFootNow() || Downed() || HasCase() || bConsuming;
         // Shooting, aiming or reloading takes the weapon at once.
-        const bool bWeapon=!Utility && (ReloadUntil>Now || Now-(Local ? LastShotAt : RemoteAt)<.3 || (Local ? (bFiring || bAiming) : bAimPose));
+        const bool bWeapon=!Utility && (ReloadUntil>Now || Now-(Local ? LastShotAt : RemoteAt)<.3 || bSightRequested);
         if (!Throw.Active()) Throw.bGun=!bThrowCarry;
         if (Throw.Tick(Utility,Swing,ThrowPull,bBusy || (bWeapon && Swing<0.),Dt))
             CastChecked<UShadyportBodyMesh>(GetMesh())->BeginPoseBlend(.14);
@@ -458,7 +460,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
     // The sights are up while firing or aiming, for the owner and for everyone watching.
     // The free hand is busy with the vial or the glass: only a shot raises the weapon.
     const bool bSightUp=!Sprinting() && !Drinking() && !Smashing() && (Now-(Local ? LastShotAt : RemoteAt)<ShadyportFps::ShotHoldSeconds(Design,bIsCrouched) ||
-        (Local ? (bFiring || bAiming) : bAimPose));
+        bSightRequested);
     // A raised weapon that does not fit ahead is drawn in to the chest instead of going through the obstacle.
     float Barrel=bCompact ? 30.f : 62.f;
     if (bGun && bSightUp && OuterProp && OuterProp->GetStaticMesh())
