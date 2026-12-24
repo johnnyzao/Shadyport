@@ -260,9 +260,10 @@ void AShadyportCharacter::ConfirmKnock_Implementation()
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportKillNet")))
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KNOCK_CUE local=%d"),int32(IsLocallyControlled()));
-    if (!bConfirmSound || !IsLocallyControlled()) return;
+    if (!IsLocallyControlled()) return;
     Feedback.Prepare();
-    Feedback.Announce(this,true);
+    Feedback.KnockAt=Clock();
+    if (bConfirmSound) Feedback.Announce(this,true);
 }
 void AShadyportCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak,bool bRaven)
 {

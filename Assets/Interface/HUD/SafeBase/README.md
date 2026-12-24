@@ -1,6 +1,8 @@
 # Base elimination and Safe
 
-## Active art: bone and ceramic
+## Bone and ceramic, until 24 December 2026
+
+Replaced by the smaller [hit marks](../HitMarks/README.md), which reuse these materials. Tools/Series13/import_safe.py now imports those instead of BoneKill.png and CeramicBreak.png.
 
 Chosen by the player on 22 December 2026, version 4 of five, to match the weapon, ammunition and grenade icons. BoneKill.png is the elimination (bone skull, folded notes) and CeramicBreak.png is the shield break. Only the painted art changed: motion, duration, size, position, grid and sounds are those of BleedFall.png and PierceShield.png, described below, which are kept as the motion source.
 

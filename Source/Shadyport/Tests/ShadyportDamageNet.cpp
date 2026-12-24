@@ -92,7 +92,7 @@ namespace
 
     uint64 DigitFrame=0;
     double DrawnHit=-10;
-    int Displayed=0,Place=1,DisplayedArmor=0,ArmorPlace=1;
+    int Displayed=0,Place=1,DisplayedArmor=0;
 }
 
 bool FShadyportDamageNet::Enabled()
@@ -102,16 +102,15 @@ bool FShadyportDamageNet::Enabled()
 }
 
 // Capture the digit tiles submitted by the real HUD, units first. Ignore icons.
-void FShadyportDamageNet::ObserveTile(bool Blue,int Tile,double HitAt)
+void FShadyportDamageNet::ObserveTile(float Share,int Tile,double HitAt)
 {
     const int Digit=Tile-52;
     if (Digit<0 || Digit>9) return;
-    if (DigitFrame!=GFrameCounter) { DigitFrame=GFrameCounter; Displayed=DisplayedArmor=0; Place=ArmorPlace=1; }
+    if (DigitFrame!=GFrameCounter) { DigitFrame=GFrameCounter; Displayed=DisplayedArmor=0; Place=1; }
     DrawnHit=HitAt;
-    int& Factor=Blue ? ArmorPlace : Place;
-    if (Blue) DisplayedArmor+=Digit*Factor;
-    Displayed+=Digit*Factor;
-    Factor*=10;
+    Displayed+=Digit*Place;
+    Place*=10;
+    DisplayedArmor=FMath::RoundToInt(Displayed*Share);
 }
 
 void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)

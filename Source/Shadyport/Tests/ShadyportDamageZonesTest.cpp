@@ -658,23 +658,36 @@ struct FShadyportDamageTest
         Source->HitRunner(Target,MakeArrayView(&Centre,1),1);
         const bool ThroughVest=Target->HP==50 && Target->Armor==0 &&
             Source->Feedback.Damage==150 && Source->Feedback.ArmorDamage==100 && Source->bHeadMarker && Source->Feedback.Head;
-        // The HUD emits digits from right to left. Reconstruct the visible order and tint.
-        const auto CheckDigits=[](int32 Total,int32 Absorbed,bool Head,const TCHAR* Expected)
+        // The HUD emits digits from right to left. Rebuild the number and how much of it is blue.
+        const auto CheckDigits=[](int32 Total,int32 Absorbed,bool Head)
         {
             FShadyportHitFeedback Hit;
             Hit.Show(1.,Total,Head,false);
             Hit.ArmorDamage=Absorbed;
             FString Result;
-            Hit.Draw(1.1,[&](bool Blue,int32 Tile,float,float,float,float)
+            float Blue=-1;
+            Hit.Draw(1.1,[&](float Share,int32 Tile,float,float,float,float)
             {
-                if (Tile==FShadyportHitFeedback::Separator) Result=TEXT("+")+Result;
-                else Result=FString::Printf(TEXT("%c%d"),Blue ? 'B' : 'W',Tile-52)+Result;
+                Result=FString::FromInt(Tile-52)+Result;
+                Blue=Share;
             });
-            return Result==Expected;
+            return Result==FString::FromInt(Total) && FMath::RoundToInt(Blue*Total)==Absorbed;
         };
-        const bool Digits=CheckDigits(40,10,false,TEXT("B1B0+W3W0")) &&
-            CheckDigits(80,10,true,TEXT("B1B0+W7W0")) &&
-            CheckDigits(10,10,true,TEXT("B1B0")) && CheckDigits(40,0,true,TEXT("W4W0"));
+        const bool Digits=CheckDigits(40,10,false) && CheckDigits(80,10,true) &&
+            CheckDigits(10,10,true) && CheckDigits(40,0,true);
+        // One mark at a time: a kill replaces the knock, and a knock during a kill never shows.
+        FShadyportHitFeedback Marks;
+        int32 Frame=0;
+        Marks.KnockAt=1.;
+        bool OneMark=Marks.Badge(1.1,Frame)==&FShadyportHitFeedback::KnockMark && !Marks.Badge(1.5,Frame);
+        Marks.Count=1;
+        Marks.EliminationAt=1.2;
+        OneMark&=Marks.Badge(1.25,Frame)==&FShadyportHitFeedback::KillMark;
+        Marks.KnockAt=1.7;
+        OneMark&=Marks.Badge(1.8,Frame)==&FShadyportHitFeedback::KillMark && !Marks.Badge(1.95,Frame);
+        Marks.KnockAt=2.;
+        OneMark&=Marks.Badge(2.1,Frame)==&FShadyportHitFeedback::KnockMark;
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_HIT_MARKS %s"),OneMark ? TEXT("PASS") : TEXT("FAIL"));
         UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VEST_ZONES %s"),BodyOnly && ThroughVest && Digits ? TEXT("PASS") : TEXT("FAIL"));
         Target->Armor=0;
         Target->HP=7;
@@ -695,7 +708,7 @@ struct FShadyportDamageTest
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/204"),Passed==204 && Falloff && ShoulderPassed && BodyOnly && ThroughVest && Digits && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DAMAGE %s checks=%d/204"),Passed==204 && Falloff && ShoulderPassed && BodyOnly && ThroughVest && Digits && OneMark && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
         // Drive the same server path as regular play, away from level geometry.
         const FVector Garage=Centre+FVector(2500,0,0);
         auto* Car=World->SpawnActor<AShadyportCar>(Garage,FRotator::ZeroRotator);

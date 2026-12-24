@@ -643,50 +643,34 @@ void AShadyportHUD::DrawHUD()
     if (!bMap && !Menu->FieldOpen())
     {
         const float Unit=FMath::Min(W/960.f,H/540.f);
-        P->Feedback.Badge(Now,[&](UTexture2D* Sheet,int32 Frame)
+        using FMarks=FShadyportHitFeedback;
+        const auto Mark=[&](const FMarks::FMark* Art,int32 Cell,float DX,float DY)
         {
-            DrawTexture(Sheet,X-66*Unit,Y+36*Unit,132*Unit,132*Unit,
-                (Frame%8)*.125f,(Frame/8)*.125f,.125f,.125f,
-                FLinearColor::White);
-        });
-        static TStrongObjectPtr<UTexture2D> PlateSheet(LoadObject<UTexture2D>(
-            nullptr,TEXT("/Game/Shadyport/Art/Clay/HUD/CeramicBreak.CeramicBreak")));
-        // Follow the breaking hit's trajectory on its own clock, even during a burst.
-        const float BreakAge=float(Now-P->Feedback.ArmorBreakAt);
-        constexpr float BreakDuration=.820f;
-        if (PlateSheet.IsValid() && P->Feedback.ArmorBreakAt>=0. && BreakAge>=0.f && BreakAge<BreakDuration)
+            UTexture2D* Sheet=Art ? P->Feedback.Sheet(Art) : nullptr;
+            if (!Sheet) return;
+            const float Side=Art->Size*Unit, Row=1.f/Art->Rows;
+            DrawTexture(Sheet,X+DX*Unit-Side*.5f,Y+DY*Unit-Side*.5f,Side,Side,(Cell%8)*.125f,(Cell/8)*Row,.125f,Row,FLinearColor::White);
+        };
+        int32 Frame=0;
+        const auto* Shown=P->Feedback.Badge(Now,Frame);
+        Mark(Shown,Frame,0,FMarks::MarkY);
+        Shown=P->Feedback.Shield(Now,Frame);
+        Mark(Shown,Frame,FMarks::BreakX,FMarks::BreakY);
+        P->Feedback.Draw(Now,[&](float Share,int32 Tile,float DX,float DY,float Side,float Alpha)
         {
-            const int32 Cell=FMath::Min(49,FMath::FloorToInt(60.f*BreakAge));
-            const float Right=-69.f-14.f*FMath::Min(1.f,BreakAge/.39f);
-            const float Top=-20.f-47.f*(1.f-FMath::Exp(-5.f*BreakAge));
-            const float Size=100.f*Unit;
-            const float CenterX=X+(Right+29.f)*Unit;
-            // The animated atlas already contains the fade.
-            const float Opacity=1.f;
-            DrawTexture(PlateSheet.Get(),CenterX-Size*.5f,Y+Top*Unit-Size*.5f,Size,Size,
-                (Cell%8)*.125f,(Cell/8)*.125f,.125f,.125f,FLinearColor(1,1,1,Opacity));
-        }
-        P->Feedback.Draw(Now,[&](bool BlueDigit,int32 Tile,float DX,float DY,float Side,float Alpha)
-        {
-            if (Tile==FShadyportHitFeedback::Separator)
-            {
-                const float PX=X+DX*Unit, PY=Y+DY*Unit, Radius=Side*Unit*.077f;
-                for (int32 Pass=0;Pass<2;++Pass)
-                {
-                    const FLinearColor PlusColor=Pass ? FLinearColor(1,1,1,Alpha) : FLinearColor(0,0,0,Alpha);
-                    const float Width=Radius*(Pass ? .47f : .89f);
-                    DrawLine(PX-Radius,PY,PX+Radius,PY,PlusColor,Width);
-                    DrawLine(PX,PY-Radius,PX,PY+Radius,PlusColor,Width);
-                }
-                return;
-            }
             UTexture2D* Sheet=HazePoints.Get();
             if (!Sheet) return;
-            const FLinearColor Tint=BlueDigit ? FLinearColor(.018f,.64f,1.f,Alpha) : FLinearColor(1,1,1,Alpha);
-            DrawTexture(Sheet,X+(DX-Side*.5f)*Unit,Y+(DY-Side*.5f)*Unit,Side*Unit,Side*Unit,
-                (Tile%8)*.125f,(Tile/8)*.125f,.125f,.125f,Tint);
+            // White above the line and blue below it, in two bands that never overlap.
+            const auto Band=[&](float From,float To,const FLinearColor& Tint)
+            {
+                if (To>From) DrawTexture(Sheet,X+(DX-Side*.5f)*Unit,Y+(DY+(From-.5f)*Side)*Unit,Side*Unit,(To-From)*Side*Unit,
+                    (Tile%8)*.125f,(Tile/8+From)*.125f,.125f,(To-From)*.125f,Tint);
+            };
+            const float Line=Share<=0 ? 1.f : Share>=1 ? 0.f : FMath::Lerp(FMarks::DigitFoot,FMarks::DigitTop,Share);
+            Band(0,Line,FLinearColor(1,1,1,Alpha));
+            Band(Line,1,FLinearColor(.018f,.64f,1.f,Alpha));
 #if !UE_BUILD_SHIPPING
-            if (FShadyportDamageNet::Enabled()) FShadyportDamageNet::ObserveTile(BlueDigit,Tile,P->Feedback.HitAt);
+            if (FShadyportDamageNet::Enabled()) FShadyportDamageNet::ObserveTile(Share,Tile,P->Feedback.HitAt);
 #endif
         });
     }

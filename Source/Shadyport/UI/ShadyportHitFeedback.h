@@ -2,14 +2,26 @@
 
 #include "CoreMinimal.h"
 
-// Presentation clock only. The 75 ms hold never pauses the simulation or audio.
+// Marks and damage number of the local player's hits. Presentation only.
 struct FShadyportHitFeedback
 {
     double ArmorBreakAt=-10;
-    double HitAt=-10, EliminationAt=-10;
+    double HitAt=-10, EliminationAt=-10, KnockAt=-10;
     int32 Damage=0, ArmorDamage=0;
     bool Head=false, ArmorRemaining=false;
 
+    // One strip per mark: 256 px cells, eight per row, 60 fps, with the fade already painted.
+    // Size is the side of the cell in the 960 x 540 HUD.
+    struct FMark
+    {
+        const TCHAR* Name;
+        int32 Frames,Rows;
+        float Size;
+        float Seconds() const { return Frames/60.f; }
+    };
+    static constexpr FMark KnockMark{TEXT("KnockPunch"),28,4,66.f};
+    static constexpr FMark KillMark{TEXT("KillHole"),42,6,84.f};
+    static constexpr FMark BreakMark{TEXT("ShieldShatter"),32,4,58.f};
     static constexpr int32 Levels=6;
     static constexpr double Window=5.;
     int32 Count=0;
@@ -28,45 +40,56 @@ struct FShadyportHitFeedback
         if (Headshot) return FLinearColor(1.f,.32f,.015f);
         return ArmorRemaining ? FLinearColor(.025f,.61f,1.f) : Body;
     }
-    class UTexture2D* Sheet() const;
-    static float Held(float Age) { return Age-FMath::Clamp(Age-.074f,0.f,.075f); }
+    // The strip of a mark. Without one, the kill's, once there is a kill.
+    class UTexture2D* Sheet(const FMark* Mark=nullptr) const;
 
-    // Centre at (480,372) in the 960 x 540 HUD. The atlas already includes the fade.
-    void Badge(double Now,TFunctionRef<void(UTexture2D*,int32)> Paint) const
+    // Centres from the crosshair. Knock and kill share the place below it.
+    static constexpr float MarkY=102.f, BreakX=-39.f, BreakY=-37.f;
+
+    // The knock or kill to show, never both. A kill always finishes, and a knock during it is only heard.
+    const FMark* Badge(double Now,int32& Frame) const
     {
-        if (!Count) return;
-        // The fixed Base atlas already includes the bullet and impact hold.
-        const float Age=float(Now-EliminationAt);
-        if (Age<0 || Age>=.861f || !Sheet()) return;
-        Paint(Sheet(),FMath::FloorToInt(Age*60));
+        const double KillAge=Now-EliminationAt, KnockAge=Now-KnockAt;
+        if (Count && KillAge>=0 && KillAge<KillMark.Seconds()) { Frame=Cell(KillMark,KillAge); return &KillMark; }
+        if (KnockAge<0 || KnockAge>=KnockMark.Seconds() || KnockAt<EliminationAt+KillMark.Seconds()) return nullptr;
+        Frame=Cell(KnockMark,KnockAge);
+        return &KnockMark;
     }
-
-    static constexpr int32 Separator=-1;
-    void Draw(double Now,TFunctionRef<void(bool,int32,float,float,float,float)> Tile) const
+    const FMark* Shield(double Now,int32& Frame) const
     {
-        const float Age=float(Now-HitAt);
-        const float T=Head && HitAt==EliminationAt ? Held(Age) : Age;
-        if (Damage<=0 || T<0 || T>=.62f) return;
-        const float Pop=1.f+.31f*FMath::Exp(-12*T)*FMath::Sin(24*T);
-        const float Right=-69.f-14.f*FMath::Min(1.f,T/.39f);
-        const float Top=-20.f-47.f*(1.f-FMath::Exp(-5*T));
-        const float Alpha=FMath::Min(1.f,(.62f-T)/.21f);
-        float X=Right-8.236f*Pop;
-        // Lay out right to left so the plate stays beside the last digit.
-        const auto Number=[&](int32 Value,bool Blue)
+        const double Age=Now-ArmorBreakAt;
+        if (Age<0 || Age>=BreakMark.Seconds()) return nullptr;
+        Frame=Cell(BreakMark,Age);
+        return &BreakMark;
+    }
+    static int32 Cell(const FMark& Mark,double Age) { return FMath::Min(Mark.Frames-1,FMath::FloorToInt32(Age*60.)); }
+
+    // One number per hit. Share is how much of it the armour took, painted blue from the foot of the digits.
+    static constexpr float NumberSeconds=.5f;
+    // The digit inside its atlas tile, from the top.
+    static constexpr float DigitTop=42.f/128.f, DigitFoot=86.f/128.f;
+    static float Pop(float T)
+    {
+        // The same landing as the marks: big, squashed on contact, settled.
+        if (T<.05f) return FMath::Lerp(1.22f,.92f,T/.05f);
+        if (T<.083f) return FMath::Lerp(.92f,1.03f,(T-.05f)/.033f);
+        return T<.117f ? FMath::Lerp(1.03f,1.f,(T-.083f)/.034f) : 1.f;
+    }
+    void Draw(double Now,TFunctionRef<void(float,int32,float,float,float,float)> Tile) const
+    {
+        const float T=float(Now-HitAt);
+        if (Damage<=0 || T<0 || T>=NumberSeconds) return;
+        const float Side=38.f*Pop(T), Advance=Side*.2574f;
+        const float Left=1.f-T/NumberSeconds;
+        const float Top=-36.f-4.f*(1.f-Left*Left);
+        const float Alpha=FMath::Min(1.f,(NumberSeconds-T)/.14f);
+        const float Share=FMath::Clamp(float(ArmorDamage)/Damage,0.f,1.f);
+        // Right to left, so the last digit keeps its place beside the shield.
+        float X=-65.f-Advance*.5f;
+        for (int32 Value=Damage;Value>0;Value/=10)
         {
-            for (;Value>0;Value/=10)
-            {
-                Tile(Blue,52+Value%10,X,Top,64*Pop,Alpha);
-                X-=16.472f*Pop;
-            }
-        };
-        Number(Damage-ArmorDamage,false);
-        if (ArmorDamage>0 && ArmorDamage<Damage)
-        {
-            Tile(false,Separator,X,Top,64*Pop,Alpha);
-            X-=16.472f*Pop;
+            Tile(Share,52+Value%10,X,Top,Side,Alpha);
+            X-=Advance;
         }
-        Number(ArmorDamage,true);
     }
 };
