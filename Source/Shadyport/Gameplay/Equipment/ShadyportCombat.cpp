@@ -187,7 +187,7 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
     }
     if (Other->Downed())
     {
-        // Knock health takes the shot directly. Finishing the runner counts as the elimination.
+        // Knock health takes the shot directly. The kill stays with whoever knocked the runner.
         const int32 Damage=bSameSide || Other->ShieldUntil>Clock() ? 0 : ShadyportRules::DamageProfile::Round(Event.Total);
         if (Damage<=0) return;
         const int32 Left=ShadyportDown::AfterHit(Other->DownHP,Damage);
@@ -198,7 +198,9 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
         if (!Left)
         {
             if (!bPracticeTarget) ++KOs;
-            Other->DownCredit=KillCredit(*Other,Event.Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
+            // Without a knocker, as after a fall, the finisher takes it.
+            if (!Other->DownCredit.Killer.IsValid())
+                Other->DownCredit=KillCredit(*Other,Event.Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
             GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(Other);
         }
         Other->ForceNetUpdate();

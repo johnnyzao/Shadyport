@@ -107,7 +107,7 @@ The bank keeps the civilian job. The configured limit of 24 connections is provi
 
 ## Knockdown, squads and syringe
 
-**24 December 2026.** Lethal damage always knocks the player down, including solo players without a syringe. While down, they have a further **150 health**. Without further damage, bleeding drains **2.5 health per second** for **60 s**. They crawl slowly and cannot shoot, aim, drive or interact. Armour plates stop protecting. Whoever finishes them gets the elimination.
+**24 December 2026.** Lethal damage always knocks the player down, including solo players without a syringe. While down, they have a further **150 health**. Without further damage, bleeding drains **2.5 health per second** for **60 s**. They crawl slowly and cannot shoot, aim, drive or interact. Armour plates stop protecting. Whoever knocked them gets the kill in the kill feed, with the badge and the sound, even when someone else finishes them. Without a knocker, as after a fall, it goes to whoever finishes them.
 
 - Losing the last standing squad mate or leaving the squad does not end knockdown. A squad mate can revive without either player carrying a syringe.
 - **Giving up:** while down, hold the space bar for 3 s to bring forward the elimination by bleeding. Releasing the key, starting to use the syringe or receiving help from a mate cancels giving up.

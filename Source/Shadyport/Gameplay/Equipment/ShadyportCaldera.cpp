@@ -557,7 +557,9 @@ void AShadyportCharacter::UtilityDamage(int32 Amount,AShadyportCharacter* Source
             if (Source && Source!=this)
             {
                 if (!bPracticeTarget) ++Source->KOs;
-                DownCredit=Source->KillCredit(*this,false,false,uint8(0x80 | Kind));
+                // The kill stays with whoever knocked the runner.
+                if (!DownCredit.Killer.IsValid())
+                    DownCredit=Source->KillCredit(*this,false,false,uint8(0x80 | Kind));
             }
             GetWorld()->GetAuthGameMode<AShadyportGameMode>()->Eliminate(this);
         }
