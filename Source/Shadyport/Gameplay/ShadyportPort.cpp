@@ -3,6 +3,7 @@
 
 #include "ShadyportCity.h"
 #include "ShadyportRoads.h"
+#include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -16,6 +17,42 @@
 namespace
 {
     const FName PortDressingTag(TEXT("ShadyportPortDressing"));
+
+    // The street kit is decorative. Keep its light arm out of the vehicle hull
+    // and build only the two upright sections from Tools/foz_parts.py.
+    void AddStreetLampCollision(UWorld& World)
+    {
+        if (!ShadyportMaps::IsCity(&World)) return;
+        for (TActorIterator<AShadyportScenery> It(&World);It;++It)
+        {
+            auto* Lamps=It->Pieces.Get();
+            if (!Lamps || !Lamps->GetStaticMesh() || Lamps->GetStaticMesh()->GetFName()!=TEXT("SM_Street_Post")) continue;
+            It->SetActorEnableCollision(true);
+            It->Tags.AddUnique(TEXT("Metal"));
+            for (int32 I=0;I<Lamps->GetInstanceCount();++I)
+            {
+                FTransform Pose;
+                if (!Lamps->GetInstanceTransform(I,Pose)) continue;
+                const auto AddSection=[&](double Width,double Low,double High)
+                {
+                    auto* Box=NewObject<UBoxComponent>(*It);
+                    Box->SetupAttachment(Lamps);
+                    Box->SetMobility(EComponentMobility::Static);
+                    Box->InitBoxExtent(FVector(Width,Width,High-Low)*.5);
+                    Box->SetRelativeTransform(FTransform(FVector(0,0,(Low+High)*.5))*Pose);
+                    Box->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+                    Box->SetCollisionResponseToAllChannels(ECR_Ignore);
+                    Box->SetCollisionResponseToChannel(ECC_WorldDynamic,ECR_Block);
+                    Box->SetGenerateOverlapEvents(false);
+                    Box->SetCanEverAffectNavigation(false);
+                    Box->RegisterComponent();
+                };
+                AddSection(39.,0.,72.);
+                AddSection(17.,72.,650.);
+            }
+        }
+    }
+
     const FBox QuayZone(FVector(15000, -175, 45), FVector(15500, 175, 180));
 
     void AddSign(AActor* Owner, const FTransform& At, const FVector& Position, const TCHAR* Label, float Size)
@@ -68,6 +105,7 @@ void ShadyportPort::Build(UWorld* World)
     Root->SetMobility(EComponentMobility::Static);
     Owner->SetRootComponent(Root);
     Root->RegisterComponent();
+    AddStreetLampCollision(*World);
 
     TMap<FName, UMaterialInterface*> Materials;
     // Authored once in Bay coordinates, then stood wherever this map has a shop or a quay.

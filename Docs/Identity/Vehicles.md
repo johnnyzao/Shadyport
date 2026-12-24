@@ -59,6 +59,42 @@ Bodywork in contact with the ground dissipates horizontal speed according to the
 
 In the TestZone, Development 3570, 433 trials passed in `output/scrapeRamp4/patio.log`. The 42 SCRAPE cases of Shadyport.TestRollRecovery release the Lambo at 60, 80, 100, 110, 120, 130 and 140 km/h on both edges, at 30, 60 and 120 Hz, without pedals. The distance starts at the first impact recorded on a door or the roof and ends when the car stops or control returns to the wheels. Six passes did not record that impact. On the right edge at 60 Hz, the entry at 100 km/h gave 33.52 m to a stop, against 47.22 m in `output/scrapeRamp2/patio.log`.
 
+## Reversing after contact · 24 December 2026
+
+When a car starts a step overlapping another vehicle or an upright obstacle, `SweepDrive` checks the whole body after each separation and keeps motion away from or along the surface. The correction is limited to four passes and 40 cm total per step. If there is no clear position, the car waits for space. The ordinary impact and PIT rules still apply to new hits.
+
+`Shadyport.TestContactRelease` starts with a 5 cm bumper overlap and a 27 cm overlap with a post in TestZone. The rear car reverses for two seconds. The lead car presses forward for half a second and reverses for one second. In Development at 30, 60 and 120 Hz, both cars were stuck in all 30 cases before the change. All 30 passed afterwards with 0.5 cm clearance under forward pressure. All 108 `Shadyport.TestRoadDynamics` rows matched. See `output/pole24/before` and `output/pole24/after`. The test seeds the overlap and drives each vehicle in turn. It does not recreate a live pursuit.
+
+### Two-driver pole contact in TestZone · 24 December 2026
+
+Run `python Tools/RunTest.py -n 2 -- Tests/Walkthrough.ps1 -Scenario Coast -Pair -NoCapture -Extra "-NoShadyportBooking -PoleChase -PostFirst"`. Omit `-PostFirst` for PIT before the post. Add `-Render -LagMs 75` for an offscreen client with 150 ms added round trip. The host drives a Tartan Mulligan, the client a Proxity Hauler. The test sets approach speeds once, checks server contact order, brakes both vehicles to rest and uses simulated driving keys to reverse the rear vehicle first. Check the host's nonzero pit marker to confirm activation after a post-first collision.
+
+Both orders passed locally. With the post first and lag enabled, the server recorded post, bumper, PIT, followed by 11.35 m of reverse travel for the van and 5.80 m for the lead car. Final replicated positions agreed within 1 cm. See `output/poleNet24/post2`, `pit2` and `renderLag2`. This covers a narrow box post on the test straight and sequential release, without a public server or manual driving.
+
+### Simultaneous reverse at street lamps · 24 December 2026
+
+Use the two-driver Coast command above with `-Extra "-NoShadyportBooking -PoleChase -PostFirst -StreetPost -PostX=5206 -PostY=38247"`. The coordinates are in centimetres. The test identifies an existing lamp within 1 m on each machine. Both drivers release the forward pedal against a shared clock while holding reverse for 1.45 seconds. The host logs when each reverse request takes effect.
+
+Vehicle collision is permanent on both city maps. During normal city loading, `ShadyportPort::Build` attaches a 39 cm square base and 17 cm square stem to each street lamp batch using its instance transforms. The vehicle sweep sees both sections. The overhead light arm has no collision. The test only reads existing collision and marks the chosen lamp for impact telemetry. On both peers it checks the face distances at 45 and 115 cm above every base.
+
+With permanent collision both peers confirmed 172/172 lamps in PortoGaia and 171/171 in Marina. Both cars stopped and reversed in all five Development pairs. The server recorded a PIT in each. See `output/streetPermanent24/results.csv` and the peer logs. Queue-time module hashes may precede a concurrent build. The earlier baseline in `output/streetNet24` found no blocking lamps and used temporary collision only at the selected post.
+
+| Street | X | Y | Approach | Order and network |
+| --- | ---: | ---: | ---: | --- |
+| Marginal do Porto | 5206 | 38247 | 24° | Post first |
+| Marginal de Gaia | 11110 | 58883 | 24° | Post first |
+| Alameda nascente | 9318 | 121461 | 24° | Post first, add -MarinaPost |
+| Rua das Caves | 6207 | 74733 | 33° | Post first, -Render -LagMs 75 |
+| Avenida da Ponte | 3517 | 23870 | 18° | PIT first, omit -PostFirst |
+
+Use `-PostAngle=33` or `-PostAngle=18` inside the extra switches for the last two cases. The scope is a Tartan Mulligan and a Proxity Hauler on the same PC. It does not cover every street or obstacle.
+
+## Multiplayer fleet PIT release · 24 December 2026
+
+Run `python Tools/RunTest.py -n 2 -- Tests/Walkthrough.ps1 -Scenario Coast -Pair -Port 19840 -NoCapture -Extra "-NoShadyportBooking -PoleChase -StreetPost -PostX=5206 -PostY=38247 -PostAngle=24 -PitFleet=0 -LeadKmh=40 -RearKmh=65 -PitAngle=0"`. Offsets 0 through 9 cover all 100 ordered pairs of four-wheeled garage vehicles. Each offset runs ten pairs.
+
+Across five sites on both maps, both peers recorded release for both cars on simultaneous reverse commands in 180 trials. Initial speeds ranged from 36–48 and 58–74 km/h, road angles from 18–33 degrees and relative headings from 0–9 degrees. Twenty trials used simulated latency. Of 139 confirmed PITs, 135 preceded the post hit, three followed a post-first crash and one followed bumper then post contact. The remaining 41 contacts did not trigger PIT. Aligned retries brought confirmed PIT coverage to all pairs. This does not cover every setting or impact order for each pair. Local evidence and per-run commands are in `output/fleetPitNet24/`.
+
 ## Pit and push in flight · 23 December 2026
 
 At the player's request, a nose against the tail of a car ahead now turns it around. Damage, dents and collision sounds did not change. The rules are in `ShadyportPit.h`.
