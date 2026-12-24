@@ -1,5 +1,5 @@
 # Imports one cut made of locks and photographs it. Run from the project root:
-#   powershell -NoProfile -File .agents/skills/shadyport-hair/scripts/import_locks.ps1 -Name HushSwept -Fbx output/hush-locks -Body /Game/Shadyport/People/Street/SK_Hush
+#   powershell -NoProfile -File .agents/skills/shadyport-hair/scripts/import_locks.ps1 -Name HushSwept -Fbx output/hush-locks -Body /Game/Shadyport/People/Street/SK_Model_M
 # Without -Install the mesh goes to a trial folder and the game keeps its own. It waits for the game and any build to end, up to -WaitMinutes.
 param([Parameter(Mandatory)][string]$Name,[Parameter(Mandatory)][string]$Fbx,[string]$Body='',[string]$Colour='.27,.293,.32',[string]$Scalp='',[switch]$Install,[int]$WaitMinutes=60)
 $ErrorActionPreference='Stop'

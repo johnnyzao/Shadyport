@@ -1,7 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 
-// Outsole support samples in SK_Driver reference space, in centimetres.
+// Outsole support samples in SK_Model_F reference space, in centimetres.
 namespace ShadyportSoles
 {
     inline const FVector Left[]=

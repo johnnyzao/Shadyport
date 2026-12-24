@@ -4,12 +4,12 @@ import os
 from pathlib import Path
 import unreal as ue
 
-mesh = ue.load_asset("/Game/Shadyport/People/Street/SK_Driver")
+mesh = ue.load_asset("/Game/Shadyport/People/Street/SK_Model_F")
 if not mesh:
-    raise RuntimeError("Missing SK_Driver")
+    raise RuntimeError("Missing SK_Model_F")
 reader = ue.SkeletonModifier()
 if not reader.set_skeletal_mesh(mesh):
-    raise RuntimeError("Cannot read SK_Driver reference skeleton")
+    raise RuntimeError("Cannot read SK_Model_F reference skeleton")
 data = {}
 for bone in reader.get_all_bone_names():
     local = reader.get_bone_transform(bone, False)

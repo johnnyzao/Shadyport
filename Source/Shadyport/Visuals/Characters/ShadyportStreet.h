@@ -109,7 +109,9 @@ namespace ShadyportStreet
     // The eye and brow sheet that takes a colour.
     bool RavenColoursAvailable();
     FLinearColor RavenTone(int32 Field,int32 Choice);
-    inline constexpr const TCHAR* RavenMeshName=TEXT("SK_Raven");
+    // Model F is Raven and model M is Hush. F is also the default body.
+    inline constexpr const TCHAR* RavenMeshName=TEXT("SK_Model_F");
+    inline constexpr const TCHAR* HushMeshName=TEXT("SK_Model_M");
     FLinearColor RavenSkinGain(int32 Tone);
     TArray<FOption> Options(int32 Field);
     int32 Limit(int32 Field,int32 ForSex);
@@ -132,8 +134,8 @@ namespace ShadyportStreet
     void Hide(USkeletalMeshComponent& Leader);
     // A part modelled on the rest pose of a street body copies the driver's bones exactly like the body does.
     void Follow(USkeletalMeshComponent& Part,USkeletalMeshComponent& Leader);
-    // Invisible skeleton of every runner. It drives poses, hits and falls.
-    inline constexpr const TCHAR* Driver=TEXT("/Game/Shadyport/People/Street/SK_Driver");
+    // Model F, never drawn, is the skeleton of every runner. It drives poses, hits and falls.
+    inline constexpr const TCHAR* Driver=TEXT("/Game/Shadyport/People/Street/SK_Model_F");
     inline const FName WornTag=TEXT("ShadyportStreetWorn");
     TArray<uint8> Pack(const FLook& Look);
     bool Unpack(const TArray<uint8>& Data,FLook& Look);

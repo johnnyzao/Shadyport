@@ -1,6 +1,6 @@
 """Move the baked motion from the proportions of one driver skeleton to another.
 
-    1. Gesture11Ref.py writes the bind pose of SK_Driver (SHADYPORT_GESTURE11_REF names the file).
+    1. Gesture11Ref.py writes the bind pose of SK_Model_F (SHADYPORT_GESTURE11_REF names the file).
     2. python -B Tools/Atelier/RetargetDriver.py --new driver.json
 
 The exporters bake on StudyRig.json, the proportions the approved studies were made with, into
@@ -8,7 +8,7 @@ Assets/Characters/Motion. This tool turns those clips into the ones the game rea
 
 Both skeletons share bone names and bone axes, so local rotations stay valid. This tool recomputes what
 depends on lengths: pelvis height and travel, source speeds, hand contacts and the component-space cash clip.
-Keep the bind pose of SK_Driver out of Git: the street characters are licensed.
+The bind pose is written to output/, which stays out of Git.
 Sniff.bin and syringe_gasp_grip.bin only carry offsets local to the hand and the head: copied unchanged.
 """
 import argparse, json, shutil, struct
@@ -255,7 +255,7 @@ def main():
     global LEG
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     root = Path(__file__).resolve().parents[2]
-    p.add_argument('--new', type=Path, required=True, help='Bind pose of SK_Driver, from Gesture11Ref.py')
+    p.add_argument('--new', type=Path, required=True, help='Bind pose of SK_Model_F, from Gesture11Ref.py')
     p.add_argument('--old', type=Path, default=root/'Tools/Atelier/StudyRig.json')
     p.add_argument('--source', type=Path, default=root/'Assets/Characters/Motion')
     p.add_argument('--out', type=Path, default=root/'Content/Shadyport/Motion')

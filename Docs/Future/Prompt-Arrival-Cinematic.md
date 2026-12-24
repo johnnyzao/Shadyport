@@ -22,7 +22,7 @@ Confirm in the code before touching anything:
 - The name is in `Saved/Booking.ini` and is read with `StoredName()`, used in `ShadyportGuild.cpp` and `ShadyportGuildPage.cpp`. The rule is 3 to 10 characters: letters, numbers, `_` or `-`.
 - `AShadyportGallery::SwitchView` decides whether the Booking runs and `StartOpening()` opens the Drum. `ShadyportGalleryUI.cpp` routes the painting, the keys and the mouse.
 - The character editor is the Wardrobe: `OpenWardrobe()`, in `ShadyportGalleryInspect.cpp`, and `ShadyportGalleryStreet.cpp`. It saves in `Saved/Street.ini`.
-- `ShadyportStreet::Wear(Corpo, Look)` dresses the player's look over the `SK_Driver` skeleton. That is how the body in the scene receives it.
+- `ShadyportStreet::Wear(Corpo, Look)` dresses the player's look over the `SK_Model_F` skeleton. That is how the body in the scene receives it.
 - The Duffel bag (`ShadyportWearPack`) can serve as luggage. `UShadyportDuffelPart::Dress` only needs the body.
 - The characters have no bones or morphs for facial expression. They cannot smile: the ending lives from the gesture, the head and the gaze.
 - The lobby does not exist yet.

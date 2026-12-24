@@ -46,7 +46,7 @@ blender -b "<dressed scene>.blend" --python-exit-code 1 -P $S/head.py -- "<skin 
 PYTHONPATH=$S python $O/cut.py $O/head.npz $O/<Name>
 blender -b "<dressed scene>.blend" --python-exit-code 1 -P $S/look.py -- $O/<Name>0.npz <sheet>.png $O/look 0,45,90,135,180,225,270,315 .04,.021,.0115
 blender -b --factory-startup --python-exit-code 1 -P $S/export_locks.py -- $O/<Name> $O/head.npz $O <Name>
-powershell -NoProfile -File $S/import_locks.ps1 -Name <Name> -Fbx $O -Body /Game/Shadyport/People/Street/SK_Hush -Colour .04,.021,.0115
+powershell -NoProfile -File $S/import_locks.ps1 -Name <Name> -Fbx $O -Body /Game/Shadyport/People/Street/SK_Model_M -Colour .04,.021,.0115
 ```
 
 `145` is the lowest height kept, just under the neck. `python $S/sheet.py <sheet>.png` paints the sheet again, identical to `T_Hair_Locks` in the game. The import keeps the game's own cut unless you add `-Install`, which needs the user's yes. It waits while the game or a build is open, so run it in the background and tell the user it starts when they close the game.

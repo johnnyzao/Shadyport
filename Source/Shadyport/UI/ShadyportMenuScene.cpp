@@ -247,7 +247,7 @@ TArray<FSoftObjectPath> AShadyportMenuScene::Needs()
         if (FPackageName::DoesPackageExist(Path)) Out.Add(FSoftObjectPath(Path+TEXT(".")+FPackageName::GetShortName(Path)));
     };
     const bool bRaven=Now[Sex]==1 && RavenAvailable(),bHush=!bRaven && IsHush(Now);
-    Add(Folder+(bRaven ? RavenMeshName : bHush ? TEXT("SK_Hush") : TEXT("SK_Street_M")));
+    Add(Folder+(bRaven ? RavenMeshName : bHush ? HushMeshName : TEXT("SK_Street_M")));
     // The body starts in this pose. The hair stays last: the opening looks at it.
     Add(TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle"));
     if (bRaven && !Now[HideHair]) Add(RavenCutPath(RavenCutAvailable(Now[Cut]) ? Now[Cut] : 0));
@@ -288,7 +288,7 @@ void AShadyportMenuScene::Dress()
     if (!Mesh) return;
     // Each body has its own solved motion. The other men share one, and the object follows their hand.
     const FString Name=Mesh->GetName();
-    if (!Body.Load(Name==TEXT("SK_Raven") ? TEXT("Raven") : Name==TEXT("SK_Hush") ? TEXT("Hush") : TEXT("Street")) && !Body.Load(TEXT("Street")))
+    if (!Body.Load(Name==ShadyportStreet::RavenMeshName ? TEXT("Raven") : Name==ShadyportStreet::HushMeshName ? TEXT("Hush") : TEXT("Street")) && !Body.Load(TEXT("Street")))
     {
         UE_LOG(LogTemp,Warning,TEXT("SHADYPORT_MENU motion missing for %s"),*Name);
         return;

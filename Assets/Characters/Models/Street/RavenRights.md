@@ -1,6 +1,6 @@
 # Raven — rights
 
-Evelyn “Raven” Mercer is a Shadyport character. Her files are in `Content/Shadyport/People/Street`: `SK_Raven`, the `M_Raven_*` materials, the `T_Raven_*` textures, the `SM_Groom_Raven_*` and `SM_Raven*` cuts, the hair textures `T_Hair_*` and her Wardrobe photographs. Her bag strap is `Content/Shadyport/Equipment/Duffel/SK_Raven_Strap`.
+Evelyn “Raven” Mercer is a Shadyport character. Her files are in `Content/Shadyport/People/Street`: `SK_Model_F`, the `M_Raven_*` materials, the `T_Raven_*` textures, the `SM_Groom_Raven_*` and `SM_Raven*` cuts, the hair textures `T_Hair_*` and her Wardrobe photographs. Her bag strap is `Content/Shadyport/Equipment/Duffel/SK_Raven_Strap`.
 
 ## Shadyport's part
 
@@ -8,6 +8,6 @@ Copyright © 2026 Shadyport. Her story, face and body shapes, outfit, hair, make
 
 ## Epic's part
 
-`SK_Raven` was shaped from a base that derives from Epic's MetaHuman template: the starting mesh, the skeleton and the skin weights. The strap uses the same skeleton. This part is Licensed Technology of Epic Games, made available to you only under the [Unreal Engine End User License Agreement](UnrealEngineEULA.txt), included here in full. The terms above add no restriction to it.
+`SK_Model_F` was shaped from a base that derives from Epic's MetaHuman template: the starting mesh, the skeleton and the skin weights. The strap uses the same skeleton. This part is Licensed Technology of Epic Games, made available to you only under the [Unreal Engine End User License Agreement](UnrealEngineEULA.txt), included here in full. The terms above add no restriction to it.
 
 Unreal and MetaHuman are trademarks of Epic Games, Inc.

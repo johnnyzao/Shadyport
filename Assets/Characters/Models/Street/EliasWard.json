@@ -9,9 +9,9 @@
     "story": "EliasWard.md",
     "goal": "Confess how he sent an innocent man to prison to protect his brother."
   },
-  "mesh": "SK_Hush",
+  "mesh": "SK_Model_M",
   "skeleton": "SK_Mannequin",
-  "driver": "SK_Driver",
+  "driver": "SK_Model_F",
   "defaultMale": true,
   "hair": "HushCrop",
   "customization": "hair",

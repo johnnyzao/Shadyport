@@ -108,7 +108,7 @@ static void MeasureRavenCrowd(AShadyportCharacter& Runner,const FString& Folder)
             {
                 if (C->ComponentHasTag(TEXT("RavenHair"))) ++Hair;
                 auto* Rig=Cast<USkeletalMeshComponent>(C);
-                if (Rig && (GetNameSafe(Rig->GetSkeletalMeshAsset())==TEXT("SK_Hush") ||
+                if (Rig && (GetNameSafe(Rig->GetSkeletalMeshAsset())==HushMeshName ||
                     (GetNameSafe(Rig->GetSkeletalMeshAsset())==RavenMeshName && Rig->GetMorphTarget(TEXT("RavenFace05"))>.99f)))
                 {
                     ++Bodies;
@@ -163,7 +163,7 @@ struct FShadyportStreetRun
             for (USceneComponent* Child : Runner.GetMesh()->GetAttachChildren())
             {
                 auto* Worn=Cast<USkeletalMeshComponent>(Child);
-                if (!Worn || !GetNameSafe(Worn->GetSkeletalMeshAsset()).StartsWith(TEXT("SK_Hush"))) continue;
+                if (!Worn || !GetNameSafe(Worn->GetSkeletalMeshAsset()).StartsWith(ShadyportStreet::HushMeshName)) continue;
                 TArray<FMatrix44f> Bones;
                 Worn->GetCurrentRefToLocalMatrices(Bones,0);
                 if (Bones.IsEmpty()) continue;

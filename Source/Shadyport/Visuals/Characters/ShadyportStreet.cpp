@@ -402,7 +402,7 @@ int32 Limit(int32 Field,int32 ForSex)
 bool HushAvailable()
 {
     static const bool Enabled=FApp::CanEverRender() && !IsRunningCommandlet() && !IsRunningDedicatedServer() &&
-        FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_Hush"));
+        FPackageName::DoesPackageExist(FString(Root)+HushMeshName);
     return Enabled;
 }
 
@@ -507,9 +507,9 @@ FLook Hero(int32 Index)
         {0,3,4,2,3,11, 9,13,18, 7,13, 0,0,3, 1, 2,3,2,2,2,1}};
     FLook Look;
     for (int32 I=0;I<Count;++I) Look[I]=Values[FMath::Clamp(Index,0,Heroes-1)][I];
-    // Start Raven with a clean face and body. Saved looks and legacy packets retain their own flags.
+    // Start Raven with the Wolf cut and a clean face and body. Saved looks and legacy packets retain their own flags.
     if (Look[Sex]==1)
-        for (int32 I=HideHair;I<=HideArm;++I) Look[I]=1;
+        for (int32 I=HideHeart;I<=HideArm;++I) Look[I]=1;
     return Look;
 }
 
@@ -839,7 +839,7 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
     const bool bFace=bRaven && Look[Face];
     // Everybody sees the character that the player chose.
     const bool bHush=!bRaven && IsHush(Look);
-    auto* Mesh=bRaven ? Load<USkeletalMesh>(RavenMeshName) : bHush ? Load<USkeletalMesh>(TEXT("SK_Hush")) :
+    auto* Mesh=bRaven ? Load<USkeletalMesh>(RavenMeshName) : bHush ? Load<USkeletalMesh>(HushMeshName) :
         InmateAvailable() ? Load<USkeletalMesh>(TEXT("SK_Street_M")) :
         LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple"));
     if (!Mesh) return;
@@ -1009,7 +1009,8 @@ void Hide(USkeletalMeshComponent& Leader)
     Leader.SetRenderInMainPass(false);
     Leader.SetRenderInDepthPass(false);
     Leader.SetCastShadow(false);
-    // Poses, sockets and falls still come from this skeleton.
+    // Poses, sockets and falls still come from this skeleton. Every level of detail keeps its fingers.
+    Leader.SetForcedLOD(1);
     Leader.VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 }
 
@@ -1094,7 +1095,8 @@ static FLook HushLook(const FConfigFile& Profile)
 
 FLook Read()
 {
-    FLook Look=Hero(HushAvailable() ? Heroes : (!InmateAvailable() && RavenAvailable() ? 1 : 0));
+    // Model F is the default until the player chooses.
+    FLook Look=Hero(RavenAvailable() ? 1 : HushAvailable() ? Heroes : 0);
 #if !UE_BUILD_SHIPPING
     // Lets a network test start two different characters, and the body tests pick a sex and a body.
     const auto Pick=[](FLook Chosen)

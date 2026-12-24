@@ -1,4 +1,5 @@
 #include "ShadyportBodyMesh.h"
+#include "ShadyportStreet.h"
 #include "ShadyportLootGesture.h"
 #include "ShadyportSupportGrip.h"
 #include "Components/StaticMeshComponent.h"
@@ -363,7 +364,7 @@ namespace
     // Rounded shoe and outsole in the same bind space as ShadyportRunnerAppearance::BuildLeg.
     double ShoeClearance(const USkeletalMesh& Mesh,const FTransform& Bind,int32 Toe,const FQuat& Orientation)
     {
-        if (Mesh.GetFName()==TEXT("SK_Driver"))
+        if (Mesh.GetFName()==ShadyportStreet::RavenMeshName)
         {
             const FVector Up=Orientation.UnrotateVector(FVector::UpVector);
             double Support=-DBL_MAX;

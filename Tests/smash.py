@@ -115,7 +115,7 @@ def main():
         assert f"'{parameter}'" in recipe and f'TEXT("{parameter}")' in cache, parameter
     assert "range(6)" in recipe and "SetNumChannels(6)" in glass
     assert (ROOT / "Content/Shadyport/Environments/Interiors/M_BrokenGlass.uasset").is_file(), "Run BrokenGlass/import.ps1"
-    # Both bodies move on the joints of SK_Driver: every take keeps the length of the same arm.
+    # Both bodies move on the joints of SK_Model_F: every take keeps the length of the same arm.
     pair = [names.index(n) + 1 for n in ("lowerarm_l", "hand_l")]
     arms = {body: math.dist(*([keys[j * 7 + i] / 100 for i in range(3)] for j in pair)) for body, *_, keys, _ in clips}
     assert abs(arms[0] - arms[1]) < .05, ("bodies of the preview instead of the game", arms)

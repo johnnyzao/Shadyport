@@ -21,7 +21,7 @@ It is the backpack of the game, in the five tiers: Common, Uncommon, Rare, Epic 
 | Piece | Parent piece | Movement | Material | Contact |
 | --- | --- | --- | --- | --- |
 | `SM_Duffel` (body, zips, handles and rings) | `spine_04` | Fixed to the back | `M_Duffel`, `M_Duffel_Metal` | Back, with 6 mm of clearance at rest |
-| `SK_Duffel_Strap_M` (webbing, pad, carabiners and slider) | Follows the pose of `SK_Driver` | Weights of the skin underneath, with the ends attached to `spine_04` | `M_Duffel_Webbing`, `M_Duffel_Metal` | Left shoulder, chest and right side |
+| `SK_Duffel_Strap_M` (webbing, pad, carabiners and slider) | Follows the pose of `SK_Model_F` | Weights of the skin underneath, with the ends attached to `spine_04` | `M_Duffel_Webbing`, `M_Duffel_Metal` | Left shoulder, chest and right side |
 | `SM_Duffel_Display` | None | Still | All three | Shop and bag set down |
 
 - The bag is 48 cm on men. Raven has a smaller one, with her own strap `SK_Raven_Strap`. At 53 cm, the arms entered up to 4.4 cm into the corners when running and reloading.

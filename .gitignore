@@ -30,7 +30,7 @@ node_modules/
 /Content/Shadyport/Pessoas/Rua/
 /Content/Shadyport/People/Street/*
 # Raven is a normal asset of the game: see Assets/Characters/Models/Street/RavenRights.md
-!/Content/Shadyport/People/Street/SK_Raven.uasset
+!/Content/Shadyport/People/Street/SK_Model_F.uasset
 !/Content/Shadyport/People/Street/Hair/
 /Content/Shadyport/People/Street/Hair/*
 !/Content/Shadyport/People/Street/Hair/SM_Groom_Raven_*.uasset
