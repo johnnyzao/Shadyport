@@ -231,6 +231,14 @@ FTransform ShadyportRewind::Chassis(AShadyportCar* Car,double Age)
     return CarHistory.Read(Car,Age,Car->GetActorTransform(),BlendShotTransform);
 }
 
+ShadyportShot::FSightPoints ShadyportShot::SightPoints(const AShadyportCharacter& Runner)
+{
+    const FVector Head=HeadVolume(Runner).Centre;
+    if (Runner.Ride) return {{Head,Head-FVector(0,0,40),Head-FVector(0,0,40)}};
+    const FLimb Torso=BodyVolume(Runner).Torso;
+    return {{Head,Torso.High,Torso.Low}};
+}
+
 bool ShadyportShot::IsHead(const FHitResult& Hit) { return Hit.BoneName==ShotHead; }
 bool ShadyportShot::IsLegs(const FHitResult& Hit) { return Hit.BoneName==ShotLegs; }
 

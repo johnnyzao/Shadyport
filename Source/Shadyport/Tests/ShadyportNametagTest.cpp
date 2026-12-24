@@ -89,8 +89,20 @@ void TestTick(APlayerController& PC,AShadyportCharacter& Self)
             Wall=Block;
             Stage=2;
         }
-        if (Stage==2 && T>=4.5) { Check(TEXT("2-wall"),false); Stage=3; }
-        if (Stage==3 && T>=5)
+        if (Stage==2 && T>=4.5)
+        {
+            Check(TEXT("2-wall"),false);
+            // Low cover: only the top 4 cm of the movement capsule clear it, never the body.
+            if (Wall.IsValid())
+            {
+                const FVector Top=Bot->GetActorLocation()+FVector(0,0,Bot->GetSimpleCollisionHalfHeight()-4);
+                const FVector Edge=FMath::Lerp(Eye,Top,1-60/FMath::Max(61.,FVector::Dist2D(Eye,Top)));
+                Wall->SetActorLocation(FVector(Edge.X,Edge.Y,Edge.Z-250));
+            }
+            Stage=8;
+        }
+        if (Stage==8 && T>=6) { Check(TEXT("2-low-cover"),false); Stage=3; }
+        if (Stage==3 && T>=6.5)
         {
             if (Wall.IsValid()) Wall->Destroy();
             FActorSpawnParameters Params;
@@ -103,14 +115,14 @@ void TestTick(APlayerController& PC,AShadyportCharacter& Self)
             Mist=Cloud;
             Stage=4;
         }
-        if (Stage==4 && T>=9) { Check(TEXT("3-smoke"),false); Stage=5; }
-        if (Stage==5 && T>=9.2) { if (Mist.IsValid()) Mist->Destroy(); Stage=6; }
-        if (Stage==6 && T>=11) { Check(TEXT("4-clear"),true); Stage=7; }
-        if (Stage==7 && T>=11.5)
+        if (Stage==4 && T>=10.5) { Check(TEXT("3-smoke"),false); Stage=5; }
+        if (Stage==5 && T>=10.7) { if (Mist.IsValid()) Mist->Destroy(); Stage=6; }
+        if (Stage==6 && T>=12.5) { Check(TEXT("4-clear"),true); Stage=7; }
+        if (Stage==7 && T>=13)
         {
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_NAMETAG_OCCLUSION result=%s fails=%d"),Fails ? TEXT("FAIL") : TEXT("PASS"),Fails);
             FPlatformMisc::RequestExit(false);
-            Stage=8;
+            Stage=9;
         }
         return;
     }

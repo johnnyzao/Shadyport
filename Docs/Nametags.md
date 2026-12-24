@@ -6,6 +6,7 @@
 
 - **Without aiming at them:** each visible player shows only a dot, green for friends and red for any enemy, also in the Bay. Bots count as enemies.
 - **Range:** the dot appears up to 50 m.
+  - A player counts as visible when the camera has a clear line to the head, chest or hips of the posed body (`ShadyportShot::SightPoints`), not to the movement capsule. A lone arm or foot shows no dot, but aiming at it still reveals the name (24 December 2026).
   - Friends and enemies only appear when they are visible. A wall, the smoke of the Mist or being blinded by a flash hides the dot and the name at once, with no fade (decided on 17 December 2026).
 - **Aiming at them:** the dot gives way to the guild emblem, the tag and the name.
   - The target is whatever the shot would hit (`ShadyportShot::Resolve`), as long as it is visible: a shot through smoke or a thin wall does not reveal the name.
@@ -85,6 +86,7 @@ The tag has **exactly 3 letters, from A to Z**.
   - Settings → General shows the Nametags (friend and enemy samples) and Guild emblem (150 px and 16/24/32 px) groups.
   - The test found and fixed an assert in the emblem's `Paint`, caused by a `TArray::Add` of an element of the array itself.
   - **Occlusion (17 December 2026, TestZone solo):** with the aim on a bot at 8 m, the name appears; a wall between the two hides dot and name; the smoke of the Mist does too; when it clears, the name returns. Result `PASS` in all four steps, with captures in `output/nametag-occl-1217/run1/`. **Repeat:** `-ShadyportNametagTest=<pasta em output/> -NametagOcclusion` on the `TestZone` map; each step logs `SHADYPORT_NAMETAG_OCCLUSION`.
+  - **Low cover (24 December 2026):** the same test now has a `2-low-cover` step, where only the top of the capsule clears the wall. Compiled, not run yet.
   - **Not tested yet:** colour vision mode in play, more than two players and the Bay with a squad ticket.
   - **Repeat:** launch the host and the client with `-ShadyportNametagTest=<pasta em output/>`, as in `Tests/ShadyportNametagTest.cpp`. Each window saves `aim`, `linger` and `dot`, and the host also saves `settings-nametags` and `settings-emblem`.
 - **Stencil slant:** Canvas text does not slant. What remains is the Archivo stroke in capitals with a shadow, dark halo and paint drips, without the −9° slant of the preview.

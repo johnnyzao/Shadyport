@@ -445,31 +445,42 @@ void Draw(const ShadyportHUDCanvas::FHaze& B,APlayerController& PC,AShadyportCha
     PC.GetPlayerViewPoint(Eye,Look);
 
     // One trace a frame with the crosshair's own resolver, so the name answers to what the shot would hit.
-    static TWeakObjectPtr<AShadyportCharacter> Aim;
+    AShadyportCharacter* Aimed=nullptr;
+    FVector AimPoint;
     {
         FHitResult Hit;
         uint8 Kind=0;
         uint64 Address=0;
         ShadyportShot::Resolve(World,Eye,Eye+Look.Vector()*20000.,
             FCollisionQueryParams(SCENE_QUERY_STAT(ShadyportNametag),false,&Self),Hit,Kind,Address);
-        Aim=Cast<AShadyportCharacter>(Hit.GetActor());
+        Aimed=Cast<AShadyportCharacter>(Hit.GetActor());
+        AimPoint=Hit.ImpactPoint;
     }
     // Only a player in sight carries a tag: walls, smoke and a flash blind hide dot and name at once.
     const bool bBlind=Self.BlindUntil>Self.Clock();
-    const auto Visible=[&](AShadyportCharacter& Other,const FVector& Head)
+    const auto Sees=[&](const AShadyportCharacter& Other,const FVector& Point)
     {
-        return !bBlind && PC.LineOfSightTo(&Other,Eye)
-            && !(Caldera::Obscured(World,Eye,Head) && Caldera::Obscured(World,Eye,Other.GetActorLocation()));
+        FCollisionQueryParams Sight(SCENE_QUERY_STAT(ShadyportNametagSight),true,&Self);
+        Sight.AddIgnoredActor(&Other);
+        return !World->LineTraceTestByChannel(Eye,Point,ECC_Visibility,Sight) && !Caldera::Obscured(World,Eye,Point);
+    };
+    // The body itself must be in sight of the camera. The top of the capsule may clear a container
+    // that hides the whole player, and a lone hand or foot does not give the player away.
+    const auto Visible=[&](const AShadyportCharacter& Other)
+    {
+        if (bBlind) return false;
+        for (const FVector& Point:ShadyportShot::SightPoints(Other).Points)
+            if (Sees(Other,Point)) return true;
+        return false;
     };
     const auto HeadOf=[](const AShadyportCharacter& Other)
     {
         return Other.GetActorLocation()+FVector(0,0,Other.GetSimpleCollisionHalfHeight()+10);
     };
 
-    AShadyportCharacter* Aimed=Aim.Get();
     if (Aimed==&Self || (Aimed && (Aimed->Out() || Aimed->Ride)) || !Own.bNames) Aimed=nullptr;
     // The shot may cross smoke or a thin wall; the name never does.
-    if (Aimed && !Visible(*Aimed,HeadOf(*Aimed))) Aimed=nullptr;
+    if (Aimed && (bBlind || !Sees(*Aimed,AimPoint))) Aimed=nullptr;
 
     static TMap<TWeakObjectPtr<AShadyportCharacter>,FTag> Tags;
     for (auto It=Tags.CreateIterator();It;++It) if (!It.Key().IsValid()) It.RemoveCurrent();
@@ -489,12 +500,13 @@ void Draw(const ShadyportHUDCanvas::FHaze& B,APlayerController& PC,AShadyportCha
         const float Dist=FVector::Dist(Eye,Head);
         if (Dist>DotRange && T.P<=0 && Other!=Aimed) { T.bSeen=false; continue; }
 
-        // The aimed player was checked this frame, the others every .12 s.
+        // The aimed player was checked this frame. One in sight is checked every frame, so the dot never
+        // follows it behind cover, and a hidden one every .12 s.
         if (Other==Aimed) T.bSeen=true;
-        else if (Now>=T.NextSight || Now<T.NextSight-1)
+        else if (T.bSeen || Now>=T.NextSight || Now<T.NextSight-1)
         {
             T.NextSight=Now+.12;
-            T.bSeen=Visible(*Other,Head);
+            T.bSeen=Visible(*Other);
         }
         if (!T.bSeen)
         {
