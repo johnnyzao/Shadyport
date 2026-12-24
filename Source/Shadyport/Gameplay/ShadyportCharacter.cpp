@@ -949,7 +949,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     }
     if (bAutoReload && Ammo()==0 && Reserve()>0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
         bCanLook && !bHolstered && !Utility && !HasCase() && !FShadyportBlockShop::EmptyHands(*this) &&
-        !(Identity && Identity->Profile==ShadyportCity::Civil) && !ShadyportTrade::Wear(Consuming) &&
+        !(Identity && Identity->Profile==ShadyportCity::Civil) && (!Consuming || Ride) &&
         Now-LastShotAt>=FMath::Min(Pattern.Interval,.22))
     {
         Reload();

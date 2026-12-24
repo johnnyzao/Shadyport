@@ -1930,6 +1930,12 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
     Ride=nullptr;
     // Outside, the grenade is back in the hand and the weapon away.
     if (Utility) CancelReload();
+    // A supply started in the seat goes on outside, alone in the hands.
+    if (Consuming)
+    {
+        CancelReload();
+        if (Utility) ServerUtility_Implementation(0);
+    }
     if (Car->Driver==this) Car->ReleaseDriver(!bForce);
     if (!Free && !Car->Running())
     {

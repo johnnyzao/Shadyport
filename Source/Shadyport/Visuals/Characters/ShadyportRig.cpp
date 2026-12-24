@@ -142,6 +142,9 @@ double AShadyportCharacter::Clock() const
 void AShadyportCharacter::BeginUnlock(const FVector& Handle,double Seconds,uint8 Glass)
 {
     if (!HasAuthority() || Seconds<(Glass ? ShadyportSmash::Shortest : ShadyportUnlock::Shortest)) return;
+    // The lock takes both hands.
+    if (auto* User=Cast<AShadyportPlayerController>(Controller)) User->DropUse(*this);
+    if (Utility) ServerUtility_Implementation(0);
     UnlockAt=Handle;
     UnlockGlass=Glass;
     UnlockStart=Clock();
@@ -199,6 +202,7 @@ void AShadyportCharacter::ServerSwap_Implementation()
         !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : SidearmDesign)) return;
     TickDrawClock(0.f);
     CancelReload();
+    if (auto* User=Cast<AShadyportPlayerController>(Controller)) User->DropUse(*this);
     const int32 Before=DesignIndex();
     bCompact=!bCompact;
     SwapCadence(Before);
@@ -223,6 +227,7 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             // In a seat there is nothing to holster: the same key keeps the weapon and its reload.
             if (bSeat || (!bToggle && !bHolstered)) return;
             CancelReload();
+            if (auto* User=Cast<AShadyportPlayerController>(Controller)) User->DropUse(*this);
             bHolstered=!bHolstered;
             if (bHolstered) { bAimPose=false; EndAim(); }
             else
@@ -234,6 +239,8 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             return;
         }
         CancelReload();
+        // The hands change weapon or use the supply, never both. In a seat neither has a gesture.
+        if (auto* User=Cast<AShadyportPlayerController>(Controller); User && !bSeat) User->DropUse(*this);
         const int32 Before=DesignIndex();
         bCompact=Shipyard::IsPistol(Choice);
         (bCompact ? SidearmDesign : PrimaryDesign)=Choice;
@@ -278,6 +285,8 @@ void AShadyportCharacter::ServerReload_Implementation()
     if ((!OnFootNow() && !bSeat) || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
     if (ShadyportFps::ReloadsOnlyEmpty(DesignIndex()) && Ammo()>0) return;
     if (!Reserve()) return;
+    // A supply in use keeps the hands: the automatic reload would otherwise cut it short.
+    if (Consuming && !bSeat) return;
     bReloadChain=ShadyportFps::LoadsByShell(DesignIndex()) && Ammo()==0 && ShellFollows();
     ReloadUntil=Clock()+ShadyportFps::ReloadSeconds(DesignIndex());
     ForceNetUpdate();

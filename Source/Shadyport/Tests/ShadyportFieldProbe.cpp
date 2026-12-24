@@ -1028,6 +1028,50 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
                 View.Hotbar.ContainsByPredicate([](const FItem& Entry){return Entry.Id==940001 && Entry.Count==1 && Entry.Wait==0;});
         }
     }
+    else if (Verb==TEXT("hands") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        // ADREX, a grenade, a weapon and a reload: one of them at a time, and nothing is spent by the change.
+        using namespace ShadyportTrade;
+        auto& Pack=FShadyportFieldProbeAccess::Pack(Controller);
+        const uint8 Tool=ShadyportFieldGrid::UtilityBase+Caldera::Shock;
+        Controller.InterruptUse(*Runner);
+        if (Runner->Utility) Runner->ServerUtility(0);
+        Controller.Wallet.Carry=0;
+        Pack.Reset();
+        Pack.Add({950001,uint8(Adrenaline),0,false});
+        Pack.Add({950002,Tool,1,false});
+        Runner->HP=50;
+        Runner->AdrenalineReady=0;
+        const auto Only=[&](const TCHAR* Case,bool bSupply,bool bTool)
+        {
+            const bool bGood=(Controller.Applying==Adrenaline)==bSupply && (Runner->Consuming==Adrenaline)==bSupply &&
+                (Runner->Utility!=0)==bTool && !Runner->ReloadUntil && Pack.Num()==2;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_HANDS case=%s ok=%d applying=%d utility=%d"),Case,int32(bGood),Controller.Applying,int32(Runner->Utility));
+            return bGood;
+        };
+        const auto Free=[&]
+        {
+            Runner->UtilitySwitch=-10;
+            Runner->EquipUntil=Runner->SwapReady=0;
+        };
+        Free();
+        Controller.ServerFieldUse(950002);
+        bOk=Only(TEXT("grenade"),false,true);
+        Controller.ServerFieldUse(950001);
+        bOk&=Only(TEXT("drink_after_grenade"),true,false);
+        Free();
+        Controller.ServerFieldUse(950002);
+        bOk&=Only(TEXT("grenade_after_drink"),false,true);
+        Runner->ServerUtility(0);
+        Runner->ReloadUntil=Runner->Clock()+2;
+        Controller.ServerFieldUse(950001);
+        bOk&=Only(TEXT("drink_after_reload"),true,false);
+        Free();
+        Runner->SelectDesign(uint8(Runner->DesignIndex()),true);
+        bOk&=Only(TEXT("holster_after_drink"),false,false);
+        Free();
+        Runner->SelectDesign(uint8(Runner->DesignIndex()));
+    }
     else if (Verb==TEXT("dosebar") && Parts.Num()==3 && Controller.FieldReady() && !Controller.FieldOpen())
     {
         const int32 Step=FCString::Atoi(*Parts[2]);

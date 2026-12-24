@@ -212,10 +212,16 @@ void AShadyportCharacter::ServerUtility_Implementation(uint8 Slot)
     if (WindingUp()) return;
     if (Slot && (!Eligible(*this) || (!Utility && SwapLocked()) || Now<UtilitySwitch+.075)) return;
     if (const auto* Player=Cast<AShadyportPlayerController>(Controller); Slot && Player && !Player->CanSelectUtility(Slot)) return;
+    // A grenade key does not cut a revive or a lock held open.
+    if (Slot && (Patient || UnlockStart>0.)) return;
     PreparedUtility=HeldUtility=0;
     HoldStarted=-1.;
     UtilitySwitch=Now;
-    if (Slot) CancelReload();
+    if (Slot)
+    {
+        CancelReload();
+        if (auto* User=Cast<AShadyportPlayerController>(Controller)) User->DropUse(*this);
+    }
     Utility=Slot;
     SwapReady=EquipUntil=Now+.25;
     ForceNetUpdate();

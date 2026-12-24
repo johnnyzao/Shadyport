@@ -877,6 +877,7 @@ void AShadyportGameMode::Interact(AShadyportCharacter* Player,int32 ExpectedRevi
     {
         if (!Player->UseStart)
         {
+            if (auto* User=Cast<AShadyportPlayerController>(Player->GetController())) User->DropUse(*Player);
             Player->UseStart=Player->Clock();
             Player->UseLength=GS->bLocked ? 2 : 1;
             Player->UseRevision=ExpectedRevision;

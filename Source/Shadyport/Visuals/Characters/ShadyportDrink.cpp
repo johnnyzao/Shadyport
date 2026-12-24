@@ -127,7 +127,8 @@ namespace ShadyportDrink
             Drink.Item=Runner.Consuming;
             Drink.bMirror=Body->HandMirror()>.5f && !Body->bMotionFree;
             // The gesture itself leaves from the arm of the game. Joined late, it has to be blended.
-            Drink.Weight=Now-Drink.Start<.15 ? 1.f : 0.f;
+            // A grenade still being put away keeps the hand, so the vial waits for it.
+            Drink.Weight=Now-Drink.Start<.15 && !Runner.Utility && !Body->Throw.Active() ? 1.f : 0.f;
             Dress(Runner);
         }
         if (Drink.Start>=0.)

@@ -176,6 +176,11 @@ void AShadyportPlayerController::CancelUseOnShot(AShadyportCharacter& Runner)
     if (ShadyportConsume::ShotCancels(Applying)) InterruptUse(Runner);
 }
 
+void AShadyportPlayerController::DropUse(AShadyportCharacter& Runner)
+{
+    if (HasAuthority() && GetPawn()==&Runner && Applying && Applying!=ShadyportTrade::Syringe) InterruptUse(Runner);
+}
+
 void AShadyportPlayerController::InterruptUse(AShadyportCharacter& Runner)
 {
     ClientUseInterrupted(FieldApplying,Applying);
@@ -237,6 +242,14 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
             if (D<=Best) { Best=D; RepairTarget=*It; }
         }
         if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car"),true); return; }
+    }
+    // One action at a time in the hands. In a seat they hold nothing.
+    if (Id!=Syringe && !Runner.Ride)
+    {
+        // A held interaction or a throw already leaving the hand is not cut by a supply key.
+        if (Runner.Patient || Runner.UnlockStart>0. || Runner.UseStart || Runner.WindingUp()) return;
+        if (Runner.Utility) Runner.ServerUtility(0);
+        Runner.ReloadUntil=0;
     }
     double Seconds=TrialKit(Id) ? KitSeconds : Id==Syringe ? ShadyportDown::SyringeSeconds : Id==RepairKit ? 6. : Id==MedicKit ? 5. : Id==Plate ? ShadyportRules::PlateSeconds :
         Id==Cocaine ? ShadyportTrade::CocaineSeconds : 2.;

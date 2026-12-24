@@ -399,6 +399,14 @@ def exercise_slot_feedback(probe, capture):
     print("PASS / slot feedback: refused drag, accepted key and clean reopen", flush=True)
 
 
+def exercise_hands(probe):
+    probe.run("state", timeout=180)
+    probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
+    time.sleep(1)
+    probe.run("hands")
+    print("PASS / one action at a time: supply, grenade, weapon and reload", flush=True)
+
+
 def exercise_dose_bar(probe, capture):
     probe.run("state", timeout=180)
     probe.until(lambda s: s["ready"] and not s["view"], "inventory ready")
@@ -879,6 +887,7 @@ def main():
     parser.add_argument("--journey", action="store_true", help="Use the separate saved profile and mask flow")
     parser.add_argument("--slot-feedback", action="store_true", help="Check inventory move feedback")
     parser.add_argument("--dose-bar", action="store_true", help="Check silent refusals and shortcut recovery")
+    parser.add_argument("--hands", action="store_true", help="Supply, grenade, weapon and reload never overlap")
     parser.add_argument("--consumables", action="store_true", help="Exercise inventory use and cleanup after zoom")
     parser.add_argument("--capture", type=capture_directory)
     parser.add_argument("--editor", type=Path, help="Override the Unreal Editor command-line executable")
@@ -909,7 +918,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         # The tagged FieldTestHouse used by the pouch, drag and stack tests is spawned in Bahia.
-        testzone = args.dose_bar or args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
+        testzone = args.hands or args.dose_bar or args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
         if not testzone and args.journey:
             journey_profile.seed(folder, "field", rifle=True, utility=True)
         command = [
@@ -1023,6 +1032,8 @@ def main():
                 exercise_slot_feedback(probe, args.capture)
             elif args.dose_bar:
                 exercise_dose_bar(probe, args.capture)
+            elif args.hands:
+                exercise_hands(probe)
             elif args.consumables:
                 exercise_consumables(probe, args.capture)
             else:

@@ -121,6 +121,8 @@ public:
     double InterruptedAt=-1.;
     void InterruptUse(AShadyportCharacter& Runner);
     void CancelUseOnShot(AShadyportCharacter& Runner);
+    // Server: another action takes the hands. The supply in use goes back whole; the syringe has its own hold.
+    void DropUse(AShadyportCharacter& Runner);
     TWeakObjectPtr<class AShadyportCar> RepairTarget;
     int32 ShopTab=0, ShopRow=0;
     bool bShop=false, bBagMenu=false;

@@ -218,6 +218,9 @@ bool AShadyportGameMode::SquadInteract(AShadyportCharacter* Player)
         Best->RescueEnd=Best->RescueStart+ShadyportDown::ReviveSeconds;
         Player->Patient=Best;
         Player->ReloadUntil=0;
+        // Reviving takes both hands.
+        if (auto* User=Cast<AShadyportPlayerController>(Player->GetController())) User->DropUse(*Player);
+        if (Player->Utility) Player->ServerUtility(0);
         Best->ForceNetUpdate();
         Player->ForceNetUpdate();
         return true;
