@@ -2734,6 +2734,13 @@ namespace ShadyportWalkthrough
                 if (!bRaised || !FMath::IsNearlyEqual(Raised/Before,1.05f,.001f) || !FMath::IsNearlyEqual(Runner.LookScale(),Before,.0001f) ||
                     Runner.Sensitivity!=Mouse) return Finish(false);
                 if (!Runner.ScopeView() || Off>.1) return Finish(false);
+                ShadyportSettings::FValues Controls;
+                constexpr auto ScopeSetting=EShadyportSetting::ScopeSensitivity;
+                if (!Controls.Slide(ScopeSetting,1.f,nullptr) || !Controls.AtLimit(ScopeSetting,1) ||
+                    !FMath::IsNearlyEqual(Controls.Fraction(ScopeSetting),1.f) ||
+                    !FMath::IsNearlyEqual(Runner.LookScale()/Before,12.5f,.001f) ||
+                    Runner.LookScale()<1.f || Runner.Sensitivity!=Mouse || ShadyportSettings::AdsSensitivity()!=1.f ||
+                    !ShadyportSettings::SetScopeSensitivity(1.f)) return Finish(false);
                 constexpr float Expected[]={30,18,10,10,18,30,30,18};
                 const float Target=ZoomStep==9 ? 30.f : Expected[ZoomStep];
                 UE_LOG(LogTemp,Display,TEXT("SHADYPORT_VIEW ZOOM step=%d fov=%.2f scale=%.4f design=%d"),ZoomStep,Lens.FOV,Before,Runner.DesignIndex());

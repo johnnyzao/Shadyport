@@ -60,7 +60,7 @@ namespace ShadyportSettings
     };
 
     // Mouse multiplier through the AWX's scope. At 1 the mouse slows down exactly as much as the glass zooms.
-    inline constexpr float ScopeLeast=.1f, ScopeMost=3.f, ScopeNotch=.05f;
+    inline constexpr float ScopeLeast=.1f, AdsMost=3.f, ScopeMost=12.5f, ScopeNotch=.05f;
     float AdsSensitivity();
     float ScopeSensitivity();
     bool SetScopeSensitivity(float Value);

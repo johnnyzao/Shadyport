@@ -177,14 +177,16 @@ namespace
         const TCHAR* Key;
         float Value=1.f;
 
-        static float Clean(float Input)
+        const float Maximum;
+
+        float Clean(float Input) const
         {
             using namespace ShadyportSettings;
             if (!FMath::IsFinite(Input)) return 1.f;
-            return ScopeNotch*FMath::RoundToInt(FMath::Clamp(Input,ScopeLeast,ScopeMost)/ScopeNotch);
+            return ScopeNotch*FMath::RoundToInt(FMath::Clamp(Input,ScopeLeast,Maximum)/ScopeNotch);
         }
 
-        explicit FAimMultiplier(const TCHAR* InKey) : Key(InKey)
+        FAimMultiplier(const TCHAR* InKey,float InMaximum) : Key(InKey),Maximum(InMaximum)
         {
             if (UseMatchSettingsConfig()) GConfig->GetFloat(ShadyportSettings::Section,Key,Value,GGameUserSettingsIni);
             Value=Clean(Value);
@@ -203,7 +205,8 @@ namespace
 
     FAimMultiplier& AimMultiplier(EShadyportSetting Setting)
     {
-        static FAimMultiplier Ads(TEXT("AdsSensitivity")),Scope(TEXT("ScopeSensitivity"));
+        static FAimMultiplier Ads(TEXT("AdsSensitivity"),ShadyportSettings::AdsMost);
+        static FAimMultiplier Scope(TEXT("ScopeSensitivity"),ShadyportSettings::ScopeMost);
         return Setting==EShadyportSetting::AdsSensitivity ? Ads : Scope;
     }
 }
@@ -322,7 +325,7 @@ bool ShadyportSettings::FValues::AtLimit(EShadyportSetting Setting,int32 Directi
     case EShadyportSetting::Sensitivity: return Direction<0 ? Sensitivity<=.0301f : Sensitivity>=.3199f;
     case EShadyportSetting::AdsSensitivity:
     case EShadyportSetting::ScopeSensitivity:
-        return Direction<0 ? AimMultiplier(Setting).Value<=ScopeLeast+.001f : AimMultiplier(Setting).Value>=ScopeMost-.001f;
+        return Direction<0 ? AimMultiplier(Setting).Value<=ScopeLeast+.001f : AimMultiplier(Setting).Value>=AimMultiplier(Setting).Maximum-.001f;
     case EShadyportSetting::Volume: return Direction<0 ? Volume<=0 : Volume>=100;
     default: return false;
     }
@@ -362,7 +365,10 @@ float ShadyportSettings::FValues::Fraction(EShadyportSetting Setting) const
     case EShadyportSetting::Fov: return FMath::Clamp((Fov-82.f)/28.f,0.f,1.f);
     case EShadyportSetting::Sensitivity: return FMath::Clamp((Sensitivity-.03f)/.29f,0.f,1.f);
     case EShadyportSetting::AdsSensitivity:
-    case EShadyportSetting::ScopeSensitivity: return (AimMultiplier(Setting).Value-ScopeLeast)/(ScopeMost-ScopeLeast);
+    case EShadyportSetting::ScopeSensitivity: {
+        const auto& Multiplier=AimMultiplier(Setting);
+        return (Multiplier.Value-ScopeLeast)/(Multiplier.Maximum-ScopeLeast);
+    }
     case EShadyportSetting::Volume: return Volume*.01f;
     default: return ShadyportSfx::CategoryVolume(Setting)*.01f;
     }
@@ -383,7 +389,11 @@ bool ShadyportSettings::FValues::Slide(EShadyportSetting Setting,float Fraction,
         if (bStore) GConfig->SetInt(Section,ShadyportSettings::Volume,Volume,GGameUserSettingsIni);
         return true;
     }
-    if (Setting==EShadyportSetting::AdsSensitivity || Setting==EShadyportSetting::ScopeSensitivity) return AimMultiplier(Setting).Set(FMath::Lerp(ScopeLeast,ScopeMost,Fraction));
+    if (Setting==EShadyportSetting::AdsSensitivity || Setting==EShadyportSetting::ScopeSensitivity)
+    {
+        auto& Multiplier=AimMultiplier(Setting);
+        return Multiplier.Set(FMath::Lerp(ScopeLeast,Multiplier.Maximum,Fraction));
+    }
     if (Setting!=EShadyportSetting::Sensitivity) return false;
     const float Next=.01f*(3+FMath::RoundToInt(Fraction*29.f));
     if (FMath::IsNearlyEqual(Next,Sensitivity,.0001f)) return false;
