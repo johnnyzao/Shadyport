@@ -86,28 +86,22 @@ namespace
                 Car->bEast=Runner->East();
                 Check(Car->SelectFleetCar(AShadyportCar::DefaultCar),TEXT("model"));
                 Place(20,-134);
-                PC->SetControlRotation(FRotator(42,90,0));
+                // Looking completely away from the car beside the door still boards in the blue zone.
+                PC->SetControlRotation(FRotator(0,-90,0));
                 Next();
                 break;
             case 1:
                 if (Age<1) break;
                 {
                     bool Boot=false;
-                    Check(!AShadyportCar::UnderCrosshair(*Runner,Boot),TEXT("sky_above_door"));
+                    Check(AShadyportCar::UnderCrosshair(*Runner,Boot)==Car.Get() && !Boot,TEXT("look_away_beside_door"));
                 }
-                PC->SetControlRotation(FRotator(0,90,0));
-                Step=82;
-                Changed=Now;
-                break;
-            case 82:
-                if (Age<.5) break;
-                Step=1;
                 Tap(EKeys::E);
                 Next();
                 break;
             case 2:
                 if (Age<.5) break;
-                Check(bIn && Car->Driver==Runner && !Car->bOpen,TEXT("e_enters_level_beside_door"));
+                Check(bIn && Car->Driver==Runner && !Car->bOpen,TEXT("e_enters_looking_away"));
                 Tap(EKeys::E);
                 Next();
                 break;
@@ -143,29 +137,37 @@ namespace
             case 8:
                 if (Age<.5) break;
                 Check(!Runner->Ride && !Car->bOpen,TEXT("release_after_exit_is_quiet"));
-                Place(-Car->CollisionExtent().X-70,-62);
-                PC->SetControlRotation(FRotator(-31,0,0));
+                // Engine end (front of a rear-trunk car) is in the blue zone, not the boot zone.
+                Place(Car->CollisionExtent().X+70,0);
+                PC->SetControlRotation(FRotator(0,0,0));
                 Step=80;
                 Changed=Now;
                 break;
             case 80:
                 if (Age<.5) break;
-                Check(PC->FieldNearbyBoot(*Runner)==Car.Get(),TEXT("behind_the_boot"));
-                PC->SetControlRotation(FRotator(42,0,0));
+                {
+                    bool Boot=false;
+                    Check(AShadyportCar::UnderCrosshair(*Runner,Boot)==Car.Get() && !Boot && !PC->FieldNearbyBoot(*Runner),TEXT("engine_end_is_blue_zone"));
+                }
+                // Behind the trunk looking away still selects the red boot zone.
+                Place(-Car->CollisionExtent().X-70,-40);
+                PC->SetControlRotation(FRotator(25,180,0));
                 Next();
                 break;
             case 81:
                 if (Age<.5) break;
-                Check(!PC->FieldNearbyBoot(*Runner),TEXT("sky_above_boot"));
+                Check(PC->FieldNearbyBoot(*Runner)==Car.Get(),TEXT("look_away_in_boot_zone"));
+                // Standing at the rear quarter / corner angle of the trunk also opens the boot.
+                Place(-Car->CollisionExtent().X*.72,Car->CollisionExtent().Y+40.);
+                Check(PC->FieldNearbyBoot(*Runner)==Car.Get(),TEXT("boot_corner_angle"));
                 Step=8;
-                // Against the bumper, right shoulder, reticle above the roof.
                 Place(-Car->CollisionExtent().X-44,-18);
-                PC->SetControlRotation(FRotator::ZeroRotator);
+                PC->SetControlRotation(FRotator(0,180,0));
                 Next();
                 break;
             case 9:
                 if (Age<.5) break;
-                Check(PC->FieldNearbyBoot(*Runner)==Car.Get(),TEXT("level_camera_above_roof"));
+                Check(PC->FieldNearbyBoot(*Runner)==Car.Get(),TEXT("bumper_boot_zone"));
                 Tap(EKeys::E);
                 Next();
                 break;
@@ -181,7 +183,7 @@ namespace
                 ShadyportKeys::Set(A::Car,EKeys::F);
                 Check(!ShadyportKeys::CarSharesUse() && ShadyportKeys::Get(A::Use)==EKeys::E,TEXT("keys_can_split"));
                 Place(20,-195);
-                PC->SetControlRotation(FRotator(-27,90,0));
+                PC->SetControlRotation(FRotator(-27,-90,0));
                 Next();
                 break;
             case 12:
@@ -206,45 +208,47 @@ namespace
                 Check(!Runner->Ride,TEXT("split_f_leaves"));
                 Key(EKeys::F,false);
                 ShadyportKeys::Reset();
-                Other=W->SpawnActor<AShadyportCar>(Spot+FVector(0,200,0),FRotator::ZeroRotator);
-                if (!Other.IsValid()) { Check(false,TEXT("second_car")); return Finish(); }
-                Other->SetGarageHome(Spot+FVector(0,200,0));
-                Other->Park();
-                Other->bEast=Runner->East();
-                Other->SetOwner(PC);
-                Other->SelectFleetCar(AShadyportCar::DefaultCar);
-                Place(-Car->CollisionExtent().X-130,110);
-                PC->SetControlRotation(FRotator(20,180,0));
+                // Front-trunk supercar (Lambo): nose is red boot zone, rear and sides are blue boarding zone.
+                Check(Car->SelectFleetCar(7),TEXT("lambo_model"));
+                Place(Car->CollisionExtent().X+65,0);
+                PC->SetControlRotation(FRotator(0,0,0));
                 Next();
                 break;
             case 16:
                 if (Age<.5) break;
-                Check(!PC->FieldNearbyBoot(*Runner),TEXT("look_away_from_both_boots"));
-                Tap(EKeys::E);
+                Check(PC->FieldNearbyBoot(*Runner)==Car.Get(),TEXT("lambo_nose_is_boot"));
+                Place(-Car->CollisionExtent().X-65,0);
                 Next();
                 break;
             case 17:
                 if (Age<.4) break;
-                Check(!Runner->Ride && !PC->FieldOpen(),TEXT("miss_does_nothing"));
-                PC->SetControlRotation(FRotator(-17,-56,0));
+                {
+                    bool Boot=false;
+                    Check(AShadyportCar::UnderCrosshair(*Runner,Boot)==Car.Get() && !Boot && !PC->FieldNearbyBoot(*Runner),TEXT("lambo_rear_is_blue"));
+                }
+                Other=W->SpawnActor<AShadyportCar>(Spot+FVector(0,-380,0),FRotator::ZeroRotator);
+                if (!Other.IsValid()) { Check(false,TEXT("second_car")); return Finish(); }
+                Other->SetGarageHome(Spot+FVector(0,-380,0));
+                Other->Park();
+                Other->bEast=Runner->East();
+                Other->SetOwner(PC);
+                Other->SelectFleetCar(AShadyportCar::DefaultCar);
+                // Closer to Car than Other.
+                Place(20,-140);
+                PC->SetControlRotation(FRotator(0,-90,0));
                 Next();
                 break;
             case 18:
                 if (Age<.5) break;
-                Check(PC->FieldNearbyBoot(*Runner)==Car.Get(),TEXT("aim_beats_nearer_owned_boot"));
-                Tap(EKeys::E);
+                {
+                    bool Boot=false;
+                    Check(AShadyportCar::UnderCrosshair(*Runner,Boot)==Car.Get() && !Boot,TEXT("closer_car_wins"));
+                }
+                // Wall between player and Car blocks Car; Other is still further away.
+                Place(20,-195);
                 Next();
                 break;
             case 19:
-                if (Age<.4) break;
-                Check(Car->bOpen && !Other->bOpen && PC->FieldOpen(),TEXT("only_aimed_boot_opens"));
-                Tap(EKeys::Escape);
-                Place(20,-195);
-                Other->SetActorLocation(Spot+FVector(0,-375,0),false,nullptr,ETeleportType::TeleportPhysics);
-                PC->SetControlRotation(FRotator(0,90,0));
-                Next();
-                break;
-            case 20:
             {
                 if (Age<.5) break;
                 auto* Wall=W->SpawnActor<AActor>();
@@ -255,18 +259,19 @@ namespace
                 Box->RegisterComponent();
                 Wall->SetActorLocation(Spot+FVector(0,-138,0));
                 bool Boot=false;
-                Check(!AShadyportCar::UnderCrosshair(*Runner,Boot),TEXT("wall_blocks_selection"));
+                Check(AShadyportCar::UnderCrosshair(*Runner,Boot)!=Car.Get(),TEXT("wall_blocks_selection"));
                 Runner->ServerUseVehicle(Car.Get(),FRotator::ZeroRotator);
                 Check(!Runner->Ride,TEXT("server_rejects_wall"));
                 Wall->Destroy();
-                Check(AShadyportCar::UnderCrosshair(*Runner,Boot)==Car.Get(),TEXT("aim_beats_nearer_owned_car"));
+                Other->Destroy();
+                Check(AShadyportCar::UnderCrosshair(*Runner,Boot)==Car.Get() && !Boot,TEXT("clear_after_wall"));
                 Tap(EKeys::E);
                 Next();
                 break;
             }
-            case 21:
+            case 20:
                 if (Age<.5) break;
-                Check(bIn && !Other->Driver,TEXT("enters_only_aimed_car"));
+                Check(bIn,TEXT("enters_after_wall_removed"));
                 return Finish();
             }
             return true;

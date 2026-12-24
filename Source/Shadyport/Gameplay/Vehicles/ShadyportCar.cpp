@@ -252,65 +252,79 @@ AShadyportCar* AShadyportCar::Near(AActor* Player,bool Rear)
     }
     return Best;
 }
-static bool InBoardRange(const AShadyportCharacter& Runner,const AShadyportCar& Car)
+static double VehicleHullDistance(const AShadyportCharacter& Runner,const AShadyportCar& Car,FVector& Local,FVector& Extent)
 {
-    const FVector Here=Runner.GetActorLocation();
-    return FVector::DistSquared(Here,Car.GetActorLocation())<FMath::Square(Here.X<-12600 ? 720. : 360.);
+    Local=Car.GetActorTransform().InverseTransformPosition(Runner.GetActorLocation());
+    Extent=Car.CollisionExtent();
+    const double Dx=FMath::Max(0.,FMath::Abs(Local.X)-Extent.X);
+    const double Dy=FMath::Max(0.,FMath::Abs(Local.Y)-Extent.Y);
+    return FMath::Sqrt(Dx*Dx+Dy*Dy);
 }
 
+static bool InBoardRange(const AShadyportCharacter& Runner,const AShadyportCar& Car)
+{
+    FVector Local,Extent;
+    const double Out2D=VehicleHullDistance(Runner,Car,Local,Extent);
+    const double Reach=Runner.GetActorLocation().X<-12600. ? 450. : (Car.IsMotorcycle() ? 145. : 165.);
+    return Out2D<=Reach && Local.Z>=-140. && Local.Z<=Extent.Z+180.;
+}
+
+static bool IsInBootZone(const AShadyportCharacter& Runner,const AShadyportCar& Car,const FVector& Local,const FVector& Extent,double Out2D)
+{
+    const bool Bike=Car.IsMotorcycle();
+    const double Reach=Bike ? 145. : 165.;
+    if (Out2D>Reach || Local.Z<-140. || Local.Z>Extent.Z+180.) return false;
+    const double Along=-Local.X*Car.EngineEnd();
+    // Cover the whole luggage end including its side corners (rear quarter/taillights or front fenders on frunk cars).
+    const double Start=Bike ? Extent.X-40. : Extent.X*.58;
+    return Along>=Start && FVector::DistSquared(Runner.GetActorLocation(),Car.Boot())<=FMath::Square(225.);
+}
+
+// Spatial proximity zones around the vehicle, independent of camera gaze direction:
+// the boot end zone opens the trunk; the sides and engine end board the vehicle.
 AShadyportCar* AShadyportCar::UnderCrosshair(const AShadyportCharacter& Runner,bool& bBoot)
 {
     bBoot=false;
     if (!Runner.OnFootNow()) return nullptr;
-    const FShadyportInteractionRay Ray(Runner);
+    const FVector Here=Runner.GetActorLocation();
+    const auto* PC=Runner.GetController();
     AShadyportCar* Result=nullptr;
     double Best=DBL_MAX;
+    bool BestOwned=false;
     for (TActorIterator<AShadyportCar> It(Runner.GetWorld());It;++It)
     {
-        if (!It->Running() || (!InBoardRange(Runner,**It) &&
-            FVector::DistSquared(Runner.GetActorLocation(),It->Boot())>FMath::Square(225.))) continue;
-        const FTransform& Pose=It->GetActorTransform();
-        double Score=DBL_MAX;
-        for (const auto& Shape:CollisionShapes(It->FleetIndex()))
-            Score=FMath::Min(Score,Ray.Score(Pose.TransformPosition(Shape.Centre),Shape.Extent,Pose.GetRotation()));
-        // The luggage anchor can sit above the collision hull, especially on bikes and low bonnets.
-        const bool Bike=It->IsMotorcycle();
-        const double Lid=Ray.Score(It->Boot(),Bike ? FVector(32,22,25) : FVector(34,It->CollisionExtent().Y*.75,24),Pose.GetRotation());
-        Score=FMath::Min(Score,Lid);
-        double Distance=Score>=Ray.Depth ? Score-Ray.Depth : Score;
-        // A level shoulder camera can look over both the door and the hatch.
-        // Extend each section upwards only. Direct hits on any car rank first.
-        if (!Bike && Score==DBL_MAX)
-        {
-            const double Head=Pose.InverseTransformPosition(Runner.GetActorLocation()).Z+110.;
-            double Level=DBL_MAX;
-            for (const auto& Shape:CollisionShapes(It->FleetIndex()))
-            {
-                const double Top=Shape.Centre.Z+Shape.Extent.Z;
-                if (Head<=Top) continue;
-                const FVector Centre(Shape.Centre.X,Shape.Centre.Y,(Top+Head)*.5);
-                const FVector Half(Shape.Extent.X,Shape.Extent.Y,(Head-Top)*.5);
-                Level=FMath::Min(Level,Ray.Score(Pose.TransformPosition(Centre),Half,Pose.GetRotation()));
-            }
-            if (Level==DBL_MAX) continue;
-            Distance=Level>=Ray.Depth ? Level-Ray.Depth : Level;
-            Score=2.*Ray.Depth+Level;
-        }
-        if (Score>=Best) continue;
-        const FVector Point=Ray.Origin+Ray.Direction*Distance;
-        // A vehicle between the third-person camera and the player is behind the interaction.
-        if (FVector::DotProduct(Point-Runner.GetActorLocation(),Ray.Direction.GetSafeNormal2D())<-Ray.Margin) continue;
+        if (!It->Running()) continue;
+        FVector Local,Extent;
+        const double Out2D=VehicleHullDistance(Runner,**It,Local,Extent);
+        const double Reach=Here.X<-12600. ? 450. : (It->IsMotorcycle() ? 145. : 165.);
+        if (Out2D>Reach || Local.Z<-140. || Local.Z>Extent.Z+180.) continue;
+        const bool CandidateBoot=IsInBootZone(Runner,**It,Local,Extent,Out2D);
+        const bool Owned=PC && It->GetOwner()==PC;
+        if (Out2D>Best+5. || (FMath::Abs(Out2D-Best)<=5. && (!Owned || BestOwned))) continue;
         FCollisionQueryParams Trace(SCENE_QUERY_STAT(CarCrosshair),false,&Runner);
         Trace.AddIgnoredActor(*It);
-        if (Runner.GetWorld()->LineTraceTestByChannel(Ray.Origin,Point,ECC_Visibility,Trace) ||
-            Runner.GetWorld()->LineTraceTestByChannel(Ray.Origin,Point,ECC_Pawn,Trace)) continue;
-        const FVector Local=Pose.InverseTransformPosition(Point);
-        // Aim anywhere on the luggage end, including the bumper or rear glass.
-        // On a bike only the seat, not the rear wheel, opens storage.
-        const double Along=-Local.X*It->EngineEnd();
-        bBoot=Score==Lid || (Bike ? Along>=It->BootDistance-44. && Local.Z>=0. :
-            Along>=It->CollisionExtent().X*.6);
-        Best=Score;
+        if (Owned)
+        {
+            if (const auto* Capsule=Runner.GetCapsuleComponent())
+            {
+                for (TActorIterator<AShadyportCharacter> OtherIt(Runner.GetWorld());OtherIt;++OtherIt)
+                {
+                    if (*OtherIt==&Runner) continue;
+                    const auto* Other=OtherIt->GetCapsuleComponent();
+                    const FVector Delta=OtherIt->GetActorLocation()-Here;
+                    if (Other && Delta.SizeSquared2D()<FMath::Square(Capsule->GetScaledCapsuleRadius()+Other->GetScaledCapsuleRadius()) &&
+                        FMath::Abs(Delta.Z)<Capsule->GetScaledCapsuleHalfHeight()+Other->GetScaledCapsuleHalfHeight())
+                        Trace.AddIgnoredActor(*OtherIt);
+                }
+            }
+        }
+        const FVector TraceStart=CandidateBoot ? Runner.GetPawnViewLocation() : Here;
+        const FVector TraceEnd=CandidateBoot ? It->Boot() : It->GetActorLocation();
+        if (Runner.GetWorld()->LineTraceTestByChannel(TraceStart,TraceEnd,ECC_Visibility,Trace)) continue;
+        if (!CandidateBoot && Runner.GetWorld()->LineTraceTestByChannel(TraceStart,TraceEnd,ECC_Pawn,Trace)) continue;
+        Best=Out2D;
+        BestOwned=Owned;
+        bBoot=CandidateBoot;
         Result=*It;
     }
     return Result;
@@ -403,16 +417,18 @@ void AShadyportCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_
     const bool Glazed=Surface==ShadyportContact::Glass;
     FShadyportArc::Emit(*this,Glazed ? EShadyportCue::Glass : EShadyportCue::Crash,Point,4500.f);
     if (!CrashSound || !ShadyportSfx::CanPlay(GetWorld())) return;
-    if (Glazed)
-        if (auto* Shards=ShadyportSfx::Load(TEXT("GT_Glass")))
-            UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,.27f+.48f*ImpactStrength);
     const float Gain=(.16f+.36f*ImpactStrength)*(Glazed ? .6f : 1.f);
     if (const auto* Player=GetWorld()->GetFirstPlayerController())
     {
         const float Distance=FVector::Dist(Player->PlayerCameraManager
             ? Player->PlayerCameraManager->GetCameraLocation() : GetActorLocation(),Point);
-        if (Distance<4500.f)
-            UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Point,Gain*(1.f-Distance/4500.f));
+        if (Distance>=4500.f) return;
+        // Full level for the people in the car, gone at the same distance as the crash.
+        if (Glazed)
+            if (auto* Shards=ShadyportSfx::Load(TEXT("GT_Glass")))
+                UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,
+                    (.27f+.48f*ImpactStrength)*FMath::Min(1.f,(4500.f-Distance)/3500.f),1.f,0.f,ShadyportSfx::Direction());
+        UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Point,Gain*(1.f-Distance/4500.f),1.f,0.f,ShadyportSfx::Direction());
     }
 }
 
