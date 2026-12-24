@@ -38,7 +38,7 @@ Tests that pass after phase 1b: `Tests/queues.py`, `Tests/Compilar.ps1` (queue),
    - **Player settings**: `Ficha.ini` became `Booking.ini` and `Rua.ini` became `Street.ini`. On the first read the game renames the old file (`Core/ShadyportSavedFile.h`). The section `Shadyport.Estaleiro` and the keys `Caldeira` are still read when the new ones do not exist yet. Do not remove these reads while there are players with old versions.
    - **Switches**: `-ShadyportFicha*` is `-ShadyportBooking*`.
    - **Grenade study**: `Tools/Caldeira` is `Tools/Caldera`, with the module and the 38 resources. The clothing `Tools/Street/Clothing/Onda` is `Wave`.
-   - **Still in Portuguese inside the resources**: material parameters and slots, the shapes `Corpo_` and `Cara_` and the prefix `Porta_` of the `.fvc`. Changing them requires reimporting the meshes. The place names in the map data also stay. `SK_Onda_Raven` comes from the Humanoit FitLab, outside this project.
+   - **Still in Portuguese inside the resources**: material parameters and slots, the shapes `Corpo_` and `Cara_` and the prefix `Porta_` of the `.fvc`. Changing them requires reimporting the meshes. The place names in the map data also stay.
    - **Licensed folder**: `Content/Shadyport/People/Street/` is in `.gitignore`, as `Pessoas/Rua/` was. Both lines stay while there are copies with the old name.
    - Map, backup and checkers in `output/english-names-5/` (`files.json`, `assets.json`, `content-assets-backup.zip`, `verify.py`, `compare.py`).
 6. **Phase 6**: done on 21/12. The `report` is at zero in all scopes.
@@ -46,7 +46,7 @@ Tests that pass after phase 1b: `Tests/queues.py`, `Tests/Compilar.ps1` (queue),
    - **Shared names**: `Intermediate/Compilar` is `Intermediate/BuildQueue` (`presas` is `held`), `%TEMP%/Shadyport-Testar` is `Shadyport-TestQueue`, `SHADYPORT_TESTAR` is `SHADYPORT_IN_QUEUE`, `output/copias` is `output/copies` (`arquivo` is `archive`), `RESERVA.json` is `RESERVED.json` with `for` and `since`. The mutexes start with `Local\Shadyport-Build-`. The states of Bulk are `edit ready test fix validated`, the answers `NORMAL BULK PENDING COORDINATOR` and the option `--session`. The registrations of the other sessions were carried over.
    - **Files**: the item codes of the galleries `Equipment/Revision-0x` and `Docs/Shipyard/Accessories`, the garage and motorbike models, the grenade cards, the sounds `Slice09` and `Consumables/raw`, the pictures of `Docs/Economy` and the `Bench` of the Caldera study. The kits `kit.zip` keep the old names inside, and so do the keys of `Tools/import_equipment.py` that read them.
    - **Kept on purpose**: `.claude/hooks/compilar.py`, because open sessions load that hook by name, `Coca` (the plant, same word in English) and `Mate` in `SquadMate`.
-   - **Redirects**: `[CoreRedirects]` in `Config/DefaultEngine.ini` leads the private files of Raven from the old Portuguese paths to the current ones. The checker ignores `OldName`.
+   - **Redirects**: `[CoreRedirects]` in `Config/DefaultEngine.ini` leads the strap of Raven's bag from the old Portuguese path to the current one. The checker ignores `OldName`.
 
 ## Risks and notes
 

@@ -29,7 +29,7 @@ public:
         FVector2D At=FVector2D::ZeroVector,Size=FVector2D::ZeroVector;
         FLinearColor Paint=FLinearColor::White;
     };
-    static constexpr int32 Photos=12,Boards=2;  // places on the wall
+    static constexpr int32 Photos=12,Boards=3;  // places on the wall
     static const FVector Origin,Mark;       // the set in the world and the place of the character in the set
 
     AShadyportWardrobeSet();
@@ -37,6 +37,11 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     // Turntable of the character.
     USceneComponent* Stand() const { return Table; }
+    // Side of the mark where the turntable is, and the character on it.
+    void Seat(double Side);
+    FVector Place() const { return Mark+FVector(0,Table->GetRelativeLocation().Y,0); }
+    // The lamps glide to that side. A cut puts them there at once.
+    void Lead(double Side,bool bCut=false);
     // Sun, sky and the other sets reach this far: they stay off while the Wardrobe is open.
     void Dim();
     // Seconds is the length of the move. Zero cuts.
@@ -44,7 +49,8 @@ public:
     // The photographs and the palettes of a section, placed for the shot that shows them. Files by name.
     void Hang(const TArray<FString>& Prints,const TArray<FBoard>& Palettes,const FShot& Shot);
     // One bit for each chosen photograph. None leaves the whole wall in the same light.
-    void Light(uint32 Chosen,int32 Hovered);
+    // Even keeps the photographs that are not chosen as bright as the chosen one.
+    void Light(uint32 Chosen,int32 Hovered,bool bEven=false);
     void Advance(float Dt,ACameraActor& Lens,const AShadyportMenuScene* Basement,FVector2D Window,double Yaw);
     // The camera has arrived.
     bool Settled() const { return Travel>=1; }
@@ -81,6 +87,7 @@ private:
     void Lamps(ELightUnits Units);
 
     UPROPERTY() TObjectPtr<USceneComponent> Table;
+    UPROPERTY() TObjectPtr<USceneComponent> Rack;   // holds the lamps
     // Read from the disk the first time a section opens.
     UPROPERTY() TMap<FString,TObjectPtr<UTexture2D>> Prints;
     UPROPERTY() TObjectPtr<UStaticMesh> Sheet;
@@ -92,7 +99,7 @@ private:
     TEnumAsByte<EAspectRatioAxisConstraint> BeforeAxis=AspectRatio_MaintainXFOV;
     bool bBeforeAxis=false;
     FShot From,To,Now;
-    double Slope=1,Turn=0;
+    double Slope=1,Turn=0,Led=0;
     float Travel=1,Length=1,Clock=0,Wait=0,Glow=0;
     float Pop=10;                               // seconds since the wall changed
     uint32 Lit=0;

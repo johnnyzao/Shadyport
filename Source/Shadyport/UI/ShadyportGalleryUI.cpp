@@ -499,7 +499,7 @@ FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerE
     {
         P->Yaw+=E.GetCursorDelta().X*.34;
     }
-    else if (P && P->bFitting) P->StreetHover=P->WardrobeSet ? P->WardrobeSet->PhotoAt(HoverPos) : INDEX_NONE;
+    else if (P && P->bFitting) StreetPoint(*P);
     else if (P && P->bSettings && P->View==EGalleryView::Menu)
     {
         if (!E.IsMouseButtonDown(EKeys::LeftMouseButton)) P->SettingsRelease();

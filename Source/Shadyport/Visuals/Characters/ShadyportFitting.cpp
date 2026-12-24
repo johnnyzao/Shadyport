@@ -28,17 +28,10 @@ namespace
         return FString::Printf(TEXT("/Game/Shadyport/People/Street/Clothing/SK_%s_M"),Piece==Jacket ? TEXT("Jacket") : TEXT("Mask"));
     }
 
-    FString RavenPath(int32 Piece)
-    {
-        const TCHAR* Name=Piece==Jacket ? TEXT("Jacket") : Piece==Wave ? TEXT("Onda") : TEXT("Mask");
-        return FString::Printf(TEXT("/FitLab/SK_%s_Raven"),Name);
-    }
-
-    // The F file drives the folds of Raven's jacket.
-    TArray<FSample> LoadDriver(int32 Sex,bool bVariants=false)
+    TArray<FSample> LoadDriver(bool bVariants=false)
     {
         const FString File=FPaths::ProjectDir()/TEXT("Assets/Characters/Models/Street/fbx/Clothing")/
-            (FString(Sex ? TEXT("F") : TEXT("M"))+(bVariants ? TEXT("variants.json") : TEXT("driver.json")));
+            (FString(TEXT("M"))+(bVariants ? TEXT("variants.json") : TEXT("driver.json")));
         FString Text;
         TSharedPtr<FJsonObject> Root;
         TArray<FSample> Result;
@@ -69,10 +62,10 @@ namespace
         return Result;
     }
 
-    TArray<FSample>& Samples(int32 Sex)
+    TArray<FSample>& Samples()
     {
-        static TArray<FSample> Data[2]={LoadDriver(0),LoadDriver(1)};
-        return Data[Sex];
+        static TArray<FSample> Data=LoadDriver();
+        return Data;
     }
 
     USkeletalMeshComponent* Find(USkeletalMeshComponent& Rig,FName Tag)
@@ -89,31 +82,23 @@ bool HasWave()
     return Ready;
 }
 
-bool RavenInstalled()
-{
-    static const bool Ready=ShadyportStreet::RavenAvailable() &&
-        FPackageName::DoesPackageExist(RavenPath(Jacket)) && FPackageName::DoesPackageExist(RavenPath(Mask)) &&
-        FPackageName::DoesPackageExist(RavenPath(Wave)) && Samples(1).Num()==29;
-    return Ready;
-}
-
 bool Installed()
 {
     static const bool Ready=FPackageName::DoesPackageExist(Path(Jacket)) && FPackageName::DoesPackageExist(Path(Mask)) &&
-        Samples(0).Num()==29;
+        Samples().Num()==29;
     return Ready;
 }
 
 void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 Pieces)
 {
     using namespace ShadyportStreet;
-    const bool bRaven=Look[Sex]==1 && RavenAvailable();
-    if (bRaven && !RavenInstalled()) Pieces=0;
+    // The pieces were cut for the men.
+    if (Look[Sex]==1 && RavenAvailable()) Pieces=0;
     for (const int32 Piece : {Jacket,(Pieces&Wave) ? Wave : Mask})
     {
         const FName Tag=Piece==Jacket ? TEXT("StreetJacket") : TEXT("StreetMask");
         auto* Part=Find(Rig,Tag);
-        auto* Mesh=(Pieces&Piece) ? LoadObject<USkeletalMesh>(nullptr,*(bRaven ? RavenPath(Piece) : Path(Piece)),nullptr,LOAD_NoWarn) : nullptr;
+        auto* Mesh=(Pieces&Piece) ? LoadObject<USkeletalMesh>(nullptr,*Path(Piece),nullptr,LOAD_NoWarn) : nullptr;
         if (!Mesh)
         {
             if (Part) Part->DestroyComponent();
@@ -144,8 +129,6 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
                     Mat->SetVectorParameterValue(TEXT("Color"),Colors[Piece==Jacket ? 2 : I%5]);
         }
         Part->ClearMorphTargets();
-        // Fit12 has its own rest shape. Legacy Rua face/body morphs must not deform it.
-        if (bRaven) continue;
         const FString BodyName=FString(TEXT("Corpo_"))+Options(Body)[Look[Body]].Id;
         const FString FaceName=FString(TEXT("Cara_"))+Options(Face)[Look[Face]].Id;
         for (const auto& Target : Mesh->GetMorphTargets())
@@ -156,10 +139,10 @@ void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 
                 Part->SetMorphTarget(Target->GetFName(),Name.EndsWith(BodyName) || Name.EndsWith(FaceName) ? 1.f : 0.f);
         }
     }
-    if (Pieces&Jacket) Update(Rig,Look[Sex]);
+    if (Pieces&Jacket) Update(Rig);
 }
 
-void Update(USkeletalMeshComponent& Rig,int32 Sex)
+void Update(USkeletalMeshComponent& Rig)
 {
     auto* Coat=Find(Rig,TEXT("StreetJacket"));
     if (!Coat) return;
@@ -193,9 +176,8 @@ void Update(USkeletalMeshComponent& Rig,int32 Sex)
                 Coat->SetMorphTarget(Target,Value);
         }
     };
-    Drive(Samples(Sex),0);
-    if (Sex) return;
-    static TArray<FSample> Variants=LoadDriver(0,true);
+    Drive(Samples(),0);
+    static TArray<FSample> Variants=LoadDriver(true);
     if (Coat->GetMorphTarget(TEXT("Corpo_bulky"))>.5f) Drive(Variants,1);
     else if (Coat->GetMorphTarget(TEXT("Corpo_heavy"))>.5f) Drive(Variants,2);
 }

@@ -1,8 +1,7 @@
 """Adds the "Mouth" morph from mouth.py to the street meshes, without reimporting them (UnrealEditor-Cmd -run=pythonscript).
 
 Needs -EnablePlugins=GeometryScripting. SHADYPORT_MOUTH points to the folder of the .json files. The meshes are the ones in
-/Game/Shadyport/People/Street. With -PLUGIN=<FitLab.uplugin>,
--EnablePlugins=GeometryScripting,FitLab and -MouthRaven it first processes SK_Fit12 from the private assembly.
+/Game/Shadyport/People/Street.
 SHADYPORT_MOUTH_DUMP=1 only writes the mesh positions (<mesh>.rest) for mouth.py to use.
 """
 import json
@@ -14,7 +13,6 @@ from pathlib import Path
 import unreal as u
 
 SRC = Path(os.environ["SHADYPORT_MOUTH"])
-FITLAB = "-MouthRaven" in u.SystemLibrary.get_command_line()
 LIB = u.EditorAssetLibrary
 ASSET, QUERY, EDIT = u.GeometryScript_AssetUtils, u.GeometryScript_MeshQueries, u.GeometryScript_MeshEdits
 NAME = "Mouth"
@@ -59,31 +57,10 @@ def add(file, path):
     u.log(f"MOUTH_ADDED {file.stem} morphs={len(after)}")
 
 
-if FITLAB:
-    add(SRC / "SK_Fit12.json", "/FitLab/SK_Fit12")
-else:
-    only = os.environ.get("SHADYPORT_MOUTH_ONLY", "*")
-    files = [f for f in sorted(SRC.glob("SK_*.json")) if f.stem != "SK_Fit12" and fnmatch(f.stem, only)]
-    assert files, f"No mesh matches {only}"
-    for file in files:
-        add(file, f"/Game/Shadyport/People/Street/{file.stem}")
-if FITLAB and not os.environ.get("SHADYPORT_MOUTH_DUMP"):
-    # Without this flag Unreal swaps the skin and teeth for the default material as soon as the morph acts.
-    for name in ("M_RR12_Skin", "M_RR12_Teeth", "M_RavenLayers", "M_RavenArmLayers"):
-        mat = u.load_object(None, f"/FitLab/{name}.{name}")
-        if not mat.get_editor_property("used_with_morph_targets"):
-            mat.set_editor_property("used_with_morph_targets", True)
-            if name == "M_RR12_Teeth":
-                # Gums and tongue get their colour from vertex colours, as in Blender. With the texture alone they turn white.
-                lib, base = u.MaterialEditingLibrary, u.MaterialProperty.MP_BASE_COLOR
-                tex, out = lib.get_material_property_input_node(mat, base), lib.get_material_property_input_node_output_name(mat, base)
-                both = lib.create_material_expression(mat, u.MaterialExpressionMultiply, -200, -300)
-                tint = lib.create_material_expression(mat, u.MaterialExpressionVertexColor, -450, -300)
-                assert lib.connect_material_expressions(tex, out, both, "A")
-                assert lib.connect_material_expressions(tint, "", both, "B")
-                assert lib.connect_material_property(both, "", base)
-            if not u.EditorLoadingAndSavingUtils.save_packages([mat.get_outermost()], False):
-                locked.append(name)
-        u.log(f"MOUTH_MATERIAL {name} {mat.get_editor_property('used_with_morph_targets')}")
+only = os.environ.get("SHADYPORT_MOUTH_ONLY", "*")
+files = [f for f in sorted(SRC.glob("SK_*.json")) if fnmatch(f.stem, only)]
+assert files, f"No mesh matches {only}"
+for file in files:
+    add(file, f"/Game/Shadyport/People/Street/{file.stem}")
 assert not locked, f"Meshes locked by an open game: {locked}"
 u.log("MOUTH_PASS")

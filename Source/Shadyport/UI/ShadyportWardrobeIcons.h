@@ -5,7 +5,7 @@
 // Line icons of the Wardrobe sections, drawn for the game in a square of 24 units.
 namespace WardrobeIcons
 {
-    enum EIcon : int32 { Look, Face, Hair, Tattoos, Marks, Makeup, Clothing, Beard };
+    enum EIcon : int32 { Look, Face, Hair, Tattoos, Marks, Makeup, Clothing, Beard, FaceTattoos };
     struct FStroke { int32 Icon; TArray<FVector2f> Points; };
     inline const TArray<FStroke>& Strokes()
     {
@@ -38,6 +38,14 @@ namespace WardrobeIcons
                 {5.7f,5.1f},{6.7f,4.6f},{7.8f,4.5f},{8.7f,4.6f},{9.5f,4.8f},{10.3f,5.2f},{10.9f,5.7f},{11.5f,6.4f},{12,7.2f},{12.5f,6.4f},
                 {13.1f,5.7f},{13.7f,5.2f},{14.5f,4.8f},{15.3f,4.6f},{16.2f,4.5f},{17.3f,4.6f},{18.3f,5.1f},{19.2f,5.7f},{19.9f,6.6f},{20.3f,7.7f},
                 {20.5f,9},{20.3f,10.7f},{19.7f,12.3f},{18.7f,14.1f},{17.1f,16},{14.9f,18.1f},{12,20.5f}}});
+            // The outline of the face with a small spade under one eye.
+            Result.Add({FaceTattoos,{{6,9},{6.2f,7.3f},{6.8f,5.8f},{7.7f,4.7f},{8.9f,3.8f},{10.4f,3.2f},{12,3},{13.6f,3.2f},{15.1f,3.8f},{16.3f,4.7f},
+                {17.2f,5.8f},{17.8f,7.3f},{18,9},{18,12.5f},{17.8f,14.7f},{17.1f,16.7f},{16.1f,18.4f},{14.9f,19.8f},{13.5f,20.7f},{12,21},
+                {10.5f,20.7f},{9.1f,19.8f},{7.9f,18.4f},{6.9f,16.7f},{6.2f,14.7f},{6,12.5f},{6,9}}});
+            Result.Add({FaceTattoos,{{9,9.5f},{10,9.5f}}});
+            Result.Add({FaceTattoos,{{14,9.5f},{15,9.5f}}});
+            Result.Add({FaceTattoos,{{14.5f,12},{16,14.2f},{15.2f,15.1f},{14.5f,14.4f},{13.8f,15.1f},{13,14.2f},{14.5f,12}}});
+            Result.Add({FaceTattoos,{{14.5f,14.4f},{14.5f,16.4f}}});
             Result.Add({Marks,{{5,19},{19,5}}});
             Result.Add({Marks,{{8.5f,11.5f},{12.5f,15.5f}}});
             Result.Add({Marks,{{12,8},{16,12}}});

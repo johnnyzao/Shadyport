@@ -15,7 +15,9 @@ namespace ShadyportStreet
         Sex, Body, Face, Skin, Eyes, Brows, Cut, Hair, Tips, Beard, BeardColor,
         Makeup, Shadow, Lips, Mark, InkFace, InkNeck, InkChest, InkBack, InkRight, InkLeft,
         // Append-only. Zero keeps the original look on existing profiles and bots.
-        HideHair, HideHeart, HideScar, HideMakeup, HideArm, Count
+        HideHair, HideHeart, HideScar, HideMakeup, HideArm,
+        // Body tattoos: one design for each zone, and three places for the face.
+        BodyInk, FaceTattoo=BodyInk+10, Count=FaceTattoo+3
     };
     using FLook=TStaticArray<int32,Count>;
     struct FOption { const TCHAR* Id; const TCHAR* Name; };
@@ -34,10 +36,13 @@ namespace ShadyportStreet
         {TEXT("Groom_Raven_Wolfcut"),TEXT("Wolf cut")},
         {TEXT("RavenBuzz"),TEXT("Buzz cut")},
         {TEXT("RavenSweep"),TEXT("Swept back")},
-        {TEXT("RavenCurtain"),TEXT("Layered bob")},
+        {TEXT("RavenMullet"),TEXT("Punk mullet")},
         {TEXT("RavenKnot"),TEXT("High bun")},
-        {TEXT("RavenCrest"),TEXT("Side crest")}};
+        {TEXT("RavenBoxer"),TEXT("Boxer braids")},
+        {TEXT("RavenStubble"),TEXT("Shadow shave")}};
     bool RavenCutAvailable(int32 Index);
+    // The cut fitted to her own head when it is installed, or the one made on the old head.
+    FString RavenCutPath(int32 Index);
     // Hush stores Cut 0 for no hair and Cut N for entry N-1. The order is part of the packet.
     inline constexpr FOption HushCuts[]={
         {TEXT("HushCrop"),TEXT("Crop")},
@@ -74,20 +79,38 @@ namespace ShadyportStreet
         {TEXT("Bite"),TEXT("Bite")},
         {TEXT("Tally"),TEXT("Tally marks")},
         {TEXT("Throat"),TEXT("Throat scar")}};
-    // Skin and Hair of Hush: 0 is the approved look. Hair also colours his beard and brows.
-    inline constexpr int32 HushSkinTones=8, HushHairColours=14;
+    // Skin, Hair and Eyes of Hush: 0 is the approved look. Hair also colours his beard, and the brows while they are at 0.
+    inline constexpr int32 HushSkinTones=8, HushHairColours=24, HushEyeColours=7, HushBrowColours=8;
     FLinearColor HushTone(int32 Field,int32 Choice);
     // Each part needs all its assets on this PC.
     bool HushFaceAvailable();
     bool HushScarsAvailable();
     bool HushColoursAvailable();
+    // His tattoos, highlights, eye and brow colours were imported together. The shirt covers his chest and back.
+    bool HushTattoosAvailable();
+    // Tips follows the rule of Raven: 0 for none and N for hair colour N-1.
+    bool HushTipsAvailable(const FLook& Look);
     // The preset with any of his cuts, beards, marks and colours.
     bool IsHush(const FLook& Look);
     // Choices of a field for the man. Cut, beard, makeup, marks and ink start with "None".
     inline constexpr int32 RavenFaceCount=8;
     bool RavenFacesAvailable();
+    // Eyes, Brows and Hair of Raven: 0 is the approved look, the same on every face.
+    inline constexpr int32 RavenEyeColours=7, RavenBrowColours=7, RavenHairColours=24;
+    // Tips is her second hair colour, in fine threads: 0 for none and N for hair colour N-1. Shaved cuts have no locks for it.
+    bool RavenTipsAvailable(const FLook& Look);
+    // Zones of the body tattoos in the order of the fields. Zero is none in every one of them.
+    namespace EZone { enum : int32 { ArmL, ArmR, LegL, LegR, Torso, Back, Neck, Head, HandL, HandR, Count }; }
+    static_assert(EZone::Count==FaceTattoo-BodyInk);
+    inline constexpr int32 ZoneTattoos=5, FaceTattoos=9, FacePlaces=ShadyportStreet::Count-FaceTattoo;
+    bool RavenTattoosAvailable();
+    // The heart of Raven takes one of the three places of the face.
+    int32 FaceTattooCount(const FLook& Look);
+    // The eye and brow sheet that takes a colour.
+    bool RavenColoursAvailable();
+    FLinearColor RavenTone(int32 Field,int32 Choice);
     inline constexpr const TCHAR* RavenMeshName=TEXT("SK_Raven");
-    FLinearColor RavenSkinGain(int32 FaceIndex,int32 Tone);
+    FLinearColor RavenSkinGain(int32 Tone);
     TArray<FOption> Options(int32 Field);
     int32 Limit(int32 Field,int32 ForSex);
     const TCHAR* HeroName(int32 Index);
@@ -115,5 +138,7 @@ namespace ShadyportStreet
     TArray<uint8> Pack(const FLook& Look);
     bool Unpack(const TArray<uint8>& Data,FLook& Look);
     FLook Read();
+    // The look a character was last left with, also while the other one is worn. Otherwise its preset.
+    FLook LastLook(int32 Index);
     bool Save(const FLook& Look);
 }

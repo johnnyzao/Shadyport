@@ -43,6 +43,7 @@ public:
 private:
     friend class UShadyportGalleryUI;
     friend struct FShadyportSCProbe;
+    friend struct FShadyportWardrobeShot;
     friend struct FShadyportAlphaNet;
     friend class UShadyportPlayTime;
     friend class UShadyportGuild;
@@ -51,16 +52,26 @@ private:
     // Wardrobe. See ShadyportGalleryStreet.cpp.
     bool bFitting=false;
     int32 StreetSection=0, StreetArea=INDEX_NONE;
-    ShadyportStreet::FLook Street, StreetSaved;
+    ShadyportStreet::FLook Street;
     struct FStreetEdit { ShadyportStreet::FLook Look; int32 Pieces; };
     TArray<FStreetEdit> StreetHistory;
-    int32 StreetPieces=0, StreetPiecesSaved=0;
+    int32 StreetPieces=0;
     UPROPERTY(Transient) TObjectPtr<class USkeletalMeshComponent> StreetRig;
     // The corner of the basement with the photographs, while the Wardrobe is open.
     UPROPERTY(Transient) TObjectPtr<class AShadyportWardrobeSet> WardrobeSet;
     int32 StreetHover=INDEX_NONE;   // photograph under the cursor
     uint32 StreetChosen=0;          // one bit for each photograph with the gold ring
+    // Both characters stand side by side until one is chosen. The other is hidden while the page of the chosen one is open.
+    UPROPERTY(Transient) TObjectPtr<class USkeletalMeshComponent> StreetOther;
+    ShadyportStreet::FLook StreetOtherLook;
+    bool bStreetPair=false;
+    int32 StreetFocus=0;            // 0 is Hush on the left, 1 is Raven on the right
+    float StreetCut=-1;             // age of the set when the picture last went to black
     void OpenWardrobe();
+    void PairStreet();
+    void EnterStreet(int32 Card);
+    void FocusStreet(int32 Card);
+    double StreetSide() const;
     void FrameStreet();
     void AimStreet(float Seconds=.76f);
     bool RavenCloseUp() const;
@@ -212,9 +223,11 @@ public:
     virtual FReply NativeOnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override;
     virtual FReply NativeOnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event) override;
 private:
+    friend struct FShadyportWardrobeShot;
     FVector2D HoverPos=FVector2D(-1,-1);
     bool bSpinning=false;
     int32 PaintStreet(const AShadyportGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const;
     bool StreetClick(AShadyportGallery& P,FVector2D V);
+    void StreetPoint(AShadyportGallery& P);
     int32 PaintMenu(const AShadyportGallery& Player, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer) const;
 };

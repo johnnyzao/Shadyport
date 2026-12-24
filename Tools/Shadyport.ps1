@@ -10,7 +10,6 @@ param(
     [switch]$TestZone,
     [switch]$DriveRamps,
     [switch]$CarryLayers,
-    [switch]$Fit12,
     [switch]$Auroch,
     [switch]$BikePair,
     [switch]$DoorLineup,
@@ -24,9 +23,6 @@ param(
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
-if ($Fit12 -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CityServer)) {
-    throw 'Use Live -TestZone -Fit12.'
-}
 if ($CarryLayers -and ($Action -ne 'Live' -or !$TestZone -or $Training)) {
     throw 'Use Live -TestZone -CarryLayers.'
 }
@@ -217,13 +213,6 @@ if ($Action -eq 'Live') {
         $testzoneMcp=if ($CarryLayers) { 18596 } else { 18592 }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($CarryLayers) { $options+=' -CarryLayers' }
-        if ($Fit12) {
-            $lab=Join-Path $root 'Private/Raven/FitLab'
-            foreach ($file in 'Tactical.ready','FitLab.uplugin','Content/SK_Raven.uasset','Content/Groom_Raven_Wolfcut.uasset','Content/M_Raven_Cloth20.uasset') {
-                if (!(Test-Path -LiteralPath (Join-Path $lab $file))) { throw "Missing private Fit12 file $file" }
-            }
-            $options+=' -Fit12 -PLUGIN="' + (Join-Path $lab 'FitLab.uplugin') + '" -EnablePlugins=FitLab,HairStrands -ini:Engine:[/Script/Engine.RendererSettings]:r.SkinCache.CompileShaders=True'
-        }
         if ($Auroch) { $options+=" -TestAuroch" }
         if ($DriveRamps) { $options+=' -ExecCmds="Shadyport.DriveRamps"' }
         elseif ($BikePair) { $options+=' -BikePair -ExecCmds="Shadyport.DoorLineup"' }

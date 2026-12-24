@@ -247,11 +247,15 @@ TArray<FSoftObjectPath> AShadyportMenuScene::Needs()
         if (FPackageName::DoesPackageExist(Path)) Out.Add(FSoftObjectPath(Path+TEXT(".")+FPackageName::GetShortName(Path)));
     };
     const bool bRaven=Now[Sex]==1 && RavenAvailable(),bHush=!bRaven && IsHush(Now);
-    Add(bRaven ? FString(TEXT("/FitLab/SK_Raven")) : Folder+(bHush ? TEXT("SK_Hush") : TEXT("SK_Street_M")));
+    Add(Folder+(bRaven ? RavenMeshName : bHush ? TEXT("SK_Hush") : TEXT("SK_Street_M")));
     // The body starts in this pose. The hair stays last: the opening looks at it.
     Add(TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle"));
-    if (bRaven && !Now[HideHair]) Add(FString(TEXT("/FitLab/"))+RavenCuts[RavenCutAvailable(Now[Cut]) ? Now[Cut] : 0].Id);
-    if (bHush && HushCutAvailable(Now[Cut]-1)) Add(Folder+TEXT("Hair/")+HushCuts[Now[Cut]-1].Id);
+    if (bRaven && !Now[HideHair]) Add(RavenCutPath(RavenCutAvailable(Now[Cut]) ? Now[Cut] : 0));
+    if (bHush && HushCutAvailable(Now[Cut]-1)) 
+    {
+        const FString Locks=Folder+TEXT("Hair/SM_")+HushCuts[Now[Cut]-1].Id;
+        Add(FPackageName::DoesPackageExist(Locks) ? Locks : Folder+TEXT("Hair/")+HushCuts[Now[Cut]-1].Id);
+    }
     return Out;
 }
 
@@ -860,7 +864,7 @@ void AShadyportMenuScene::Seat()
     Animation->Pose.Reset();
     for (int32 I=0;I<Local.Num();++I)
         if (MeshBones[I]!=INDEX_NONE && !Body.Bones[I].ToString().StartsWith(TEXT("ik_"))) Animation->Pose.Emplace(MeshBones[I],Local[I]);
-    if (Pieces&StreetFitting::Jacket) StreetFitting::Update(*Rig,Look[ShadyportStreet::Sex]);
+    if (Pieces&StreetFitting::Jacket) StreetFitting::Update(*Rig);
 }
 
 FTransform AShadyportMenuScene::ThingAt(const FClip& Clip,int32 Index) const

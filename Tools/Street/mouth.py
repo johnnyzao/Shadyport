@@ -1,8 +1,6 @@
-"""Morph "Mouth" (slightly open mouth) for the street characters, beards and Raven.
+"""Morph "Mouth" (slightly open mouth) for the men of the street and their beards.
 
-blender -b --factory-startup --python-exit-code 1 -P Tools/Street/mouth.py -- <Assets/Characters/Models/Street/fbx> <out> [Raven Fit 12.blend]
-
-For Raven, first run add_mouth.py with SHADYPORT_MOUTH_DUMP=1.
+blender -b --factory-startup --python-exit-code 1 -P Tools/Street/mouth.py -- <Assets/Characters/Models/Street/fbx> <out>
 
 Only computes: writes <mesh>.json with index, rest position and displacement (cm, Unreal axes) of the vertices that move and an
 image per face. add_mouth.py adds the morph to the game meshes without reimporting them. The jaw rotates around the axis between the
@@ -19,7 +17,6 @@ from mathutils.kdtree import KDTree
 
 args = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = Path(args[0]), Path(args[1])
-RAVEN = args[2] if len(args) > 2 else None
 OUT.mkdir(parents=True, exist_ok=True)
 ANGLE = 9.0  # jaw degrees with the morph at 1
 SKIN = 56742  # skin vertices, identical and in the same order across the three heads
@@ -234,36 +231,3 @@ for path in sorted(SRC.glob("SK_Beard_*.fbx")):
         k = np.array([1 / (h[2] + 1e-5) for h in hit])
         w[i] = (k * weight[[h[1] for h in hit]]).sum() / k.sum()
     save(path.stem, co, open_mouth(co, w, axis))
-
-if RAVEN:
-    # Read-only: body and teeth at rest, on frame 1.
-    bpy.ops.wm.open_mainfile(filepath=RAVEN)
-    bpy.context.scene.frame_set(1)
-    body, teeth = bpy.data.objects["Fitted body"], bpy.data.objects["Teeth"]
-    co = coords(body)
-    assert len(co) == SKIN
-    axis = (co[HINGE, 1], co[HINGE, 2])
-    ivory = coords(teeth)
-    # The Unreal mesh sits 3 cm above Blender. add_mouth.py writes the real positions, in the same order.
-    middle = np.empty((0, 3))  # eyes, eyebrows and eyelashes, between the skin and the teeth
-    real = OUT / "SK_Fit12.rest"
-    if real.is_file():
-        points = np.fromfile(real, "<f4").reshape(-1, 3) * [.01, -.01, .01]
-        lift = points[-1] - ivory[-1]
-        assert np.abs(points[-len(ivory):] - ivory - lift).max() < 1e-4
-        co, middle, ivory = points[:SKIN], points[SKIN:-len(ivory)], points[-len(ivory):]
-        axis = (co[HINGE, 1], co[HINGE, 2])
-    w = teeth_weight(ivory, islands(len(ivory), edges(teeth)), co[LIP, 2] + .002, co[LIP, 1] + .078)
-    rest, w = np.concatenate([co, middle, ivory]), np.concatenate([weight, np.zeros(len(middle)), w])
-    save("SK_Fit12", rest, open_mouth(rest, w, axis))
-    print("REF raven hinge", co[HINGE].round(4), "lip", co[LIP].round(4), "z", co[:, 2].min().round(3), co[:, 2].max().round(3))
-    for o in bpy.data.objects:
-        o.hide_render = o not in (body, teeth)
-    for m in body.modifiers:
-        m.show_render = False
-    bpy.context.scene.camera = None
-    inv = np.linalg.inv(np.array(teeth.matrix_world))
-    q = open_mouth(ivory, w[-len(ivory):], axis)
-    teeth.data.vertices.foreach_set("co", (q @ inv[:3, :3].T + inv[:3, 3]).reshape(-1))
-    teeth.data.update()
-    picture(body, open_mouth(co, weight, axis), "Raven", co[LIP, 2])

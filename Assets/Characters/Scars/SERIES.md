@@ -14,7 +14,7 @@ The designs are original variable-width anatomical paths and tissue fields. Thes
 
 ## Local generation
 
-From the repository root, run `python -B Assets/Characters/Scars/series.py` with NumPy, OpenCV and SciPy. Pass trailing study numbers to regenerate a subset. The private local Fit12 RavenLayers folder supplies mesh.npz and T_RavenControl.png. Keep all derived maps under `output/raven-scars-study/series/art/`, outside Git and packages. No private source file is modified.
+From the repository root, run `python -B Assets/Characters/Scars/series.py` with NumPy, OpenCV and SciPy. Pass trailing study numbers to regenerate a subset. A local folder of the retired body supplies mesh.npz and T_RavenControl.png, so the maps in the game are the reference now. Keep all derived maps under `output/raven-scars-study/series/art/`, outside Git and packages. No private source file is modified.
 
 Each path uses millimetres in a projection of the fitted skin. A barycentric pass reconstructs anatomical positions at texel centres on the 8192 Ã— 4096 atlas. The same projection and seeded tissue variation apply across charts. The first face window ends at atlas row 3199 and starts at row 1152. The forehead and neck extend beyond those limits. Detached interior mouth islands above row index 3700 are excluded, as is the padded heart region. The skin is never displaced geometrically.
 
@@ -30,4 +30,4 @@ The burn uses cubic interpolation over a wrapped 2D lattice in SciPy. A local Op
 
 ## Approved surface finish
 
-The ten packed maps use the deterministic finish in Tools/Street/raven_scar_finish.py. Apply it once to the original packed masks. For White eye (03) and Shrapnel (09), multiply signed height by 1.10 after rounding the revised channels. Keep pigments and roughness unchanged from the revision. Both M_RavenScars and M_R3_Scars reduce the underlying skin normal detail by up to 33% within scar tissue. The private FitLab stores the installed assets. The default remains clear skin and only 03 selects the white eye.
+The ten packed maps use a deterministic finish, kept in the Git history before 24 December 2026. It was applied once to the original packed masks. For White eye (03) and Shrapnel (09), multiply signed height by 1.10 after rounding the revised channels. Keep pigments and roughness unchanged from the revision. The skin material reduces the underlying normal detail by up to 33% within scar tissue. The installed maps are T_Raven_Scar_01 to 10. The default remains clear skin and only 03 selects the white eye.

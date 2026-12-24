@@ -1,37 +1,58 @@
 ---
 name: shadyport-hair
-description: Create, fit, optimise or test Shadyport hairstyles in Blender and Unreal, including Humanoit curves, rigid Grooms, Hair Cards, distance LODs, roots and hairline shading. Use for new male or female hair and hair-specific performance investigations.
+description: Create, rebuild, repair or import Shadyport hairstyles for any character, male or female, with the approved method of separate layered locks (the Wolf cut method). Use for a new cut, for converting an old strand cut, for hair that looks wrong (holes, stripes, floating or upright strands, big forehead, helmet shape, patches at a distance), for hair levels of detail, and for the older strand grooms and beards.
 ---
 
 # Shadyport hair
 
-Read the project rules and use [character](../shadyport-character/SKILL.md) for body and rig work. Use [customization](../shadyport-customization/SKILL.md) for saved choices and dyes. Keep the approved live look as the control. Check the latest game log for the actual hair name and match mode. A file on disk or a wardrobe thumbnail does not establish what is rendering.
+Hair is a few dozen to about 170 **separate locks**: curved strips in layers, each with its own path, all sharing one painted sheet. The user chose this look for Raven ("Wolf cut and Swept back are very cool"). It replaced strand grooms and strips made automatically from strands, both rejected. One static mesh, 4 000 to 6 700 triangles near, one texture for every cut.
 
-## Source and fit
+Apply the [project rules](../../../AGENTS.md) and [shadyport-character](../shadyport-character/SKILL.md) for the body, [shadyport-customization](../shadyport-customization/SKILL.md) for choices and dyes. Speak to the user in European Portuguese.
 
-- Work on an isolated copy. Record source, permitted uses, guide and strand counts, scale, radius, root UVs, pivot and rest frame. Keep restricted sources and derivatives outside tracked Content and packages. Start a distributable style from cleared curves and maps.
-- Preserve the existing head, skeleton, body morphs and clothing. Evaluate the scalp in rest pose. Check the part, temples, ear clearance, fringe, crown, nape and collar in front, side, rear and three-quarter views. Inspect both extreme body morphs, masks, hats and aim poses. Check rotation and stop for lag or detached roots.
-- Fit in head space. Confirm axes with an asymmetric lock before exporting the full set. Measure root penetration and floating tips before changing scale. Correct the attachment transform and scalp fit per style. Avoid copying another head's pivot.
-- For Alembic verify centimetres and root-to-tip order in Unreal. Keep the approved rigid attachment when dynamics are unnecessary. Retain owner visibility, collision settings and a single removable component on the head socket. Test bald, restore, switching characters, saved profiles and replicated looks.
-- Work from the shared material library. Check root contrast, silver clipping, specular width, fine fibre variation and temporal stability under wardrobe and gameplay lighting. Preserve dye masks. Compare with shaders fully compiled and reject grey fallback frames.
+## Read before you start
 
-## Distance and cards
+| Need | File |
+| --- | --- |
+| Draw a cut, or fix one that looks wrong | [Drawing](references/drawing.md) |
+| Put it in Unreal, or find why it differs there | [Unreal](references/unreal.md) |
+| Which cuts are done, and what the man's hair still needs in the code | [Cuts and heads](references/cuts.md) |
+| Strand grooms, beards and older measurements | [Strands](references/strands.md) |
 
-Start with full strands up close. Evaluate Groom curve and vertex decimation on a duplicate before building cards. Measure screen coverage at the project camera settings. Test transitions in both directions for density changes, popping and shadow discontinuities. Tune each hairstyle independently. No distance thresholds are approved globally.
+## Rules from the user
 
-For cards, stratify guide selection by root, middle and tip positions. Use curved broad locks under the silhouette and narrower tapered ribbons at the part, ears, fringe and nape. Stabilise cross products along each curve to prevent flipped strips. Share UV regions between similar locks and vary the seed. Use original strand masks, flow and highlight variation. Check two-sided normals, depth sorting, overdraw and mip coverage in motion. Count evaluated loop triangles after triangulation. Record distinct costs for file size, loaded resources, submitted primitives, draw calls and frame time.
+- **Pictures first, then the game.** Show each cut and wait for a yes before replacing what is installed. An approval covers that cut only.
+- No hair standing up, no lone strand hanging off the head, no crossed locks, no ragged ends.
+- Every strand is born inside the hair. A lock that starts below the hairline looks glued to the skin.
+- A forehead that looks big is a hair problem: lower the fringe or raise the crown. Never touch the face or the skull.
+- Plenty of locks. Hold the fringe off the face so it throws a shadow on it.
+- The character stays dressed in every picture. Do not change body, face, scars or make-up.
+- Draw every shape, mesh and texture ourselves.
+- Characters and studies are private: work in `output/`, which git ignores, and send nothing to outside services.
+- Do not open the game. Stop only processes you started. Commit only when asked.
 
-## Raven control and regression
+## The method
 
-The previous private control on Tactical Optimized had 52,971 strands and 480 guides. Keep its backup outside the project. Groom_Raven_Wolfcut is a compatibility slot, so verify the package hash and RavenVersion metadata as well as the log. The hair layer remains optional. A new hairstyle does not change rights to the base or materials. The cards flag is experimental. Never promote a benchmark result to the default on speed alone.
+1. **Take the head.** `head.py` reads the skin from the dressed scene into numbers. Do it for each character: a cut made for one head does not fit another.
+2. **Measure before drawing.** Write down the hairline by angle, and how that haircut is really built: where it parts, where it is short, where it is long, which way it falls. The bob was drawn by eye twice and rejected twice. It passed once it followed measured construction.
+3. **Draw in layers, from the skin out.** A closed layer over the scalp, a body above it, finer locks on top, then a few loose ones. Copy `example_cut.py` to `output/` and change it there.
+4. **Look from eight sides** with `look.py`. Enlarge the hairline, the ears, the part and the nape.
+5. **Try it in Unreal under a trial name.** Study pictures hide faults. The bun was approved in a picture and disliked in the game, and Swept back showed a hole over the ears only in Unreal.
+6. **Judge level 1**, the second mesh. That is what players see most of the time.
+7. **Show it**, saying which pictures are studies and which come from Unreal. Install after the yes and check the saved files.
 
-## Procedural hair in Blender
+```bash
+S=.agents/skills/shadyport-hair/scripts; O=output/<work>; export MSYS_NO_PATHCONV=1
+blender -b "<dressed scene>.blend" --python-exit-code 1 -P $S/head.py -- "<skin object>" $O/head.npz 145
+PYTHONPATH=$S python $O/cut.py $O/head.npz $O/<Name>
+blender -b "<dressed scene>.blend" --python-exit-code 1 -P $S/look.py -- $O/<Name>0.npz <sheet>.png $O/look 0,45,90,135,180,225,270,315 .04,.021,.0115
+blender -b --factory-startup --python-exit-code 1 -P $S/export_locks.py -- $O/<Name> $O/head.npz $O <Name>
+powershell -NoProfile -File $S/import_locks.ps1 -Name <Name> -Fbx $O -Body /Game/Shadyport/People/Street/SK_Hush -Colour .04,.021,.0115
+```
 
-The approved Raven V26 source is [RavenHair.py](../../../Assets/Characters/Hair/RavenV26/RavenHair.py). See [handoff](../../../Assets/Characters/Hair/RavenV26/HANDOFF.md) for export and installation. Use a copy of the clean fitted scene with an evaluated mesh named Fitted body. The separate hair-only blend preserves the exact approved curves for export. Never use another hairstyle as generator input.
+`145` is the lowest height kept, just under the neck. `python $S/sheet.py <sheet>.png` paints the sheet again, identical to `T_Hair_Locks` in the game. The import keeps the game's own cut unless you add `-Install`, which needs the user's yes. It waits while the game or a build is open, so run it in the background and tell the user it starts when they close the game.
 
-- Work in centimetres, Z up, face towards -Y. Keep a seeded lock distribution, then vary fibre radius, wave phase and length within each lock. V26 uses seed 217, 880 locks of 54 fibres and 28 samples per fibre. Preserve the controls object across runs. Regenerate twice and compare every coordinate, count and object tag. Refit the scalp and rewrite the silhouette guides for another head.
-- Project roots with BVH rays in the correct local frame. Bury only the anchor. Check the first segment, not just the root. Sample forehead depth to control clearance, blend fine coverage at the part and smooth bends with fixed endpoints. Keep the centre fan sparse enough to show skin through fine fibres. Check both bald wedges and dark, floating arches under side light.
-- Use diagonal overlapping locks from crown to temple, two narrow curved wisps crossing each ear and a cheek lock that turns back before its tip. Vary their direction and depth. Check profile at exactly 90 degrees as 45 degrees hides gaps. Inspect from behind for slits where layers meet. Adjust overlap before adding density.
-- At the nape, stagger length by lock, vary the last few centimetres of curl, preserve negative space above the collar and break the contour with sparse tips. Recess groups to create real shadows. Avoid painting black stripes. Match light, exposure and camera to compare front, profile, rear and three-quarter views. Inspect the part at normal game scale after any close-up fix.
-- Keep the high-resolution curves editable. Simplify individual polylines by point-to-chord distance with both ends fixed. Check maximum deviation, root direction and silhouettes. Convert radius to diameter and test strand colour in the actual shader. The Raven material multiplies groom_color by its own root ramp and variation. Missing colour darkens the result and full white clips it.
-- Validate a clean import with no knot warnings, no missing material and no unexpected simulation. Check orientation and shade in a rendered capture even when the probe passes. A component count cannot detect reversed axes, missing pigment or exposed scalp. Keep donor data, reference renders and old private packages out of the reusable source.
+## Before saying it is done
+
+- Every level seen in Unreal from eight sides, with no hole, slit, dark patch or floating line.
+- The import printed `SAVED`, and the file date is new. An import once died half way with no error and left the old cut in place.
+- Say what was not tested: movement, collar and shoulders, hats, frame rate, several characters, online. The wardrobe photographs also need taking again.

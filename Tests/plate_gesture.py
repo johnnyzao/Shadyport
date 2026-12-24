@@ -23,7 +23,6 @@ parser.add_argument('--film', action='store_true', help='Records the skin withou
 parser.add_argument('--face', action='store_true', help='Films the head and hand up close, without measuring the skin')
 parser.add_argument('--sex', type=int, help='Personagem de rua: 0 homem, 1 mulher')
 parser.add_argument('--no-raven', action='store_true', help='Run without the private Raven base: a female profile shows the Inmate')
-parser.add_argument('--raven-from', type=Path, help='FitLab.uplugin of a copy of Raven, to view it without touching the original')
 parser.add_argument('--exec', default='', help='Comandos de consola extra')
 args = parser.parse_args()
 out = args.folder.resolve()
@@ -55,8 +54,6 @@ if args.sex is not None:
     command += ['-StreetPick', f'-StreetSex={args.sex}']
 if args.no_raven:
     command.append('-NoRaven')
-if args.raven_from:
-    command += [f'-PLUGIN={args.raven_from.resolve()}', '-EnablePlugins=FitLab,HairStrands']
 if args.exec:
     command.append(f'-ExecCmds={args.exec}')
 if args.mode:

@@ -10,9 +10,8 @@ namespace StreetFitting
         return (Pieces&Jacket) | ((Pieces&Wave) ? Wave : (Pieces&Mask));
     }
     bool Installed();
-    bool RavenInstalled();
     int32 Read();
     bool Save(const ShadyportStreet::FLook& Look,int32 Pieces);
     void Dress(USkeletalMeshComponent& Rig,const ShadyportStreet::FLook& Look,int32 Pieces);
-    void Update(USkeletalMeshComponent& Rig,int32 Sex);
+    void Update(USkeletalMeshComponent& Rig);
 }

@@ -455,6 +455,7 @@ void AShadyportGallery::ShelfTick(float Dt)
 void AShadyportGallery::SetCursorMode(bool bEnable)
 {
     bShowMouseCursor=bEnable;
+    if (!Panel) return;
     Panel->SetVisibility(bShowMouseCursor ? ESlateVisibility::Visible : ESlateVisibility::HitTestInvisible);
     if (bShowMouseCursor)
         SetInputMode(FInputModeUIOnly().SetWidgetToFocus(Panel->TakeWidget()).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
@@ -640,7 +641,8 @@ void AShadyportGallery::UpdateCamera(float Dt)
     if (StreetRig && bFitting)
         StreetRig->SetRelativeLocation(FVector(0,0,!Street[ShadyportStreet::Sex] && ShadyportStreet::HushAvailable() ? 2.4 : 0));
     if (!WardrobeSet) return;
-    WardrobeSet->Light(StreetChosen,WardrobeSet->Settled() ? StreetHover : INDEX_NONE);
+    WardrobeSet->Light(StreetChosen,WardrobeSet->Settled() ? StreetHover : INDEX_NONE,
+        StreetSection==7 || StreetSection==9 || (StreetSection==2 && Street[ShadyportStreet::Sex]==1));
     int32 W=0,H=0;
     GetViewportSize(W,H);
     WardrobeSet->Advance(Dt,*Lens,Basement,FVector2D(W,H),Yaw);
@@ -651,7 +653,7 @@ void AShadyportGallery::PlayerTick(float Dt)
     Super::PlayerTick(Dt);
     if (!Panel || !Lens) return;
     if (bFitting && StreetRig && (StreetPieces&StreetFitting::Jacket))
-        StreetFitting::Update(*StreetRig,Street[ShadyportStreet::Sex]);
+        StreetFitting::Update(*StreetRig);
     UpdateCamera(Dt);
     ShadyportSfx::Menu(this,WorldMap.TakeCue(),true);
     if (!bBase && View==EGalleryView::Menu && !IsMenuLoading()) MapResult(ShadyportWorldMap::Tick(WorldMap,bMap,Dt));

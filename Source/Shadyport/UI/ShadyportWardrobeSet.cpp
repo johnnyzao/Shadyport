@@ -29,7 +29,7 @@ namespace WardrobeSet
         {202.4,246.8,1.21,-9.8},{316.4,245.2,-3.54,.2},{427.0,244.7,-3.44,-9.4},{542.3,242.2,-3.01,-6.3},
         {204.1,382.8,.62,-2.4},{318.9,388.7,2.87,-4.8},{427.9,388.3,-1.53,7.2},{541.0,385.3,1.11,-2.9},
         {203.6,530.2,-3.52,-6.7},{317.2,527.7,-1.49,2.0},{429.1,528.5,2.36,4.6},{541.6,527.0,-.84,-5.2}};
-    constexpr double Hung[AShadyportWardrobeSet::Boards]={-1.6,1.3};
+    constexpr double Hung[AShadyportWardrobeSet::Boards]={-1.6,1.3,-1.1};
     const FLinearColor Paper(.55f,.52f,.45f),Tape(.42f,.34f,.16f);
 
     // Seen from the camera, leaning to the right by Lean degrees.
@@ -84,6 +84,19 @@ AShadyportWardrobeSet::AShadyportWardrobeSet()
     Table=CreateDefaultSubobject<USceneComponent>(TEXT("Stand"));
     Table->SetupAttachment(RootComponent);
     Table->SetRelativeLocation(Mark);
+    Rack=CreateDefaultSubobject<USceneComponent>(TEXT("Lamps"));
+    Rack->SetupAttachment(RootComponent);
+}
+
+void AShadyportWardrobeSet::Seat(double Side)
+{
+    Table->SetRelativeLocation(Mark+FVector(0,Side,0));
+}
+
+void AShadyportWardrobeSet::Lead(double Side,bool bCut)
+{
+    Led=Side;
+    if (bCut) Rack->SetRelativeLocation(FVector(0,Side,0));
 }
 
 void AShadyportWardrobeSet::BeginPlay()
@@ -271,7 +284,7 @@ void AShadyportWardrobeSet::Lamps(ELightUnits Units)
     const auto Set=[this,Units](ULocalLightComponent* Lamp,const FVector& At,const FVector& Target,FLinearColor Tone,float Power,float Reach)
     {
         Lamp->SetMobility(EComponentMobility::Movable);
-        Lamp->SetupAttachment(RootComponent);
+        Lamp->SetupAttachment(Rack);
         Lamp->SetRelativeLocationAndRotation(At,UKismetMathLibrary::FindLookAtRotation(At,Target));
         Lamp->SetIntensityUnits(Units);
         Lamp->SetIntensity(Power);
@@ -335,7 +348,7 @@ void AShadyportWardrobeSet::Frame(const FShot& Shot,float Seconds)
     if (bCut) Now=Shot;
 }
 
-void AShadyportWardrobeSet::Light(uint32 Chosen,int32 Hovered)
+void AShadyportWardrobeSet::Light(uint32 Chosen,int32 Hovered,bool bEven)
 {
     if (!bGraded || (!bStale && Lit==Chosen && Over==Hovered)) return;
     bStale=false;
@@ -343,7 +356,7 @@ void AShadyportWardrobeSet::Light(uint32 Chosen,int32 Hovered)
     Over=Hovered;
     for (int32 I=0;I<Wall.Num();++I)
     {
-        const float Part=!Chosen ? (I==Hovered ? 1.12f : 1.f) : (Chosen>>I)&1 ? 1.12f : I==Hovered ? .85f : .55f;
+        const float Part=!Chosen || bEven ? (I==Hovered ? 1.12f : 1.f) : (Chosen>>I)&1 ? 1.12f : I==Hovered ? .85f : .55f;
         if (auto* Picture=Wall[I].Picture.Get())
         {
             const float Power=Glow*Part;
@@ -388,6 +401,8 @@ void AShadyportWardrobeSet::Advance(float Dt,ACameraActor& Lens,const AShadyport
     if (bGraded) Clock+=Step;
     Turn=FMath::Lerp(Turn,Yaw,1-FMath::Exp(-14*Step));
     Table->SetRelativeRotation(FRotator(0,Turn,0));
+    if (const double Side=Rack->GetRelativeLocation().Y; Side!=Led)
+        Rack->SetRelativeLocation(FVector(0,FMath::IsNearlyEqual(Side,Led,.05) ? Led : FMath::Lerp(Side,Led,1-FMath::Exp(-7*Step)),0));
 
     // Each sheet is slapped on the wall a moment after the one before it.
     if (Pop<2)

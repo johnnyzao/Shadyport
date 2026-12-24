@@ -19,9 +19,9 @@ The script uses the local SK_Street_M, transfers weights to the compatible ances
 
 ## Unreal proof
 
-Consult ShadyportStreet.cpp, ShadyportStreetRunner.cpp, ShadyportFitting.cpp and ShadyportWearPack.cpp in Source/Shadyport. Keep SK_Driver, with Raven's measurements, as the invisible leader of the poses and impacts. Use the existing following. The private Raven uses /FitLab/ in WITH_EDITOR. Also test the absence of the content. Do not copy the female selection as the identifier of a new character.
+Consult ShadyportStreet.cpp, ShadyportStreetRunner.cpp, ShadyportFitting.cpp and ShadyportWearPack.cpp in Source/Shadyport. Keep SK_Driver, with Raven's measurements, as the invisible leader of the poses and impacts. Use the existing following. Raven is a normal asset in /Game/Shadyport/People/Street and also works in the packaged game. Hush and the men stay out of Git, so also test the absence of their content. Do not copy the female selection as the identifier of a new character.
 
-The Fit12 strap uses its own piece. Inferring the base from the _F suffix selected the male strap and caused 4.6 cm of penetration. Use the identity of the mesh. Measure shoulders, back and contact with the arm. Review Tests/duffel.py check, joint ranges and skin independently. Compare with the base before attributing regressions. Never run a generator that writes to Assets without checking the destination.
+The strap of Raven is its own piece, /Game/Shadyport/Equipment/Duffel/SK_Raven_Strap. Inferring the base from the _F suffix selected the male strap and caused 4.6 cm of penetration. Use the identity of the mesh. Measure shoulders, back and contact with the arm. Review Tests/duffel.py check, joint ranges and skin independently. Compare with the base before attributing regressions. Never run a generator that writes to Assets without checking the destination.
 
 For Unreal use Development, the queue and Tools/RunTest.py as described in Development.md. Use -RenderOffscreen, -unattended, -NoSaveConfig, -NoSteam, -NoShadyportBooking and distinct -UserDir and -abslog directories in output per run. Do not use the real profile.
 
@@ -30,5 +30,5 @@ For Unreal use Development, the queue and Tools/RunTest.py as described in Devel
 3. Pass the fresh logs to the checker. Replace the markers with those of the appearance and equipment actually expected. Confirm that they belong to the local player, since the logs can include bots. The checker looks for textual signals and does not associate actors.
 
 ~~~powershell
-python "$tools/character.py" logs $wardLog $matchLog --identity 'RAVEN body=SK_Raven hair=Groom_Raven_Wolfcut match=1' --equipment 'FIT12 pack strap=SK_Fit12Strap'
+python "$tools/character.py" logs $wardLog $matchLog --identity 'RAVEN body=SK_Raven hair=SM_Groom_Raven_Wolfcut match=1' --equipment 'RAVEN pack strap=SK_Raven_Strap'
 ~~~

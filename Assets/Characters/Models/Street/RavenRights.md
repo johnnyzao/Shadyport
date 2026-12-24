@@ -1,15 +1,13 @@
-# Raven — Shadyport
+# Raven — rights
 
-Copyright © 2026 Shadyport. All rights reserved in the original Shadyport contributions.
+Evelyn “Raven” Mercer is a Shadyport character. Her files are in `Content/Shadyport/People/Street`: `SK_Raven`, the `M_Raven_*` materials, the `T_Raven_*` textures, the `SM_Groom_Raven_*` and `SM_Raven*` cuts, the hair textures `T_Hair_*` and her Wardrobe photographs. Her bag strap is `Content/Shadyport/Equipment/Duffel/SK_Raven_Strap`.
 
-The project owner identifies Evelyn “Raven” Mercer as a Shadyport character. The team's work includes her story, customization, the procedural hair generator and the current Wolfcut groom. This notice does not grant permission to extract, reuse or redistribute Shadyport assets independently. Any applicable third-party notices remain in effect.
+## Shadyport's part
 
-## Active Wolfcut
+Copyright © 2026 Shadyport. Her story, face and body shapes, outfit, hair, make-up, scars and tattoos are Shadyport's own work. You may download, build, run and modify them locally to try Shadyport or to contribute to it. Any other use needs written permission from Shadyport.
 
-Shadyport generated the active groom with its own [Raven V26 generator](../../Hair/RavenV26/RavenHair.py). The coverage revision was imported as V26Coverage and is loaded as /FitLab/Groom_Raven_Wolfcut. The previous SAFE-Hair control is not the source of this groom.
+## Epic's part
 
-- Unreal package SHA-256: `41f3631ecbe1d11c90b704da7b39f231d5d4f7be06695f803c0f14ae77e9de85`
-- Alembic source recorded by Unreal: `raven-v26-gap/stage/Rigid12.abc`
-- Unreal import MD5: `951089697516047cf178020b7b563791`
+`SK_Raven` was shaped from a base that derives from Epic's MetaHuman template: the starting mesh, the skeleton and the skin weights. The strap uses the same skeleton. This part is Licensed Technology of Epic Games, made available to you only under the [Unreal Engine End User License Agreement](UnrealEngineEULA.txt), included here in full. The terms above add no restriction to it.
 
-These identifiers apply to the active Wolfcut only. Other hairstyles and experimental cards have separate source histories.
+Unreal and MetaHuman are trademarks of Epic Games, Inc.

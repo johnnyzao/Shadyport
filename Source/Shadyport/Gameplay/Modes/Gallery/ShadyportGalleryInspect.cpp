@@ -12,6 +12,9 @@ void AShadyportGallery::ClearStage()
     Display.Reset();
     bFitting=false;
     StreetRig=nullptr;
+    StreetOther=nullptr;
+    bStreetPair=false;
+    StreetCut=-1;
     WardrobeSet=nullptr;
     StreetHover=INDEX_NONE;
     Status.Reset();
@@ -26,9 +29,9 @@ void AShadyportGallery::OpenWardrobe()
     WardrobeSet=GetWorld()->SpawnActor<AShadyportWardrobeSet>();
     Display.Add(WardrobeSet);
     bFitting=true;
-    Street=StreetSaved=ShadyportStreet::Read();
+    Street=ShadyportStreet::Read();
     StreetHistory.Reset();
-    StreetPieces=StreetPiecesSaved=StreetFitting::Read();
+    StreetPieces=StreetFitting::Read();
     OpenStreetSection(0);
     AimStreet(0);
     if (ShadyportStreet::Available())
@@ -38,6 +41,19 @@ void AShadyportGallery::OpenWardrobe()
         ShadyportStreet::Apply(*StreetRig,Street);
         StreetFitting::Dress(*StreetRig,Street,StreetPieces);
         StreetRig->PrestreamTextures(10.f,true);
+        // Two characters on this PC: the page opens with both, to choose one.
+        if (ShadyportStreet::HushAvailable() && ShadyportStreet::RavenAvailable())
+        {
+            StreetOther=ShadyportStreet::Spawn(*WardrobeSet);
+            StreetOther->AttachToComponent(WardrobeSet->GetRootComponent(),FAttachmentTransformRules::KeepRelativeTransform);
+            StreetOtherLook=ShadyportStreet::LastLook(Street[ShadyportStreet::Sex]==1 ? ShadyportStreet::Heroes : 1);
+            ShadyportStreet::Apply(*StreetOther,StreetOtherLook);
+            StreetFitting::Dress(*StreetOther,StreetOtherLook,0);
+            StreetOther->PrestreamTextures(10.f,true);
+            PairStreet();
+            AimStreet(0);
+            StreetCut=-1;
+        }
     }
     else Status=TEXT("The characters are not installed on this PC");
     SwitchView(EGalleryView::Inspect);

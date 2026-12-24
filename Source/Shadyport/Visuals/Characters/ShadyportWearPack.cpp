@@ -93,15 +93,8 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
         if (IsValid(Child) && Child->ComponentHasTag(TEXT("ShadyportStreet"))) Street=Cast<USkeletalMeshComponent>(Child);
     const USkeletalMesh* Shown=Street ? Street->GetSkeletalMeshAsset() : nullptr;
     USkeletalMesh* FittedStrap=nullptr;
-#if WITH_EDITOR
-    const bool bFit12=Shown && Street->ComponentHasTag(TEXT("Fit12Body"));
-    if (bFit12)
-        FittedStrap=LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Fit12Strap_Forms.SK_Fit12Strap_Forms"),nullptr,LOAD_NoWarn);
-    if (bFit12 && !FittedStrap)
-        FittedStrap=LoadObject<USkeletalMesh>(nullptr,TEXT("/FitLab/SK_Fit12Strap.SK_Fit12Strap"),nullptr,LOAD_NoWarn);
-#else
-    constexpr bool bFit12=false;
-#endif
+    const bool bRaven=Shown && Street->ComponentHasTag(TEXT("RavenBody"));
+    if (bRaven) FittedStrap=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/SK_Raven_Strap"),nullptr,LOAD_NoWarn);
     // The active body shape. The base mesh, with every shape at zero, is the athletic one.
     const FDuffelBody* Shape=&Men[0];
     if (Shown)
@@ -119,7 +112,8 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
     FTransform Rest=FAnimationRuntime::GetComponentSpaceTransformRefPose(Lead,LeadBone);
     if (Shown)
     {
-        const auto& Own=Shown->GetRefSkeleton();
+        // The bag keeps the place it has beside her fitted strap.
+        const auto& Own=(FittedStrap ? FittedStrap : Shown)->GetRefSkeleton();
         const int32 OwnBone=Own.FindRawBoneIndex(Mount);
         if (OwnBone!=INDEX_NONE) Rest.SetLocation(FAnimationRuntime::GetComponentSpaceTransformRefPose(Own,OwnBone).GetLocation());
     }
@@ -137,13 +131,11 @@ void UShadyportDuffelPart::Fit(USkeletalMeshComponent& Driver)
     if (Band->GetSkeletalMeshAsset()!=Mesh)
     {
         Band->SetSkeletalMesh(Mesh);
-#if WITH_EDITOR
-        if (bFit12) UE_LOG(LogTemp,Display,TEXT("FIT12 pack strap=%s back=%.3f"),*Mesh->GetName(),Back);
-#endif
+        if (bRaven) UE_LOG(LogTemp,Display,TEXT("RAVEN pack strap=%s back=%.3f"),*Mesh->GetName(),Back);
     }
     ShadyportStreet::Follow(*Band,Driver);
     for (const UMorphTarget* Morph : Mesh->GetMorphTargets())
-        if (Morph) Band->SetMorphTarget(Morph->GetFName(),bFit12 ? Street->GetMorphTarget(Morph->GetFName()) : Morph->GetName().EndsWith(FString(TEXT("Corpo_"))+Shape->Shape) ? 1.f : 0.f);
+        if (Morph) Band->SetMorphTarget(Morph->GetFName(),bRaven ? Street->GetMorphTarget(Morph->GetFName()) : Morph->GetName().EndsWith(FString(TEXT("Corpo_"))+Shape->Shape) ? 1.f : 0.f);
 }
 
 FVector UShadyportDuffelPart::Mouth() const

@@ -12,18 +12,17 @@ namespace RavenScars
         TEXT("Temple"), TEXT("Shrapnel"), TEXT("Jawline")
     };
     inline constexpr int32 Choices=UE_ARRAY_COUNT(Names);
-    inline constexpr int32 WhiteEye=3;
-    inline constexpr const TCHAR* Material=TEXT("/FitLab/M_RavenScars");
+    inline constexpr int32 BrowCut=1, WhiteEye=3;
 
     inline FString MaskPath(int32 Index)
     {
-        return FString::Printf(TEXT("/FitLab/T_RavenScar%02d"),Index);
+        return FString::Printf(TEXT("/Game/Shadyport/People/Street/Textures/T_Raven_Scar_%02d"),Index);
     }
 
     inline bool Installed()
     {
         static const bool Ready=[]{
-            if (!RavenLayersAvailable() || !FPackageName::DoesPackageExist(Material)) return false;
+            if (!RavenLayersAvailable()) return false;
             for (int32 I=1;I<Choices;++I)
                 if (!FPackageName::DoesPackageExist(MaskPath(I))) return false;
             return true;

@@ -10,25 +10,26 @@ namespace RavenPaint
     using namespace ShadyportStreet;
 
     // Stable Makeup indices. With index zero, HideMakeup retains its original meaning.
-    struct FStyle { const TCHAR* Name; uint8 ShadowGrey; };
+    // A full-colour paint brings its own colours and takes no eyeshadow or lipstick.
+    struct FStyle { const TCHAR* Name; uint8 ShadowGrey; const TCHAR* Colour=nullptr; };
     inline constexpr FStyle Styles[]={
-        {TEXT("None"),0}, {TEXT("Switchblade"),20}, {TEXT("Quill"),25},
-        {TEXT("Breakwater"),33}, {TEXT("Afterhours"),16}, {TEXT("Masquerade"),24},
-        {TEXT("Solstice"),37}, {TEXT("Undertow"),29}
+        {TEXT("None"),0}, {TEXT("Clown"),0,TEXT("Clown")}, {TEXT("Hood"),0,TEXT("Hood")},
+        {TEXT("Breakwater"),33}, {TEXT("Grease"),0,TEXT("Grease")}, {TEXT("Masquerade"),24},
+        {TEXT("Half skull"),0,TEXT("HalfSkull")}, {TEXT("Undertow"),29}
     };
     inline constexpr int32 StyleCount=UE_ARRAY_COUNT(Styles);
     inline constexpr int32 Choices=StyleCount+1;
-    inline constexpr const TCHAR* Material=TEXT("/FitLab/M_RavenFacePaint");
 
     inline FString MaskPath(int32 Index)
     {
-        return FString(TEXT("/FitLab/T_Paint_"))+Styles[Index].Name;
+        return FString(TEXT("/Game/Shadyport/People/Street/Textures/T_Raven_Paint_"))+(Styles[Index].Colour ? Styles[Index].Colour : Styles[Index].Name);
     }
+    inline bool FullColour(const FLook& Look) { return Styles[Look[Makeup]].Colour!=nullptr; }
 
     inline bool Installed()
     {
         static const bool Ready=[]{
-            if (!RavenLayersAvailable() || !FPackageName::DoesPackageExist(Material)) return false;
+            if (!RavenLayersAvailable()) return false;
             for (int32 I=1;I<StyleCount;++I)
                 if (!FPackageName::DoesPackageExist(MaskPath(I))) return false;
             return true;
@@ -36,9 +37,12 @@ namespace RavenPaint
         return Ready;
     }
 
+    // Choice zero was a paint baked into a retired skin. The list starts at None.
+    inline int32 First() { return 1; }
+
     inline int32 Selected(const FLook& Look)
     {
-        return Look[Makeup] ? Look[Makeup]+1 : Look[HideMakeup];
+        return Look[Makeup] ? Look[Makeup]+1 : FMath::Max(Look[HideMakeup],First());
     }
 
     inline FLook Select(FLook Look,int32 Choice)
@@ -65,7 +69,9 @@ namespace RavenPaint
     {
         const uint8 Grey=Styles[Look[Makeup]].ShadowGrey;
         Layer.SetTextureParameterValue(TEXT("PaintMask"),Mask);
-        Layer.SetScalarParameterValue(TEXT("ShadowValue"),Grey/255.f);
+        if (FullColour(Look)) return;
+        // On her own skin the untinted shadow is a little lighter, as approved. A chosen colour is exact.
+        Layer.SetScalarParameterValue(TEXT("ShadowValue"),Grey/255.f*(Look[Shadow] ? 1.f : 1.2f));
         Layer.SetVectorParameterValue(TEXT("ShadowTint"),Tint(Shadow,Look[Shadow],Grey));
         Layer.SetVectorParameterValue(TEXT("LipTint"),Tint(Lips,Look[Lips],12));
     }

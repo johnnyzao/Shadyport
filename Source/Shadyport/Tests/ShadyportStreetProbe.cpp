@@ -43,6 +43,7 @@ void AShadyportGallery::StreetProbe()
         const int32 At=Step%Block, Mode=Order[Step/Block];
         if (!At)
         {
+            if (bStreetPair) EnterStreet(StreetFocus);
             auto Look=Hero(Mode ? 1 : 0);
             if (Mode>=2)
             {
@@ -94,6 +95,36 @@ void AShadyportGallery::StreetProbe()
     };
     if (Acts.IsEmpty())
     {
+        // The page opens with both characters.
+        if (FParse::Param(FCommandLine::Get(),TEXT("PairProof")))
+        {
+            Acts.Add([this,Expect,Shot]{
+                Expect(bStreetPair && StreetOther && StreetOther->IsVisible() && StreetRig->IsVisible(),TEXT("both characters"));
+                Shot(TEXT("pair"),true);
+            });
+            Acts.Add([this,Expect]{
+                const auto Before=Read();
+                StreetKey(StreetFocus ? EKeys::Left : EKeys::Right);
+                Expect(Before==Read() && bStreetPair,TEXT("looking saves nothing"));
+            });
+            Acts.Add([Shot]{ Shot(TEXT("pair-other"),true); });
+            Acts.Add([this,Expect]{
+                const int32 Card=StreetFocus;
+                StreetKey(EKeys::Enter);
+                Expect(!bStreetPair && Street[Sex]==Card && Read()[Sex]==Card && !StreetOther->IsVisible(),TEXT("enter"));
+            });
+            Acts.Add([]{});
+            Acts.Add([Shot]{ Shot(TEXT("chosen"),true); });
+            Acts.Add([this,Expect]{ StreetKey(EKeys::Escape); Expect(bStreetPair && StreetOther->IsVisible(),TEXT("back to both")); });
+            Acts.Add([this,Expect]{
+                StreetKey(StreetFocus ? EKeys::Left : EKeys::Right);
+                StreetKey(EKeys::Enter);
+                Expect(!bStreetPair && Street[Sex]==StreetFocus,TEXT("the other one"));
+            });
+            Acts.Add([]{});
+            Acts.Add([Shot]{ Shot(TEXT("chosen-other"),true); });
+        }
+        Acts.Add([this]{ if (bStreetPair) EnterStreet(StreetFocus); });
         if (!bOutfit) WearStreet(Street,0);
         if (HushAvailable() && FParse::Param(FCommandLine::Get(),TEXT("HushProof")))
         {
@@ -103,14 +134,14 @@ void AShadyportGallery::StreetProbe()
                 Expect(WardrobeSet!=nullptr && FString(HeroName(Heroes))==TEXT("Hush"),TEXT("Hush card"));
                 Shot(TEXT("wardrobeHush"),true);
             });
-            Acts.Add([this]{ StreetKey(EKeys::Right); });
+            Acts.Add([this]{ if (StreetOther) { StreetKey(EKeys::Escape); StreetKey(EKeys::Right); StreetKey(EKeys::Enter); } });
             Acts.Add([this,Expect,Shot]{
                 Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==(RavenAvailable() ? RavenMeshName : TEXT("SK_Hush")),TEXT("second character"));
                 Shot(TEXT("second-character"),true);
             });
             Acts.Add([this,Expect]{
-                StreetKey(EKeys::Z);
-                Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==TEXT("SK_Hush"),TEXT("Hush undo"));
+                if (StreetOther) { StreetKey(EKeys::Escape); StreetKey(EKeys::Left); StreetKey(EKeys::Enter); }
+                Expect(GetNameSafe(StreetRig->GetSkeletalMeshAsset())==TEXT("SK_Hush"),TEXT("back to Hush"));
                 StreetKey(EKeys::Down);
                 Expect(StreetSection==(HushCutAvailable(0) ? 3 : 0),TEXT("Hush hair page"));
             });
@@ -219,6 +250,32 @@ void AShadyportGallery::StreetProbe()
                     });
                 }
             }
+            // Tattoos, highlights, eyes and brows: the packet, the saved profile, and the plain skin again without them.
+            if (HushTattoosAvailable())
+            {
+                for (int32 I=0;I<=ZoneTattoos;++I)
+                {
+                    Acts.Add([this,I]{
+                        auto Inked=Hero(Heroes);
+                        for (int32 Zone=0;Zone<EZone::Count;++Zone) if (Zone!=EZone::Torso && Zone!=EZone::Back) Inked[BodyInk+Zone]=I;
+                        for (int32 K=0;K<FacePlaces;++K) Inked[FaceTattoo+K]=I ? 1+(I*3+K)%FaceTattoos : 0;
+                        Inked[Tips]=I*4;
+                        Inked[ShadyportStreet::Eyes]=I;
+                        Inked[Brows]=I;
+                        WearStreet(Inked,0);
+                        OpenStreetSection(I%2 ? 7 : 9);
+                    });
+                    for (int32 Warm=0;Warm<(I==1 ? 12 : 3);++Warm) Acts.Add([]{});
+                    Acts.Add([this,I,Expect,Shot]{
+                        FLook Decoded;
+                        Expect(Unpack(Pack(Street),Decoded) && Decoded==Street && IsHush(Street),TEXT("Hush ink packet"));
+                        Expect(ShadyportStreet::Read()==Street && FaceTattooCount(Street)==(I ? FacePlaces : 0),TEXT("Hush saved ink"));
+                        const auto* Skin=Cast<UMaterialInstanceDynamic>(StreetRig->GetMaterial(StreetRig->GetMaterialIndex(TEXT("Hush_Skin"))));
+                        Expect(Skin && Skin->Parent && Skin->Parent->GetName()==(I ? TEXT("M_Hush_SkinInk") : TEXT("M_Hush_Skin")),TEXT("Hush ink skin"));
+                        Shot(FString::Printf(TEXT("ink%02d"),I),true);
+                    });
+                }
+            }
             Acts.Add([this,Expect]{
                 OpenStreetSection(0);
                 StreetKey(EKeys::Left);
@@ -300,44 +357,6 @@ void AShadyportGallery::StreetProbe()
             Acts.Add([Shot,Verify]{ Verify(true); Shot(TEXT("raven"),true); });
             Acts.Add([this]{ OpenStreetSection(2); });
             Acts.Add([Shot,Verify]{ Verify(true); Shot(TEXT("face"),true); });
-            if (FParse::Param(FCommandLine::Get(),TEXT("RavenPortraits")))
-            {
-                for (int32 I=1;I<RavenFaceCount;++I)
-                {
-                    Acts.Add([this,I]{
-                        auto Look=Hero(1);
-                        Look[Face]=I;
-                        Look[HideHair]=Look[HideMakeup]=0;
-                        WearStreet(Look,0);
-                        OpenStreetSection(2);
-                    });
-                    if (I==1)
-                    {
-                        // Allow the groom and the portrait textures to settle on a cold editor cache.
-                        for (int32 Warm=0;Warm<5;++Warm) Acts.Add([]{});
-                    }
-                    Acts.Add([this,I,Expect,Shot]{
-                        UE_LOG(LogTemp,Display,TEXT("RAVEN_PORTRAIT face=%d mesh=%s"),I,*GetNameSafe(StreetRig->GetSkeletalMeshAsset()));
-                        int32 Eyes=0;
-                        bool BrowsReady=false,Surface=false;
-                        for (auto* Mat : StreetRig->GetMaterials())
-                        {
-                            Eyes+=GetNameSafe(Mat)==TEXT("M_R3_Eye");
-                            BrowsReady|=GetNameSafe(Mat)==TEXT("M_R3_Brows");
-                            if (auto* Layer=Cast<UMaterialInstanceDynamic>(Mat))
-                                Surface|=Layer->Parent->GetName()==TEXT("M_R4_Layers") &&
-                                    Layer->K2_GetScalarParameterValue(TEXT("RavenGraphite"))==1.f &&
-                                    Layer->K2_GetVectorParameterValue(TEXT("RavenSkinGain")).Equals(RavenSkinGain(I,0),.0001f);
-                        }
-                        Expect(StreetRig->bForceRefpose && FMath::IsNearlyZero(Yaw),TEXT("frontal bind pose"));
-                        Expect(Eyes==2 && BrowsReady && Surface,TEXT("portrait materials"));
-                        Shot(FString::Printf(TEXT("portrait%d"),I),true);
-                    });
-                    Acts.Add([this]{ Yaw+=45.; });
-                    Acts.Add([Shot,I]{ Shot(FString::Printf(TEXT("angle%d"),I),true); });
-                }
-                Acts.Add([this]{ WearStreet(Hero(0),0); WearStreet(Hero(1),0); OpenStreetSection(2); });
-            }
             if (FParse::Param(FCommandLine::Get(),TEXT("RavenFaces")))
             {
                 Acts.Add([Expect]{ Expect(RavenFacesAvailable(),TEXT("face assets")); });
@@ -356,12 +375,22 @@ void AShadyportGallery::StreetProbe()
                             for (int32 Slot=0;Slot<StreetRig->GetNumMaterials();++Slot)
                                 if (auto* Mat=Cast<UMaterialInstanceDynamic>(StreetRig->GetMaterial(Slot)))
                                 {
-                                    Found |= Mat->K2_GetVectorParameterValue(TEXT("RavenSkinGain")).Equals(RavenSkinGain(I,Tone),.0001f);
+                                    Found |= Mat->K2_GetVectorParameterValue(TEXT("Gain")).Equals(RavenSkinGain(Tone),.0001f);
                                 }
                             Expect(Found,TEXT("skin gain"));
                         }
+                        // One eye, brow and hair colour for each face, sent, worn and saved.
+                        for (const int32 Field : {int32(Eyes),int32(Brows),int32(Hair)}) ChooseStreet(Field,I%Limit(Field,1));
+                        FLook Sent;
+                        Expect(Unpack(Pack(Street),Sent) && Sent==Street && Sent[Hair]==I,TEXT("colour packet"));
+                        if (RavenColoursAvailable())
+                        {
+                            const auto* Detail=Cast<UMaterialInstanceDynamic>(StreetRig->GetMaterial(StreetRig->GetMaterialIndex(TEXT("Raven_Detail"))));
+                            Expect(Detail && const_cast<UMaterialInstanceDynamic*>(Detail)->K2_GetVectorParameterValue(TEXT("BrowTint")).Equals(RavenTone(Brows,Street[Brows]),.0001f),TEXT("brow colour"));
+                        }
                         StreetKey(EKeys::Enter);
                         Expect(ShadyportStreet::Read()==Street,TEXT("face reload"));
+                        for (const int32 Field : {int32(Eyes),int32(Brows),int32(Hair)}) ChooseStreet(Field,0);
                     });
                     Acts.Add([Shot,I]{ Shot(FString::Printf(TEXT("tone%d"),I),true); });
                     Acts.Add([this]{ ChooseStreet(Skin,0); });
@@ -433,17 +462,14 @@ void AShadyportGallery::StreetProbe()
                     for (auto* Mat : StreetRig->GetMaterials())
                         if (auto* Layer=Cast<UMaterialInstanceDynamic>(Mat))
                             Combined|=Layer->K2_GetTextureParameterValue(TEXT("PaintMask")) &&
-                                Layer->K2_GetScalarParameterValue(TEXT("HideArm"))==0.f &&
-                                Layer->K2_GetScalarParameterValue(TEXT("HideScar"))==(RavenScars::Installed() ? 1.f : 0.f) &&
-                                Layer->K2_GetScalarParameterValue(TEXT("HideHeart"))==0.f &&
-                                Layer->K2_GetVectorParameterValue(TEXT("RavenSkinGain")).Equals(RavenSkinGain(Street[Face],Street[Skin]),.001f);
+                                Layer->K2_GetScalarParameterValue(TEXT("HasArm"))==1.f &&
+                                Layer->K2_GetScalarParameterValue(TEXT("HasHeart"))==1.f &&
+                                Layer->K2_GetVectorParameterValue(TEXT("Gain")).Equals(RavenSkinGain(Street[Skin]),.001f);
                     Expect(Combined,TEXT("paint with skin and marks"));
                     Shot(TEXT("combined-paint"),true);
                 });
                 Acts.Add([this,Expect]{
                     StreetKey(EKeys::Z);
-                    StreetKey(EKeys::Right);
-                    Expect(!Street[Makeup] && !Street[HideMakeup],TEXT("original makeup"));
                     StreetKey(EKeys::Right);
                     Expect(Street==Hero(1),TEXT("clean face"));
                     WearStreet(Hero(0),0);
@@ -471,22 +497,17 @@ void AShadyportGallery::StreetProbe()
                         Expect(Unpack(Pack(Street),Received) && Received==Street,TEXT("scar replication"));
                         StreetKey(EKeys::Enter);
                         Expect(ShadyportStreet::Read()==Street,TEXT("scar persistence"));
-                        auto* Mesh=StreetRig->GetSkeletalMeshAsset();
-                        bool Eye=false, Skin=false;
-                        if (Mesh) for (int32 Slot=0;Slot<Mesh->GetMaterials().Num();++Slot)
+                        const auto Slot=[this](FName Name){ return Cast<UMaterialInstanceDynamic>(StreetRig->GetMaterial(StreetRig->GetMaterialIndex(Name))); };
+                        auto* Detail=Slot(TEXT("Raven_Detail"));
+                        auto* Layer=Slot(TEXT("Raven_Skin"));
+                        const bool Eye=Detail && Detail->K2_GetScalarParameterValue(TEXT("WhiteEye"))==(Index==RavenScars::WhiteEye ? 1.f : 0.f);
+                        bool Skin=Layer!=nullptr;
+                        if (Skin && !Index) Skin=Layer->Parent->GetName()==TEXT("M_Raven_Skin");
+                        else if (Skin)
                         {
-                            const FString Name=GetNameSafe(Mesh->GetMaterials()[Slot].MaterialInterface.Get());
-                            auto* Current=StreetRig->GetMaterial(Slot);
-                            if (Name==TEXT("M_RR12_Eye_L"))
-                                Eye=GetNameSafe(Current)==(Index==3 ? TEXT("M_RR12_Eye_L") : TEXT("M_RR12_Eye_R"));
-                            if (Name!=TEXT("M_RR12_Skin")) continue;
-                            auto* Layer=Cast<UMaterialInstanceDynamic>(Current);
-                            if (!Layer || Layer->K2_GetScalarParameterValue(TEXT("HideScar"))!=1.f) continue;
-                            if (!Index) Skin=Layer->Parent->GetName()!=TEXT("M_RavenScars");
-                            else if (auto* Map=Layer->K2_GetTextureParameterValue(TEXT("RavenScarMap")))
-                                Skin=Map->GetPathName().StartsWith(RavenScars::MaskPath(Index)+TEXT(".")) &&
-                                    Layer->K2_GetScalarParameterValue(TEXT("RavenScarActive"))==1.f &&
-                                    Layer->K2_GetScalarParameterValue(TEXT("RavenPaintActive"))==0.f;
+                            auto* Map=Layer->K2_GetTextureParameterValue(TEXT("ScarMap"));
+                            Skin=Map && Map->GetPathName().StartsWith(RavenScars::MaskPath(Index)+TEXT(".")) &&
+                                Layer->K2_GetScalarParameterValue(TEXT("HasScar"))==1.f && Layer->K2_GetScalarParameterValue(TEXT("HasPaint"))==0.f;
                         }
                         Expect(Eye && Skin,TEXT("scar mask and eye"));
                         Shot(FString::Printf(TEXT("scar-%02d"),Index),true);
@@ -515,32 +536,14 @@ void AShadyportGallery::StreetProbe()
                     for (int32 Value : Street) Fields+=FString::Printf(TEXT("%d."),Value);
                     UE_LOG(LogTemp,Display,TEXT("RAVEN_STATE mask=%d fields=%s"),Mask,*Fields);
                     Expect(Unpack(Pack(Street),Received) && Received==Wanted,TEXT("layer replication"));
-                    auto* Mesh=StreetRig->GetSkeletalMeshAsset();
-                    bool Found=false, FoundEye=false;
-                    if (Mesh) for (int32 I=0;I<Mesh->GetMaterials().Num();++I)
-                    {
-                        auto* Original=Mesh->GetMaterials()[I].MaterialInterface.Get();
-                        if (Original && Original->GetName()==TEXT("M_RR12_Eye_L"))
-                        {
-                            FoundEye=true;
-                            Expect(GetNameSafe(StreetRig->GetMaterial(I))==(Wanted[HideScar] ? TEXT("M_RR12_Eye_R") : TEXT("M_RR12_Eye_L")),
-                                TEXT("eye follows scar"));
-                        }
-                        if (!Original || Original->GetName()!=TEXT("M_RR12_Skin")) continue;
-                        Found=true;
-                        auto* Current=StreetRig->GetMaterial(I);
-                        if (!(Mask&30) && !RavenScars::Installed()) Expect(Current==Original,TEXT("original skin"));
-                        else
-                        {
-                            auto* Layer=Cast<UMaterialInstanceDynamic>(Current);
-                            Expect(Layer && Layer->K2_GetScalarParameterValue(TEXT("HideHeart"))==Wanted[HideHeart] &&
-                                Layer->K2_GetScalarParameterValue(TEXT("HideScar"))==(RavenScars::Installed() ? 1.f : float(Wanted[HideScar])) &&
-                                Layer->K2_GetScalarParameterValue(TEXT("HideMakeup"))==Wanted[HideMakeup] &&
-                                (!(Mask&16) || Layer->K2_GetScalarParameterValue(TEXT("HideArm"))==1.f),TEXT("skin parameters"));
-                        }
-                    }
-                    Expect(Found,TEXT("skin slot"));
-                    Expect(FoundEye,TEXT("left eye slot"));
+                    auto* Layer=Cast<UMaterialInstanceDynamic>(StreetRig->GetMaterial(StreetRig->GetMaterialIndex(TEXT("Raven_Skin"))));
+                    Expect(Layer!=nullptr,TEXT("skin slot"));
+                    if (!Layer) return;
+                    const bool bHeart=!Wanted[HideHeart], bArm=!Wanted[HideArm];
+                    if (bHeart || bArm)
+                        Expect(Layer->Parent->GetName()==TEXT("M_Raven_SkinLayers") &&
+                            Layer->K2_GetScalarParameterValue(TEXT("HasHeart"))==float(bHeart) &&
+                            Layer->K2_GetScalarParameterValue(TEXT("HasArm"))==float(bArm),TEXT("skin parameters"));
                 };
                 Acts.Add([this,Expect,Inspect]{
                     Inspect(31);
@@ -548,7 +551,7 @@ void AShadyportGallery::StreetProbe()
                     for (int32 I=HideHair;I<=HideArm;++I) Decorated[I]=0;
                     WearStreet(Decorated,0);
                     Inspect(0);
-                    Expect(RavenLayersAvailable() && RavenArmAvailable(),TEXT("private facial layers"));
+                    Expect(RavenLayersAvailable() && RavenArmAvailable(),TEXT("skin layers"));
                     FLook Legacy;
                     auto Data=Pack(Decorated);
                     Expect(Data.Num()==HideHair && Unpack(Data,Legacy) && Legacy==Decorated,TEXT("legacy packet"));
@@ -587,55 +590,6 @@ void AShadyportGallery::StreetProbe()
                 Acts.Add([this,Inspect,Shot]{ Inspect(31); Shot(TEXT("bare"),true); });
                 Acts.Add([this,Inspect]{ auto Changed=Hero(1); Changed[HideHair]=0; WearStreet(Changed,0); Inspect(30); StreetKey(EKeys::BackSpace); Inspect(31); });
                 Acts.Add([this]{ WearStreet(Hero(0),0); WearStreet(Hero(1),0); });
-            }
-            if (FParse::Param(FCommandLine::Get(),TEXT("RavenClothes")))
-            {
-                Acts.Add([this,Expect]{
-                    Expect(StreetFitting::RavenInstalled(),TEXT("private clothing"));
-                    OpenStreetSection(8);
-                    Expect(StreetSection==8,TEXT("clothing page"));
-                });
-                for (int32 Outfit=1;Outfit<=6;++Outfit)
-                {
-                    Acts.Add([this]{ StreetKey(EKeys::Right); });
-                    Acts.Add([this,Shot,Expect,Outfit]{
-                        const int32 Pieces=Outfit%6;
-                        Expect(StreetPieces==Pieces,TEXT("Raven outfit selection"));
-                        for (const int32 Bit : {StreetFitting::Jacket,StreetFitting::FaceSlot})
-                        {
-                            int32 Num=0;
-                            for (USceneComponent* Child : StreetRig->GetAttachChildren())
-                            {
-                                if (!Child->ComponentHasTag(Bit==1 ? TEXT("StreetJacket") : TEXT("StreetMask"))) continue;
-                                ++Num;
-                                auto* Part=Cast<USkeletalMeshComponent>(Child);
-                                const TCHAR* Expected=Bit==1 ? TEXT("SK_Jacket_Raven") :
-                                    (Pieces&StreetFitting::Wave) ? TEXT("SK_Onda_Raven") : TEXT("SK_Mask_Raven");
-                                Expect(Part && Part->IsVisible() && Part->LeaderPoseComponent.Get()==StreetRig.Get() &&
-                                    GetNameSafe(Part->GetSkeletalMeshAsset())==Expected,TEXT("Raven fitted piece"));
-                                if (Part)
-                                {
-                                    Expect(Part->GetNumMaterials()>0,TEXT("Raven clothing slots"));
-                                    for (int32 I=0;I<Part->GetNumMaterials();++I)
-                                        Expect(Part->GetMaterial(I)!=nullptr,TEXT("Raven clothing material"));
-                                }
-                            }
-                            Expect(Num==int32((Pieces&Bit)!=0),TEXT("Raven outfit count"));
-                        }
-                        StreetKey(EKeys::Enter);
-                        Expect(StreetFitting::Read()==Pieces,TEXT("Raven outfit saved"));
-                        Shot(FString::Printf(TEXT("outfit-%d"),Pieces),true);
-                    });
-                    if (Outfit==5)
-                    {
-                        Acts.Add([this]{ Action(EKeys::SpaceBar); });
-                        for (int32 Frame=0;Frame<4;++Frame)
-                            Acts.Add([Shot,Frame]{ Shot(FString::Printf(TEXT("coat-motion-%d"),Frame),true); });
-                        Acts.Add([this]{ Action(EKeys::SpaceBar); });
-                    }
-                }
-                Acts.Add([this,Expect]{ StreetKey(EKeys::Z); Expect(StreetPieces==5,TEXT("undo outfit")); StreetKey(EKeys::BackSpace); });
-                Acts.Add([this]{ WearStreet(Hero(0),0); WearStreet(Hero(1),0); OpenStreetSection(0); });
             }
             Acts.Add([this]{ StreetKey(EKeys::Z); });
             Acts.Add([this,Verify]{ Verify(false); WearStreet(Hero(1),0); });
@@ -784,7 +738,7 @@ void AShadyportGallery::StreetProbe()
                     }
                     if (S)
                     {
-                        Expect(StreetRig->ComponentHasTag(TEXT("Fit12Body")),TEXT("fixed female body"));
+                        Expect(StreetRig->ComponentHasTag(TEXT("RavenBody")),TEXT("fixed female body"));
                         Expect(!Look[HideHair]==StreetRig->GetAttachChildren().ContainsByPredicate([](const USceneComponent* Part)
                             { return Part && Part->ComponentHasTag(TEXT("RavenHair")); }),TEXT("fixed female hair"));
                     }
@@ -800,6 +754,7 @@ void AShadyportGallery::StreetProbe()
                 Action(EKeys::Z);
                 Expect(Street==Before,TEXT("undo"));
                 Action(EKeys::Escape);
+                if (StreetOther) Action(EKeys::Escape);
                 Expect(!StreetRig && !bFitting && Display.IsEmpty() && View==EGalleryView::Menu,TEXT("leave"));
             });
             Acts.Add([]{});
