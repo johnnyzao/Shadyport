@@ -163,6 +163,8 @@ void AShadyportGallery::BeginPlay()
                     FScreenshotRequest::RequestScreenshot(BayProbe+TEXT(".menu.png"),true,false);
                 }),2.6f,false);
                 GetWorldTimerManager().SetTimer(EnterBlock,FTimerDelegate::CreateWeakLambda(this,[this](){
+                    // On a busy machine the camera is still moving: the first one skips the move.
+                    if (!WorldMap.There()) Action(EKeys::Enter);
                     Action(EKeys::Enter);
                 }),3.f,false);
             }),1.2f,false);

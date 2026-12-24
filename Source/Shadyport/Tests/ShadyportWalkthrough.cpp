@@ -24,6 +24,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "ShadyportCar.h"
+#include "ShadyportImpactRules.h"
 #include "ShadyportBlock.h"
 #include "ShadyportAdminMenu.h"
 #include "ShadyportContact.h"
@@ -2001,7 +2002,7 @@ namespace ShadyportWalkthrough
                 {
                     auto* User=CastChecked<AShadyportPlayerController>(Runner.GetController());
                     for (int Seat : {0,1,2})
-                    for (float Kmh : {0.f,20.f,29.9f,30.f,30.1f})
+                    for (float Kmh : {0.f,20.f,30.f,50.f,100.f})
                     {
                         TestCar->Park();
                         TestCar->Speed=float(Kmh/.036);
@@ -2009,13 +2010,15 @@ namespace ShadyportWalkthrough
                         Runner.Ride=TestCar.Get();
                         Runner.RideSeat=Seat;
                         Runner.CarLook={67,5,true};
+                        Runner.HP=100;
+                        // Leaving is possible at any speed and costs health above 30 km/h.
+                        const int32 Loss=ShadyportImpact::Exit(TestCar->ExitSpeedCmSec());
                         Runner.UseCar();
-                        const bool Blocked=Kmh>30;
-                        if (!!Runner.Ride!=Blocked || Runner.HP!=100)
-                            return Fail(TEXT("exit gate or health"));
-                        if (!Blocked && ((Runner.GetActorLocation().Y>StartOnRoad.Y)!=(Seat>0) ||
+                        if (Runner.Ride || Runner.HP!=100-Loss || (Loss>0)!=(Kmh>30))
+                            return Fail(TEXT("exit or health"));
+                        if ((Runner.GetActorLocation().Y>StartOnRoad.Y)!=(Seat>0) ||
                             !User->GetControlRotation().Equals(FRotator(-8,67,0),.1) ||
-                            !Runner.GetActorRotation().Equals(FRotator(0,67,0),.1)))
+                            !Runner.GetActorRotation().Equals(FRotator(0,67,0),.1))
                             return Fail(TEXT("exit side or view"));
                     }
                     TestCar->Park();
