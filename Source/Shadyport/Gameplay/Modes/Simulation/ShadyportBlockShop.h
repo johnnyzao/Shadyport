@@ -55,6 +55,7 @@ struct FShadyportBlockShop
     bool Input(AShadyportPlayerController& PC,const FKey& Key);
     int32 HoverKit(const AShadyportPlayerController& PC) const;
     void OpenTeams(AShadyportPlayerController& PC);
+    void OpenKits(AShadyportPlayerController& PC);
     int32 LastKitHover=INDEX_NONE;
     void Page(const AShadyportPlayerController& PC,ShadyportStore::FPage& Out) const;
     void DrawGear(const ShadyportHUDCanvas::FHaze& B,const AShadyportCharacter& P) const;

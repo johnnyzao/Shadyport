@@ -7,6 +7,7 @@
 #include "ShadyportDownRules.h"
 #include "ShadyportTradeRules.h"
 #include "ShadyportCity.h"
+#include "ShadyportAlpha.h"
 #include "ShadyportKeys.h"
 #include "EngineUtils.h"
 #include "Components/CapsuleComponent.h"
@@ -231,6 +232,8 @@ bool AShadyportGameMode::SquadInteract(AShadyportCharacter* Player)
     for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
     {
         if (*It==Player || It->IsBot() || !It->OnFootNow() || !It->GetPlayerState<AShadyportPlayerState>() || It->GetPlayerState<AShadyportPlayerState>()->Profile!=Mine->Profile) continue;
+        // Rival room teams never share a squad.
+        if (!ShadyportAlpha::SameTeam(*Player,**It)) continue;
         const FVector Offset=It->GetActorLocation()-Player->GetActorLocation();
         const double Distance=Offset.Size2D();
         if (Distance>Closest || FVector::DotProduct(Offset.GetSafeNormal2D(),View)<.85) continue;

@@ -1,6 +1,10 @@
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportCombatKits.h"
 #include "ShadyportBlockShop.h"
+#include "ShadyportAlpha.h"
+#include "ShadyportConnection.h"
+#include "ShadyportNametags.h"
+#include "ShadyportPlayerState.h"
 #include "ShadyportCar.h"
 #include "ShadyportStudio.h"
 #include "Misc/PackageName.h"
@@ -1188,30 +1192,45 @@ void DrawCarDraw(const ShadyportHUDCanvas::FClay& B,float Width,float Height,con
     B.DrawLabel(AShadyportCar::FleetName(Shop.DrawCars[Centre%Count]),X,Y+115,24,Locked ? Gold : White,670,1,EFace::Title,0);
 }
 
-void DrawCombatKits(const ShadyportHUDCanvas::FClay& B,float Width,float Height,int32 Row,bool Teams)
+void DrawRoomTeams(const ShadyportHUDCanvas::FClay& B,float Width,float Height,int32 Row,const AShadyportPlayerController& PC)
+{
+    namespace Kits=ShadyportCombatKits;
+    const float X=Width*.5f+Kits::Left,Start=Height*.5f+Kits::TeamTop;
+    const TCHAR* Names[]={TEXT("Team 1"),TEXT("Team 2"),TEXT("Team 3"),TEXT("Team 4"),TEXT("Solo"),TEXT("Continue")};
+    static_assert(UE_ARRAY_COUNT(Names)==Kits::TeamRows && Kits::ContinueRow==ShadyportAlpha::SoloChoice+1);
+    B.Panel(0,0,Width,Height,Paint(0x060d18,.58f),0);
+    B.Panel(X-14,Start-56,Kits::Width+28,68+Kits::TeamRows*Kits::Pitch,Paint(0x141414,.94f),4);
+    B.DrawLabel(Caps(TEXT("Team")),X,Start-28,22,White,460,0,EFace::Title,0);
+    B.DrawLabel(TEXT("TESTZONE"),X+Kits::Width,Start-28,16,Gold,190,2,EFace::Label,0);
+    for (int32 I=0;I<Kits::TeamRows;++I)
+    {
+        const FArea Area{X,Start+I*Kits::Pitch,Kits::Width,Kits::Height};
+        B.Panel(Area.X,Area.Y,Area.W,Area.H,Paint(Row==I ? 0x40392c : 0x242424),3);
+        B.DrawLabel(Caps(Names[I]),X+20,Area.CY(),20,Row==I ? Gold : White,130,0,EFace::Label,0);
+        if (I!=Kits::ContinueRow)
+        {
+            // Room for the four players of a room in the same row. The player's own name is gold.
+            float At=X+165;
+            const auto Players=ShadyportAlpha::Members(PC.GetWorld(),I);
+            for (const auto* Player : Players)
+            {
+                B.DrawLabel(Player->GetPlayerName().TrimStartAndEnd().Left(ShadyportNametags::MaxName),At,Area.CY(),17,
+                    Player==PC.PlayerState ? Gold : White,122,0,EFace::Text,0);
+                At+=129;
+            }
+            if (Players.IsEmpty() && I!=ShadyportAlpha::SoloChoice) B.DrawLabel(TEXT("Empty"),At,Area.CY(),17,Pale,122,0,EFace::Text,0);
+        }
+        if (Row==I) Outline(B,Area,Gold,2,3);
+    }
+}
+
+void DrawCombatKits(const ShadyportHUDCanvas::FClay& B,float Width,float Height,int32 Row)
 {
     namespace Kits=ShadyportCombatKits;
     const FView V{};
     const FLayout L(V,Width,Height);
     const float X=Width*.5f+Kits::Left,Y=Height*.5f+Kits::Top;
     B.Panel(0,0,Width,Height,Paint(0x060d18,.58f),0);
-    if (Teams)
-    {
-        const float Start=Height*.5f+Kits::TeamTop;
-        const TCHAR* Names[]={TEXT("Automatic"),TEXT("West"),TEXT("East")};
-        static_assert(UE_ARRAY_COUNT(Names)==Kits::TeamCount);
-        B.Panel(X-14,Start-56,Kits::Width+28,68+Kits::TeamCount*Kits::Pitch,Paint(0x141414,.94f),4);
-        B.DrawLabel(Caps(TEXT("Team")),X,Start-28,22,White,460,0,EFace::Title,0);
-        B.DrawLabel(TEXT("TESTZONE"),X+Kits::Width,Start-28,16,Gold,190,2,EFace::Label,0);
-        for (int32 I=0;I<Kits::TeamCount;++I)
-        {
-            const FArea Area{X,Start+I*Kits::Pitch,Kits::Width,Kits::Height};
-            B.Panel(X,Start+I*Kits::Pitch,Area.W,Area.H,Paint(Row==I ? 0x40392c : 0x242424),3);
-            B.DrawLabel(Caps(Names[I]),X+20,Area.CY(),20,Row==I ? Gold : White,640,0,EFace::Label,0);
-            if (Row==I) Outline(B,Area,Gold,2,3);
-        }
-        return;
-    }
     B.Panel(X-14,Y-56,Kits::Width+28,Kits::PanelHeight,Paint(0x141414,.94f),4);
     B.DrawLabel(Caps(TEXT("Combat kits")),X,Y-28,22,White,460,0,EFace::Title,0);
     B.DrawLabel(TEXT("TESTZONE"),X+Kits::Width,Y-28,16,Gold,190,2,EFace::Label,0);

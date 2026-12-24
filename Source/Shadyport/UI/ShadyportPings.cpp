@@ -20,6 +20,7 @@ namespace
         if (&A == &B || A.bReturning || B.bReturning) return false;
         // A squad is always on one side: its members are allies, thieves included.
         if (A.Squad && A.Squad == B.Squad) return true;
+        if (State.bAlpha) return A.RoomTeam && A.RoomTeam == B.RoomTeam;
         return State.bCity && A.Profile==ShadyportCity::Police && B.Profile==ShadyportCity::Police;
     }
 

@@ -326,7 +326,15 @@ void FShadyportBlockShop::Select(int32 Id,AShadyportCharacter& P)
 void FShadyportBlockShop::OpenTeams(AShadyportPlayerController& PC)
 {
     SetView(PC,EView::Teams);
-    Row=PC.RoomTeam;
+    // Continue keeps the current team, so a second press is enough to go back in.
+    Row=ShadyportCombatKits::ContinueRow;
+    LastKitHover=HoverKit(PC);
+}
+
+void FShadyportBlockShop::OpenKits(AShadyportPlayerController& PC)
+{
+    SetView(PC,EView::CombatKits);
+    Row=FMath::Max(0,PC.RoomKit);
     LastKitHover=HoverKit(PC);
 }
 
@@ -348,11 +356,11 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
     if (View==EView::Teams || View==EView::CombatKits)
     {
         const bool Teams=View==EView::Teams;
-        const int32 Count=Teams ? ShadyportCombatKits::TeamCount : ShadyportCombatKits::Count;
+        const int32 Count=Teams ? ShadyportCombatKits::TeamRows : ShadyportCombatKits::Count;
         if (!P) return true;
         if (Key==EKeys::Escape)
         {
-            if (!Teams) OpenTeams(PC);
+            if (!Teams && ShadyportAlpha::Active(PC.GetWorld())) OpenTeams(PC);
         }
         else if (Key==EKeys::Down || Key==EKeys::MouseScrollDown || Key==EKeys::Right)
             Row=(Row+1)%Count;
@@ -368,15 +376,18 @@ bool FShadyportBlockShop::Input(AShadyportPlayerController& PC,const FKey& Key)
             }
             if (Teams)
             {
-                PC.RoomTeam=Row;
-                SetView(PC,EView::CombatKits);
-                Row=FMath::Max(0,PC.RoomKit);
-                LastKitHover=HoverKit(PC);
+                if (Row<ShadyportCombatKits::ContinueRow)
+                {
+                    PC.ServerJoinTeam(Row);
+                    ShadyportSfx::MenuCue(&PC,true);
+                    Row=ShadyportCombatKits::ContinueRow;
+                }
+                else OpenKits(PC);
             }
             else if (PC.bChoosingReturn)
             {
                 PC.RoomKit=Row;
-                PC.ServerChooseReturn(PC.RoomTeam,Row);
+                PC.ServerChooseReturn(Row);
             }
             else if (PC.ChooseCombatKit(*P,Row)) BeginCarDraw(PC);
             else PC.CityNotice(TEXT("No space in backpack"),true);

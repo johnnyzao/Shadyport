@@ -713,7 +713,7 @@ void AShadyportCloud::Affect()
     {
         AShadyportCharacter& P=**It;
         if (!P.Present() || P.ShieldUntil>Now || Civilian(P) ||
-            (&P!=Source && P.East()==bSourceEast && !ShadyportAlpha::IsPracticeTarget(P))) continue;
+            (&P!=Source && (Source ? ShadyportAlpha::SameTeam(P,*Source) : P.East()==bSourceEast) && !ShadyportAlpha::IsPracticeTarget(P))) continue;
         const FVector Pos=P.GetActorLocation();
         const FVector Center=Origin+FVector(0,0,32);
         const double D=FVector::Distance(Pos,Center);

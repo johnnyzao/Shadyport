@@ -20,6 +20,13 @@ namespace ShadyportAlpha
     // Local to the town. Each painted square is three metres wide.
     inline const FVector SalePoints[]={{-8800,2100,0},{-4060,1600,0},{2510,2000,0}};
     inline constexpr double SaleRadius=150;
+    // Four named teams. From FirstSolo on, each id is a team with a single player.
+    enum ETeam : int32 { NoTeam, FirstTeam, FirstSolo=5 };
+    inline constexpr int32 TeamCount=FirstSolo-FirstTeam;
+    // Row of the team list that always makes a team for that player alone.
+    inline constexpr int32 SoloChoice=TeamCount;
+    // Players in a row of the team list, in the same order on every machine.
+    TArray<const AShadyportPlayerState*> Members(const UWorld* World,int32 Choice);
     FVector EntryCentre(bool bEast);
     // Every new life gets time to choose a weapon and a car. Attacking ends it.
     inline constexpr double EntryProtection=10;
@@ -28,9 +35,11 @@ namespace ShadyportAlpha
     bool IsPracticeTarget(const AShadyportCharacter& Runner);
     // The room, or a solo TestZone opened with the Kit option. Both hand out free equipment.
     bool Equips(const UWorld* World);
-    // Automatic selection balances the sides. Explicit sides allow cooperative tests.
-    void AssignSide(const UWorld& World,AShadyportPlayerState& Player,const FString& Side);
-    FTransform Entry(bool bEast,int32 Index);
+    // Server only. Choice is a row of the team list.
+    void JoinTeam(const UWorld& World,AShadyportPlayerState& Player,int32 Choice);
+    // Room teams inside a room, otherwise West against East. In a room a bot only sides with its squad.
+    bool SameTeam(const AShadyportCharacter& A,const AShadyportCharacter& B);
+    FTransform Entry(const AShadyportPlayerState& Player,int32 Index);
     void Step(AShadyportGameMode& Game);
 
     // Private and local IPv4 addresses of this computer, with the private network first.

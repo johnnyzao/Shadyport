@@ -20,9 +20,9 @@ Keep the `Windows` folder complete. Open `Shadyport.exe`, choose **Play** and se
 
 ## TESTZONE
 
-Choose a team before picking a combat kit. Automatic balances the room, or you can choose West or East. Use the arrow keys and Enter or click a row. Escape from the kit list returns to the team list. Solo practice keeps its original entrance and draws a car after the kit. F4 opens room controls and carries your selections into the room. After each elimination, choose a team and kit again before returning.
+Pick a combat kit to start solo practice. Inside a room the team list opens on arrival, with Team 1 to Team 4 and Solo. Each row shows the names of the players in it, and a name appears for everyone as soon as that player joins. Solo always gives you a team of your own. Use the arrow keys and Enter or click a row, then choose Continue and pick a kit. You are protected while you choose. Players on the same team cannot hurt each other. Escape from the kit list returns to the team list. Solo practice keeps its original entrance and draws a car after the kit. F4 opens room controls and carries your kit into the room. After each elimination you can change team and kit before returning.
 
-The TestZone room takes up to four players. Each team starts and respawns in its own six-position ring facing the delivery spots. The centres are 13 metres apart. The server skips occupied positions. Each life in the room starts with 10 seconds of protection, which ends if you shoot or throw a grenade. The vault and the base stay out of the match.
+The TestZone room takes up to four players. Teams start and respawn in three six-position rings facing the delivery spots: Team 1 and Team 2 at the ends, 13 metres apart, and Team 3 and Team 4 between them. Solo players are spread over the same rings. The server skips occupied positions. Each life in the room starts with 10 seconds of protection, which ends if you shoot or throw a grenade. The vault and the base stay out of the match.
 
 **Practice in the room** (default keys)
 
@@ -30,7 +30,7 @@ The TestZone room takes up to four players. Each team starts and respawns in its
 - Run the combined room check with `python Tools/RunTest.py -n 2 -- powershell -File Tests/AlphaNet.ps1 -Sales -Cars -LagMs 60`. The guest collects a watch at each stop. The first attempt is interrupted before the three successful sales. Check both logs for 950, 1900 and 2850 credits.
 
 - Confirming a combat kit in solo TestZone starts a random car draw. The reel stops on the model you drive. Only four-wheeled garage vehicles participate. The game places you in the driver’s seat at a free delivery spot. The solo draw repeats when you confirm a new kit after death. Opening a room keeps the selected kit and uses the normal team entries.
-- When the room opens, the twelve bots come in by stages and the two bots on the run-over track stay at their posts. You do not need to get close to activate them. Both teams can hit the bots without scoring in the duel.
+- When the room opens, the twelve bots come in by stages and the two bots on the run-over track stay at their posts. You do not need to get close to activate them. Every team can hit the bots without scoring in the duel.
 - In the admin panel, **Clear cars** removes only your empty cars. **Restart practice** restarts your practice and restores your equipment. The other players keep their positions and their cars.
 
 **How to join**

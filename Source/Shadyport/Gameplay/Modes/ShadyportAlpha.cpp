@@ -14,6 +14,7 @@
 #include "IPAddress.h"
 #include "Misc/ConfigCacheIni.h"
 #include "SocketSubsystem.h"
+#include "TimerManager.h"
 
 namespace
 {
@@ -39,15 +40,43 @@ bool ShadyportAlpha::Equips(const UWorld* World)
         World->URL.HasOption(TEXT("Kit"));
 }
 
-void ShadyportAlpha::AssignSide(const UWorld& World,AShadyportPlayerState& Player,const FString& Side)
+TArray<const AShadyportPlayerState*> ShadyportAlpha::Members(const UWorld* World,int32 Choice)
 {
-    int32 Balance=0;
-    if (const auto* State=World.GetGameState<AShadyportGameState>())
-        for (const auto& Other : State->PlayerArray)
-            if (const auto* Rival=Cast<AShadyportPlayerState>(Other.Get()); Rival && Rival!=&Player && !Rival->IsInactive() && !Rival->IsABot())
-                Balance+=Rival->bEast ? -1 : 1;
-    Player.bEast=Side==TEXT("East") || (Side!=TEXT("West") && Balance>0);
+    TArray<const AShadyportPlayerState*> Found;
+    const auto* State=World ? World->GetGameState<AShadyportGameState>() : nullptr;
+    if (!State) return Found;
+    for (const auto& Entry : State->PlayerArray)
+        if (const auto* Player=Cast<AShadyportPlayerState>(Entry.Get()); Player && !Player->IsInactive() && !Player->IsABot() &&
+            (Choice==SoloChoice ? Player->RoomTeam>=FirstSolo : Player->RoomTeam==FirstTeam+Choice)) Found.Add(Player);
+    Found.Sort([](const AShadyportPlayerState& A,const AShadyportPlayerState& B){ return A.GetPlayerId()<B.GetPlayerId(); });
+    return Found;
+}
+
+void ShadyportAlpha::JoinTeam(const UWorld& World,AShadyportPlayerState& Player,int32 Choice)
+{
+    if (Choice<0 || Choice>SoloChoice) return;
+    int32 Team=FirstTeam+Choice;
+    if (Choice==SoloChoice)
+    {
+        TSet<int32> Taken;
+        for (const auto* Other : Members(&World,SoloChoice)) if (Other!=&Player) Taken.Add(Other->RoomTeam);
+        Team=FMath::Max<int32>(Player.RoomTeam,FirstSolo);
+        if (Taken.Contains(Team)) for (Team=FirstSolo;Taken.Contains(Team);++Team) {}
+    }
+    Player.RoomTeam=Team;
+    // The two sides of the rest of the game stay valid: even teams are East.
+    Player.bEast=Team%2==0;
     Player.Profile=Player.bEast ? ShadyportCity::Police : ShadyportCity::Thief;
+    Player.ForceNetUpdate();
+    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_ALPHA team=%d player=%d solo=%d"),Team,Player.GetPlayerId(),int32(Team>=FirstSolo));
+}
+
+bool ShadyportAlpha::SameTeam(const AShadyportCharacter& A,const AShadyportCharacter& B)
+{
+    if (!Active(A.GetWorld())) return A.East()==B.East();
+    const auto* Mine=A.GetPlayerState<AShadyportPlayerState>();
+    const auto* Theirs=B.GetPlayerState<AShadyportPlayerState>();
+    return Mine && Theirs && Mine->RoomTeam && Theirs->RoomTeam ? Mine->RoomTeam==Theirs->RoomTeam : A.SquadMate(B);
 }
 
 FVector ShadyportAlpha::EntryCentre(bool bEast)
@@ -56,43 +85,57 @@ FVector ShadyportAlpha::EntryCentre(bool bEast)
     return FShadyportBlock::Origin+FVector(-4200+(bEast ? 650 : -650),0,100);
 }
 
-FTransform ShadyportAlpha::Entry(bool bEast,int32 Index)
+FTransform ShadyportAlpha::Entry(const AShadyportPlayerState& Player,int32 Index)
 {
     // The ring leaves the capsule inside the circle and 250 cm between neighbours.
     const FVector Arm=FRotator(0,30+Index*360./EntryCount,0).Vector()*(EntryRadius-80);
-    return FTransform(FRotator::ZeroRotator,EntryCentre(bEast)+Arm);
+    // Three rings for every team: one per side and the old shared entrance between them. Taken places are skipped.
+    const bool bMiddle=(Player.RoomTeam-1)%4>=2;
+    const FVector Centre=bMiddle ? (EntryCentre(false)+EntryCentre(true))*.5 : EntryCentre(Player.bEast);
+    return FTransform(FRotator::ZeroRotator,Centre+Arm);
 }
 
-void AShadyportPlayerController::ClientChooseReturn_Implementation(int32 Team,int32 Kit)
+void AShadyportPlayerController::ClientChooseReturn_Implementation(int32 Kit)
 {
     auto* State=GetWorld()->GetGameState<AShadyportGameState>();
-    if (!State || !State->Block) return;
+    if (!State || !State->Block || !GetPawn())
+    {
+        // On arrival the room itself may still be loading.
+        FTimerHandle Retry;
+        GetWorldTimerManager().SetTimer(Retry,FTimerDelegate::CreateWeakLambda(this,[this,Kit]{ ClientChooseReturn_Implementation(Kit); }),.2f,false);
+        return;
+    }
     CloseFieldInventory();
-    RoomTeam=Team;
     RoomKit=Kit;
     bChoosingReturn=true;
-    State->Block->Shop.OpenTeams(*this);
+    // Alone in the TestZone there are no teams to choose.
+    if (ShadyportAlpha::Active(GetWorld())) State->Block->Shop.OpenTeams(*this);
+    else State->Block->Shop.OpenKits(*this);
 }
 
-void AShadyportPlayerController::ServerChooseReturn_Implementation(int32 Team,int32 Kit)
+void AShadyportPlayerController::ServerJoinTeam_Implementation(int32 Choice)
 {
-    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     auto* Identity=GetPlayerState<AShadyportPlayerState>();
     auto* Mode=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
-    if (!bAwaitingReturn || !Runner || !Runner->Out() || !Mode || !Identity ||
-        !ShadyportAlpha::Equips(GetWorld()) || Team<0 || Team>=ShadyportCombatKits::TeamCount ||
+    if ((!bAwaitingReturn && !bArrivalChoice) || !Identity || !Mode || !ShadyportAlpha::Active(GetWorld())) return;
+    const int32 Before=Identity->RoomTeam;
+    ShadyportAlpha::JoinTeam(*GetWorld(),*Identity,Choice);
+    // A squad never spans two rival teams.
+    if (Identity->RoomTeam!=Before) Mode->LeaveSquad(Identity);
+}
+
+void AShadyportPlayerController::ServerChooseReturn_Implementation(int32 Kit)
+{
+    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+    auto* Mode=GetWorld()->GetAuthGameMode<AShadyportGameMode>();
+    const bool bReturn=bAwaitingReturn && Runner && Runner->Out();
+    if ((!bReturn && !bArrivalChoice) || !Runner || !Mode || !ShadyportAlpha::Equips(GetWorld()) ||
         Kit<0 || Kit>=ShadyportCombatKits::Count) return;
-    RoomTeam=Team;
     RoomKit=Kit;
-    if (ShadyportAlpha::Active(GetWorld()))
-    {
-        ShadyportAlpha::AssignSide(*GetWorld(),*Identity,Team==1 ? TEXT("West") : Team==2 ? TEXT("East") : TEXT(""));
-        Identity->ForceNetUpdate();
-    }
     Mode->ResetRunner(Runner,true);
     if (Runner->Out()) return;
     ResetTestZoneInventory(*Runner);
-    bAwaitingReturn=false;
+    bAwaitingReturn=bArrivalChoice=false;
     ClientReturnReady();
 }
 
@@ -115,7 +158,13 @@ void ShadyportAlpha::Step(AShadyportGameMode& Game)
         const bool bArriving=!It->FieldReady();
         if (bArriving) It->EquipAlpha(*Runner);
         // The same opening protection as every return. It starts when the player takes control, not while their game loads.
-        if (bArriving || It->AcknowledgedPawn!=Runner) Runner->ShieldUntil=Runner->Clock()+EntryProtection;
+        // It also lasts while the player is still choosing a team.
+        if (bArriving || It->AcknowledgedPawn!=Runner || It->bArrivalChoice) Runner->ShieldUntil=Runner->Clock()+EntryProtection;
+        if (It->bArrivalChoice && !It->bArrivalAsked && !bArriving && It->AcknowledgedPawn==Runner)
+        {
+            It->bArrivalAsked=true;
+            It->ClientChooseReturn(It->RoomKit);
+        }
         if (Runner->GetActorLocation().Z<-500 && !Runner->Out()) Game.ResetRunner(Runner);
         It->TradeTick(Runner);
         It->FieldTick(*Runner);

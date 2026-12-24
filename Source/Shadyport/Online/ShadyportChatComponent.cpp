@@ -116,7 +116,7 @@ void UShadyportChatComponent::ServerSend_Implementation(uint8 Channel, const FSt
         if (!CanDeliver(Channel, bSameSquad, bSameGuild)) continue;
 
         const bool bEnemy = State->bAlpha
-            ? Author->bEast != Recipient->bEast
+            ? Author->RoomTeam != Recipient->RoomTeam
             : Author->Profile != ShadyportCity::Civil && Recipient->Profile != ShadyportCity::Civil &&
                 Author->Profile != Recipient->Profile;
         Chat->ClientReceive(Channel, RelationFor(Author == Recipient, bSameSquad, bSameGuild, bEnemy),

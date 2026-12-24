@@ -74,6 +74,7 @@ void AShadyportPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
     DOREPLIFETIME(AShadyportPlayerState,Street);
     DOREPLIFETIME(AShadyportPlayerState,bWanted);
     DOREPLIFETIME(AShadyportPlayerState,bEast);
+    DOREPLIFETIME(AShadyportPlayerState,RoomTeam);
     DOREPLIFETIME(AShadyportPlayerState,Squad);
     DOREPLIFETIME(AShadyportPlayerState,SquadInviteFrom);
     DOREPLIFETIME(AShadyportPlayerState,Knockouts);
@@ -582,12 +583,12 @@ FString AShadyportGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNet
     {
         // Resolve before Super selects a start. Never inherit the host's options for remote players.
         const FString& Travel=PC->IsLocalController() ? OptionsString : Options;
-        ShadyportAlpha::AssignSide(*GetWorld(),*PS,UGameplayStatics::ParseOption(Travel,TEXT("TestSide")));
+        // Alone until the player picks a team from the list.
+        ShadyportAlpha::JoinTeam(*GetWorld(),*PS,ShadyportAlpha::SoloChoice);
         const FString Kit=UGameplayStatics::ParseOption(Travel,TEXT("TestKit"));
         if (auto* Tester=Cast<AShadyportPlayerController>(PC))
         {
-            const FString Side=UGameplayStatics::ParseOption(Travel,TEXT("TestSide"));
-            Tester->RoomTeam=Side==TEXT("West") ? 1 : Side==TEXT("East") ? 2 : 0;
+            Tester->bArrivalChoice=!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(),TEXT("TestRoomTeams"));
             for (int32 I=0;I<ShadyportCombatKits::Count;++I)
                 if (Kit==FString::FromInt(I)) Tester->RoomKit=I;
         }
@@ -787,14 +788,14 @@ AActor* AShadyportGameMode::ChoosePlayerStart_Implementation(AController* Player
         for (int32 I=0;I<ShadyportAlpha::EntryCount;++I)
         {
             const int32 Index=(I+First)%ShadyportAlpha::EntryCount;
-            const FTransform Entry=ShadyportAlpha::Entry(PS->bEast,Index);
+            const FTransform Entry=ShadyportAlpha::Entry(*PS,Index);
             bool Taken=GetWorld()->OverlapBlockingTestByChannel(Entry.GetLocation(),FQuat::Identity,ECC_Pawn,
                 FCollisionShape::MakeCapsule(44.f,90.f),FCollisionQueryParams(SCENE_QUERY_STAT(AlphaSpawn),false,Player->GetPawn()));
             for (TActorIterator<AShadyportCharacter> It(GetWorld());It && !Taken;++It)
                 Taken=*It!=Player->GetPawn() && !It->Out() &&
                     FVector::DistSquared2D(It->GetActorLocation(),Entry.GetLocation())<14400.;
             if (Taken) continue;
-            const FName Tag(*FString::Printf(TEXT("Alpha_%d_%d"),int32(PS->bEast),Index));
+            const FName Tag(*FString::Printf(TEXT("Alpha_%d_%d"),PS->RoomTeam,Index));
             for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
                 if (It->PlayerStartTag==Tag) return *It;
             FActorSpawnParameters Params;
@@ -945,7 +946,7 @@ void AShadyportGameMode::ResetRunner(AShadyportCharacter* Player,bool bNewLife)
             if (!PC->bAwaitingReturn)
             {
                 PC->bAwaitingReturn=true;
-                PC->ClientChooseReturn(PC->RoomTeam,PC->RoomKit);
+                PC->ClientChooseReturn(PC->RoomKit);
             }
             return;
         }

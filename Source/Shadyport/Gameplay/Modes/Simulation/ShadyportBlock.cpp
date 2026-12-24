@@ -173,7 +173,7 @@ void FShadyportBlock::Reset(AShadyportGameMode& GM,bool Cycle)
             (!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest")) ||
                 FParse::Param(FCommandLine::Get(),TEXT("TestRoomTeams"))))
         {
-            Shop.OpenTeams(*PC);
+            Shop.OpenKits(*PC);
         }
         for (auto& Agent:Agents) if (Agent.Pawn.IsValid()) GM.ResetRunner(Agent.Pawn.Get(),true);
         ResetRig(GM);
@@ -386,7 +386,7 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                     static int32 Returns=0;
                     if (P->Out())
                     {
-                        if (Shop.View!=FShadyportBlockShop::EView::Teams)
+                        if (Shop.View!=FShadyportBlockShop::EView::CombatKits)
                         {
                             if (P->Clock()<P->ReturnAt+5.) return;
                         }
@@ -394,17 +394,12 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                         {
                             Shop.Row=Returns;
                             Shop.Input(*PC,EKeys::Enter);
-                            if (Shop.View==FShadyportBlockShop::EView::CombatKits && P->Out())
+                            if (!P->Out() && !PC->bChoosingReturn &&
+                                P->DesignIndex()==ShadyportCombatKits::Choices[Returns].Primary &&
+                                Shop.View==FShadyportBlockShop::EView::CarDraw)
                             {
-                                Shop.Row=Returns;
-                                Shop.Input(*PC,EKeys::Enter);
-                                if (!P->Out() && PC->RoomTeam==Returns && !PC->bChoosingReturn &&
-                                    P->DesignIndex()==ShadyportCombatKits::Choices[Returns].Primary &&
-                                    Shop.View==FShadyportBlockShop::EView::CarDraw)
-                                {
-                                    UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT return=%d team=%d kit=%d"),Returns,PC->RoomTeam,PC->RoomKit);
-                                    return;
-                                }
+                                UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT return=%d kit=%d"),Returns,PC->RoomKit);
+                                return;
                             }
                         }
                         UE_LOG(LogTemp,Error,TEXT("COMBAT_KIT FAIL return=%d"),Returns);
@@ -435,11 +430,6 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                     FPlatformMisc::RequestExit(false);
                     return;
                 }
-                if (Shop.View==FShadyportBlockShop::EView::Teams && World->GetTimeSeconds()>3 &&
-                    FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest")))
-                {
-                    Shop.Input(*PC,EKeys::Enter);
-                }
                 if (Shop.View==FShadyportBlockShop::EView::CombatKits && World->GetTimeSeconds()>3 &&
                     FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest")))
                 {
@@ -456,9 +446,8 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                     if (World->GetTimeSeconds()<5) return;
                     bool Passed=PC->bShowMouseCursor;
                     Shop.Input(*PC,EKeys::Escape);
-                    Passed&=Shop.View==FShadyportBlockShop::EView::Teams && PC->bShowMouseCursor;
-                    Shop.Input(*PC,EKeys::Enter);
-                    Passed&=Shop.View==FShadyportBlockShop::EView::CombatKits;
+                    // Alone there is no team list to go back to.
+                    Passed&=Shop.View==FShadyportBlockShop::EView::CombatKits && PC->bShowMouseCursor;
                     TSet<int32> TestedDesigns;
                     for (int32 I=0;I<=Kits::Count;++I)
                     {

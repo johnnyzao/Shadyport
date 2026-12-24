@@ -7,6 +7,7 @@ class UTexture2D;
 namespace ShadyportHUDCanvas { struct FClay; }
 
 struct FShadyportBlockShop;
+class AShadyportPlayerController;
 namespace ShadyportFieldInventoryUI
 {
     // Field-only loot and visit tools. ID 109 is a dispatch code, not an inventory item.
@@ -143,7 +144,9 @@ namespace ShadyportFieldInventoryUI
     void Draw(const ShadyportHUDCanvas::FClay& Board,const FView& View,float Width,float Height);
     FItem KitCard(uint8 Kind,int32 Count);
     void DrawCarDraw(const ShadyportHUDCanvas::FClay& Board,float Width,float Height,const FShadyportBlockShop& Shop);
-    void DrawCombatKits(const ShadyportHUDCanvas::FClay& Board,float Width,float Height,int32 Row,bool Teams);
+    void DrawCombatKits(const ShadyportHUDCanvas::FClay& Board,float Width,float Height,int32 Row);
+    // Team list of a room, with the names of who is in each team.
+    void DrawRoomTeams(const ShadyportHUDCanvas::FClay& Board,float Width,float Height,int32 Row,const AShadyportPlayerController& PC);
 
     // Seat picker of a car (ShadyportSeats), drawn with the same veil, tiles and key caps as the inventory.
     struct FSeat

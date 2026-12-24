@@ -347,7 +347,8 @@ void AShadyportHUD::DrawHUD()
             const int32 Hover=Kits.HoverKit(*Menu);
             if (Hover!=INDEX_NONE && Hover!=Kits.LastKitHover) Kits.Row=Hover;
             Kits.LastKitHover=Hover;
-            ShadyportFieldInventoryUI::DrawCombatKits(Board,Width,Height,Kits.Row,Kits.View==FShadyportBlockShop::EView::Teams);
+            if (Kits.View==FShadyportBlockShop::EView::Teams) ShadyportFieldInventoryUI::DrawRoomTeams(Board,Width,Height,Kits.Row,*Menu);
+            else ShadyportFieldInventoryUI::DrawCombatKits(Board,Width,Height,Kits.Row);
         }
         else ShadyportStore::Show(*Menu);
         DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);

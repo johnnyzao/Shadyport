@@ -214,11 +214,16 @@ public:
     UFUNCTION(Server,Reliable) void ServerTrade(int32 Id,bool Store,bool Use);
     UFUNCTION(Server,Reliable) void ServerCityAction(int32 Choice);
     bool bRoomOpen=false;
-    int32 RoomRow=0,RoomTeam=0,RoomKit=INDEX_NONE;
+    int32 RoomRow=0,RoomKit=INDEX_NONE;
+    // Server: the player is choosing, after an elimination or on arrival in a room.
     bool bAwaitingReturn=false;
+    bool bArrivalChoice=false,bArrivalAsked=false;
+    // Client: the same choice is open on this screen.
     bool bChoosingReturn=false;
-    UFUNCTION(Client,Reliable) void ClientChooseReturn(int32 Team,int32 Kit);
-    UFUNCTION(Server,Reliable) void ServerChooseReturn(int32 Team,int32 Kit);
+    UFUNCTION(Client,Reliable) void ClientChooseReturn(int32 Kit);
+    UFUNCTION(Server,Reliable) void ServerChooseReturn(int32 Kit);
+    // Row of the team list. The new name replicates to every open list at once.
+    UFUNCTION(Server,Reliable) void ServerJoinTeam(int32 Choice);
     UFUNCTION(Client,Reliable) void ClientReturnReady();
     FString RoomAddress,RoomStatus;
     void RoomInput(FKey Key);

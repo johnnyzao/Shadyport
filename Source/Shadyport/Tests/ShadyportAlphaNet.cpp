@@ -88,20 +88,8 @@ void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
                 { Finish(TEXT("solo entry moved")); return; }
                 UE_LOG(LogTemp,Display,TEXT("ALPHA_NET solo entry verified"));
                 auto& Shop=Block.Shop;
-                if (Shop.View!=FShadyportBlockShop::EView::Teams) { Finish(TEXT("missing team menu")); return; }
-                static bool TeamShot=false;
-                if (!TeamShot)
-                {
-                    Shot(bHost ? TEXT("team-host.png") : TEXT("team-guest.png"));
-                    TeamShot=true;
-                    Since=FPlatformTime::Seconds();
-                    return;
-                }
-                Shop.Row=0;
-                Shop.Input(*PC,bHost ? EKeys::Up : EKeys::Down);
-                Shop.Input(*PC,EKeys::Enter);
-                if (PC->RoomTeam!=(bHost ? 2 : 1) || Shop.View!=FShadyportBlockShop::EView::CombatKits)
-                { Finish(TEXT("team selection")); return; }
+                // Teams only exist inside a room.
+                if (Shop.View!=FShadyportBlockShop::EView::CombatKits) { Finish(TEXT("missing kit menu")); return; }
                 Shop.Row=bHost ? 2 : 0;
                 Shop.Input(*PC,EKeys::Enter);
                 if (Shop.View!=FShadyportBlockShop::EView::CarDraw) { Finish(TEXT("kit selection")); return; }
@@ -143,14 +131,68 @@ void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
     {
         if (Waited(90.)) { Finish(TEXT("team replication timeout")); return; }
         if (!PC->FieldReady()) return;
-        static bool CheckingReturn=false;
+        if (bHost && !Stage)
+        {
+            UE_LOG(LogTemp,Display,TEXT("ALPHA_NET room port=%d"),World->URL.Port);
+            Advance(Stage,TEXT("waiting"));
+        }
+        const auto* Me=PC->GetPlayerState<AShadyportPlayerState>();
+        if (!Me) return;
+        static bool CheckingReturn=false,Arrived=false;
+        if (!Arrived)
+        {
+            // Both arrive alone, join a team by its row and must read each other's name before going in.
+            auto& Shop=World->GetGameState<AShadyportGameState>()->Block->Shop;
+            const int32 Own=bHost ? 1 : 0;
+            static bool Joined=false,Listed=false;
+            if (Listed)
+            {
+                if (!Waited(1.)) return;
+                Shop.Row=ShadyportCombatKits::ContinueRow;
+                Shop.Input(*PC,EKeys::Enter);
+                if (Shop.View!=FShadyportBlockShop::EView::CombatKits) { Finish(TEXT("arrival kit missing")); return; }
+                Shop.Row=bHost ? 2 : 0;
+                Shop.Input(*PC,EKeys::Enter);
+                Arrived=true;
+                Since=FPlatformTime::Seconds();
+                return;
+            }
+            if (Shop.View!=FShadyportBlockShop::EView::Teams) return;
+            if (!Joined)
+            {
+                if (Me->RoomTeam<ShadyportAlpha::FirstSolo || !ShadyportAlpha::Members(World,ShadyportAlpha::SoloChoice).Contains(Me))
+                { Finish(TEXT("arrival is not solo")); return; }
+                Shop.Row=Own;
+                Shop.Input(*PC,EKeys::Enter);
+                if (Shop.View!=FShadyportBlockShop::EView::Teams || Shop.Row!=ShadyportCombatKits::ContinueRow)
+                { Finish(TEXT("joining left the team list")); return; }
+                Joined=true;
+                return;
+            }
+            const auto Mine=ShadyportAlpha::Members(World,Own),Theirs=ShadyportAlpha::Members(World,1-Own);
+            if (Mine.Num()!=1 || Mine[0]!=Me || Theirs.Num()!=1 || Theirs[0]->GetPlayerName().IsEmpty()) return;
+            Shot(bHost ? TEXT("team-host.png") : TEXT("team-guest.png"));
+            Listed=true;
+            Since=FPlatformTime::Seconds();
+            return;
+        }
         if (CheckingReturn)
         {
             auto& Shop=World->GetGameState<AShadyportGameState>()->Block->Shop;
             if (!bHost && Shop.View==FShadyportBlockShop::EView::Teams)
             {
                 if (!PC->bChoosingReturn || !PC->bShowMouseCursor) { Finish(TEXT("return focus")); return; }
-                Shop.Row=2;
+                // Same team as the host this time, seen in the list before returning.
+                if (Me->RoomTeam!=ShadyportAlpha::FirstTeam+1)
+                {
+                    if (Shop.Row!=ShadyportCombatKits::ContinueRow || !Waited(.5)) return;
+                    Shop.Row=1;
+                    Shop.Input(*PC,EKeys::Enter);
+                    Since=FPlatformTime::Seconds();
+                    return;
+                }
+                if (ShadyportAlpha::Members(World,1).Num()!=2) return;
+                Shop.Row=ShadyportCombatKits::ContinueRow;
                 Shop.Input(*PC,EKeys::Enter);
                 if (Shop.View!=FShadyportBlockShop::EView::CombatKits) { Finish(TEXT("return kit missing")); return; }
                 Shop.Row=1;
@@ -162,7 +204,7 @@ void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
             {
                 if (bHost && *It==PC) continue;
                 auto* Body=Cast<AShadyportCharacter>(It->GetPawn());
-                if (!Body || Body->Out() || !Body->East() || !It->FieldOwnsDesign(ShadyportCombatKits::Choices[1].Primary)) return;
+                if (!Body || Body->Out() || Me->RoomTeam!=ShadyportAlpha::FirstTeam+1 || ShadyportAlpha::Members(World,1).Num()!=2 || !It->FieldOwnsDesign(ShadyportCombatKits::Choices[1].Primary)) return;
                 if (FVector::Dist2D(Body->GetActorLocation(),ShadyportAlpha::EntryCentre(true))>ShadyportAlpha::EntryRadius) return;
                 Advance(Stage,TEXT("death-team-kit-east"));
                 Finish();
@@ -268,11 +310,6 @@ void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
             }
             return;
         }
-        if (bHost && !Stage)
-        {
-            UE_LOG(LogTemp,Display,TEXT("ALPHA_NET room port=%d"),World->URL.Port);
-            Advance(Stage,TEXT("waiting"));
-        }
         const auto* Own=PC->GetPlayerState<AShadyportPlayerState>();
         if (!Own) return;
         for (const auto& Entry:World->GetGameState<AShadyportGameState>()->PlayerArray)
@@ -280,6 +317,9 @@ void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
             const auto* Other=Cast<AShadyportPlayerState>(Entry.Get());
             if (!Other || Other==Own || Other->IsABot() || Other->IsInactive()) continue;
             const auto Kit=ShadyportCombatKits::Choices[bHost ? 2 : 0];
+            if (PC->bChoosingReturn) return;
+            if (bHost)
+                for (TActorIterator<AShadyportPlayerController> It(World);It;++It) if (It->bArrivalChoice) return;
             if (Own->bEast!=bHost || Other->bEast==bHost || Own->Profile==Other->Profile ||
                 !PC->FieldOwnsDesign(Kit.Primary) || !PC->FieldOwnsDesign(Kit.Sidearm) ||
                 PC->FieldReserve(Kit.Primary)!=ShadyportCombatKits::Reserve(Kit.Primary)) return;

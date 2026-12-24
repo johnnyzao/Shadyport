@@ -91,7 +91,7 @@ FShadyportKillCredit AShadyportCharacter::KillCredit(const AShadyportCharacter& 
     Credit.bBlind=BlindUntil>Clock();
     Credit.WeaponId=WeaponId;
     auto* Helper=Victim.FlashSource.Get();
-    if (Helper && Helper!=this && Helper!=&Victim && Helper->East()==East() && Victim.BlindUntil>Clock()) Credit.Helper=Helper;
+    if (Helper && Helper!=this && Helper!=&Victim && ShadyportAlpha::SameTeam(*Helper,*this) && Victim.BlindUntil>Clock()) Credit.Helper=Helper;
     return Credit;
 }
 
@@ -161,7 +161,7 @@ void AShadyportCharacter::HitRunner(AShadyportCharacter* Other,TConstArrayView<F
         if (!A || !B || A->Profile==ShadyportCity::Civil || B->Profile==ShadyportCity::Civil) return;
     }
     const bool bPracticeTarget=ShadyportAlpha::IsPracticeTarget(*Other);
-    const bool bSameSide=East()==Other->East() && !bPracticeTarget;
+    const bool bSameSide=ShadyportAlpha::SameTeam(*this,*Other) && !bPracticeTarget;
     ShadyportRules::DamageEvent Event;
     FVector Point=Points[0];
     {

@@ -536,7 +536,6 @@ void AShadyportPlayerController::RoomInput(FKey Key)
     Link->Notice.Reset();
     ShadyportSfx::MenuCue(this,true);
     FString Loadout;
-    if (RoomTeam) Loadout=RoomTeam==1 ? TEXT("?TestSide=West") : TEXT("?TestSide=East");
     if (RoomKit!=INDEX_NONE) Loadout+=FString::Printf(TEXT("?TestKit=%d"),RoomKit);
     if (RoomRow==Create)
         UGameplayStatics::OpenLevel(this,TEXT("/Game/Shadyport/Maps/TestZone"),true,FString(ShadyportAlpha::Room)+Loadout);

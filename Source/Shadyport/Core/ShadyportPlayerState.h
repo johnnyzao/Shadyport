@@ -16,6 +16,8 @@ public:
     UFUNCTION(Server,Reliable) void ServerStreet(const TArray<uint8>& Look);
     UPROPERTY(Replicated) bool bWanted = false;
     UPROPERTY(Replicated) bool bEast = false;
+    // Team in an Alpha room (ShadyportAlpha::ETeam). Zero outside a room.
+    UPROPERTY(Replicated) int32 RoomTeam = 0;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) int32 Knockouts = 0;
     UPROPERTY(Replicated) bool bReturning = false;
