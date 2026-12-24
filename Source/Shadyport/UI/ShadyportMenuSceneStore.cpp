@@ -37,6 +37,8 @@ namespace MenuStore
 
     FTransform Table(bool bCase) { return FTransform(FRotator(0,Facing+(bCase ? Skew : 0),0),Room+Bench); }
     bool OnLid(int32 Part) { return Part==PartLid || (Part>=PartTabs && Part<=PartList); }
+    // Cords, notes and cards stand higher than the closed lid. They wait lower and rise with it, before the gap shows them.
+    FVector Sunk(int32 Part,float Open) { return FVector(0,0,Part<PartOffer ? -2. : -7.)*FMath::Max(0.,1-Open/.16); }
     double Soft(double T) { return FMath::SmoothStep(0.,1.,T); }
 }
 
@@ -105,7 +107,7 @@ void AShadyportMenuScene::MoveStore()
             Part->SetWorldTransform(Turned*FTransform(FQuat(FVector::ZAxisVector,FMath::DegreesToRadians(-3.))*
                 FQuat(FVector::YAxisVector,FMath::DegreesToRadians(-15.*Up)),TagRest-FVector(0,0,3*(1-Up)))*Case);
         }
-        else Part->SetWorldTransform(Turned*Case);
+        else Part->SetWorldTransform(Turned*(I==PartCase ? Case : FTransform(Sunk(I,Open))*Case));
     }
 
     // One weapon for the whole page. Leaving lets it go with its paint.
@@ -154,7 +156,7 @@ void AShadyportMenuScene::MoveStore()
     if (!Shape) return;
     const FBoxSphereBounds Size=Shape->GetBounds();
     const double Scale=Rests[Id].Long/FMath::Max(1.,2*Size.BoxExtent.X);
-    const FTransform Foam=FTransform(FRotationMatrix::MakeFromXZ(FVector(0,-1,0),FVector(1,0,0)).ToQuat(),Rests[Id].Place)*Case;
+    const FTransform Foam=FTransform(FRotationMatrix::MakeFromXZ(FVector(0,-1,0),FVector(1,0,0)).ToQuat(),Rests[Id].Place+Sunk(PartFoam+Id,Open))*Case;
     FTransform Place=Foam;
     if (Store.Hold>0)
     {
