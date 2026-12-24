@@ -32,6 +32,7 @@ public:
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Deinitialize() override;
     FString Notice;
+    TWeakPtr<class SWidget> HostNotice;
     FString LastAddress=TEXT("127.0.0.1:7777");
     FString LastSale;
     int32 LastProfile=0;
