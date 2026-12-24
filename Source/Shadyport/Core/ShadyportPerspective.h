@@ -29,7 +29,8 @@ namespace ShadyportPerspective
     {
         return ScopeZoomFovs[FMath::Clamp(Level,0,ScopeZoomLevels-1)];
     }
-    inline bool Scoped(int32 Design,float ShoulderAim) { return Design==3 && ShoulderAim>=ScopeAt; }
+    inline bool IsSniper(int32 Design) { return Design==3; }
+    inline bool Scoped(int32 Design,float ShoulderAim) { return IsSniper(Design) && ShoulderAim>=ScopeAt; }
     // 0 as the eye reaches the glass, 1 once the zoom has settled.
     inline float ScopeBlend(float ShoulderAim) { return FMath::Clamp((ShoulderAim-ScopeAt)/(1.f-ScopeAt),0.f,1.f); }
 

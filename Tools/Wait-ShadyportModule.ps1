@@ -1,6 +1,6 @@
-param([switch]$AllowMissing,[switch]$WaitOnly)
+param([switch]$AllowMissing,[switch]$WaitOnly,[string]$ProjectRoot)
 $ErrorActionPreference='Stop'
-$root=Split-Path -Parent $PSScriptRoot
+$root=if ($ProjectRoot) { $ProjectRoot } else { Split-Path -Parent $PSScriptRoot }
 $bin=Join-Path $root 'Binaries/Win64'
 $manifest=Join-Path $bin 'UnrealEditor.modules'
 $project=(Join-Path $root 'Shadyport.uproject').Replace('/','\')

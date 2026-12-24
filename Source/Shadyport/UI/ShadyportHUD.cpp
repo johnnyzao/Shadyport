@@ -1,4 +1,5 @@
 #include "ShadyportHUD.h"
+#include "ShadyportSettings.h"
 #include "ShadyportOrbit.h"
 #include "ShadyportPrompt.h"
 #include "ShadyportMaps.h"
@@ -323,6 +324,7 @@ void AShadyportHUD::DrawHUD()
     if (!Canvas || !P || !GS || Canvas->SizeX<=0 || Canvas->SizeY<=0) return;
     auto* Menu=Cast<AShadyportPlayerController>(PC);
     const bool bMenu=Menu && Menu->SettingsOpen();
+    if (bMenu || !ShadyportSettings::VisualSoundEffects() || P->Out()) SoundArcs.Reset();
 
     using namespace ShadyportHUDCanvas;
     const float W=Canvas->SizeX,H=Canvas->SizeY;
@@ -564,6 +566,8 @@ void AShadyportHUD::DrawHUD()
     }
 
     const auto* LocalProfile=P->GetPlayerState<AShadyportPlayerState>();
+    if (!SoundArcs.IsEmpty() && !bMap && !Menu->Trading() && !Menu->FieldOpen() && !bMenu)
+        DrawSoundArcs(*P,W,H);
     // At the wheel the crosshair is a player's choice. The car's speed is not weapon spread, so it stays closed.
     if (bDriving && P->Ride->Driver==P && ShadyportSettings::DrivingCrosshair() && !bMap && !Menu->FieldOpen())
         DrawCrosshair(*Canvas,*PC,*P,0.f,P->ShotAge());

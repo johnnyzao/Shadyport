@@ -7,8 +7,8 @@ if (!$EngineRoot) {
     $version=(Get-Content -Raw (Join-Path $root 'Shadyport.uproject') | ConvertFrom-Json).EngineAssociation
     $EngineRoot=(Get-ItemProperty "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version").InstalledDirectory
 }
-$copy=[bool]$Project
-if (!$copy) { $Project=Join-Path $root 'Shadyport.uproject' }
+if (!$Project) { $Project=Join-Path $root 'Shadyport.uproject' }
+$Project=(Get-Item -LiteralPath $Project).FullName
 $run=(New-Item -ItemType Directory -Path (Join-Path $root ('output/run-over-'+[guid]::NewGuid().ToString('N')))).FullName
 $log=Join-Path $run 'run-over.log'
 Write-Host $log
@@ -19,8 +19,7 @@ $options=@(('"'+$Project+'"'),'/Game/Shadyport/Maps/TestZone?Admin?Parque?Profil
     ('-UserDir="'+$run+'"'),('-abslog="'+$log+'"'),('-ExecCmds="'+$commands+'"'))
 $end=if ($Shots) { 'SHADYPORT_RUNOVER_SHOTS (done|no local)' } else { 'SHADYPORT_RUNOVER_DRIVE (done|FAIL (no mark|spawn))' }
 $exe=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-$p=if ($copy) { Start-Process -FilePath $exe -ArgumentList $options -WindowStyle Hidden -PassThru }
-else { & (Join-Path $root 'Tools/Invoke-ShadyportEditor.ps1') -FilePath $exe -ArgumentList $options }
+$p=& (Join-Path $root 'Tools/Invoke-ShadyportEditor.ps1') -FilePath $exe -ArgumentList $options -ProjectRoot (Split-Path -Parent $Project)
 try {
     $limit=(Get-Date).AddSeconds(180)
     while (!(Select-String -LiteralPath $log -Pattern $end -Quiet -ErrorAction SilentlyContinue)) {

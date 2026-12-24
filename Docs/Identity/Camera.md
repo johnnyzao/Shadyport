@@ -52,6 +52,10 @@ In admin mode, noclip takes priority when the two actions share a key (N by defa
 
 ## Trials in Unreal 5.9
 
+**Indoor clearance · 24 December 2026.** The player rejected the first adjustment because the camera jumped into the head and disrupted shooting. On foot, check the shoulder offset, then extend backwards along the aim ray and check the diagonal to the player. Use both simple collision and visible geometry on camera-blocking meshes. A rear wall can shorten camera distance without shifting the ray. If a door frame leaves less than 55 cm behind the player, try an inner position on the same side only when it restores that clearance. Keep the body visible at short distances. Only the AWX scope hides it during normal play on foot. Client and server share the placement function.
+
+The rendered shoulder test checks the centre beam in the TestZone terrace flat at a downward pitch of 35° on both shoulders (at least 12 cm vertical clearance). It also checks body visibility, measures aim displacement at nine rear wall distances on both sides with and without aim, and verifies clearance and recovery at a door frame.
+
 `Tests/Walkthrough.ps1 -Scenario ShoulderTest` checks, in the Bay, the descent when crouching, the pull-in next to a wall, firing without zoom, the aim moving in over both shoulders with the aimed point kept, the weapon hand on each shoulder, the driver and the passenger, exiting while moving and the **Toggle** mode. Run it with `-Render`: without rendering, the character's pose is not calculated. With `-CarCamera` it tests only the car camera. The aim pose trial (`-ShadyportAimPoseTest`) accepts `-AimLeft` to repeat the checks over the left shoulder. The trial `Tests/Walkthrough.ps1 -Scenario Settings` confirms the shoulder choice, the aim mode, the saving of the preferences and the reassignment of the shoulder switch key.
 
 ## Stride adjustment of 20 December 2026

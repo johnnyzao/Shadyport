@@ -55,7 +55,8 @@ namespace ShadyportSettingsPanel
         EShadyportSetting::GuildColor,
         EShadyportSetting::ScopeSensitivity,EShadyportSetting::ConfirmDelete,
         EShadyportSetting::Statistics,EShadyportSetting::Music,
-        EShadyportSetting::DrivingCrosshair
+        EShadyportSetting::DrivingCrosshair,EShadyportSetting::AdsSensitivity,
+        EShadyportSetting::VisualSoundEffects
     };
 
     enum class EPage : uint8 { General, Graphics, Controls, Audio, Keys, Crosshair, Count };

@@ -1,7 +1,10 @@
 #include "ShadyportWalkthrough.h"
+#include "ShadyportPoleTest.h"
+#include "Components/BoxComponent.h"
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
+#include "ShadyportStreetPostTest.h"
 #include "ShadyportPlayerState.h"
 #include "ShadyportGameState.h"
 #include "ShadyportGameMode.h"
@@ -25,6 +28,7 @@
 #include "ShadyportAdminMenu.h"
 #include "ShadyportContact.h"
 #include "ShadyportShoulderCover.h"
+#include "ShadyportPerspective.h"
 #include "EngineUtils.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/BoxComponent.h"
@@ -157,6 +161,38 @@ namespace ShadyportWalkthrough
         static TWeakObjectPtr<ACameraActor> RearLens;
         const bool AllBoots=FParse::Param(FCommandLine::Get(),TEXT("FleetBootCheck"));
         static double StandingZ=0.;
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShoulderRoom")))
+        {
+            // Back up to the inside of the terrace entrance, looking at the kitchen.
+            if (Step==0)
+            {
+                const FRotator Facing(0,-90,0);
+                Runner.StartLife(FShadyportBlock::Origin+FVector(-10050,-930,100),Facing);
+                PC.SetControlRotation(Facing);
+                return Next();
+            }
+            PC.SetControlRotation(FRotator(0,-90,0));
+            if (Age<.8) return;
+            if (Step==5) return Finish(true);
+            const double Behind=FVector::DotProduct(Eye-View.Location,View.Rotation.Vector());
+            static int32 CapturedStep=0;
+            if (CapturedStep!=Step)
+            {
+                CapturedStep=Step;
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE room step=%d depth=%.1f lateral=%.1f aim=%.2f eye=%s yaw=%.1f"),Step,Behind,Lateral,Runner.Aim,*Eye.ToString(),View.Rotation.Yaw);
+                if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportCapture")))
+                    FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Room%d.png"),Step),true,false);
+                return;
+            }
+            if (Age<1.) return;
+            if (Runner.GetMesh()->bOwnerNoSee || Behind<10. || (Step>=3 && Behind>65.) ||
+                (Step==4 && Runner.Aim<.95f)) return Finish(false);
+            if (Step<3)
+                Runner.SetActorLocation(FShadyportBlock::Origin+FVector(-10050,Step==1 ? -790. : -720.,100));
+            else if (Step==3) Key(EKeys::RightMouseButton,true);
+            else Key(EKeys::RightMouseButton,false);
+            return Next();
+        }
         switch (Step)
         {
         case 0:
@@ -184,6 +220,35 @@ namespace ShadyportWalkthrough
             for (float Zoom : {0.f,1.f})
             {
                 const FVector Lens=FShadyportScopeTest::Lens(Runner,Eye,Zoom,Side);
+                auto* RearWall=PlaceBox(Eye-FVector(65,0,0),FVector(10,150,150));
+                for (double Back : {65.,85.,105.,125.,145.,165.,185.,205.,225.})
+                {
+                    RearWall->SetWorldLocation(Eye-FVector(Back,0,0));
+                    const FVector Tight=FShadyportScopeTest::Lens(Runner,Eye,Zoom,Side);
+                    const double Depth=Eye.X-Tight.X;
+                    if (Depth<40. || Depth>Back-21. || FMath::Abs(Tight.Y-Lens.Y)>.5 || FMath::Abs(Tight.Z-Lens.Z)>.5)
+                        return Finish(false);
+                }
+                RearWall->GetOwner()->Destroy();
+                // Offset jamb behind the player, clear of the diagonal eye-to-lens path.
+                auto* Jamb=PlaceBox(FVector(Eye.X-25.,Lens.Y,Lens.Z),FVector(4,8,90));
+                const FVector Inside=FShadyportScopeTest::Lens(Runner,Eye,Zoom,Side);
+                const bool Clear=!World->LineTraceTestByChannel(Inside, FVector(Eye.X,Inside.Y,Inside.Z),
+                    ECC_Camera,FCollisionQueryParams(SCENE_QUERY_STAT(ShoulderJamb),false,&Runner));
+                Jamb->GetOwner()->Destroy();
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE jamb side=%.0f zoom=%.0f clear=%d"),Side,Zoom,Clear);
+                if (!Clear || (Inside.Y-Eye.Y)*Side<=0. || Inside.Equals(Lens) || !FShadyportScopeTest::Lens(Runner,Eye,Zoom,Side).Equals(Lens)) return Finish(false);
+                if (Zoom==0.f)
+                {
+                    // The middle beam of the TestZone terrace flat is 17 cm below the 300 cm ceiling.
+                    const FVector RoomEye=FShadyportBlock::Origin+FVector(-10200.-62.*Side,-1100.,160.);
+                    const FRotator Down(-35.,-90.,0.);
+                    FRotator Rotation;
+                    const FVector RoomLens=ShadyportPerspective::Place(*World,&Runner,RoomEye,Down,0.f,Rotation,0.f,Side,false);
+                    const double Gap=FShadyportBlock::Origin.Z+283.-RoomLens.Z;
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE terrace side=%.0f gap=%.1f"),Side,Gap);
+                    if (Gap<12. || !Rotation.Equals(Down) || (RoomLens.X-RoomEye.X)*Side<30.) return Finish(false);
+                }
                 const FVector Target=Lens+FVector(1100,0,0);
                 FCollisionQueryParams Query(SCENE_QUERY_STAT(ShoulderEdge),false,&Runner);
                 Query.AddIgnoredActor(Panel->GetOwner());
@@ -222,7 +287,7 @@ namespace ShadyportWalkthrough
         case 2:
             if (Age<.3) return;
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE wall offset=%.1f"),Distance);
-            if (Distance>70.) return Finish(false);
+            if (Runner.GetMesh()->bOwnerNoSee || Eye.X-View.Location.X<40. || Eye.X-View.Location.X>45.) return Finish(false);
             Step=4;
             Changed=Now;
             [[fallthrough]];
@@ -1072,7 +1137,9 @@ namespace ShadyportWalkthrough
                 GS->PlayerArray.Num());
         };
         const TCHAR* Args=FCommandLine::Get();
-        const bool bTestZoneTest=bSettingsTest || FParse::Param(Args,TEXT("ShadyportCoast")) ||
+        const bool Street=FParse::Param(Args,TEXT("StreetPost")) && FParse::Param(Args,TEXT("PoleChase"));
+        if (Street && !World->GetMapName().EndsWith(FParse::Param(Args,TEXT("MarinaPost")) ? TEXT("Marina") : TEXT("PortoGaia"))) return Finish(false);
+        const bool bTestZoneTest=bSettingsTest || (!Street && FParse::Param(Args,TEXT("ShadyportCoast"))) ||
             FParse::Param(Args,TEXT("ShadyportDrift")) ||
             FParse::Param(Args,TEXT("ShadyportDuel")) || FParse::Param(Args,TEXT("ShadyportPass")) ||
             FParse::Param(Args,TEXT("ShadyportBalcony")) ||
@@ -1084,6 +1151,234 @@ namespace ShadyportWalkthrough
         const bool bCoast=FParse::Param(FCommandLine::Get(),TEXT("ShadyportCoast"));
         if (Now - Start < 2 && !(bCoast && World->GetNetMode()==NM_Client)) return;
         const bool bObserver = World->GetNetMode()==NM_ListenServer;
+        if (bCoast && FParse::Param(Args,TEXT("PoleChase")))
+        {
+            const bool Client=World->GetNetMode()==NM_Client;
+            const bool First=FParse::Param(Args,TEXT("PostFirst"));
+            static FTransform Lamp=FTransform::Identity;
+            static bool Located=false;
+            if (Street && !Located)
+            {
+                int32 X=0,Y=0;
+                if (!FParse::Value(Args,TEXT("PostX="),X) || !FParse::Value(Args,TEXT("PostY="),Y) ||
+                    !ShadyportPoleTest::FindStreetPost(*World,FVector(X,Y,0),Lamp)) return Finish(false);
+                Located=true;
+            }
+            int32 Angle=24;
+            FParse::Value(Args,TEXT("PostAngle="),Angle);
+            static const TArray<int32> Cars=[](){
+                TArray<int32> Ids;
+                for (int32 Id:AShadyportCar::GarageCars)
+                    if (AShadyportCar::IsFourWheeled(Id)) Ids.Add(Id);
+                return Ids;
+            }();
+            static int32 Trial=0;
+            static bool AllPassed=true;
+            static double MovingAt=-1.,Go=0.,LeadInput=0.,RearInput=0.;
+            static bool Stopped=false;
+            int32 Shift=0,LeadKmh=40,RearKmh=70,Approach=0;
+            const bool Matrix=Street && FParse::Value(Args,TEXT("PitFleet="),Shift);
+            if (Matrix && !Cars.IsValidIndex(Shift)) return Finish(false);
+            FParse::Value(Args,TEXT("LeadKmh="),LeadKmh);
+            FParse::Value(Args,TEXT("RearKmh="),RearKmh);
+            FParse::Value(Args,TEXT("PitAngle="),Approach);
+            const int32 Leader=Matrix ? Cars[Trial] : 11;
+            const int32 Pursuer=Matrix ? Cars[(Trial+Shift)%Cars.Num()] : 17;
+            FString Folder;
+            if (Street)
+            {
+                FString Log;
+                if (!FParse::Value(Args,TEXT("abslog="),Log)) return Finish(false);
+                FPaths::NormalizeFilename(Log);
+                Folder=FPaths::GetPath(Log);
+                if (!FPaths::GetCleanFilename(Folder).StartsWith(TEXT("play-"))) return Finish(false);
+            }
+            const FString Ready=Folder/FString::Printf(TEXT("seated-%d.ready"),Trial);
+            const FString Done=Folder/FString::Printf(TEXT("stopped-%d.ready"),Trial);
+            const FRotator Heading(0,Street ? Lamp.Rotator().Yaw-Angle : 0.,0);
+            const FRotator Pursuit=Heading-FRotator(0,Approach,0);
+            const FVector ASize=AShadyportCar::FleetExtent(Leader),BSize=AShadyportCar::FleetExtent(Pursuer);
+            const double Radians=FMath::DegreesToRadians(double(Approach));
+            const double Span=Matrix ? ASize.X+BSize.X*FMath::Cos(Radians)+BSize.Y*FMath::Sin(Radians) : 451.;
+            const FVector At=Street ? Lamp.GetLocation()-Heading.Vector()*(ASize.X+27.+(First ? 25. : 135.))+FVector(0,0,61) :
+                TestZoneRoad+FVector(-1700,0,73);
+            const FVector Behind=At+Heading.RotateVector(FVector(-Span-(First ? 260. : 10.),85.+BSize.X*FMath::Sin(Radians),0.));
+            static TWeakObjectPtr<AShadyportCar> Lead,Rear;
+            static FVector LeadStop,RearStop;
+            if (Step==0)
+            {
+                if (Client)
+                {
+                    if (!Runner.Ride || Runner.Ride->FleetIndex()!=Pursuer || Runner.Ride->Driver!=&Runner) return;
+                    Rear=Runner.Ride;
+                    for (TActorIterator<AShadyportCar> It(World);It;++It)
+                        if (It->FleetIndex()==Leader && It->Driver && It->Driver!=&Runner) Lead=*It;
+                    if (!Lead.IsValid()) return;
+                    if (Matrix && !FFileHelper::SaveStringToFile(TEXT("ok"),*Ready)) return Finish(false);
+                }
+                else
+                {
+                    if (!bObserver || GS->Elapsed()<200) return;
+                    AShadyportCharacter* Peer=nullptr;
+                    for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+                        if (*It!=&Runner && !It->IsBot() && It->GetController()) { Peer=*It; break; }
+                    if (!Peer) return;
+                    Lead=PutTestCar(*World,At);
+                    Rear=PutTestCar(*World,Behind);
+                    if (!Lead.IsValid() || !Rear.IsValid() || !Lead->SelectFleetCar(Leader) || !Rear->SelectFleetCar(Pursuer))
+                        return Finish(false);
+                    Lead->SetActorLocationAndRotation(At,Heading);
+                    Rear->SetActorLocationAndRotation(Behind,Pursuit);
+                    if (!Trial)
+                    {
+                        Runner.StartLife(At+Heading.RotateVector(FVector(0,Street ? 180 : -180,25)),Heading);
+                        Peer->StartLife(Behind+Pursuit.RotateVector(FVector(0,180,25)),Pursuit);
+                    }
+                    if (Matrix)
+                    {
+                        Runner.Ride=Lead.Get();
+                        Peer->Ride=Rear.Get();
+                        Runner.RideSeat=Peer->RideSeat=0;
+                        Lead->TakeWheel(&Runner);
+                        Rear->TakeWheel(Peer);
+                        Runner.ForceNetUpdate();
+                        Peer->ForceNetUpdate();
+                    }
+                    else { Runner.UseCar(); Peer->UseCar(); }
+                    if (Lead->Driver!=&Runner || Rear->Driver!=Peer) return Finish(false);
+                    ShadyportPoleTest::Track(Lead.Get(),Rear.Get());
+                }
+                if (!Street)
+                {
+                    auto* Pole=World->SpawnActor<AActor>();
+                    auto* Box=NewObject<UBoxComponent>(Pole);
+                    Pole->SetRootComponent(Box);
+                    Box->ComponentTags.Add(TEXT("ChasePost"));
+                    Box->InitBoxExtent(FVector(10,10,150));
+                    Box->SetCollisionProfileName(TEXT("BlockAll"));
+                    Box->SetWorldLocation(At+FVector(223.+(First ? 25. : 135.),0,70));
+                    Box->RegisterComponent();
+                }
+                Changed=Now;
+                Step=1;
+                return;
+            }
+            if (!Lead.IsValid() || !Rear.IsValid() || Now-Changed>15.) return Finish(false);
+            if (Step==1 && !Client && Now-Changed>(Matrix ? 2. : 4.) && (!Matrix || FPaths::FileExists(Ready)))
+            {
+                // Start on the last approach. From here on only the drivers operate the cars.
+                Lead->Speed=Matrix ? LeadKmh/.036f : (First ? 1250 : 950);
+                Rear->Speed=Matrix ? RearKmh/.036f : 2050;
+                Step=2;
+            }
+            auto Key=[&](EShadyportAction Action,bool Down)
+            {
+                PC->InputKey(FInputKeyEventArgs::CreateSimulated(ShadyportKeys::Get(Action),
+                    Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f));
+            };
+            if (Step<3)
+            {
+                // A valid PIT need not cost the heavier car a whole point of health.
+                if (MovingAt<0.)
+                {
+                    if ((Rear->GetActorLocation()-Behind).Dot(Heading.Vector())<20.) return;
+                    MovingAt=Now;
+                }
+                if (Now-MovingAt<.45) return;
+                Key(EShadyportAction::Backward,true);
+                Key(EShadyportAction::Forward,true);
+                Changed=Now;
+                Step=3;
+            }
+            const double T=Now-Changed;
+            if (Step==3 && T>3.)
+            {
+                LeadStop=Lead->GetActorLocation();
+                RearStop=Rear->GetActorLocation();
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK chase stop lead=%s rear=%s v=%.1f/%.1f post=%d bumper=%d pit=%d"),
+                    *LeadStop.ToString(),*RearStop.ToString(),Lead->Speed,Rear->Speed,
+                    ShadyportPoleTest::Post,ShadyportPoleTest::Bumper,ShadyportPoleTest::Pit);
+                Stopped=FMath::Abs(Lead->Speed)<=10 && FMath::Abs(Rear->Speed)<=10;
+                Step=4;
+            }
+            // Both processes use the same local platform clock. Only synchronise key presses.
+            const double Clock=FPlatformTime::Seconds();
+            if (Street && Step==4 && !Go)
+            {
+                const FString File=Folder/FString::Printf(TEXT("reverse-%d.time"),Trial);
+                if (Client)
+                {
+                    FString Stamp;
+                    if (!FPaths::FileExists(File) || !FFileHelper::LoadFileToString(Stamp,*File)) return;
+                    Go=FCString::Atod(*Stamp);
+                    if (Go<=0.) return;
+                }
+                else
+                {
+                    Go=Clock+1.5;
+                    if (!FFileHelper::SaveStringToFile(FString::Printf(TEXT("%.6f"),Go),*File)) return Finish(false);
+                }
+            }
+            if (Step==4 && (Street ? Clock>=Go : T>(Client ? 3.2 : 5.2)))
+            {
+                Key(EShadyportAction::Forward,false);
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK chase reverse key=%.6f"),Clock);
+                Step=5;
+            }
+            if (Street && !Client && Step>=4)
+            {
+                if (!LeadInput && Lead->Gas<0 && !Lead->Brake) LeadInput=Clock;
+                if (!RearInput && Rear->Gas<0 && !Rear->Brake) RearInput=Clock;
+            }
+            if (Step==5 && (Street ? Clock-Go>1.45 : T>(Client ? 4.65 : 6.25)))
+            {
+                Key(EShadyportAction::Forward,true);
+                Step=6;
+            }
+            if (Street ? !Go || Clock-Go<4.5 : T<9.) return;
+            if (Matrix && !Client && !FPaths::FileExists(Done)) return;
+            if (Street && !Client)
+            {
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK chase input lead=%.6f rear=%.6f"),LeadInput,RearInput);
+                if (!LeadInput || !RearInput || FMath::Abs(LeadInput-RearInput)>.7) AllPassed=false;
+            }
+            const FVector A=Lead->GetActorLocation(),B=Rear->GetActorLocation();
+            const double DA=(LeadStop-A).Dot(Lead->GetActorForwardVector());
+            const double DB=(RearStop-B).Dot(Rear->GetActorForwardVector());
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK chase end lead=%s rear=%s reverse=%.1f/%.1f hp=%d/%d"),
+                *A.ToString(),*B.ToString(),DA,DB,Lead->Integrity,Rear->Integrity);
+            const bool Order=ShadyportPoleTest::Post && ShadyportPoleTest::Bumper &&
+                (!Street || ShadyportPoleTest::Pit>ShadyportPoleTest::Bumper) &&
+                (First ? ShadyportPoleTest::Post<ShadyportPoleTest::Bumper :
+                 ShadyportPoleTest::Pit && ShadyportPoleTest::Pit<ShadyportPoleTest::Post);
+            const bool Released=Stopped && Lead->Driver && Rear->Driver && Lead->Running() && Rear->Running() &&
+                DA>100. && DB>100. && FMath::Abs(Lead->Speed)<10 && FMath::Abs(Rear->Speed)<10;
+            AllPassed&=(Client || Order) && Released;
+            if (!Matrix) return Finish(AllPassed);
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_CHECK fleetPit=%d/%d kmh=%d/%d road=%d approach=%d stopped=%d released=%d order=%d"),
+                Leader,Pursuer,LeadKmh,RearKmh,Angle,Approach,Stopped,Released,Order);
+            Key(EShadyportAction::Forward,false);
+            Key(EShadyportAction::Backward,false);
+            if (Client && !FFileHelper::SaveStringToFile(TEXT("ok"),*Done)) return Finish(false);
+            if (++Trial==Cars.Num()) return Finish(AllPassed);
+            if (!Client)
+            {
+                ShadyportPoleTest::Track(nullptr,nullptr);
+                for (auto* Vehicle:{Lead.Get(),Rear.Get()})
+                {
+                    if (Vehicle->Driver) Vehicle->Driver->Ride=nullptr;
+                    Vehicle->Driver=nullptr;
+                    Vehicle->Destroy();
+                }
+            }
+            Lead.Reset();
+            Rear.Reset();
+            Go=LeadInput=RearInput=0.;
+            MovingAt=-1.;
+            Changed=Now;
+            Step=0;
+            return;
+        }
         int32 RoadModel=0;
         if (FParse::Value(Args,TEXT("RoadInput="),RoadModel))
         {
@@ -1238,11 +1533,15 @@ namespace ShadyportWalkthrough
             case 0:
                 if (GS->Elapsed()<500 || !EquipTestZoneWeapon(Runner,0)) break;
                 Photo(TEXT("HUD.png"));
+                if (!Runner.AdjustMatchSetting(EShadyportSetting::AdsSensitivity,-1) || Runner.LookScale()!=1.f)
+                    return Finish(false);
                 Key(EKeys::RightMouseButton,IE_Pressed);
                 Advance();
                 break;
             case 1:
                 if (Runner.GetCharacterMovement()->MaxWalkSpeed!=ShadyportFps::Pace(2)) break;
+                if (!FMath::IsNearlyEqual(Runner.LookScale(),.95f,.001f) ||
+                    !Runner.AdjustMatchSetting(EShadyportSetting::AdsSensitivity,1)) return Finish(false);
                 Centre=P;
                 Ammo=Runner.Ammo();
                 Elapsed=GS->Elapsed();
@@ -1262,7 +1561,8 @@ namespace ShadyportWalkthrough
                 if (Runner.PerspectiveOptions.ShoulderMode!=EShoulderMode::Right) return Finish(false);
                 Tap(EKeys::Left);
                 Tap(EKeys::Tab); Tap(EKeys::Right);
-                Tap(EKeys::Down); Tap(EKeys::Right); // Scope sensitivity, right under the mouse.
+                Tap(EKeys::Down); Tap(EKeys::Left); // ADS
+                Tap(EKeys::Down); Tap(EKeys::Right); // Scope
                 Tap(EKeys::Tab);
                 for (int32 I=0;I<4;++I) Tap(EKeys::Left);
                 Advance();
@@ -1285,8 +1585,10 @@ namespace ShadyportWalkthrough
                 const FString Filename=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
                 Saved.Read(Filename);
                 bool bConfirmation=true,bToggle=false,bAutoReloadSaved=true;
-                float SavedSensitivity=0,SavedScope=0;
+                float SavedSensitivity=0,SavedScope=0,SavedAds=0;
                 int32 SavedVolume=0,SavedMode=INDEX_NONE;
+                if (!Saved.GetFloat(Section,TEXT("AdsSensitivity"),SavedAds) || !FMath::IsNearlyEqual(SavedAds,.95f,.001f) ||
+                    Runner.LookScale()!=1.f) return Finish(false);
                 if (!Saved.GetFloat(Section,TEXT("ScopeSensitivity"),SavedScope) || !FMath::IsNearlyEqual(SavedScope,1.05f,.001f))
                     return Finish(false);
                 if (!Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
@@ -2422,6 +2724,8 @@ namespace ShadyportWalkthrough
                     Runner.ScopeView(),Lens.FOV,Off,Runner.LookScale());
                 // The scope has its own sensitivity: it scales the glass and leaves the mouse setting alone.
                 const float Mouse=Runner.Sensitivity,Before=Runner.LookScale();
+                if (!Runner.AdjustMatchSetting(EShadyportSetting::AdsSensitivity,-1) || Runner.LookScale()!=Before ||
+                    !Runner.AdjustMatchSetting(EShadyportSetting::AdsSensitivity,1)) return Finish(false);
                 const bool bRaised=Runner.AdjustMatchSetting(EShadyportSetting::ScopeSensitivity,1);
                 const float Raised=Runner.LookScale();
                 Runner.AdjustMatchSetting(EShadyportSetting::ScopeSensitivity,-1);

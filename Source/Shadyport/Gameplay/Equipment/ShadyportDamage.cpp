@@ -1,4 +1,5 @@
 #include "ShadyportCar.h"
+#include "../../Tests/ShadyportPoleTest.h"
 #include "../Vehicles/ShadyportPit.h"
 
 #include "ShadyportRepair.h"
@@ -233,6 +234,10 @@ void AShadyportCar::CheckPit(AShadyportCar& Ahead,const FVector& Arm,const FVect
         Ahead.CollisionBody().HalfLength,Arm.Dot(Nose),CollisionBody().HalfLength,Kick);
     if (!Shove) return;
     Ahead.RoadState.Pit=ShadyportPit::Duration;
+#if !UE_BUILD_SHIPPING
+    if (this==ShadyportPoleTest::Back && &Ahead==ShadyportPoleTest::Front && !ShadyportPoleTest::Pit)
+        ShadyportPoleTest::Pit=++ShadyportPoleTest::Sequence;
+#endif
     Ahead.RoadState.Shove=Shove;
     Ahead.bTyresTakePush=bTyresTakePush=true;
 }
@@ -258,6 +263,12 @@ FVector AShadyportCar::ResolvePair(AShadyportCar& Other,const FHitResult& Hit,co
     const FVector Relative=AtContact(Counter,ArmB,Other.YawKick)-AtContact(Velocity,ArmA,YawKick);
     const float Closing=Relative.Dot(Normal);
     if (Closing<=0) return Safe;
+#if !UE_BUILD_SHIPPING
+    if (!ShadyportPoleTest::Bumper && Closing>=170.f &&
+        ((this==ShadyportPoleTest::Back && &Other==ShadyportPoleTest::Front) ||
+         (this==ShadyportPoleTest::Front && &Other==ShadyportPoleTest::Back)))
+        ShadyportPoleTest::Bumper=++ShadyportPoleTest::Sequence;
+#endif
     const auto Lever=[](const FVector& R,const FVector& Axis){return float(FVector::CrossProduct(R,Axis).Z);};
     const auto ModelA=CollisionBody(), ModelB=Other.CollisionBody();
     const auto Impulse=ShadyportDriving::SolvePair(Closing,Relative.Dot(Tangent),

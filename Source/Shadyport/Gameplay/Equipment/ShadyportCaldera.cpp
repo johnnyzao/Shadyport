@@ -1,4 +1,5 @@
 #include "ShadyportCaldera.h"
+#include "ShadyportArc.h"
 #include "ShadyportFpsRules.h"
 #include "ShadyportDownRules.h"
 #include "ShadyportKeys.h"
@@ -137,6 +138,21 @@ namespace
         const auto* P=Cast<AShadyportCharacter>(PC->GetPawn());
         float Distance=FVector::Dist(Point,Eyes);
         if (Distance>Reach) return nullptr;
+        if (const auto* Grenade=Cast<AShadyportCloud>(&Emitter); Grenade && Caldera::IsActive(Grenade->Kind))
+        {
+            const uint8 Kind=Grenade->Kind;
+            const bool bBurst=FCString::Strcmp(Cue,IDs[Kind])==0;
+            if (bBurst || FCString::Strstr(Cue,TEXT("_Bounce")))
+            {
+                EShadyportCue Icon=Kind==Caldera::Shock ? EShadyportCue::Frag :
+                    Kind==Caldera::Light ? EShadyportCue::Flash :
+                    Kind==Caldera::Mist ? EShadyportCue::Smoke : EShadyportCue::Gas;
+                if (bBurst && (Kind==Caldera::Shock || Kind==Caldera::Light) && P &&
+                    FVector::Dist(Point,P->GetActorLocation())<=Radius[Kind])
+                    Icon=EShadyportCue::Explosion;
+                FShadyportArc::Emit(Emitter,Icon,Point,Reach);
+            }
+        }
         float Level=Volume*FMath::Square(1.f-Distance/Reach);
         if (P && P->BlindUntil>P->Clock())Level*=.54f;
         if (auto* S=Resource<USoundWave>(Name))

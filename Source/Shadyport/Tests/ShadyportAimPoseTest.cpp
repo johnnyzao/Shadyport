@@ -1,5 +1,6 @@
 #if !UE_BUILD_SHIPPING
 #include "ShadyportCharacter.h"
+#include "ShadyportBodyMesh.h"
 #include "ShadyportConnection.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
@@ -195,6 +196,56 @@ struct FShadyportAimPoseTest
         }
     }
 
+    static void CheckDryFire(AShadyportCharacter& R,AShadyportPlayerController& PC,double Now)
+    {
+        static int32 Phase=0;
+        static double At=0,ShotAt=0;
+        static float Peak=0;
+        static bool Ok=true;
+        if (Phase==0)
+        {
+            if (!PC.FieldReady() && Now<5.) return;
+            R.bAutoReload=false;
+            Ok=PC.EquipTestZoneItem(R,4) && R.DesignIndex()==4;
+            R.Charge=0;
+            R.Crouch();
+            At=Now+1.5;
+            Phase=1;
+            return;
+        }
+        const float Weight=CastChecked<UShadyportBodyMesh>(R.GetMesh())->WorldPoseWeight();
+        if (Phase==2 || Phase==3)
+        {
+            Peak=FMath::Max(Peak,Weight);
+            Ok&=R.Ammo()==0 && R.LastShotAt==ShotAt;
+        }
+        if (Now<At || Phase>4) return;
+        if (Phase==1)
+        {
+            ShotAt=R.LastShotAt;
+            R.StartFire();
+            Ok&=R.bPressPending && R.bIsCrouched;
+        }
+        else if (Phase==2)
+        {
+            Ok&=R.bFiring && !R.bPressPending;
+            R.ReleaseFire();
+        }
+        else if (Phase==3)
+        {
+            R.StartAim();
+            R.StartFire();
+        }
+        else
+        {
+            Ok&=Peak<.001f && Weight>.99f && R.LastShotAt==ShotAt;
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s dry fire peak=%.4f aimed=%.4f"),Ok ? TEXT("PASS") : TEXT("FAIL"),Peak,Weight);
+            FPlatformMisc::RequestExit(false);
+        }
+        ++Phase;
+        At=Now+.6;
+    }
+
     static void Tick(AShadyportCharacter& Runner)
     {
         static const float Pitches[]={0.f,-60.f,40.f};
@@ -214,6 +265,7 @@ struct FShadyportAimPoseTest
         // -AimLeft repeats every check over the left shoulder, with the mirrored left-handed hold.
         static const bool bLeft=FParse::Param(FCommandLine::Get(),TEXT("AimLeft"));
         if (bLeft) Runner.PerspectiveOptions.ShoulderMode=ShadyportSettings::EShoulderMode::Left;
+        if (FParse::Param(FCommandLine::Get(),TEXT("DryFireTest"))) return CheckDryFire(Runner,*CastChecked<AShadyportPlayerController>(PC),Now);
         if (At<0) { At=Now+2.; Yaw=PC->GetControlRotation().Yaw; }
         const int32 Index=FMath::Min(Step,Count-1);
         const int32 Design=Designs[Index/UE_ARRAY_COUNT(Pitches)];

@@ -1,6 +1,7 @@
 param([Parameter(Mandatory)][IO.FileInfo]$Module)
 $ErrorActionPreference='Stop'
-$root=Split-Path -Parent $PSScriptRoot
+# The selected module may belong to a prebuilt copy without its own Tools directory.
+$root=$Module.Directory.Parent.Parent.FullName
 $source=[IO.Path]::GetFullPath((Join-Path $root 'Source'))+'\'
 $objects=Join-Path $root 'Intermediate/Build/Win64/x64/UnrealEditor/Development/Shadyport'
 $response=Join-Path $objects ($Module.Name+'.rsp')

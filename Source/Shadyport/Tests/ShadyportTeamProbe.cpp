@@ -15,6 +15,7 @@
 #include "ShadyportMaps.h"
 #include "ShadyportAuthoring.h"
 #include "ShadyportTrade.h"
+#include "ShadyportTradeRules.h"
 #include "ShadyportFieldProbe.h"
 #include "Heists/ShadyportHouse.h"
 #include "Heists/Security/HeistSecurity.h"
@@ -102,6 +103,71 @@ void AShadyportPlayerController::Probe()
 #include "HeistPerf.inl"
 #include "HeistAdmin.inl"
 #include "HeistMissionsTest.inl"
+            if (Verb==TEXT("revivenet") && FParse::Param(FCommandLine::Get(),TEXT("ChatTest")))
+            {
+                auto* Self=Cast<AShadyportCharacter>(GetPawn());
+                AShadyportCharacter* Peer=nullptr;
+                for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+                    if (*It!=Self && !It->IsBot() && It->GetPlayerState<AShadyportPlayerState>())
+                    {
+                        if (Peer) return;
+                        Peer=*It;
+                    }
+                if (!Self || !Peer) return;
+                if (Arg==TEXT("setup") && HasAuthority())
+                {
+                    for (auto* Member : {Self,Peer})
+                    {
+                        auto* Identity=Member->GetPlayerState<AShadyportPlayerState>();
+                        Identity->Squad=77;
+                        Identity->ForceNetUpdate();
+                        if (GS->bAlpha)
+                        {
+                            auto* MemberPC=Cast<AShadyportPlayerController>(Member->GetController());
+                            if (!MemberPC || !MemberPC->FieldReady()) return;
+                            auto& Stock=MemberPC->Wallet.Carry;
+                            Stock-=ShadyportTrade::Unit(ShadyportTrade::Syringe)*ShadyportTrade::Amount(Stock,ShadyportTrade::Syringe);
+                            MemberPC->SyncFieldPack(*Member);
+                        }
+                        Member->ShieldUntil=Member->Clock()+120;
+                    }
+                    Peer->TeleportTo(Self->GetActorLocation()+FVector(0,145,0),Peer->GetActorRotation());
+                }
+                if (HasAuthority() && (Arg==TEXT("host") || Arg==TEXT("remote")))
+                {
+                    if (!Self->SquadMate(*Peer) || Self->CarriesSyringe() || Peer->CarriesSyringe()) return;
+                    auto* Target=Arg==TEXT("host") ? Self : Peer;
+                    Target->HP=0;
+                    World->GetAuthGameMode<AShadyportGameMode>()->Fall(Target);
+                }
+                if (HasAuthority() && (Arg==TEXT("pair-host") || Arg==TEXT("pair-remote")))
+                {
+                    if (!Self->SquadMate(*Peer) || Self->CarriesSyringe() || Peer->CarriesSyringe()) return;
+                    auto* Carrier=Arg==TEXT("pair-host") ? Self : Peer;
+                    auto* Mate=Carrier==Self ? Peer : Self;
+                    auto* CarrierController=Cast<AShadyportPlayerController>(Carrier->GetController());
+                    if (!CarrierController || !Carrier->OnFootNow() || !Mate->OnFootNow()) return;
+                    CarrierController->Wallet.Carry+=ShadyportTrade::Unit(ShadyportTrade::Syringe);
+                    if (GS->bAlpha) CarrierController->SyncFieldPack(*Carrier);
+                    CarrierController->ForceNetUpdate();
+                    for (auto* Member : {Mate,Carrier})
+                    {
+                        Member->HP=0;
+                        World->GetAuthGameMode<AShadyportGameMode>()->Fall(Member);
+                    }
+                }
+                if (Arg==TEXT("press")) Self->PressUse();
+                if (Arg==TEXT("release")) Self->ReleaseUseKey();
+                UE_LOG(LogTemp,Display,TEXT("REVIVE_NET %s squad=%d self=%d,%d,%d peer=%d,%d,%d linked=%d injecting=%d,%d range=%.0f"),
+                    *Arg,int32(Self->SquadMate(*Peer)),Self->HP,int32(Self->Downed()),int32(Self->Out()),
+                    Peer->HP,int32(Peer->Downed()),int32(Peer->Out()),
+                    int32((Self->Patient==Peer && Peer->Rescuer==Self) || (Peer->Patient==Self && Self->Rescuer==Peer)),
+                    int32(Self->Consuming==ShadyportTrade::Syringe),int32(Peer->Consuming==ShadyportTrade::Syringe),
+                    Self->GetDistanceTo(Peer));
+                if (HasAuthority())
+                    UE_LOG(LogTemp,Display,TEXT("REVIVE_STOCK %s host=%d remote=%d"),*Arg,int32(Self->CarriesSyringe()),int32(Peer->CarriesSyringe()));
+                return;
+            }
             if (GS->Block && FParse::Param(FCommandLine::Get(),TEXT("ChatTest")))
             {
                 if (FParse::Param(FCommandLine::Get(),TEXT("VoiceTest")))
@@ -733,12 +799,14 @@ void AShadyportPlayerController::Probe()
                     GS->Bag=Runner->GetActorLocation();
                     Mode->Interact(Runner,GS->Revision,false,GS);
                 }
-                if (Verb==TEXT("drive"))
+                const bool bArcBike=Verb==TEXT("arcbike") && FParse::Param(FCommandLine::Get(),TEXT("ShadyportArcProbe"));
+                if (Verb==TEXT("drive") || bArcBike)
                 {
                     const FVector At=FShadyportBlock::Origin+FVector(-3500,-1800,73);
                     if (auto* Car=World->SpawnActor<AShadyportCar>(At,FRotator::ZeroRotator))
                     {
-                        Runner->StartLife(At+FVector(0,155,27),FRotator::ZeroRotator);
+                        if (bArcBike && !Car->SelectFleetCar(8)) return;
+                        Runner->StartLife(At+FVector(0,bArcBike ? 95 : 155,27),FRotator::ZeroRotator);
                         Runner->UseCar();
                     }
                 }

@@ -136,6 +136,92 @@ static FAutoConsoleCommand FleetDriveCommand(TEXT("Shadyport.TestRoadDynamics"),
         }),3.f);
     }));
 
+static FAutoConsoleCommand ContactReleaseCommand(TEXT("Shadyport.TestContactRelease"),TEXT("Reverse out of bumper and pole overlaps in TestZone."),
+    FConsoleCommandDelegate::CreateLambda([](){
+        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
+        {
+            UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
+            if (!W || !W->HasBegunPlay()) return true;
+            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
+            auto* PC=W->GetFirstPlayerController();
+            auto* P=PC ? Cast<AShadyportCharacter>(PC->GetPawn()) : nullptr;
+            auto* GS=W->GetGameState<AShadyportGameState>();
+            if (!P || !GS || GS->Elapsed()<0) return W->GetTimeSeconds()<30;
+            if (P->Ride) return false;
+
+            const FVector Start=FShadyportBlock::Origin+FVector(-1700,8175,73);
+            FActorSpawnParameters Params;
+            Params.Owner=PC;
+            Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            for (int32 Model:AShadyportCar::GarageCars)
+            for (int32 Hz:{30,60,120})
+            {
+                auto* Lead=W->SpawnActor<AShadyportCar>(Start,FRotator::ZeroRotator,Params);
+                if (!Lead || !Lead->SelectFleetCar(Model))
+                {
+                    if (Lead) Lead->Destroy();
+                    UE_LOG(LogTemp,Error,TEXT("RELEASE FAIL spawn %d"),Model);
+                    continue;
+                }
+                if (Lead->IsMotorcycle()) { Lead->Destroy(); continue; }
+                Lead->SetActorLocationAndRotation(Start,FRotator::ZeroRotator);
+                // Seed the contact left by rotation, independent of the impact impulse.
+                double Nose=0.,Tail=0.;
+                TInlineComponentArray<UBoxComponent*> Boxes(Lead);
+                for (const auto* Box:Boxes)
+                {
+                    if (Box->GetCollisionEnabled()==ECollisionEnabled::NoCollision) continue;
+                    Nose=FMath::Max(Nose,Box->GetRelativeLocation().X+Box->GetScaledBoxExtent().X);
+                    Tail=FMath::Max(Tail,-Box->GetRelativeLocation().X+Box->GetScaledBoxExtent().X);
+                }
+                const FVector Behind=Start+FVector(5.-Nose-Tail,55.,0.);
+                auto* Rear=W->SpawnActor<AShadyportCar>(Behind,FRotator::ZeroRotator,Params);
+                if (!Rear || !Rear->SelectFleetCar(Model))
+                {
+                    if (Rear) Rear->Destroy();
+                    Lead->Destroy();
+                    UE_LOG(LogTemp,Error,TEXT("RELEASE FAIL rear %d"),Model);
+                    continue;
+                }
+                Rear->SetActorLocationAndRotation(Behind,FRotator::ZeroRotator);
+                auto* Pole=W->SpawnActor<AActor>();
+                auto* Post=NewObject<UBoxComponent>(Pole);
+                Pole->SetRootComponent(Post);
+                Post->InitBoxExtent(FVector(10,10,150));
+                Post->SetCollisionProfileName(TEXT("BlockAll"));
+                Post->SetWorldLocation(Start+FVector(Nose+10.-27.,-35.,70.));
+                Post->RegisterComponent();
+
+                const auto Drive=[&](AShadyportCar* Car,int Frames,float Pedal)
+                {
+                    Car->Driver=P;
+                    P->Ride=Car;
+                    const double X=Car->GetActorLocation().X;
+                    for (int I=0;I<Frames;++I)
+                    {
+                        Car->InputTime=W->GetTimeSeconds();
+                        Car->Gas=Pedal;
+                        Car->Brake=false;
+                        Car->Tick(1.f/Hz);
+                    }
+                    P->Ride=nullptr;
+                    Car->Driver=nullptr;
+                    return Car->GetActorLocation().X-X;
+                };
+                const double RearTravel=-Drive(Rear,2*Hz,-1.f);
+                const double Clearance=-Drive(Lead,Hz/2,1.f)-27.;
+                const double LeadTravel=-Drive(Lead,Hz,-1.f);
+                const bool Ok=RearTravel>LeadTravel+32. && LeadTravel>60. && Clearance>=-2. && Clearance<5.;
+                UE_LOG(LogTemp,Display,TEXT("RELEASE %s model=%d hz=%d rear=%.1f lead=%.1f gap=%.1f"),
+                    Ok ? TEXT("PASS") : TEXT("FAIL"),Model,Hz,RearTravel,LeadTravel,Clearance);
+                Pole->Destroy();
+                Rear->Destroy();
+                Lead->Destroy();
+            }
+            return false;
+        }),3.f);
+    }));
+
 static FAutoConsoleCommand RampThrottleCommand(TEXT("Shadyport.TestRampThrottle"),TEXT("Drive the Lambo from rest with throttle only."),
     FConsoleCommandDelegate::CreateLambda([](){
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)

@@ -1,4 +1,6 @@
 #include "ShadyportCar.h"
+#include "ShadyportArc.h"
+#include "../../Tests/ShadyportPoleTest.h"
 #include "../ShadyportInteraction.h"
 #include "ShadyportRoadStep.h"
 #include "ShadyportRewind.h"
@@ -651,19 +653,40 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
         UE_LOG(LogTemp,Display,TEXT("NCONTACT from=%s to=%s air=%d road=%d %s %s idx=%d point=%s normal=%s depth=%.2f"),*From.ToString(),*To.ToString(),bAirborne,RoadContact(Hit),*GetNameSafe(Hit.GetActor()),*GetNameSafe(Hit.GetComponent()),Hit.Item,*Hit.ImpactPoint.ToString(),*Hit.Normal.ToString(),Hit.PenetrationDepth);
 #endif
     const FVector Normal=Hit.Normal.GetSafeNormal2D();
-    // A corner that turned into a wall slides out along it. Stopping dead would hold the car there.
-    if (Hit.bStartPenetrating && !IsMotorcycle() && !bTumbling && !Normal.IsNearlyZero() && FMath::Abs(Hit.Normal.Z)<.5 && Hit.PenetrationDepth<25.f &&
-        !Cast<APawn>(Hit.GetActor()) && !Cast<AShadyportCar>(Hit.GetActor()))
+    // Rotation or another vehicle can leave multiple hull sections inside an obstacle.
+    // Separate locally before driving. Never apply impact damage again for an overlap.
+    if (Hit.bStartPenetrating && !IsMotorcycle() && !bTumbling)
     {
-        const FVector Out=From+Normal*(Hit.PenetrationDepth+.5);
-        const FVector Along=Velocity-Normal*FMath::Min(0.,Velocity.Dot(Normal));
-        FHitResult Clear;
-        const bool Blocked=Sweep(Clear,Out,Out+Along*Step+Normal*.01);
-        if (!Blocked || !Clear.bStartPenetrating)
+        FHitResult Contact=Hit;
+        FVector Out=From;
+        FVector Along=Velocity;
+        double Remaining=40.; // cm, shared by all corrections in this step
+        for (int Pass=0;Pass<4;++Pass)
         {
+            if (Cast<APawn>(Contact.GetActor()) || FMath::Abs(Contact.Normal.Z)>=.5) break;
+            const FVector Axis=Contact.Normal.GetSafeNormal2D();
+            const double Horizontal=Contact.Normal.Dot(Axis);
+            if (Horizontal<.8) break;
+            const double Distance=Contact.PenetrationDepth/Horizontal+.5;
+            if (Distance>Remaining) break;
+            Out+=Axis*Distance;
+            Remaining-=Distance;
+            Along-=Axis*FMath::Min(0.,Along.Dot(Axis));
+
+            // Check every box, including the opposite bumper when pinned between cars.
+            FHitResult Next;
+            if (SweepShapes(Next,Out,Out+Axis*.01) && Next.bStartPenetrating)
+            {
+                Contact=Next;
+                continue;
+            }
+            const FVector End=Out+Along*Step;
+            FHitResult Block;
+            const bool Blocked=!Along.IsNearlyZero() && Sweep(Block,Out,End);
+            if (Blocked && Block.bStartPenetrating) break;
             Speed=Along.Dot(DriveDirection);
             ContactVelocity=Along-DriveDirection*Speed;
-            return Blocked ? Clear.Location : Out+Along*Step;
+            return Blocked ? Block.Location : End;
         }
     }
     if (Normal.IsNearlyZero() || Hit.bStartPenetrating)
@@ -683,6 +706,11 @@ FVector AShadyportCar::SweepDrive(const FVector& From,const FVector& To,FRotator
     const bool bHardHit=Contact.Closing>=170.f && (ImpactCooldown<=0.f || ImpactDirection.Dot(Normal)<.7);
     if (bHardHit)
     {
+#if !UE_BUILD_SHIPPING
+        if (this==ShadyportPoleTest::Front && !ShadyportPoleTest::Post &&
+            Hit.GetComponent() && Hit.GetComponent()->ComponentHasTag(TEXT("ChasePost")))
+            ShadyportPoleTest::Post=++ShadyportPoleTest::Sequence;
+#endif
         ImpactCooldown=.26f;
         ImpactDirection=Normal;
         const float Strength=FMath::Clamp(Contact.Closing/2950.f,0.f,1.f);
@@ -1421,14 +1449,20 @@ void AShadyportCar::Tick(float Dt)
     }
     Body->SetWorldLocationAndRotation(Origin,BodyAngle);
     auto* PC=GetWorld()->GetFirstPlayerController();
-    if (!Motor->GetSound() || !PC) return;
+    if (!PC) return;
+    // A client without an audio device must still see passing vehicles.
+    const bool Powered=Running() && Driver!=nullptr;
+    const float V=FMath::Min(K,1.f);
+    AudioLoad=FMath::FInterpTo(AudioLoad,Powered ? FMath::Abs(Gas) : 0.f,Dt,12.f);
+    const float Power=FMath::Clamp(V*4.f+AudioLoad,0.f,1.f);
+    const float Range=FMath::Lerp(6500.f,15000.f,Power);
+    if (Powered && FMath::Abs(Speed)>45.f)
+        FShadyportArc::Emit(*this,IsMotorcycle() ? EShadyportCue::Motorcycle : EShadyportCue::Car,GetActorLocation(),Range);
+    if (!Motor->GetSound()) return;
     FVector Listener,Front,Right;
     PC->GetAudioListenerPosition(Listener,Front,Right);
     const float Distance=FVector::Distance(Listener,GetActorLocation());
     const float Close=FMath::Clamp(1.f-Distance/3200.f,0.f,1.f);
-    const float V=FMath::Min(K,1.f);
-    const bool Powered=Running() && Driver!=nullptr;
-    AudioLoad=FMath::FInterpTo(AudioLoad,Powered ? FMath::Abs(Gas) : 0.f,Dt,12.f);
     // Fleet selection can replicate after BeginPlay. Rebind once per model change.
     if (AudioVariant!=FleetVariant)
     {
@@ -1487,9 +1521,6 @@ void AShadyportCar::Tick(float Dt)
     }
     const float Slide=FMath::Clamp((FMath::Abs(Slip)-7.f)/19.f,0.f,1.f);
     AudioSlide=FMath::FInterpTo(AudioSlide,Slide*FMath::Min(1.f,V*4.f),Dt,16.f);
-    // Short reach at idle, full projection on the move or under load.
-    const float Power=FMath::Clamp(V*4.f+AudioLoad,0.f,1.f);
-    const float Range=FMath::Lerp(6500.f,15000.f,Power);
     // Round the peak at closest approach. Smooth only propagation, so gear
     // changes and throttle transients keep their timing on every layer.
     const float TargetGain=(1.f-FMath::SmoothStep(.58f*Range,Range,Distance))/

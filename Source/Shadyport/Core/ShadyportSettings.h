@@ -6,7 +6,7 @@
 enum class EShadyportSetting : uint8
 {
     Fov, Sensitivity, Confirmation, Volume, AimBehavior, Shoulder, AutoReload, ScopeSensitivity,
-    ConfirmDelete, Resolution, Borderless, Language, DrivingCrosshair,
+    ConfirmDelete, Resolution, Borderless, Language, DrivingCrosshair, AdsSensitivity, VisualSoundEffects,
     Environment, Weapons, Impacts, Eliminations, Effects, Interface, Music,
     VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy, Statistics,
     // Nametags and the guild emblem (UI/ShadyportNametags.cpp), General page.
@@ -61,12 +61,17 @@ namespace ShadyportSettings
 
     // Mouse multiplier through the AWX's scope. At 1 the mouse slows down exactly as much as the glass zooms.
     inline constexpr float ScopeLeast=.1f, ScopeMost=3.f, ScopeNotch=.05f;
+    float AdsSensitivity();
     float ScopeSensitivity();
     bool SetScopeSensitivity(float Value);
 
     // The player's crosshair at the wheel of a car or motorcycle. On by default.
     bool DrivingCrosshair();
     void SetDrivingCrosshair(bool bShow);
+
+    // Optional directional sound indicators, shared by the menu and match.
+    bool VisualSoundEffects();
+    void SetVisualSoundEffects(bool bShow);
 
     void Save();
     // Every window shares one settings file and the engine rewrites all of it on exit.

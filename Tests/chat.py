@@ -44,7 +44,7 @@ def start(name, host=False):
     mic_host = host and getattr(args, "microphone", False)
     url = ("/Game/Shadyport/Maps/TestZone?Admin?Parque?Profile=1?listen?MaxPlayers=3" if host
            else f"127.0.0.1:{port}?Profile=0")
-    if args.orbits:
+    if args.orbits or getattr(args, "alpha_room", False):
         # Alpha enables the TestZone admin actions on a listen server.
         url += "?Alpha?Kit"
     elif voice:

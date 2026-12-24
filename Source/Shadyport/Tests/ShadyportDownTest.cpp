@@ -14,11 +14,11 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
-// -ShadyportDownTest on the TestZone: knockdown, bleeding, revive, squad wipe, syringe, interruption and finish.
+// -ShadyportDownTest on the TestZone: knockdown, bleeding, revive, squad loss, syringe, interruption and finish.
 // Runs on the standalone server with the local player and two bots, then quits.
 namespace
 {
-    int32 Step=0, Failures=0;
+    int32 Step=0, Failures=0, HealthAtRevive=0;
     double Mark=0;
     double Deadline=0;
     TWeakObjectPtr<AShadyportCharacter> Mate, Rival, Lent;
@@ -97,14 +97,16 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         return;
     }
     case 2:
-        Check(P->Downed() && P->DownHP>=86 && P->DownHP<=92,TEXT("bleeds"),State(*P));
+        Check(P->Downed() && P->DownHP>=141 && P->DownHP<=144,TEXT("bleeds"),State(*P));
         B->SetActorLocation(P->GetActorLocation()+P->GetActorRightVector()*120.,false,nullptr,ETeleportType::TeleportPhysics);
         P->GiveUpInput(true);
         Check(Mode.SquadInteract(B) && !P->UseStart && P->Rescuer==B && B->Patient==P,TEXT("revive_starts"),State(*P));
+        HealthAtRevive=P->DownHP;
         Step=40;
         Mark=Now+1;
         return;
     case 40:
+        Check(P->DownHP==HealthAtRevive,TEXT("no_bleed_while_reviving"),State(*P));
         B->ReleaseUse();
         Check(!B->Patient && !P->Rescuer && P->Downed(),TEXT("release_frees_patient"),State(*P));
         Next(1.3);
@@ -127,7 +129,7 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         Mark=Now+3.4;
         return;
     case 3:
-        Check(!P->bKnocked && P->HP==ShadyportDown::ReviveHealth && !B->Patient,TEXT("revived_75"),State(*P));
+        Check(!P->bKnocked && P->HP==ShadyportDown::ReviveHealth && !B->Patient,TEXT("revived_50"),State(*P));
         P->Armor=10;
         Step=30;
         Mark=Now+6;
@@ -155,7 +157,14 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         P->HP=0;
         Mode.Fall(P);
         Mode.Eliminate(B);
-        Check(P->Out(),TEXT("last_standing_wipes_squad"),State(*P));
+        Check(P->Downed(),TEXT("last_mate_lost_keeps_knock"),State(*P));
+        Mode.LeaveSquad(PS);
+        Check(P->Downed(),TEXT("leaving_squad_keeps_knock"),State(*P));
+        P->StandUp(ShadyportDown::ReviveHealth);
+        P->HP=0;
+        Mode.Fall(P);
+        Check(!P->SquadId() && !P->CarriesSyringe() && P->Downed(),TEXT("solo_no_syringe_knocks"),State(*P));
+        P->DownHP=1;
         Next(.5);
         return;
     case 4:
@@ -190,7 +199,7 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         return;
     case 6:
         Check(!P->bKnocked && P->HP==ShadyportDown::SyringeHealth &&
-            !ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Syringe),TEXT("syringe_stands_100"),State(*P));
+            !ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Syringe),TEXT("syringe_stands_50"),State(*P));
         PC->Wallet.Carry+=ShadyportTrade::Unit(ShadyportTrade::Syringe);
         P->HP=0;
         Mode.Fall(P);
@@ -296,7 +305,7 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
     case 13:
         P->ShieldUntil=Now+60;
         if (P->Downed() && Now<Deadline) return;
-        Check(!P->bKnocked && !P->Out() && P->HP>=ShadyportDown::ReviveHealth,TEXT("admin_squad_bot_revives"),State(*P));
+        Check(!P->bKnocked && !P->Out() && P->HP==ShadyportDown::ReviveHealth,TEXT("admin_squad_bot_revives"),State(*P));
         Next(0);
         return;
     case 14:
@@ -305,7 +314,8 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         auto* L=Lent.Get();
         const auto* LS=L ? L->GetPlayerState<AShadyportPlayerState>() : nullptr;
         Check(LS && LS->Squad==0 && LS->GuildTag.IsEmpty() && PS->Squad==0,TEXT("admin_squad_bot_leaves"),Left);
-        P->Knock();
+        P->HP=0;
+        Mode.Fall(P);
         P->GiveUpInput(true);
         Check(P->UseStart>0 && P->Downed(),TEXT("give_up_started"),State(*P));
         P->GiveUpInput(false);

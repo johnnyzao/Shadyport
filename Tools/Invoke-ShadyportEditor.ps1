@@ -3,10 +3,12 @@ param(
     [Parameter(Mandatory)][string[]]$ArgumentList,
     [ValidateSet('Normal','Hidden')][string]$WindowStyle='Hidden',
     [switch]$Build,
-    [switch]$Wait
+    [switch]$Wait,
+    [string]$ProjectRoot
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
+if ($ProjectRoot) { $root=(Get-Item -LiteralPath $ProjectRoot).FullName }
 $check=Join-Path $PSScriptRoot 'Wait-ShadyportModule.ps1'
 function Get-ShadyportSourceState {
     $files=Get-ChildItem -LiteralPath (Join-Path $root 'Source') -Recurse -File |
@@ -28,7 +30,7 @@ if (!$Build) {
     if ($binary -notin 'UnrealEditor.exe','UnrealEditor-Cmd.exe' -or ($ArgumentList -join ' ') -match '(?:^|\s)-debug(?:game)?(?:\s|$)') {
         throw 'Expected UnrealEditor Development or packaged Shadyport.exe.'
     }
-    & $check -WaitOnly
+    & $check -WaitOnly -ProjectRoot $root
 }
 $bulkResult=$null
 $gate=[Threading.Mutex]::new($false, 'Local\ShadyportEditorStartup')
@@ -69,7 +71,7 @@ try {
             $bulkResult='success'
             return
         }
-        $dll=& $check
+        $dll=& $check -ProjectRoot $root
         $proc=Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory $root -WindowStyle $WindowStyle -PassThru
         $timer=[Diagnostics.Stopwatch]::StartNew()
         $loaded=$false

@@ -534,6 +534,10 @@ FReply UShadyportGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerE
 FReply UShadyportGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<AShadyportGallery>();
+    // Reveal the menu without consuming the click that selected a control.
+    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton)
+        if (auto Banner=P->GetGameInstance()->GetSubsystem<UShadyportConnection>()->HostNotice.Pin())
+            Banner->SetVisibility(EVisibility::Collapsed);
     if (P && P->Booking)
     {
         if (E.GetEffectingButton()==EKeys::LeftMouseButton)

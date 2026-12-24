@@ -187,30 +187,11 @@ void AShadyportGameMode::Fall(AShadyportCharacter* Victim)
     if (Squad)
         for (TActorIterator<AShadyportCharacter> It(GetWorld());It && !bMate;++It)
             bMate=*It!=Victim && It->SquadId()==Squad && Standing(**It);
-    if (!ShadyportDown::Knocks(bMate,Victim->CarriesSyringe()))
-    {
-        Eliminate(Victim);
-        return;
-    }
     if (Holder.Get()==Victim) DropCase(false);
     Victim->Knock();
     UE_LOG(LogTemp,Display,TEXT("SHADYPORT_KNOCK squad=%d mate=%d syringe=%d"),Squad,int32(bMate),int32(Victim->CarriesSyringe()));
-    Notice(Victim,bMate ? TEXT("Knocked   /   Wait for your squad") : TEXT("Knocked   /   Use the syringe"));
-}
-
-void AShadyportGameMode::CheckSquadWipe(int32 Squad)
-{
-    if (!Squad) return;
-    TArray<AShadyportCharacter*,TInlineAllocator<4>> Knocked;
-    for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
-    {
-        if (It->SquadId()!=Squad || It->Out()) continue;
-        if (!It->bKnocked) return;
-        // A knocked syringe carrier can still stand and revive the rest.
-        if (It->CarriesSyringe()) return;
-        Knocked.Add(*It);
-    }
-    for (auto* Runner:Knocked) Eliminate(Runner);
+    Notice(Victim,bMate ? TEXT("Knocked   /   Wait for your squad") :
+        Victim->CarriesSyringe() ? TEXT("Knocked   /   Use the syringe") : TEXT("Knocked"));
 }
 
 bool AShadyportGameMode::SquadInteract(AShadyportCharacter* Player)
@@ -309,10 +290,7 @@ void AShadyportGameMode::LeaveSquad(AShadyportPlayerState* PS)
     PS->Squad=0;
     PS->ForceNetUpdate();
     if (auto* Runner=PS->GetPawn<AShadyportCharacter>())
-    {
         Runner->StopRescue(false);
-        if (Runner->Downed() && !Runner->CarriesSyringe()) Eliminate(Runner);
-    }
     // A squad of one is solo again.
     AShadyportPlayerState* Last=nullptr;
     int32 Count=0;
@@ -322,9 +300,5 @@ void AShadyportGameMode::LeaveSquad(AShadyportPlayerState* PS)
     {
         Last->Squad=0;
         Last->ForceNetUpdate();
-        if (auto* Runner=Last->GetPawn<AShadyportCharacter>(); Runner && Runner->Downed() && !Runner->CarriesSyringe())
-            Eliminate(Runner);
-        return;
     }
-    CheckSquadWipe(Squad);
 }
