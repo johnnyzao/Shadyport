@@ -115,13 +115,11 @@ void AShadyportPlayerController::ApplyAdminFlight(AShadyportCharacter& Runner,bo
 {
     auto* Move=Runner.GetCharacterMovement();
     if (!Move || bFly==Move->IsFlying()) return;
-    const auto* State=GetWorld()->GetGameState<AShadyportGameState>();
-    const bool bLab=State && State->Block && State->Block->Shop.bLab;
     Move->StopMovementImmediately();
     if (bFly) FlightWalkAcceleration=Move->MaxAcceleration;
-    Move->MaxFlySpeed=bLab ? 5400.f : 1800.f;
-    Move->BrakingDecelerationFlying=bLab ? 24000.f : 5000.f;
-    if (bLab && bFly) Move->MaxAcceleration=20000.f;
+    Move->MaxFlySpeed=10800.f;
+    Move->BrakingDecelerationFlying=48000.f;
+    if (bFly) Move->MaxAcceleration=40000.f;
     else if (!bFly && FlightWalkAcceleration>0.f) Move->MaxAcceleration=FlightWalkAcceleration;
     if (!bFly && !Runner.CanExitNoclip())
         Runner.SetActorLocation(Runner.LastClearPosition,false,nullptr,ETeleportType::TeleportPhysics);

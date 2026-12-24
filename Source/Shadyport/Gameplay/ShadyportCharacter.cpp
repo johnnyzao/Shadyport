@@ -222,6 +222,8 @@ void AShadyportCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         if (Primary.IsValid()) OnFoot->MapKey(Action,Primary);
         if (Secondary.IsValid() && Secondary!=Primary) OnFoot->MapKey(Action,Secondary);
         Enhanced->BindAction(Action,bContinuous ? ETriggerEvent::Triggered : ETriggerEvent::Started,this,Press);
+        // Held, the jump key also climbs in noclip.
+        if (Binding==EShadyportAction::Jump) Enhanced->BindAction(Action,ETriggerEvent::Triggered,this,&AShadyportCharacter::Rise);
         if (Release)
         {
             Enhanced->BindAction(Action,ETriggerEvent::Completed,this,Release);
@@ -266,6 +268,7 @@ void AShadyportCharacter::Forward(){ AddMovementInput(GetCharacterMovement()->Is
 void AShadyportCharacter::Backward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : ViewHeading(*this,false),-1); }
 void AShadyportCharacter::Right(){ AddMovementInput(ViewHeading(*this,true)); }
 void AShadyportCharacter::Left(){ AddMovementInput(ViewHeading(*this,true),-1); }
+void AShadyportCharacter::Rise(){ if (GetCharacterMovement()->IsFlying()) AddMovementInput(FVector::UpVector); }
 void AShadyportCharacter::Duck()
 {
     if (const auto* PC=Cast<AShadyportPlayerController>(Controller); PC && PC->FieldOpen()) return;
@@ -636,6 +639,8 @@ void AShadyportCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8
     else if (PreviousMode==MOVE_Flying && !GetCharacterMovement()->IsFlying())
     {
         Capsule->SetCollisionResponseToChannels(WalkingResponses);
+        // Resets and knocks also end the flight, without going through the admin toggle.
+        GetCharacterMovement()->MaxAcceleration=GetDefault<AShadyportCharacter>(GetClass())->GetCharacterMovement()->MaxAcceleration;
     }
 }
 

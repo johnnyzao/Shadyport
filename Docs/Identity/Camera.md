@@ -40,7 +40,7 @@ With the scope, the server calculates the shot from the same lens, the point the
 
 ## Controls in Unreal
 
-In admin mode, noclip takes priority when the two actions share a key (N by default). Bind a separate shoulder key to use it in admin mode. The choices apply to the Bay and the TestZone. **Switch shoulder** (N) and the aim (right button) are reassigned in **Keys**. The mouse stays active while the aim moves in and during the shoulder switch.
+In noclip, hold the jump key (Space by default) to climb. In admin mode, noclip takes priority when the two actions share a key (N by default). Bind a separate shoulder key to use it in admin mode. The choices apply to the Bay and the TestZone. **Switch shoulder** (N) and the aim (right button) are reassigned in **Keys**. The mouse stays active while the aim moves in and during the shoulder switch.
 
 ## Acceptance criteria
 

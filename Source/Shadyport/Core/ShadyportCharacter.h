@@ -485,6 +485,7 @@ private:
     void Backward();
     void Left();
     void Right();
+    void Rise();
     void Run();
     void Walk();
     void Duck();
