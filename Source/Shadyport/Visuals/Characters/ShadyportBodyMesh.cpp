@@ -2805,7 +2805,8 @@ void UShadyportBodyMesh::FinalizeBoneTransform()
                         HasSupport=true;
                     }
                 }
-                const bool InitialHold=HandGesture.Model==0 && !HandGesture.Moving && UpLinear<.25 && !Runner->Utility && Movement->IsFalling();
+                const bool InitialHold=HandGesture.Model==0 && !HandGesture.Moving && UpLinear<.25 && !Runner->Utility &&
+                    Movement->IsFalling() && !FShadyportMotionPlayer::GroundedForPose(*Runner);
                 const bool StowingRifle=HandGesture.Moving && HandGesture.Model==0 && HandGesture.Model!=Runner->DesignIndex() && !Runner->Utility;
                 if (InitialHold || StowingRifle)
                 {
@@ -3007,12 +3008,13 @@ void AShadyportCharacter::UpdateLowPose(float Dt)
     const double Facing=GetActorRotation().Yaw+Body->FacingOffset();
     const FVector Local=FRotator(0,-Body->FacingOffset(),0).RotateVector(Body->GetComponentTransform().InverseTransformVectorNoScale(Velocity));
     const float Speed=Velocity.Size2D();
-    const float StrideYaw=Speed>85.f && GetCharacterMovement()->IsMovingOnGround()
+    const bool bGrounded=FShadyportMotionPlayer::GroundedForPose(*this);
+    const float StrideYaw=Speed>85.f && bGrounded
         ? FMath::Clamp(float(FMath::RadiansToDegrees(FMath::Atan2(-Local.X,FMath::Abs(Local.Y)))),-48.f,48.f) : 0.f;
     // Keep the jog clock running independently of the one-shot upper body clip.
     auto* Jog=Motions.IsValidIndex(5) ? Motions[5].Get() : nullptr;
     Body->ReloadJog=Jog;
-    const bool bMovingReload=ShadyportReload::Running(ReloadUntil,Clock(),DesignIndex()) && !bIsCrouched && GetCharacterMovement()->IsMovingOnGround();
+    const bool bMovingReload=ShadyportReload::Running(ReloadUntil,Clock(),DesignIndex()) && !bIsCrouched && bGrounded;
     Body->JogWeight=bMovingReload ? FMath::SmoothStep(5.f,85.f,Speed) : 0.f;
     if (Jog && Jog->GetPlayLength()>0.f)
     {
@@ -3023,6 +3025,6 @@ void AShadyportCharacter::UpdateLowPose(float Dt)
     // Free hands are never mirrored, so their gait keeps its own side.
     Body->Motion.Update(*this,Dt,
         {Facing,Body->IsStrafing(),Body->HandMirror()>.5f && !Body->bMotionFree,Body->bMotionFree});
-    Body->UpdateDown(*this,GetCharacterMovement()->IsMovingOnGround() ? Local : FVector::ZeroVector,Dt);
-    Body->UpdateLocomotion(bIsCrouched,Speed,StrideYaw,GetCharacterMovement()->IsMovingOnGround() ? Local : FVector::ZeroVector,Dt);
+    Body->UpdateDown(*this,bGrounded ? Local : FVector::ZeroVector,Dt);
+    Body->UpdateLocomotion(bIsCrouched,Speed,StrideYaw,bGrounded ? Local : FVector::ZeroVector,Dt);
 }

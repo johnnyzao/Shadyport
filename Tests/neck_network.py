@@ -62,7 +62,7 @@ def gesture_rows(log):
     for line in contents(log).splitlines():
         if "GESTURE_SAMPLE " in line:
             row = tuple(map(float, line.split("GESTURE_SAMPLE ", 1)[1].split()))
-            if len(row) == 18 and row[0] <= 21.:
+            if len(row) in (18, 19) and row[0] <= 21.:
                 rows.append(row)
     return rows
 
@@ -73,7 +73,7 @@ def gesture_events(log, field):
         if "GESTURE_SAMPLE " not in line:
             continue
         row = tuple(map(float, line.split("GESTURE_SAMPLE ", 1)[1].split()))
-        if len(row) != 18 or row[0] > 21.:
+        if len(row) not in (18, 19) or row[0] > 21.:
             continue
         value = int(row[field])
         if not out or value != out[-1][1]:

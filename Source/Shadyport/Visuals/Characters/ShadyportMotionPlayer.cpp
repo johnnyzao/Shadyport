@@ -506,6 +506,20 @@ double FShadyportMotionPlayer::Stride() const
     return Gesture11::IsGait(Current) ? Time/Gesture11::ClipOf(Current,bAlt,Gesture11::GGround).Duration : -1.;
 }
 
+bool FShadyportMotionPlayer::GroundedForPose(const AShadyportCharacter& Actor)
+{
+    const auto* Movement=Actor.GetCharacterMovement();
+    if (!Movement->IsFalling() || Actor.GetLocalRole()!=ROLE_SimulatedProxy)
+        return Movement->IsMovingOnGround();
+
+    // Proxy extrapolation can miss the floor between packets. A false takeoff
+    // also triggers a landing blend on the next correction, breaking the stride.
+    TEnumAsByte<EMovementMode> Mode,GroundMode;
+    uint8 CustomMode;
+    Movement->UnpackNetworkMovementMode(Actor.GetReplicatedMovementMode(),Mode,CustomMode,GroundMode);
+    return Mode==MOVE_Walking || Mode==MOVE_NavWalking;
+}
+
 void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,float Dt,const FStance& Stance)
 {
     using namespace Gesture11;
@@ -554,7 +568,7 @@ void FShadyportMotionPlayer::Update(const AShadyportCharacter& Actor,float Dt,co
     BackwardLow=UseLow ? 0. : FMath::FInterpConstantTo(BackwardLow,Next==LowWalk && V.X<0 ? 1. : 0.,double(Dt),6.25);
     double Start=0;
     bool Continuous=false;
-    const bool Air=Movement->IsFalling();
+    const bool Air=Movement->IsFalling() && !GroundedForPose(Actor);
     // A mocap loop plays at the capsule's pace, so the planted foot does not skate. Within a band:
     // past it the stride would read as a different gait.
     const double Source=IsGait(Current) ? SpeedOf(Current,GGround) : 0.;
