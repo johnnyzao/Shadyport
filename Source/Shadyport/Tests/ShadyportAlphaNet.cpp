@@ -323,6 +323,8 @@ void FShadyportAlphaNet::Tick(UShadyportConnection& Link)
             if (Own->bEast!=bHost || Other->bEast==bHost || Own->Profile==Other->Profile ||
                 !PC->FieldOwnsDesign(Kit.Primary) || !PC->FieldOwnsDesign(Kit.Sidearm) ||
                 PC->FieldReserve(Kit.Primary)!=ShadyportCombatKits::Reserve(Kit.Primary)) return;
+            for (const auto Type:Caldera::Active)
+                if (ShadyportFieldGrid::Units(PC->SeizablePack(),uint8(ShadyportFieldGrid::UtilityBase+Type))!=5) return;
             if (FParse::Param(FCommandLine::Get(),TEXT("TestRoomCars")))
             {
                 static bool Requested=false;
