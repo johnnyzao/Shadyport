@@ -148,8 +148,7 @@ void AShadyportPlayerController::EndSyringeHold(AShadyportCharacter& Runner)
     bHoldingSyringe=false;
     const double Now=Runner.Clock();
     if (Now>=ApplyEnd) return;
-    const bool bInterrupted=Runner.DownHP<HealthAtUse || Runner.Armor<ArmorAtUse;
-    Runner.ConsumeEnd=bInterrupted ? 0. : Now+FMath::Clamp(Now-Runner.ConsumeStart,0.,ShadyportDown::SyringeSeconds);
+    Runner.ConsumeEnd=Now+FMath::Clamp(Now-Runner.ConsumeStart,0.,ShadyportDown::SyringeSeconds);
     Applying=FieldApplying=0;
     ApplyEnd=Runner.ConsumeStart=0;
     Runner.Consuming=0;
@@ -268,8 +267,8 @@ void AShadyportPlayerController::StartUse(AShadyportCharacter& Runner,int32 Id)
     Runner.ConsumeStart=Now;
     Runner.ConsumeEnd=ApplyEnd;
     Runner.ForceNetUpdate();
-    // The syringe watches knock health: any damage interrupts it.
-    HealthAtUse=Id==Syringe ? Runner.DownHP : Runner.HP;
+    // Only other supplies use the health and armor baseline to detect damage.
+    HealthAtUse=Runner.HP;
     ArmorAtUse=Runner.Armor;
 }
 
@@ -328,15 +327,16 @@ void AShadyportPlayerController::TradeTick(AShadyportCharacter* Runner)
     if (Applying && Applying!=Syringe) HealthAtUse+=Recovered;
     if (!Applying) return;
     const auto* Car=RepairTarget.Get();
-    const int32 Watched=Applying==Syringe ? Runner->DownHP : Runner->HP;
-    if (!PaceAllowed(*Runner,Applying) || Watched<HealthAtUse || Runner->Armor<ArmorAtUse ||
+    const bool bInterrupted=Applying==Syringe ? (!Runner->Downed() || Runner->DownHP<=0) :
+        (Runner->HP<HealthAtUse || Runner->Armor<ArmorAtUse);
+    if (!PaceAllowed(*Runner,Applying) || bInterrupted ||
         (Wear(Applying) && !ShadyportMaps::AtMarket(GetWorld(),Runner->GetActorLocation())) ||
         (Applying==RepairKit && (!Car || ShadyportRepair::Distance(*Car,*Runner)>ShadyportRepair::Reach || !ShadyportRepair::CanRepair(*Car))))
     {
         InterruptUse(*Runner);
         return;
     }
-    HealthAtUse=Watched;
+    HealthAtUse=Runner->HP;
     ArmorAtUse=Runner->Armor;
     if (Now<ApplyEnd) return;
     const int32 Id=Applying;

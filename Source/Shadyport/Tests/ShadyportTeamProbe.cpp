@@ -156,6 +156,21 @@ void AShadyportPlayerController::Probe()
                         World->GetAuthGameMode<AShadyportGameMode>()->Fall(Member);
                     }
                 }
+                if (HasAuthority() && Arg==TEXT("hit-helper"))
+                {
+                    auto* Helper=Self->Patient ? Self : Peer;
+                    auto* Patient=Helper->Patient.Get();
+                    if (!Patient || Patient->Rescuer!=Helper || Helper->HP<=10) return;
+                    const double End=Patient->RescueEnd;
+                    const double PreviousReaction=Helper->ReactAt;
+                    Helper->ApplyEffectiveDamage(Helper->EffectiveHealth()-10,Helper->Armor);
+                    Helper->UseStart=0;
+                    Helper->React(FVector::RightVector);
+                    Helper->ForceNetUpdate();
+                    if (Helper->ReactAt==PreviousReaction && Helper->HurtAt>PreviousReaction &&
+                        Patient->Rescuer==Helper && Patient->RescueEnd==End)
+                        UE_LOG(LogTemp,Display,TEXT("REVIVE_HIT steady hp=%d"),Helper->HP);
+                }
                 if (Arg==TEXT("press")) Self->PressUse();
                 if (Arg==TEXT("release")) Self->ReleaseUseKey();
                 UE_LOG(LogTemp,Display,TEXT("REVIVE_NET %s squad=%d self=%d,%d,%d peer=%d,%d,%d linked=%d injecting=%d,%d range=%.0f"),

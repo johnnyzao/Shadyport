@@ -68,15 +68,24 @@ def run(single_syringe=False):
         observe(target + "-down", *states)
         chat.command(helper, "revivenet press")
         observe(target + "-help", *states, linked=1)
+        if args.hit_helper and target == "remote":
+            for hp in (40, 30):
+                chat.command(HOST, "revivenet hit-helper")
+                chat.wait_for(HOST, f"REVIVE_HIT steady hp={hp}", 3)
+                observe(f"hit-{hp}", f"{hp},0,0", down, linked=1)
+            final = ("30,0,0", revived)
         observe(target + "-up", *final)
         chat.command(helper, "revivenet release")
-    print("PASS both peers revived at 50 HP, no syringes on either player")
+    print("PASS both revives completed without syringes")
 
 
 if __name__ == "__main__":
     chat.parser.add_argument("--single-syringe", action="store_true")
+    chat.parser.add_argument("--hit-helper", action="store_true", help="Simulate two nonlethal hits during the second revive")
     chat.parser.add_argument("--training", action="store_true", help="Use the non-Alpha TestZone")
     args = chat.parser.parse_args()
+    if args.hit_helper and args.single_syringe:
+        chat.parser.error("--hit-helper requires the no-syringe scenario")
     if args.training and args.orbits:
         chat.parser.error("--orbits requires Alpha")
     args.alpha_room = args.orbits or (args.single_syringe and not args.training)

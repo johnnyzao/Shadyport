@@ -225,8 +225,9 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         Next(.3);
         return;
     case 8:
-        Check(P->Downed() && !P->Consuming && ShadyportTrade::Amount(PC->Wallet.Carry,ShadyportTrade::Syringe),
-            TEXT("damage_interrupts_syringe"),State(*P));
+        Check(P->Downed() && P->Consuming==ShadyportTrade::Syringe && PC->Applying==ShadyportTrade::Syringe &&
+            P->CarriesSyringe() && PC->ApplyEnd==P->ConsumeEnd,
+            TEXT("nonlethal_damage_keeps_syringe"),State(*P));
         Check(Mode.SquadInteract(B)==false || !P->Rescuer,TEXT("no_revive_outside_squad"),State(*P));
         Next(.1);
         return;
