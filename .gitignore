@@ -29,25 +29,35 @@ node_modules/
 # Personagens de rua: derivam do pacote licenciado do MetaHuman e ficam só neste PC
 /Content/Shadyport/Pessoas/Rua/
 /Content/Shadyport/People/Street/*
-# Raven is a normal asset of the game: see Assets/Characters/Models/Street/RavenRights.md
+# Raven and Hush are normal assets of the game: see RavenRights.md and HushRights.md in Assets/Characters/Models/Street
 !/Content/Shadyport/People/Street/SK_Model_F.uasset
+!/Content/Shadyport/People/Street/SK_Model_M.uasset
 !/Content/Shadyport/People/Street/Hair/
 /Content/Shadyport/People/Street/Hair/*
 !/Content/Shadyport/People/Street/Hair/SM_Groom_Raven_*.uasset
 !/Content/Shadyport/People/Street/Hair/SM_Raven*.uasset
 !/Content/Shadyport/People/Street/Hair/M_Raven_*.uasset
-/Content/Shadyport/People/Street/Hair/M_Raven_Locks.uasset
+!/Content/Shadyport/People/Street/Hair/SM_Hush*.uasset
+!/Content/Shadyport/People/Street/Hair/MI_Hush_Beard.uasset
 !/Content/Shadyport/People/Street/Hair/T_Hair_*.uasset
 !/Content/Shadyport/People/Street/Materials/
 /Content/Shadyport/People/Street/Materials/*
 !/Content/Shadyport/People/Street/Materials/M_Raven_*.uasset
+!/Content/Shadyport/People/Street/Materials/M_Hush_*.uasset
 !/Content/Shadyport/People/Street/Textures/
 /Content/Shadyport/People/Street/Textures/*
 !/Content/Shadyport/People/Street/Textures/T_Raven_*.uasset
+!/Content/Shadyport/People/Street/Textures/T_Hush_*.uasset
 !/Content/Shadyport/People/Street/Photos/
 /Content/Shadyport/People/Street/Photos/*
 !/Content/Shadyport/People/Street/Photos/Raven*.jpg
 !/Content/Shadyport/People/Street/Photos/PaletteRaven*.png
+!/Content/Shadyport/People/Street/Photos/Hush*.jpg
+!/Content/Shadyport/People/Street/Photos/PaletteHush*.png
+# No page shows these any more
+/Content/Shadyport/People/Street/Photos/HushSkin*.jpg
+/Content/Shadyport/People/Street/Photos/PaletteHushEyes.png
+/Content/Shadyport/People/Street/Photos/PaletteHushHair.png
 /Assets/Characters/Models/Street/fbx/
 /Assets/Characters/Models/Street/out/
 

@@ -19,7 +19,7 @@ The script reads SK_Street_M, retired on 24 December 2026, so point it at the bo
 
 ## Unreal proof
 
-Consult ShadyportStreet.cpp, ShadyportStreetRunner.cpp, ShadyportFitting.cpp and ShadyportWearPack.cpp in Source/Shadyport. Keep SK_Model_F, which is Raven herself, as the invisible leader of the poses and impacts. Use the existing following. Raven is a normal asset in /Game/Shadyport/People/Street and also works in the packaged game. Hush stays out of Git, so also test the absence of their content. Do not copy the female selection as the identifier of a new character.
+Consult ShadyportStreet.cpp, ShadyportStreetRunner.cpp, ShadyportFitting.cpp and ShadyportWearPack.cpp in Source/Shadyport. Keep SK_Model_F, which is Raven herself, as the invisible leader of the poses and impacts. Use the existing following. Raven is a normal asset in /Game/Shadyport/People/Street and also works in the packaged game. Hush is a normal asset too. Also test the absence of the files of each one. Do not copy the female selection as the identifier of a new character.
 
 The strap of Raven is its own piece, /Game/Shadyport/Equipment/Duffel/SK_Raven_Strap. Inferring the base from the _F suffix selected the male strap and caused 4.6 cm of penetration. Use the identity of the mesh. Measure shoulders, back and contact with the arm. Review Tests/duffel.py check, joint ranges and skin independently. Compare with the base before attributing regressions. Never run a generator that writes to Assets without checking the destination.
 

@@ -14,7 +14,9 @@
   "driver": "SK_Model_F",
   "defaultMale": true,
   "hair": "HushCrop",
-  "customization": "hair",
+  "customization": "modular",
+  "rights": "HushRights.md",
+  "distribution": "project-development",
   "layers": [],
   "outfit": [
     "Carbon quarter zip",

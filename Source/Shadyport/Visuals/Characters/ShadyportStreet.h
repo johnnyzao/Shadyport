@@ -6,7 +6,7 @@ class AActor;
 class USkeletalMeshComponent;
 
 // The two characters of the game, Hush and Raven: face, hair, beard, makeup, marks and tattoos.
-// The assets of Hush stay out of the public repository. Without them he is drawn as Raven.
+// A character without files on this PC is drawn as the other one.
 // Available() is false without any of the two.
 namespace ShadyportStreet
 {
