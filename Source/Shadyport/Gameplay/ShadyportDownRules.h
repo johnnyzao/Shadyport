@@ -21,10 +21,6 @@ namespace ShadyportDown
     constexpr float CrawlSpeed=110.f;
     constexpr int SquadSize=3;
 
-    // When health reaches zero: knocked if a squad mate still stands, or if the runner carries a syringe.
-    // Otherwise the runner is eliminated at once.
-    constexpr bool Knocks(bool bMateStanding,bool bSyringe) { return bMateStanding || bSyringe; }
-
     // Knock health lost per second of bleeding. Bleeding pauses while a revive or injection runs.
     constexpr double BleedRate=Health/BleedSeconds;
 

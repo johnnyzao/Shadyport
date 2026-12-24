@@ -100,7 +100,7 @@ void AShadyportCharacter::RecordKill(const AShadyportCharacter& Victim,const FSh
     auto* Killer=Credit.Killer.Get();
     auto* GS=Victim.GetWorld()->GetGameState<AShadyportGameState>();
     if (!Victim.HasAuthority() || !GS || !Killer || Killer==&Victim) return;
-    // A reliable, damage-free notification also covers bleed-out and squad wipes.
+    // A reliable, damage-free notification also covers bleed-out.
     // Only the credited player receives the badge and the kill cue.
     if (!Killer->IsBot()) Killer->ConfirmOpponent(true,Credit.bHead,0,0,false,Victim.WearsRaven());
     const auto NameOf=[](const AShadyportCharacter& Runner)->FString
@@ -276,7 +276,6 @@ void AShadyportGameMode::Eliminate(AShadyportCharacter* Victim,bool bArrest)
     Victim->StopRescue(false);
     Victim->ReturnAt=Victim->Clock()+(Block ? 3.5 : ShadyportRules::Respawn*.001);
     Victim->ForceNetUpdate();
-    CheckSquadWipe(Victim->SquadId());
 }
 void AShadyportCharacter::ResetView_Implementation(FVector Place)
 {

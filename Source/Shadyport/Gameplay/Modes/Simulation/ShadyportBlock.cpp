@@ -359,14 +359,25 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
     if (Shop.bLab)
     {
         if (!bPracticeBuilt && !Shop.Open() && ShadyportStreet::PracticeLooksReady()) BuildBots(GM,true);
-        if (auto* P=Visitor(World))
+        auto* P=Visitor(World);
+        if (P)
         {
             if (P->GetActorLocation().Z < -500) GM.ResetRunner(P);
             TendTown(GM,*P);
+        }
+        // Every training player owns a separate use timer and inventory.
+        for (auto It=World->GetPlayerControllerIterator();It;++It)
+        {
+            auto* Player=Cast<AShadyportPlayerController>(It->Get());
+            auto* Runner=Player ? Player->GetPawn<AShadyportCharacter>() : nullptr;
+            if (!Runner) continue;
+            Player->TradeTick(Runner);
+            Player->FieldTick(*Runner);
+        }
+        if (P)
+        {
             if (auto* PC=Cast<AShadyportPlayerController>(P->GetController()))
             {
-                PC->TradeTick(P);
-                PC->FieldTick(*P);
                 Shop.TickCarDraw(*PC,World->GetDeltaSeconds());
 #if !UE_BUILD_SHIPPING
                 static bool CheckingDraw=false;

@@ -46,10 +46,8 @@ public:
     // only a death or an explicit practice restart (bNewLife) begins a new life.
     void ResetRunner(AShadyportCharacter* Player,bool bNewLife=false);
     void Eliminate(AShadyportCharacter* Victim,bool bArrest=false);
-    // Health reached zero from damage: knocked when a squad mate stands or the runner carries a syringe.
+    // Lethal damage knocks every standing runner.
     void Fall(AShadyportCharacter* Victim);
-    // Knocked squad mates die when nobody in the squad stands any more.
-    void CheckSquadWipe(int32 Squad);
     bool SquadInteract(AShadyportCharacter* Player);
     void LeaveSquad(class AShadyportPlayerState* PS);
     int32 NextSquad=1;

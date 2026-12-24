@@ -14,7 +14,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
-// -ShadyportDownTest on the TestZone: knockdown, bleeding, revive, squad wipe, syringe, interruption and finish.
+// -ShadyportDownTest on the TestZone: knockdown, bleeding, revive, squad loss, syringe, interruption and finish.
 // Runs on the standalone server with the local player and two bots, then quits.
 namespace
 {
@@ -157,7 +157,14 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         P->HP=0;
         Mode.Fall(P);
         Mode.Eliminate(B);
-        Check(P->Out(),TEXT("last_standing_wipes_squad"),State(*P));
+        Check(P->Downed(),TEXT("last_mate_lost_keeps_knock"),State(*P));
+        Mode.LeaveSquad(PS);
+        Check(P->Downed(),TEXT("leaving_squad_keeps_knock"),State(*P));
+        P->StandUp(ShadyportDown::ReviveHealth);
+        P->HP=0;
+        Mode.Fall(P);
+        Check(!P->SquadId() && !P->CarriesSyringe() && P->Downed(),TEXT("solo_no_syringe_knocks"),State(*P));
+        P->DownHP=1;
         Next(.5);
         return;
     case 4:
@@ -307,7 +314,8 @@ void FShadyportDownTest::Tick(AShadyportGameMode& Mode)
         auto* L=Lent.Get();
         const auto* LS=L ? L->GetPlayerState<AShadyportPlayerState>() : nullptr;
         Check(LS && LS->Squad==0 && LS->GuildTag.IsEmpty() && PS->Squad==0,TEXT("admin_squad_bot_leaves"),Left);
-        P->Knock();
+        P->HP=0;
+        Mode.Fall(P);
         P->GiveUpInput(true);
         Check(P->UseStart>0 && P->Downed(),TEXT("give_up_started"),State(*P));
         P->GiveUpInput(false);
