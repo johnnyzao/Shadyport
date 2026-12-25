@@ -76,9 +76,14 @@ def build(event):
         {"embeds": cards[i : i + CARDS_PER_MESSAGE], "allowed_mentions": {"parse": []}}
         for i in range(0, len(cards), CARDS_PER_MESSAGE)
     ]
-    hidden = len(commits) - len(cards)
-    if hidden:
-        messages[0]["content"] = f"{hidden} earlier commits not shown: <{event['compare']}>"
+    if messages:
+        # One mention per push, so everyone who sees the channel gets a notification.
+        first = messages[0]
+        first["content"] = "@everyone"
+        first["allowed_mentions"] = {"parse": ["everyone"]}
+        hidden = len(commits) - len(cards)
+        if hidden:
+            first["content"] += f" {hidden} earlier commits not shown: <{event['compare']}>"
     return messages
 
 
