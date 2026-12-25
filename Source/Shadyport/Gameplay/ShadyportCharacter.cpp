@@ -1,4 +1,6 @@
 #include "ShadyportCharacter.h"
+#include "ShadyportBlockShop.h"
+#include "ShadyportBlock.h"
 #include "ShadyportArc.h"
 #include "ShadyportMaps.h"
 #include "Heists/Security/HeistSecurity.h"
@@ -11,12 +13,47 @@
 #include "ShadyportSfx.h"
 #include "ShadyportTradeRules.h"
 #include "ShadyportShipyard.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Engine/World.h"
+
+static bool FootSurfaceIsSand(const FShadyportBlockShop* Shop,const FVector& Position)
+{
+    const FVector At=Position-FShadyportBlock::Origin;
+    // The TestZone and quay are painted over a single shared collider.
+    return Shop && (Shop->bLab ? FMath::Abs(At.X)<11900 && FMath::Abs(At.Y)<6700 :
+        FMath::Abs(At.X)<3020 && FMath::Abs(At.Y-1370)<510);
+}
 
 void AShadyportCharacter::Landed(const FHitResult& Hit)
 {
-    const int32 Loss = HasAuthority() && OnFootNow() ? ShadyportImpact::Landing(GetVelocity().Z) : 0;
+    const bool bOnFoot=HasAuthority() && OnFootNow();
+    const double Vertical=GetVelocity().Z;
+    const int32 Loss=bOnFoot ? ShadyportImpact::Landing(Vertical) : 0;
+    constexpr double MinRemoteDropCm=15.;
+    const double Drop=FallOriginZ.IsSet() ? *FallOriginZ-Hit.ImpactPoint.Z : 0.;
+    FallOriginZ.Reset();
+    if (bOnFoot && Drop>=MinRemoteDropCm)
+        JumpLanding(GetActorLocation(),-Vertical);
+#if !UE_BUILD_SHIPPING
+    if (bOnFoot && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("ShadyportLandingProbe")))
+        UE_LOG(LogTemp,Display,TEXT("SHADYPORT_LANDING jumps=%d speed=%.1f z=%.1f drop=%.6f"),JumpCurrentCount,-Vertical,GetActorLocation().Z,Drop);
+#endif
     Super::Landed(Hit);
     ApplyImpactLoss(Loss);
+}
+
+void AShadyportCharacter::JumpLanding_Implementation(FVector_NetQuantize10 At,float FallSpeed)
+{
+    if (GetNetMode()==NM_DedicatedServer || (IsLocallyControlled() && !IsBot())) return;
+    const auto* Local=GetWorld()->GetFirstPlayerController();
+    const APawn* Listener=Local ? Local->GetPawn() : nullptr;
+    if (!Listener || Listener==this) return;
+    constexpr float Range=FShadyportFootAudio::SprintRange;
+    const float Distance=FVector::Dist(At,Listener->GetActorLocation());
+    if (Distance>=Range) return;
+    FShadyportArc::Emit(*this,EShadyportCue::Steps,At,Range);
+    FootAudio.RemoteLanding(*this,FallSpeed,FootSurfaceIsSand(FShadyportBlockShop::For(*this),At),Distance,Range);
 }
 
 void AShadyportCharacter::ApplyImpactLoss(int32 Loss)
@@ -72,8 +109,6 @@ bool AShadyportCharacter::ApplyArmorPlate()
 #if !UE_BUILD_SHIPPING
 #include "ShadyportDamageNet.h"
 #endif
-#include "ShadyportBlockShop.h"
-#include "ShadyportBlock.h"
 #include "ShadyportAccessories.h"
 #include "ShadyportCaldera.h"
 #include "ShadyportCity.h"
@@ -96,11 +131,8 @@ bool AShadyportCharacter::ApplyArmorPlate()
 #include "Components/StaticMeshComponent.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
-#include "GameFramework/CharacterMovementComponent.h"
-#include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
@@ -628,9 +660,27 @@ bool AShadyportCharacter::CanExitNoclip() const
         FCollisionQueryParams(SCENE_QUERY_STAT(NoclipExit),false,this),FCollisionResponseParams(WalkingResponses));
 }
 
+void AShadyportCharacter::NotifyJumpApex()
+{
+    if (HasAuthority() && FallOriginZ.IsSet())
+        FallOriginZ=FMath::Max(*FallOriginZ,GetCharacterMovement()->GetActorFeetLocation().Z);
+    Super::NotifyJumpApex();
+}
+
 void AShadyportCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode)
 {
     Super::OnMovementModeChanged(PreviousMode,PreviousCustomMode);
+    if (HasAuthority())
+    {
+        auto* Move=GetCharacterMovement();
+        FallOriginZ.Reset();
+        if (Move->IsFalling())
+        {
+            const bool FromGround=PreviousMode==MOVE_Walking || PreviousMode==MOVE_NavWalking;
+            FallOriginZ=Move->GetActorFeetLocation().Z-(FromGround ? GroundClearance : 0.);
+            if (Move->Velocity.Z>0.) Move->bNotifyApex=true;
+        }
+    }
     auto* Capsule=GetCapsuleComponent();
     if (GetCharacterMovement()->IsFlying() && PreviousMode!=MOVE_Flying)
     {
@@ -649,6 +699,10 @@ void AShadyportCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8
 void AShadyportCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    // Unreal clears CurrentFloor before entering falling mode. Exclude its walking gap from ledge height.
+    const auto* FloorMove=GetCharacterMovement();
+    if (HasAuthority() && FloorMove->IsMovingOnGround() && FloorMove->CurrentFloor.IsWalkableFloor())
+        GroundClearance=FloorMove->GetActorFeetLocation().Z-FloorMove->CurrentFloor.HitResult.ImpactPoint.Z;
     if (GetCharacterMovement()->IsFlying() && (HasAuthority() || IsLocallyControlled()) && CanExitNoclip())
         LastClearPosition=GetActorLocation();
     if (IsLocallyControlled() && GetNetMode()==NM_Standalone)
@@ -744,7 +798,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
-        // The footfalls of other players: heard, and shown by the visual sound effects over the same range.
+        // The remote range check gates both playback and HUD cues before either is dispatched.
         if (GetNetMode()!=NM_DedicatedServer && Present())
         {
             const double Pace=GetVelocity().Size2D();
@@ -772,7 +826,8 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
                 }
                 if (Grounded)
                 {
-                    FShadyportArc::Emit(*this,EShadyportCue::Steps,Here,Reach);
+                    if (!bIsCrouched)
+                        FShadyportArc::Emit(*this,EShadyportCue::Steps,Here,Reach);
                     FootAudio.UpdateRemote(*this,DeltaSeconds,Pace,bIsCrouched,GetMesh(),
                         FVector::Dist(Here,Listener->GetActorLocation()),Reach);
                 }
@@ -783,10 +838,7 @@ void AShadyportCharacter::Tick(float DeltaSeconds)
     }
     const auto* Shop=FShadyportBlockShop::For(*this);
     const FVector FootVelocity=GetVelocity();
-    const FVector At=GetActorLocation()-FShadyportBlock::Origin;
-    // The TestZone and quay are painted over a single shared collider.
-    const bool bSand=Shop && (Shop->bLab ? FMath::Abs(At.X)<11900 && FMath::Abs(At.Y)<6700 :
-        FMath::Abs(At.X)<3020 && FMath::Abs(At.Y-1370)<510);
+    const bool bSand=FootSurfaceIsSand(Shop,GetActorLocation());
     FootAudio.Update(this,DeltaSeconds,FootVelocity.Size2D(),FootVelocity.Z,
         GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,bSand,GetMesh());
     // Restore the purchased selection after a utility or a respawn.

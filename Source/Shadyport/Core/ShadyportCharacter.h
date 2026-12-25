@@ -76,6 +76,10 @@ public:
     UFUNCTION(NetMulticast,Reliable) void StopSweep();
     int32 VisiblePack=0;
     virtual void Landed(const FHitResult& Hit) override;
+    virtual void NotifyJumpApex() override;
+    double GroundClearance=0.;
+    TOptional<double> FallOriginZ;
+    UFUNCTION(NetMulticast,Unreliable) void JumpLanding(FVector_NetQuantize10 At,float FallSpeed);
     // Cars are floor like any other, never a base: a moving car drives out from under whoever stands on it.
     using ACharacter::SetBase;
     virtual void SetBase(FMovementBaseInterfaceData* Base,const FName Bone=NAME_None,bool bNotify=true) override;

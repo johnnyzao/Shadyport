@@ -29,6 +29,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/HUD.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "ShadyportBlock.h"
@@ -356,6 +357,19 @@ void AShadyportPlayerController::Probe()
             }
             if (Verb==TEXT("kit") && FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
             {
+                if (Arg.StartsWith(TEXT("fall ")) && HasAuthority() && IsLocalController() && GS->Block &&
+                    FParse::Param(FCommandLine::Get(),TEXT("ShadyportLandingProbe")))
+                {
+                    auto* Runner=Cast<AShadyportCharacter>(GetPawn());
+                    if (!Runner || !Runner->GetCharacterMovement()->IsMovingOnGround()) return;
+                    // Release from rest. Unreal handles gravity, collision and the landing callback.
+                    const float Height=FMath::Clamp(FCString::Atof(*Arg.Mid(5)),0.f,150.f);
+                    Runner->GetCharacterMovement()->StopMovementImmediately();
+                    Runner->SetActorLocation(Runner->GetActorLocation()+FVector(0,0,Height),true);
+                    Runner->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_DROP z=%.1f"),Runner->GetActorLocation().Z);
+                    return;
+                }
                 if (Arg.StartsWith(TEXT("reset")) && HasAuthority())
                 {
                     for(TActorIterator<AShadyportCloud> It(World);It;++It) It->Destroy();

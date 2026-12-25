@@ -54,12 +54,30 @@ static USoundAttenuation* FootSpace()
     return Space.Get();
 }
 
-void FShadyportFootAudio::UpdateRemote(const AActor& Runner,float Dt,float Speed,bool Quiet,
-    const USkeletalMeshComponent* Legs,float Distance,float Range)
+static float RemoteFootGain(float Distance,float Range)
 {
     // The player's own steps are a quiet bed. A step that gives someone away has to stand above it.
     constexpr float Presence=2.5f;
-    RemoteGain=Presence*FMath::Clamp(1.f-Distance/Range,0.f,1.f);
+    return Presence*FMath::Clamp(1.f-Distance/Range,0.f,1.f);
+}
+
+static float LandingScale(float Speed)
+{
+    return FMath::GetMappedRangeValueClamped(FVector2f(FShadyportFootAudio::LandingThreshold,850),FVector2f(.52f,.72f),Speed)/.72f;
+}
+
+void FShadyportFootAudio::RemoteLanding(const AActor& Runner,float Speed,bool Sand,float Distance,float Range)
+{
+    const TGuardValue<float> Gain(RemoteGain,RemoteFootGain(Distance,Range));
+    const TGuardValue<bool> Surface(OnSand,Sand);
+    if (RemoteGain>0.f) Play(&Runner,Land,LandingScale(Speed));
+    Lockout=.15f;
+}
+
+void FShadyportFootAudio::UpdateRemote(const AActor& Runner,float Dt,float Speed,bool Quiet,
+    const USkeletalMeshComponent* Legs,float Distance,float Range)
+{
+    RemoteGain=RemoteFootGain(Distance,Range);
     if (RemoteGain>0.f) Update(&Runner,Dt,Speed,0.f,true,Quiet,false,Legs);
     RemoteGain=0;
 }
@@ -120,9 +138,9 @@ void FShadyportFootAudio::Update(const UObject* Owner,float Dt,float Speed,float
     }
     else
     {
-        if (Started && !WasGrounded && FallSpeed>175.f)
+        if (Started && !WasGrounded && FallSpeed>LandingThreshold)
         {
-            Play(Owner,Land,FMath::GetMappedRangeValueClamped(FVector2f(175,850),FVector2f(.52f,.72f),FallSpeed)/.72f);
+            Play(Owner,Land,LandingScale(FallSpeed));
             Lockout=.15f;
         }
         FallSpeed=0;

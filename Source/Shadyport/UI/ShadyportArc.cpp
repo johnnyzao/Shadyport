@@ -9,10 +9,19 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "ImageUtils.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+#include "ShadyportFootAudio.h"
+#endif
 
 namespace
 {
     using ECue=EShadyportCue;
+    constexpr float VisualReach(ECue Type,float AudioReach)
+    {
+        if (Type==ECue::Steps) return AudioReach*2.f/3.f;
+        return AudioReach;
+    }
     constexpr float Period[]={.51f,1.35f,.74f,.41f,1.6f,1.6f,1.6f,1.6f,1.6f,
         1.6f,1.6f,1.6f,1.6f,1.6f};
     constexpr float Lifetime[]={.36f,.32f,.32f,.85f,1.35f,1.35f,1.35f,1.35f,1.35f,
@@ -26,9 +35,22 @@ namespace
     };
 }
 
-void FShadyportArc::Emit(const AActor& Actor, ECue Type, FVector At, float Reach)
+#if WITH_DEV_AUTOMATION_TESTS
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShadyportArcRangeTest,"Shadyport.HUD.SoundRange",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FShadyportArcRangeTest::RunTest(const FString&)
+{
+    TestEqual(TEXT("Crouched steps are local only"),FShadyportFootAudio::Reach(true,300.),0.f);
+    TestEqual(TEXT("Walk"),VisualReach(ECue::Steps,FShadyportFootAudio::Reach(false,340.)),800.f);
+    TestEqual(TEXT("Run"),VisualReach(ECue::Steps,FShadyportFootAudio::Reach(false,540.)),1200.f);
+    return true;
+}
+#endif
+
+void FShadyportArc::Emit(const AActor& Actor, ECue Type, FVector At, float AudioReach)
 {
     if (!ShadyportSettings::VisualSoundEffects()) return;
+    const float Reach=VisualReach(Type,AudioReach);
     UWorld* World=Actor.GetWorld();
     auto* PC=World->GetFirstPlayerController();
     auto* Player=PC ? Cast<AShadyportCharacter>(PC->GetPawn()) : nullptr;
