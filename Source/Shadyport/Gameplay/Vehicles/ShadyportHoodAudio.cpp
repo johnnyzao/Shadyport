@@ -1,11 +1,13 @@
+#include "ShadyportSfx.h"
 #include "Components/AudioComponent.h"
 #include "GameFramework/Actor.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWaveProcedural.h"
 
-void PlayHoodAudio(AActor* Car, bool bOpening)
+void PlayHoodAudio(AActor* Car, const FVector& Point, bool bOpening)
 {
     if (!IsValid(Car) || Car->GetNetMode() == NM_DedicatedServer) return;
 
@@ -24,8 +26,18 @@ void PlayHoodAudio(AActor* Car, bool bOpening)
     Wave->NumChannels = 2;
     Wave->Duration = Clip.Num() / (48000.f * 4.f);
     Wave->QueueAudio(Clip.GetData(), Clip.Num());
-    // The closing take is much hotter. At this level it matches the side door.
-    if (UAudioComponent* Audio = UGameplayStatics::SpawnSound2D(Car, Wave, bOpening ? 1.f : .2f))
+    ShadyportSfx::Route(Wave); // The Effects volume, like every other gesture.
+    // Full level for whoever is at the car, gone at 18 m like the boot always was.
+    auto* Space = NewObject<USoundAttenuation>(Wave);
+    Space->Attenuation.bSpatialize = true;
+    Space->Attenuation.bAttenuate = true;
+    Space->Attenuation.AttenuationShapeExtents = FVector(600.f, 0.f, 0.f);
+    Space->Attenuation.FalloffDistance = 1200.f;
+    Space->Attenuation.NonSpatializedRadiusStart = 600.f;
+    Space->Attenuation.NonSpatializedRadiusEnd = 200.f;
+    // Both sit at -20 dB after the game mix, like the armour plate. The closing take is much hotter.
+    if (UAudioComponent* Audio = UGameplayStatics::SpawnSoundAtLocation(
+        Car, Wave, Point, FRotator::ZeroRotator, bOpening ? .19f : .093f, 1.f, 0.f, Space))
     {
         // Procedural streams may keep playing silence after their queue drains.
         Audio->StopDelayed(Wave->Duration + 0.1f);

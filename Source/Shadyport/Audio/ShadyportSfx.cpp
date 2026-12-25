@@ -10,6 +10,7 @@
 #include "AudioMixerSubmix.h"
 #include "ShadyportSettings.h"
 #include "AudioThread.h"
+#include "Sound/SoundAttenuation.h"
 #include "Sound/SoundClass.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Misc/ConfigCacheIni.h"
@@ -268,6 +269,30 @@ namespace ShadyportSfx
         Sound->SoundClassObject=Class;
         if (Setting==E::Environment || Sound->IsLooping())
             Sound->VirtualizationMode=EVirtualizationMode::PlayWhenSilent;
+        // The layers of a few engines can fill all 32 voices. A shot must not lose its own.
+        if (Setting==E::Weapons) Sound->Priority=4.f;
+    }
+
+    USoundAttenuation* Direction(bool bFar)
+    {
+        static TStrongObjectPtr<USoundAttenuation> Spaces[2];
+        auto& Space=Spaces[bFar];
+        if (!Space.IsValid())
+        {
+            Space.Reset(NewObject<USoundAttenuation>(GetTransientPackage(),NAME_None,RF_Transient));
+            auto& Rules=Space->Attenuation;
+            Rules.bAttenuate=false;
+            Rules.bSpatialize=true;
+            // The camera sits behind the player, so what happens at the body stays centred.
+            Rules.NonSpatializedRadiusStart=600.f;
+            Rules.NonSpatializedRadiusEnd=200.f;
+            Rules.bAttenuateWithLPF=bFar;
+            Rules.LPFRadiusMin=4000.f;
+            Rules.LPFRadiusMax=15000.f;
+            Rules.LPFFrequencyAtMin=20000.f;
+            Rules.LPFFrequencyAtMax=4000.f;
+        }
+        return Space.Get();
     }
 
     USoundWave* HitConfirmation(bool bHead,bool bArmorHit,bool bArmorBreak)

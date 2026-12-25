@@ -1,5 +1,6 @@
 #include "ShadyportCaldera.h"
 #include "ShadyportArc.h"
+#include "ShadyportSfx.h"
 #include "ShadyportFpsRules.h"
 #include "ShadyportDownRules.h"
 #include "ShadyportKeys.h"
@@ -159,7 +160,7 @@ namespace
         {
             if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
                 UE_LOG(LogTemp,Display,TEXT("CALDERA_AUDIO %s %s level=%.3f"),*Emitter.GetName(),*S->GetName(),Level);
-            return UGameplayStatics::SpawnSoundAtLocation(&Emitter,S,Point,FRotator::ZeroRotator,Level);
+            return UGameplayStatics::SpawnSoundAtLocation(&Emitter,S,Point,FRotator::ZeroRotator,Level,1.f,0.f,ShadyportSfx::Direction());
         }
         return nullptr;
     }

@@ -52,7 +52,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Sound/SoundWave.h"
 
-void PlayHoodAudio(AActor* Car,bool bOpening);
+void PlayHoodAudio(AActor* Car,const FVector& Point,bool bOpening);
 
 namespace
 {
@@ -503,8 +503,8 @@ void AShadyportCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_
         if (Glazed)
             if (auto* Shards=ShadyportSfx::Load(TEXT("GT_Glass")))
                 UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,
-                    (.27f+.48f*ImpactStrength)*FMath::Min(1.f,(4500.f-Distance)/3500.f));
-        UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Point,Gain*(1.f-Distance/4500.f));
+                    (.27f+.48f*ImpactStrength)*FMath::Min(1.f,(4500.f-Distance)/3500.f),1.f,0.f,ShadyportSfx::Direction());
+        UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Point,Gain*(1.f-Distance/4500.f),1.f,0.f,ShadyportSfx::Direction());
     }
 }
 
@@ -1480,7 +1480,7 @@ void AShadyportCar::Tick(float Dt)
         {
             const FVector Point=Boot();
             const float Gain=FMath::Clamp(1.f-FVector::Distance(Listener->PlayerCameraManager->GetCameraLocation(),Point)/1800.f,0.f,1.f);
-            if (Gain>0.f) PlayHoodAudio(this,bRelease);
+            if (Gain>0.f) PlayHoodAudio(this,Point,bRelease);
         }
     }
     MoveFleetParts(Dt);
@@ -1564,11 +1564,12 @@ void AShadyportCar::Tick(float Dt)
         bAudioPowered=false;
         StartRemaining=0.f;
         MotorGears={};
-        for (auto* Voice : {Motor.Get(),IgnitionAudio.Get(),DriveAudio.Get(),
+        for (auto* Voice : {Motor.Get(),RoadAudio.Get(),SlipAudio.Get(),IgnitionAudio.Get(),DriveAudio.Get(),
             BassAudio.Get(),ExhaustAudio.Get(),IntakeAudio.Get(),ShiftAudio.Get()})
         {
             Voice->Stop();
-            Voice->SetSound(nullptr);
+            // The road and the skid sound the same in every car.
+            if (Voice!=RoadAudio && Voice!=SlipAudio) Voice->SetSound(nullptr);
             Voice->bAllowSpatialization=true;
             FSoundAttenuationSettings Spatial;
             Spatial.bSpatialize=true;

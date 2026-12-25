@@ -914,7 +914,7 @@ void AShadyportCharacter::RunnerImpact_Implementation(FVector_NetQuantize10 Poin
     const auto* Listener=PC ? PC->GetPawnOrSpectator() : nullptr;
     if (!Listener) return;
     const float Gain=1.05f*FMath::Clamp(1.f-float(FVector::Distance(Listener->GetActorLocation(),Point))/5000.f,0.f,1.f);
-    if (Gain>0.f) UGameplayStatics::PlaySoundAtLocation(this,PulpImpacts[Slot],Point,Gain);
+    if (Gain>0.f) UGameplayStatics::PlaySoundAtLocation(this,PulpImpacts[Slot],Point,Gain,1.f,0.f,ShadyportSfx::Direction());
 }
 
 // The approved take of the cycle, at its own speed: back and forward with the fore-end (ShadyportPump::Cue).
@@ -1023,17 +1023,20 @@ void AShadyportCharacter::RemotePulse_Implementation(const TArray<FVector_NetQua
     if (Local) return;
     RemoteAt=Clock();
     auto* PC=GetWorld()->GetFirstPlayerController();
-    const APawn* Listener=PC ? PC->GetPawn() : nullptr;
+    const APawn* Listener=PC ? PC->GetPawnOrSpectator() : nullptr;
     if (!Listener) return;
     const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
-    if (Distance>4900) return;
-    FShadyportArc::Emit(*this,EShadyportCue::Gunfire,GetActorLocation(),4900.f);
+    const float Muzzle=ShadyportAccessories::Gain(ActiveKit());
+    const float Reach=Muzzle<1.f ? ShadyportWeaponAudio::SilencedReach : ShadyportWeaponAudio::ShotReach;
+    if (Distance>=Reach) return;
+    FShadyportArc::Emit(*this,EShadyportCue::Gunfire,GetActorLocation(),Reach);
+    if (!ShadyportSfx::CanPlay(GetWorld())) return;
     const int32 Index=DesignIndex();
-    const float Gain=.7f*ShadyportAccessories::Gain(ActiveKit())*(1-Distance/5000)*Shipyard::Designs[Index].ShotGain;
+    const float Gain=.7f*Muzzle*ShadyportWeaponAudio::ShotLevel(Distance,Reach)*Shipyard::Designs[Index].ShotGain;
     if (auto* Cue=SnapTake(SnapShots,Index))
-        UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),Gain);
+        UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),Gain,1.f,0.f,ShadyportSfx::Direction(true));
     else if (ModelSounds.IsValidIndex(Index) && ModelSounds[Index])
-        UGameplayStatics::PlaySoundAtLocation(this,ModelSounds[Index],GetActorLocation(),Gain,FMath::FRandRange(.95f,1.02f));
+        UGameplayStatics::PlaySoundAtLocation(this,ModelSounds[Index],GetActorLocation(),Gain,FMath::FRandRange(.95f,1.02f),0.f,ShadyportSfx::Direction(true));
 }
 
 void AShadyportCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_NetQuantizeNormal Normal,uint8 Surface,bool bFixed,bool bCarPanel,bool bTyre,bool bLamp)

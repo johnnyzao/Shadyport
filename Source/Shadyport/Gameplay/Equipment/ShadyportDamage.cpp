@@ -314,8 +314,8 @@ void AShadyportCar::WreckBurst_Implementation()
     const float Gain=DistanceGain*(ImpactAge<.32f ? .62f : 1.f);
     if (Gain>0)
     {
-        if (CrashSound) UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Centre,Gain*.4f,.59f);
-        if (WreckSound) UGameplayStatics::PlaySoundAtLocation(this,WreckSound,Centre,Gain,1.f);
+        if (CrashSound) UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Centre,Gain*.4f,.59f,0.f,ShadyportSfx::Direction());
+        if (WreckSound) UGameplayStatics::PlaySoundAtLocation(this,WreckSound,Centre,Gain,1.f,0.f,ShadyportSfx::Direction());
     }
 }
 

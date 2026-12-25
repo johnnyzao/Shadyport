@@ -9,7 +9,8 @@ struct FShadyportFootAudio
     static constexpr int32 MaxTakes=10;
     static constexpr int32 Takes(ECue Cue) { return Cue<=Stop ? MaxTakes : 4; }
     // How far a footfall reaches. The visual sound effects show the same range.
-    static constexpr float Reach(bool Quiet,double Speed) { return Quiet ? 450.f : Speed>=540. ? 1800.f : 1200.f; }
+    // Crouched, only the player hears their own steps: nobody else hears or sees them.
+    static constexpr float Reach(bool Quiet,double Speed) { return Quiet ? 0.f : Speed>=540. ? 1800.f : 1200.f; }
     void Play(const UObject* Owner,ECue Cue,float GainScale=1.f);
     void Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,
         bool Sand,const class USkeletalMeshComponent* Legs);

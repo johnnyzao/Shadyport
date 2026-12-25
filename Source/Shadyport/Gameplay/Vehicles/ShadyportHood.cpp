@@ -8,7 +8,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 
-void PlayHoodAudio(AActor* Car,bool bOpening);
+void PlayHoodAudio(AActor* Car,const FVector& Point,bool bOpening);
 
 double AShadyportCar::RepairHeightOffset() const
 {
@@ -41,7 +41,7 @@ void AShadyportCar::UpdateHood(float Dt,bool Toggle,float Cycle)
     const float Previous=HoodPhase;
     HoodPhase=Cycle>=0 ? Cycle : FMath::Clamp(HoodPhase+((HoodOpen || bRepairHood) ? Dt/.95f : -Dt/.72f),0.f,1.f);
     if (HoodPhase==Previous) return;
-    if (Previous==0 || HoodPhase==0) PlayHoodAudio(this,Previous==0);
+    if (Previous==0 || HoodPhase==0) PlayHoodAudio(this,Bonnet->GetComponentLocation(),Previous==0);
     const FRotator Rotation(EngineEnd()*(HasDoorParts(FleetIndex()) ? 48. : 40.)*HoodPhase*HoodPhase*(3.-2.*HoodPhase),0,0);
     Bonnet->SetRelativeRotation(Rotation);
     const FVector Pivot=Bonnet->GetRelativeLocation();
