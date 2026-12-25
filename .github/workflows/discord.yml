@@ -14,10 +14,11 @@ jobs:
     timeout-minutes: 5
     steps:
       # Only the script is needed, never the game files.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
       - run: python3 .github/scripts/discord.py
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}

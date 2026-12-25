@@ -33,14 +33,29 @@ def split_message(message):
     return title, body
 
 
+def changed_files(sha):
+    """Count the files of a commit; the push event of an Action does not list them."""
+    api, repository = os.environ.get("GITHUB_API_URL"), os.environ.get("GITHUB_REPOSITORY")
+    if not (api and repository):
+        return ""
+    request = urllib.request.Request(
+        f"{api}/repos/{repository}/commits/{sha}?per_page=100",
+        headers={"Authorization": f"Bearer {os.environ.get('GITHUB_TOKEN', '')}"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            count = len(json.load(response).get("files", []))
+            more = "+" if 'rel="next"' in (response.headers.get("Link") or "") else ""
+    except (OSError, ValueError) as error:
+        print(f"::warning::No file count for {sha[:8]}: {error}")
+        return ""
+    return f"{count}{more} file{'' if count == 1 else 's'} changed"
+
+
 def card(commit, branch):
     title, body = split_message(commit["message"])
-    counts = [
-        f"{len(commit.get(key) or [])} {key}"
-        for key in ("added", "modified", "removed")
-        if commit.get(key)
-    ]
-    footer = " · ".join([branch, commit["id"][:8], *counts])
+    details = [branch, commit["id"][:8], changed_files(commit["id"])]
+    footer = " · ".join(filter(None, details))
     return {
         "title": cut(title, MAX_TITLE),
         "url": commit["url"],
