@@ -2019,7 +2019,7 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
     if (!bForce)
     {
         if (RideSeat==2) Car->bRearAccessLeft=ExitY<-1.;
-        if (FMath::Abs(ExitY)>1.) Car->UseSideDoor(RideSeat,Exit,true);
+        if (Free) Car->UseSideDoor(RideSeat,Exit,true);
     }
     if (bRollingExit) RecentExits().Add(this,{Car,GetWorld()->GetTimeSeconds()});
     RideSeat=0;

@@ -555,12 +555,13 @@ void AShadyportCar::MoveFleetParts(float Dt)
             if (Riders!=DoorRiders && Occupied[I]!=DoorOccupied[I])
             {
                 DoorTime[I]=1.f;
-                SoundSideDoor(!Left,true);
+                // Exit audio arrives with the server event, independently of seat replication.
+                if (Occupied[I]) SoundSideDoor(!Left,true);
             }
             DoorOccupied[I]=Occupied[I];
             const bool Moving=DoorTime[I]>0.f;
             DoorTime[I]=FMath::Max(0.f,DoorTime[I]-Dt);
-            if (Moving && DoorTime[I]==0.f) SoundSideDoor(!Left,false);
+            if (Moving && DoorTime[I]==0.f && Occupied[I]) SoundSideDoor(!Left,false);
             const float Swing=FMath::Sin(PI*DoorTime[I]);
             double& Leaf=Open[I==2 ? (Leaves==4 ? 2 : 0)+(Left ? 0 : 1) : I];
             Leaf=FMath::Max(Leaf,60.*Swing*Swing);

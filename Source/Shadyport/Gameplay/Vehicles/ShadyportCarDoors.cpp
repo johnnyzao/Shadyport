@@ -7,9 +7,9 @@
 
 void AShadyportCar::UseSideDoor(int32 Seat, const FVector& Position, bool bExit)
 {
-    if (!HasAuthority() || !HasScissorDoors(FleetVariant)) return;
+    if (!HasAuthority() || !(bExit ? IsFourWheeled(FleetVariant) : HasScissorDoors(FleetVariant))) return;
     const double Y = GetActorTransform().InverseTransformPosition(Position).Y;
-    const bool bRight = Y > 0.;
+    const bool bRight = FMath::Abs(Y) <= 1. ? Seat != 0 : Y > 0.;
     // Front seats use their own door, unless a blocked side sends the exit across the car.
     const bool bAcross = bExit && (Seat == 0 ? Y > 1. : Y < -1.);
     const uint8 Door = Seat < 2 && !bAcross ? uint8(Seat) : uint8(bRight ? 1 : 0);
@@ -27,8 +27,11 @@ void AShadyportCar::ExitHold(uint8 Seat,bool Start)
 
 void AShadyportCar::AnimateSideDoor_Implementation(uint8 Door, bool bExit, bool bPreparing, bool bCancel)
 {
-    if (Door >= 2 || !HasScissorDoors(FleetVariant) ||
-        GetNetMode() == NM_DedicatedServer || !FApp::CanEverRender()) return;
+    if (Door >= 2 || GetNetMode() == NM_DedicatedServer || !FApp::CanEverRender()) return;
+    // Signal the drop at the exit site, before the empty car can coast out of earshot.
+    // The reliable event also reaches observers who missed the occupied seat.
+    if (bExit && !bPreparing && !bCancel) SoundSideDoor(Door == 1, false);
+    if (!HasScissorDoors(FleetVariant)) return;
     auto& Motion = SideMotion[Door];
     if ((bPreparing && Motion.Preparing) || (bCancel && !Motion.Preparing)) return;
     Motion.Preparing=bPreparing;
@@ -49,7 +52,7 @@ void AShadyportCar::SoundSideDoor(bool bRight, bool bOpening)
     if (GetNetMode() == NM_DedicatedServer) return;
     const FVector Latch(-25., (bRight ? 1. : -1.) * CollisionExtent().Y, 0.);
     const FVector At = GetActorTransform().TransformPosition(Latch);
-    FShadyportArc::Emit(*this, EShadyportCue::Door, At, ShadyportDoorAudio::Reach);
+    FShadyportArc::Emit(*this, EShadyportCue::Door, At, ShadyportDoorAudio::Reach(bOpening));
     ShadyportDoorAudio::Play(GetWorld(), At, bOpening);
 }
 
@@ -98,7 +101,7 @@ void AShadyportCar::TickSideDoors(float Dt)
         Degrees[I] = Motion.Angle;
         Motion.bActive = U < 1.f;
         bMoving |= Motion.bActive;
-        if (!Motion.bActive) Closed |= 1 << I;
+        if (!Motion.bActive && !Motion.bExit) Closed |= 1 << I;
     }
     // The leaves are split at the front pillars. Their outward cant grows with the lift.
     if (FleetParts.Num() == 8)
