@@ -288,7 +288,7 @@ Development, two local processes, no added latency or loss. Account recovery wit
 
 Development 0.7.3 passed 19 interaction checks and the 12-model permission matrix on local TestZone peers. The guest owner travelled to Menu?Base. The host retained steering in a stationary Tartan Mulligan, dismounted, kept storage access, resisted reclamation, re-entered and called LeavePlay to verify removal. The server stayed online. Logs in `output/lugares-rede-i1mb505t`. A concurrent build replaced the module between launches. Both network checksums matched, but the DLLs differed (host SHA-256 `8811d9217c911f2382080791720ef8abeffdd2f493c0a485a94ded2986016af8`, guest `408a3596eead81d9141fccdbfe0ec0a8392a02058d1f21cdf0e97b3d1b06225c`).
 
-Run `python Tools/RunTest.py -n 2 -- Tests/seats_network.py --aim-pair --headless` for ownership checks alongside crosshair selection. The guest returns to the base while the host drives the guest's vehicle. The host parks, re-enters and invokes the normal departure handler.
+Run `python Tools/RunTest.py -n 2 -- Tests/seats_network.py --aim-pair --headless` for ownership checks alongside spatial proximity selection. The guest returns to the base while the host drives the guest's vehicle. The host parks, re-enters and invokes the normal departure handler.
 
 Development TestZone passed the ownership checks for all 12 garage models, including both motorcycles, and the 11 seat and interaction checks. Two local peers, no added latency or loss. The server exercised entry with a lockpick on every model. The client opened the Tartan Mulligan trunk and entered after ownership was cleared. Evidence in `output/lugares-rede-qm0iq842`, module SHA-256 `443AE20218AADFA4221C9B9BCAC8845DDF0198135BD983EB5D474429F5F434CA`.
 

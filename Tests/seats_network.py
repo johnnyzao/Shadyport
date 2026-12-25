@@ -26,7 +26,7 @@ parser.add_argument("--port", type=int, default=18533)
 parser.add_argument("--lag", type=int, default=0, help="Extra packet delay in ms on both machines.")
 parser.add_argument("--keep", help="Folder inside output/ for the captures.")
 parser.add_argument("--headless", action="store_true", help="Run the aim pair without rendering.")
-parser.add_argument("--aim-pair", action="store_true", help="Aim beyond a nearer owned car at a boot and a door.")
+parser.add_argument("--aim-pair", action="store_true", help="Check proximity selection beside an owned car.")
 parser.add_argument("--garage-return", action="store_true", help="Reconnect the owner in PortoGaia while a teammate drives.")
 args = parser.parse_args()
 if args.garage_return:
@@ -51,11 +51,11 @@ CLIENT = ["number_needs_picker", "picker_opens", "pointer_speed", "picker_closes
 
 
 if args.aim_pair:
-    HOST = ["locked_hatch", "locked_inventory", "far_boot", "pick_no_entry", "private_wheel", "owner_access", "far_driver"]
+    HOST = ["locked_hatch", "locked_inventory", "target_boot", "pick_no_entry", "private_wheel", "owner_access", "target_driver"]
     HOST += ["squad_hatch", "squad_passenger", "squad_driver", "squad_left"]
     HOST += ["owner_departure", "borrowed_parked", "borrowed_reentry", "borrower_return"]
     HOST += ["same_vehicle", "uninterrupted_driver"]
-    CLIENT = ["bumper_not_lid", "nearer_owned_car", "far_inventory", "far_ride"]
+    CLIENT = ["bumper_not_lid", "adjacent_owned_car", "target_inventory", "target_ride"]
     if args.garage_return:
         HOST = ["owner_departure", "same_vehicle", "uninterrupted_driver", "borrower_return"]
         CLIENT = []

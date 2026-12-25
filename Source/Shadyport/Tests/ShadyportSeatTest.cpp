@@ -331,7 +331,7 @@ namespace
         }
     }
 
-    // Two Tartan Mulligans. The guest owns the closer one in both layouts.
+    // Two Tartan Mulligans. The guest owns the neighbour. The target hull is closer in both layouts.
     void AimPair(UWorld& World,AShadyportPlayerController& PC,AShadyportCharacter& Me,double Now)
     {
         static TWeakObjectPtr<AShadyportCar> Closer;
@@ -339,7 +339,7 @@ namespace
         if (CityReturn && World.GetNetMode()==NM_Client) return;
         const FVector Spot=FShadyportBlock::Origin+FVector(2094,8175,73);
         const FVector Behind=Spot+FVector(-343,110,28),Beside=Spot+FVector(20,-195,28);
-        const FVector RearNeighbour=Spot+FVector(0,200,0),SideNeighbour=Spot+FVector(0,-375,0);
+        const FVector RearNeighbour=Spot+FVector(0,310,0),SideNeighbour=Spot+FVector(0,-450,0);
         const auto Next=[&]{ ++Stage; Since=Now; };
         if (Stage==99) return;
         if (!Since) Since=Now;
@@ -496,9 +496,9 @@ namespace
             }
             else if (Stage==1 && Car->bOpen)
             {
-                Verdict(!Guest->Ride && Guest->GetDistanceTo(Closer.Get())<Guest->GetDistanceTo(Car.Get()) &&
-                    FVector::Dist(Guest->GetActorLocation(),Closer->Boot())<FVector::Dist(Guest->GetActorLocation(),Car->Boot()),
-                    TEXT("far_boot"),*Guest);
+                Verdict(!Guest->Ride && Guest->GetDistanceTo(Closer.Get())>Guest->GetDistanceTo(Car.Get()) &&
+                    FVector::Dist(Guest->GetActorLocation(),Closer->Boot())>FVector::Dist(Guest->GetActorLocation(),Car->Boot()),
+                    TEXT("target_boot"),*Guest);
                 Next();
             }
             else if (Stage==2 && !Car->bOpen)
@@ -545,7 +545,7 @@ namespace
             }
             else if (Stage==4 && Guest->Ride)
             {
-                Verdict(Guest->Ride==Car.Get() && Car->Driver==Guest && !Car->bOpen,TEXT("far_driver"),*Guest);
+                Verdict(Guest->Ride==Car.Get() && Car->Driver==Guest && !Car->bOpen,TEXT("target_driver"),*Guest);
                 Next();
             }
             else if (Stage==5 && Age>3)
@@ -593,23 +593,25 @@ namespace
         {
             const FShadyportInteractionRay Ray(Me);
             const bool Rear=Stage==1;
-            const bool Correct=Me.GetDistanceTo(Closer.Get())<Me.GetDistanceTo(Car.Get()) &&
+            bool SelectedBoot=false;
+            const bool Correct=AShadyportCar::UnderCrosshair(Me,SelectedBoot)==Car.Get() && SelectedBoot==Rear &&
+                Me.GetDistanceTo(Closer.Get())>Me.GetDistanceTo(Car.Get()) &&
                 (Rear ? Ray.Score(Car->Boot(),FVector(34,66,24),Car->GetActorQuat())==DBL_MAX :
                     FMath::Abs(Ray.Direction.Z)<.01 && Ray.Origin.Z>Car->GetActorLocation().Z+Car->CollisionExtent().Z);
             UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s %s near=%.1f target=%.1f ray=%s"),Correct ? TEXT("ok") : TEXT("FAIL"),
-                Rear ? TEXT("bumper_not_lid") : TEXT("nearer_owned_car"),Me.GetDistanceTo(Closer.Get()),Me.GetDistanceTo(Car.Get()),*Ray.Direction.ToString());
+                Rear ? TEXT("bumper_not_lid") : TEXT("adjacent_owned_car"),Me.GetDistanceTo(Closer.Get()),Me.GetDistanceTo(Car.Get()),*Ray.Direction.ToString());
             Tap(EKeys::E);
             Next();
         }
         else if (Stage==2 && PC.FieldOpen() && Car->bOpen && Age>1.)
         {
-            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s far_inventory"),!Closer->bOpen && !Me.Ride ? TEXT("ok") : TEXT("FAIL"));
+            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s target_inventory"),!Closer->bOpen && !Me.Ride ? TEXT("ok") : TEXT("FAIL"));
             Tap(EKeys::Escape);
             Next();
         }
         else if (Stage==5 && Me.Ride)
         {
-            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s far_ride"),Me.Ride==Car.Get() && !PC.FieldOpen() ? TEXT("ok") : TEXT("FAIL"));
+            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s target_ride"),Me.Ride==Car.Get() && !PC.FieldOpen() ? TEXT("ok") : TEXT("FAIL"));
             Stage=99;
         }
     }
