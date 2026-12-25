@@ -36,6 +36,7 @@ Too short for locks. Paint them: a texture with pores, strand height, density an
 - `T` in the saved level says which locks are dark. It travels in the second value of `Tone`, **which the import flips**: read it as `1 - y`. `M_Raven_LocksTwo` keeps the dark part black and dyes the rest with `Color`.
 - Black needs its shine cut to about a fifth, or it turns into grey patches under a strong light.
 - A plait is three strips weaving round one path. Comb the hair into it in layers at clear heights, lift the plait a little in each lighter level so the hair does not swallow it, and close its end before the band.
+- Hair turns rigidly with the head. When she runs the chest leans and the head goes up to 30 degrees back from it, so anything hanging below the nape sinks into the back. The Boxer plaits stop at 154.6 cm for that reason. Check long cuts in the running poses of [poses.npz](../../shadyport-character/data/poses.npz) with the head tilted 10 to 30 degrees more, not only at rest.
 - A straight fringe needs wide locks cut short of the pointed end of the sheet (`vf` near .8). Pointed ends open slits over the forehead.
 - A lock running across others at the temple comes from a point too far forward on the top of the head. List the locks whose direction is nearly level there.
 
@@ -44,6 +45,7 @@ Too short for locks. Paint them: a texture with pores, strand height, density an
 A second hair colour in **fine threads**, on every cut made of locks. The user refused whole locks in the second colour.
 
 - The threads are noise along the painted strands inside the material, so they need no texture. Their density travels with the mesh: in the second value of `Tone` for Wolf, Swept back and High bun (read as `1 - y`), and in a third UV set, `Thread`, for Mullet and Boxer, where `Tone` already says which locks are dark. A new cut has to carry one of the two.
+- `recipes/thread_set.py` writes the `Thread` set on the exported FBX of a cut in two tones. Run it last.
 - `HasTips` 0 is the plain look. `Tips` is the colour. `M_Raven_LocksCalm` and `M_Raven_LocksTwo` have them. `M_Raven_Locks` does not. Hush uses it until a highlight is chosen, then `HushGroom` changes to `M_Raven_LocksCalm`. The density of his nine cuts is written in all four levels by `recipes/threads.py`, run on the finished FBX. Run it again after rebuilding one of his cuts, or its highlights disappear.
 - Far away the threads become an average colour, or they flicker.
 - Shaved cuts have none, and the Wardrobe hides the palette there (`RavenTipsAvailable`).
