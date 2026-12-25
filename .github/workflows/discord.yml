@@ -11,14 +11,18 @@ jobs:
   notify:
     if: ${{ !github.event.deleted }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 60
     steps:
       # Only the script is needed, never the game files.
       - uses: actions/checkout@v5
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
-      - run: python3 .github/scripts/discord.py
+      # Serves the open model that translates the commits. Without it the cards go out in English.
+      - run: docker run -d -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26
+        continue-on-error: true
+      - run: python3 -u .github/scripts/discord.py
         env:
+          MODEL: gemma4:12b
           GITHUB_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
