@@ -169,6 +169,7 @@ public:
     UPROPERTY(Replicated) int32 Armor = 0;
     mutable ShadyportRules::PlateDisplay LocalPlateDisplay;
     UPROPERTY(Replicated) uint8 PlateVest = 0;
+    int32 PlateRemainder = 0; // Server only, reset on vest replacement.
     UPROPERTY(Replicated) int32 KOs = 0;
     UPROPERTY(Replicated) double ReturnAt = 0;
     UPROPERTY(Replicated) double ShieldUntil = 0;

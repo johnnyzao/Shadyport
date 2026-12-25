@@ -174,13 +174,17 @@ namespace ShadyportRules
         }
     };
 
-    constexpr int ApplyPlate(int armor,int vest)
+    constexpr int ApplyPlate(int armor,int vest,int& plateCarry)
     {
         const int Maximum=PlateCapacity(vest);
         const int Capacity=VestPlates(vest);
         if (armor>=Maximum || Maximum==0) return armor;
-        const int Count=PlateCount(armor,vest);
-        return PlateBoundary(Count+1,Capacity);
+        // Carry the signed rounding error in fractions of a point. Damage is integral.
+        const int Units=Maximum+(armor>0 ? plateCarry : 0);
+        const int Gain=(Units+Capacity/2)/Capacity;
+        const int Result=armor+Gain;
+        plateCarry=Result>=Maximum ? 0 : Units-Gain*Capacity;
+        return Result>=Maximum ? Maximum : Result;
     }
 
     constexpr double PlateSeconds=2.0;

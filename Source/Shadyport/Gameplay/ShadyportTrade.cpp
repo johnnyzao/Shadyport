@@ -15,6 +15,9 @@
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "ShadyportPort.h"
+#if !UE_BUILD_SHIPPING
+#include "../Tests/ShadyportPlateDeadline.h"
+#endif
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/GameInstance.h"
@@ -319,7 +322,13 @@ void AShadyportGameMode::TradeStep()
             It->ClientAskBase();
         }
         if (!It->bHasBase || It->bVaultRejected) continue;
-        It->TradeTick(Runner);
+#if !UE_BUILD_SHIPPING
+        if (ShadyportPlateDeadline::Subject.Get()==Runner &&
+            GS && ShadyportPlateDeadline::Ready(**It,GS->GetServerWorldTimeSeconds()))
+            ShadyportPlateDeadline::Tick(**It,*Runner,GS->GetServerWorldTimeSeconds());
+        else
+#endif
+            It->TradeTick(Runner);
         It->FieldTick(*Runner);
         if (!It->bHasBase || It->bVaultRejected) continue;
         const FVector Here=Runner->GetActorLocation();

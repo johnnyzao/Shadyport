@@ -30,6 +30,19 @@ struct FShadyportConsumeTest
     {
         const auto* Member=R.GetPlayerState<AShadyportPlayerState>();
         if (R.IsBot() || !Member || Member->Profile!=ShadyportCity::Thief) return;
+        // Establish replication readiness independently of the first consumable gesture.
+        static const bool bDeadline=FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateDeadline"));
+        if (bDeadline && !R.HasAuthority())
+        {
+            static double NextReading=0.;
+            if (FPlatformTime::Seconds()>=NextReading)
+            {
+                NextReading=FPlatformTime::Seconds()+.1;
+                UE_LOG(LogTemp,Display,TEXT("PLATE_PEER vest=%d armor=%d applying=%d hp=%d hud=%d"),
+                    int32(R.PlateVest),int32(R.Armor),int32(R.Consuming),int32(R.HP),
+                    FMath::RoundToInt32(R.LocalPlateDisplay.Visible*10.f));
+            }
+        }
         // An Alpha room has two people on this side: follow the one using an item.
         static TWeakObjectPtr<AShadyportCharacter> Subject;
         if (R.Consuming) Subject=&R;
@@ -67,6 +80,30 @@ struct FShadyportConsumeTest
         static bool RemoteSeated=false;
         static bool Passed=true, Done=false;
         if (Done || R.IsBot()) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateRecoveryTest")))
+        {
+            if (!R.IsLocallyControlled() || R.GetNetMode()!=NM_Standalone) return;
+            Done=true;
+            for (int Vest=7;Vest<=10;++Vest)
+            {
+                const int Slots=11-Vest;
+                int Failures=0;
+                for (int Start=0;Start<=100;++Start)
+                {
+                    R.SetPlateVest(uint8(Vest),true);
+                    R.Armor=Start;
+                    for (int Used=1;Used<=Slots+1;++Used)
+                    {
+                        const bool CanApply=R.Armor<100;
+                        const int Expected=FMath::Min(100,Start+(100*Used+Slots/2)/Slots);
+                        if (R.ApplyArmorPlate()!=CanApply || R.Armor!=Expected) ++Failures;
+                    }
+                }
+                UE_LOG(LogTemp,Display,TEXT("PLATE_RECOVERY vest=%d starts=101 failures=%d"),Vest,Failures);
+            }
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
         // Standalone audio regression, used with -ShadyportConsumeTest -ShadyportSliceTest.
         if (R.GetNetMode()==NM_Standalone && R.IsLocallyControlled() && FParse::Param(FCommandLine::Get(),TEXT("ShadyportSliceTest")))
         {

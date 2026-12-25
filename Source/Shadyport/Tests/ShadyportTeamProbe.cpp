@@ -16,6 +16,8 @@
 #include "ShadyportAuthoring.h"
 #include "ShadyportTrade.h"
 #include "ShadyportTradeRules.h"
+#include "ShadyportFieldGrid.h"
+#include "ShadyportPlateDeadline.h"
 #include "ShadyportFieldProbe.h"
 #include "Heists/ShadyportHouse.h"
 #include "Heists/Security/HeistSecurity.h"
@@ -558,6 +560,38 @@ void AShadyportPlayerController::Probe()
                         if (Arg.StartsWith(TEXT("silk"))) It->StartLife(ShadyportCity::Raids[0]-FVector(145,0,-12),FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("watch"))) It->StartLife(ShadyportCity::Raids[1]-FVector(145,0,-12),FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("exchange"))) Put(**It,Quay,ShadyportCity::Exchange);
+                        if (Arg.StartsWith(TEXT("platekit ")) && FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateWatch")))
+                        {
+                            using namespace ShadyportTrade;
+                            auto* User=Cast<AShadyportPlayerController>(It->GetController());
+                            int32 VestId=0,Stock=0;
+                            if (!User || !User->FieldReady() || User->Applying ||
+                                !FParse::Value(*Arg,TEXT("vest="),VestId) || !ShadyportRules::VestPlates(VestId) ||
+                                !FParse::Value(*Arg,TEXT("stock="),Stock) || Stock<1 || Stock>Stack(Plate)) continue;
+                            User->Wallet.Owned|=(1<<Duffel4)|(1<<VestId);
+                            User->Wallet.Pack=Duffel4;
+                            User->Wallet.Carry=Unit(Plate)*Stock;
+                            User->UpdateMarketVest(**It,uint8(VestId),true);
+                            int32 InitialArmor=0;
+                            if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateDeadline")) &&
+                                FParse::Value(*Arg,TEXT("initial="),InitialArmor) && InitialArmor>0 && InitialArmor<100)
+                            {
+                                ShadyportPlateDeadline::Arm(**It,InitialArmor,Arg.Contains(TEXT("hitfirst")));
+                                if (Arg.Contains(TEXT("burst")))
+                                    if (auto* SourcePawn=Cast<AShadyportCharacter>(GetPawn()))
+                                        ShadyportPlateDeadline::ArmBurst(**It,*SourcePawn,
+                                            Arg.Contains(TEXT("middle")) ? 1. : Arg.Contains(TEXT("crossing")) ? .105 : 0.);
+                            }
+                            User->SyncFieldPack(**It);
+                            for (auto& Entry:User->FieldPack)
+                            {
+                                if (Entry.Kind!=Plate || !Entry.bPersonal) continue;
+                                User->FieldShortcuts[2]=Entry.Id;
+                                Entry.Cell=ShadyportFieldGrid::HotbarCell;
+                                break;
+                            }
+                            User->ForceNetUpdate();
+                        }
                         if (Arg==TEXT("platehit") && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
                         {
                             It->Armor=FMath::Max(0,It->Armor-20);
@@ -894,6 +928,10 @@ void AShadyportPlayerController::Probe()
         if (FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
         {
             int32 Boxes=0,Seen=0;
+            if (FParse::Param(FCommandLine::Get(),TEXT("ShadyportPlateWatch")))
+                UE_LOG(LogTemp,Display,TEXT("PLATE_STATE vest=%d armor=%d segments=%d stock=%d applying=%d down=%d"),
+                    int32(P->PlateVest),int32(P->Armor),P->Plates(),ShadyportFieldGrid::Units(FieldPack,ShadyportTrade::Plate),
+                    int32(P->Consuming),int32(P->Downed()));
             for (TActorIterator<AShadyportConsignment> It(World);It;++It) ++Boxes;
             for (TActorIterator<AShadyportCharacter> It(World);It;++It)
                 if (auto* Member=It->GetPlayerState<AShadyportPlayerState>(); Member && Member->Profile==ShadyportCity::Thief)

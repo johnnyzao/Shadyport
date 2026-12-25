@@ -270,7 +270,7 @@ All vests give up to 100 protection points, separate from health. The rarity det
 
 At the Tide House, equip the vest and buy plates in **Consumables**. Open the inventory with **B** and assign a plate to the quick bar. One tap on that number's key starts the application at once, without clicking. The same goes for the other consumables. The syringe is used when knocked, by holding Interact, even if it is only in the inventory. The application takes two seconds, even on the move or with the Mareta full. If you have little space, you can buy and apply one at a time.
 
-Each application completes the next segment. The rare Kevlar goes through 33, 67 and 100 points. If you have 60 points, the next plate takes you to 67. Damage consumes the protection first and the excess comes off health. If the application is interrupted or the vest is already full, you keep the plate. When you respawn or change vest, you start again with no protection.
+Each plate adds a fixed share of maximum protection, capped at 100. Uncommon adds 25, rare one third, epic 50 and legendary 100. Segments are visual only. Rare Kevlar carries rounding between applications on the equipped vest (0 to 33 to 67 to 100). A fresh application at 60 gives 93. Damage consumes the protection first and the excess comes off health. If the application is interrupted or the vest is already full, you keep the plate. When you respawn or change vest, you start again with no protection.
 
 The price of 180 credits is an initial test value. The [Bastilha](../Assets/Equipment/Bastilha/HANDOFF.md) is the approved model for the **Armor plate** item. All rarities use the same item, icon and model.
 

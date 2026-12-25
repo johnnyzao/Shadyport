@@ -1165,7 +1165,8 @@ extern "C" int RunTests()
     CHECK(DamageProfile::Round(8*Designs[2].At(HitZone::Upper)*Designs[2].Scale(30))==0);
     CHECK(Designs[3].Scale(500)==1.);
     CHECK(VestPlates(6)==0 && VestPlates(7)==4 && VestPlates(8)==3 && VestPlates(9)==2 && VestPlates(10)==1);
-    CHECK(VestPlates(0)==0 && ApplyPlate(0,0)==0);
+    int plateCarry=0;
+    CHECK(VestPlates(0)==0 && ApplyPlate(0,0,plateCarry)==0);
     for (int Vest=7;Vest<=10;++Vest)
     {
         const int Slots=VestPlates(Vest);
@@ -1174,7 +1175,7 @@ extern "C" int RunTests()
         {
             for (int Slot=0;Slot<Slots;++Slot)
                 CHECK(PlateFill(float(Value),Slot,Slots)==(Slot<Used ? 1.f : 0.f));
-            Value=ApplyPlate(Value,Vest);
+            Value=ApplyPlate(Value,Vest,plateCarry);
         }
         CHECK(Value==100);
     }
@@ -1202,11 +1203,11 @@ extern "C" int RunTests()
         CHECK(View.Trail==0 && View.Visible==0);
     }
     int Armor=0;
-    for (int I=0;I<4;++I) { Armor=ApplyPlate(Armor,7); CHECK(PlateCount(Armor,7)==I+1); }
-    CHECK(Armor==100 && ApplyPlate(Armor,7)==100);
-    Armor=ApplyPlate(0,8); CHECK(Armor==33 && PlateCount(Armor,8)==1);
-    Armor=ApplyPlate(Armor,8); CHECK(Armor==67 && PlateCount(Armor,8)==2);
-    Armor=ApplyPlate(Armor,8); CHECK(Armor==100 && PlateCount(Armor,8)==3);
+    for (int I=0;I<4;++I) { Armor=ApplyPlate(Armor,7,plateCarry); CHECK(PlateCount(Armor,7)==I+1); }
+    CHECK(Armor==100 && ApplyPlate(Armor,7,plateCarry)==100);
+    Armor=ApplyPlate(0,8,plateCarry); CHECK(Armor==33 && PlateCount(Armor,8)==1);
+    Armor=ApplyPlate(Armor,8,plateCarry); CHECK(Armor==67 && PlateCount(Armor,8)==2);
+    Armor=ApplyPlate(Armor,8,plateCarry); CHECK(Armor==100 && PlateCount(Armor,8)==3);
     Protection Protected{100,33};
     Protected=ApplyDamage(Protected,false,false,40);
     CHECK(Protected.HP==93 && Protected.Armor==0);

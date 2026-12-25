@@ -6,17 +6,17 @@ int main()
 {
     using namespace ShadyportRules;
     static_assert(PlateSeconds==2.);
-    constexpr int slots[]={4,4,3,2,1};
-    for (int v=6;v<=10;++v)
+    constexpr int slots[]={4,3,2,1};
+    for (int v=7;v<=10;++v)
     {
-        int armor=0;
-        for (int n=1;n<=slots[v-6];++n)
+        int armor=0,plateCarry=0;
+        for (int n=1;n<=slots[v-7];++n)
         {
-            armor=ApplyPlate(armor,v);
-            assert(armor==(100*n+slots[v-6]/2)/slots[v-6]);
+            armor=ApplyPlate(armor,v,plateCarry);
+            assert(armor==(100*n+slots[v-7]/2)/slots[v-7]);
             std::printf("%d %d %d\n",v,n,armor);
         }
-        assert(armor==100 && ApplyPlate(armor,v)==100);
+        assert(armor==100 && ApplyPlate(armor,v,plateCarry)==100);
     }
     float last=0;
     for (int ms=0;ms<=2000;++ms)

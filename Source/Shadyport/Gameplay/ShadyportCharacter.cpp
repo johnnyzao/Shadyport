@@ -55,6 +55,7 @@ void AShadyportCharacter::SetHealthAfterDamage(int32 Health,int32 Protection)
 
 void AShadyportCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
 {
+    if (bResetArmor || PlateVest!=Vest) PlateRemainder=0;
     PlateVest=Vest;
     if (bResetArmor || !ShadyportRules::VestPlates(PlateVest)) Armor=0;
     Armor=FMath::Clamp(Armor,0,ShadyportRules::PlateCapacity(PlateVest));
@@ -64,7 +65,7 @@ void AShadyportCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
 bool AShadyportCharacter::ApplyArmorPlate()
 {
     if (!HasAuthority() || !ShadyportRules::VestPlates(PlateVest) || Armor>=ShadyportRules::PlateCapacity(PlateVest)) return false;
-    Armor=ShadyportRules::ApplyPlate(Armor,PlateVest);
+    Armor=ShadyportRules::ApplyPlate(Armor,PlateVest,PlateRemainder);
     ForceNetUpdate();
     return true;
 }

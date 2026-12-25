@@ -214,16 +214,18 @@ def exercise():
             prepare(vest, stock)
             to_quay()
         for n, expected in enumerate(amounts):
+            if vest == 7 and n == 2:
+                expected = 90
             stock -= 1
             apply(vest, armor, expected, stock, f"colete-{vest}-gesto" if n == 0 else None)
             armor = expected
             if vest == 7 and n == 1:
-                # Losing protection also interrupts. The next plate completes the damaged segment.
+                # Losing protection also interrupts. The next plate adds 25 across the segment boundary.
                 armor = interrupt(vest, armor, 10, stock)
                 assert armor == 40
                 stock -= 1
-                apply(vest, armor, 50, stock)
-                armor = 50
+                apply(vest, armor, 65, stock)
+                armor = 65
         if vest == 10:
             press("bag")
             state("bag=1")
