@@ -15,6 +15,8 @@
 
 **Performance line · 23 December 2026.** The first look, a dark plate over the minimap, was rejected by the player the same day: only small letters, no plate, against the very top edge in the top right corner. This look was accepted by the player the same day. **Settings → Graphics → HUD and camera → Performance** has Off (default), FPS and Detailed. One line of 11 units with a thin dark edge on the letters. Detailed adds the 1% low of the last 1000 frames, the frame, game, render and GPU times and, in someone else's match, the ping and the packet loss. It updates twice per second, also shows in the menus and, when off, has no widget. The code is in `Source/Shadyport/UI/ShadyportPerformance.cpp`.
 
+**Driving · Minimal · 25 December 2026.** Chosen by the player as proposal 05 of five. It replaces the Drum driving gauge (the dark fade band and the revolver cylinder on the right). Right-aligned with the hotbar directly over the scene, with no dark band or box: on the left, the vehicle name or priority state (`Bag on board` in gold, `Trunk open`, `Passenger`) over a rounded 8-unit integrity bar matching the player's health bar (white, turning Alert Orange at `<= 40%`); on the right, a fixed speed column with `km/h` in Fog and the tabular speed in Salt White. Timed effects and the seat picker sit above this compact row. The code is in `Source/Shadyport/UI/ShadyportHazeHUD.cpp`.
+
 **Drum in the match · 16 December 2026.** Approved by the player and made with Claude, with express authorisation to dispense with Astra 6.3. The HUD, the shops and the admin inventory use the language of the [entry](Entry.md) and the [menu](Menu.md). This section prevails over the following ones on colours and shapes.
 
 ![HUD on foot in the Bay](Drum/HUD.jpg)
@@ -22,7 +24,7 @@
 - **Colour.** The gold `#FFC01A` is the focus: heading, objective, destination, active weapon and warnings. Signal Cyan is kept only for the vest plates and the shield. Orange is still danger.
 - **Objective.** The mode carries a golden bullet and the title uses the title typeface in capitals, over a dark band that fades out before the compass. The round minimap of this version was replaced by the column above.
 - **Weapon.** The drum turns one chamber per shot and fills during the reload. The large number is the current load. The name of the active weapon sits on a bullet in the shortcut.
-- **Driving.** The same drum shows the speed, with one chamber lit for every 25 km/h. Next to it are the car name and the integrity.
+- **Driving.** Replaced on 25 December 2026 by **Driving · Minimal** above.
 
   ![HUD while driving](Drum/Driving.jpg)
 

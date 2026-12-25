@@ -124,18 +124,6 @@ namespace ShadyportHUDCanvas
             }
         }
 
-        // Refined Haze: 0.46% of the 1600-unit design width.
-        void StatusBar(const FHaze& B,float X,float Y,float Width,float Percent,FLinearColor Color)
-        {
-            constexpr float Height=9.f;
-            const float Fill=Width*FMath::Clamp(Percent*.01f,0.f,1.f);
-            B.Panel(X-1.5f,Y-1.5f,Width+3,Height+3,Night.CopyWithNewOpacity(.7f),3);
-            B.Panel(X,Y,Width,Height,Paper.CopyWithNewOpacity(.24f),2);
-            B.Panel(X,Y,Fill,Height,Color,2);
-            // The brass end marks the level at a glance.
-            if (Fill>6) B.Box(X+Fill-4,Y,4,Height,Sand);
-        }
-
         // A separate trail per visible slot. Never carry damage across a roster change.
         struct FHealthTrail
         {
@@ -306,8 +294,8 @@ namespace ShadyportHUDCanvas
             const double Guard=P.ShieldUntil-P.Clock();
             // The bar's top edge (1600x900 reference: 22 margin, 18 key, 6 gap, 52 slot) on this canvas.
             const float Hud=ShadyportVideo::HudScale();
-            // In a car the speed gauge sits above the bar, so the effects move above it.
-            const float Bottom=H-98.f/Hud-18-(P.Ride ? 126 : 0),Size=44;
+            // In a car the minimal driving row sits above the bar, so the effects move above it.
+            const float Bottom=H-98.f/Hud-18-(P.Ride ? 56 : 0),Size=44;
             float Right=W-32.f/Hud;
             const auto Cell=[&](FLinearColor Color,double Left,double Span,TFunctionRef<void(float,float)> Icon)
             {
@@ -411,24 +399,31 @@ namespace ShadyportHUDCanvas
             }
             if (P.Ride)
             {
-                // The cylinder is the gauge: a chamber lights up for every 25 km/h.
+                // Approved Minimal driving HUD (proposal 05, 25 December 2026): single clean row directly over the
+                // scene, right-aligned with the hotbar, no dark band and no revolver cylinder.
+                const float Hud=ShadyportVideo::HudScale();
                 const float Kmh=FMath::Abs(P.Ride->DriverSpeed())*.036f;
-                const float Top=H-100.f/ShadyportVideo::HudScale()-16-118,R=48;
+                const float Right=W-32.f/Hud, Base=H-98.f/Hud-14.f;
                 const FDrum T{B};
-                B.Fade(W-470,Top,470,118,0,.78f,true);
-                uint32 Mask=0;
-                for (int32 I=0;I<FMath::Clamp(FMath::CeilToInt((Kmh-2)/25),0,ShadyportDrumMenu::Chambers);++I) Mask|=1u<<I;
-                const float X=W-34-R;
-                T.Wheel(X,Top+59,R,0,Mask);
-                const float Right=X-R-14;
-                B.Say(TEXT("km/h"),Right,Top+45,20,Haze,0,2);
-                B.SayTitle(FString::Printf(TEXT("%.0f"),Kmh),Right-T.Wide(TEXT("km/h"),20)-7,Top+36,52,Paper,0,2);
-                B.Say(GS.Cargo==P.Ride ? TEXT("Bag on board") : P.Ride->bOpen ? TEXT("Trunk open") :
-                    P.Ride->Driver!=&P ? TEXT("Passenger") : P.Ride->FleetName(),Right,Top+76,20,Paper,212,2);
-                StatusBar(B,Right-208,Top+96,208,P.Ride->Integrity,P.Ride->Integrity<=40 ? Alarm : Paper);
+                const float UnitW=T.Wide(TEXT("km/h"),18);
+                B.Say(TEXT("km/h"),Right,Base-9.f,18,Haze,0,2);
+                B.SayTitle(FString::Printf(TEXT("%.0f"),Kmh),Right-UnitW-6.f,Base-19.f,46,Paper,0,2);
+                // Fixed speed column so the vehicle label and integrity bar stay steady from 0 to 299 km/h.
+                const float InfoRight=Right-FMath::Max(128.f,UnitW+96.f)-16.f;
+                const float BarW=164.f, BarX=InfoRight-BarW, BarY=Base-8.f;
+                const bool bBag=GS.Cargo==P.Ride;
+                const FString Label=bBag ? TEXT("Bag on board") : P.Ride->bOpen ? TEXT("Trunk open") :
+                    P.Ride->Driver!=&P ? TEXT("Passenger") : P.Ride->FleetName();
+                B.Say(Label,InfoRight,BarY-16.f,18,bBag ? Sand : Paper,BarW+36.f,2);
+                const float Share=FMath::Clamp(P.Ride->Integrity*.01f,0.f,1.f);
+                const FLinearColor BarColor=P.Ride->Integrity<=40 ? Alarm : Paper;
+                B.Panel(BarX-1.5f,BarY-1.5f,BarW+3,11,Paint(0x081324,.8f),6);
+                B.Panel(BarX,BarY,BarW,8,Paint(0x102031),4);
+                if (Share>0.f) B.Panel(BarX,BarY,BarW*Share,8,BarColor,4);
                 // Leaves the row of effect icons free.
+                const float Top=Base-42.f;
                 if (ShadyportSeats::IsOpen(P))
-                    SeatPicker(B,P,W-34-ShadyportSeats::Width,Top-62-ShadyportSeats::Height(P.Ride->SeatCount()));
+                    SeatPicker(B,P,Right-ShadyportSeats::Width,Top-62-ShadyportSeats::Height(P.Ride->SeatCount()));
             }
             else if (P.HasCase() || PC.bParcel || PC.bCard)
             {
