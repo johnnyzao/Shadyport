@@ -889,9 +889,22 @@ int32 AShadyportPlayerController::FieldReserve(int32 Design) const
 int32 AShadyportPlayerController::TakeFieldAmmo(int32 Design,int32 Rounds)
 {
     if (!HasAuthority()) return 0;
+    ReloadReceipt.End=0;
+    auto* PlayerPawn=Cast<AShadyportCharacter>(GetPawn());
+    if (PlayerPawn && PlayerPawn->ReloadUntil>0 && PlayerPawn->DesignIndex()==Design &&
+        !ShadyportFps::LoadsByShell(Design) && !IsLocalController() && Rounds>0)
+    {
+        ReloadReceipt.Owner=PlayerPawn;
+        ReloadReceipt.End=PlayerPawn->ReloadUntil;
+        ReloadReceipt.Weapon=MagazineItem[PlayerPawn->bCompact ? 1 : 0];
+        ReloadReceipt.Loaded=PlayerPawn->Ammo();
+        ReloadReceipt.Pack=FieldPack;
+        ReloadReceipt.Pouch=FieldPouch;
+    }
     // The rounds at risk go first. The pouch only gives what the backpack does not have.
     int32 Taken=TakeUnits(FieldPack,AmmoOf(Design),Rounds);
     Taken+=TakeUnits(FieldPouch,AmmoOf(Design),Rounds-Taken);
+    ReloadReceipt.Taken=Taken;
     if (Taken) ForceNetUpdate();
     return Taken;
 }
@@ -1686,7 +1699,7 @@ int32 AShadyportPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8
     return ItemId;
 }
 
-void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
+void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId,double ObservedReloadEnd)
 {
     auto* Runner=Cast<AShadyportCharacter>(GetPawn());
     if (bVaultRejected || !bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->HasCase()) return;
@@ -1707,7 +1720,38 @@ void AShadyportPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     }
     if (IsWeapon(Item->Kind))
     {
-        if (FieldOwnsDesign(Item->Kind-WeaponBase)) Runner->SelectDesign(Item->Kind-WeaponBase,true);
+        if (FieldOwnsDesign(Item->Kind-WeaponBase))
+        {
+            const int32 From=Runner->DesignIndex();
+            const bool Sidearm=Runner->bCompact;
+            const bool WasReloading=Runner->ReloadUntil>0;
+            Runner->SelectDesign(Item->Kind-WeaponBase,true);
+            if (Runner->DesignIndex()==From) return;
+
+            // A reliable shortcut can arrive after the server filled the magazine.
+            // Match the exact replicated cycle once, only after an accepted swap.
+            auto& Receipt=ReloadReceipt;
+            const double End=Receipt.End;
+            Receipt.End=0;
+            int32& Loaded=Sidearm ? Runner->SpareCharge : Runner->Charge;
+            if (WasReloading || End<=0 || End!=ObservedReloadEnd || Runner->Clock()-End>1. ||
+                Receipt.Owner.Get()!=Runner || Receipt.Weapon==0 || Receipt.Weapon!=MagazineItem[Sidearm ? 1 : 0] ||
+                Receipt.Taken<=0 || Loaded!=Receipt.Loaded+Receipt.Taken) return;
+
+            // Replay the debit on copies. Never overwrite an intervening inventory change.
+            auto Pack=Receipt.Pack;
+            auto Pouch=Receipt.Pouch;
+            const int32 Spent=TakeUnits(Pack,AmmoOf(From),Receipt.Taken);
+            TakeUnits(Pouch,AmmoOf(From),Receipt.Taken-Spent);
+            if (Pack!=FieldPack || Pouch!=FieldPouch) return;
+            FieldPack=MoveTemp(Receipt.Pack);
+            FieldPouch=MoveTemp(Receipt.Pouch);
+            Loaded=Receipt.Loaded;
+            SyncMagazines(*Runner);
+            Runner->ForceNetUpdate();
+            ForceNetUpdate();
+            UE_LOG(LogTemp,Display,TEXT("Interrupted completed reload design=%d delay=%.3f"),From,Runner->Clock()-End);
+        }
         else if (FieldAuthorityMode) ClientFieldResult(FieldAuthorityRequest,ItemId,false);
         else CityNotice(TEXT("Equip the weapon before using it"),true);
         return;

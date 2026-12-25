@@ -1,5 +1,12 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$FeedRadius,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,58)][int]$From=0,[ValidateRange(0,8)][int]$KillWeapon=0)
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$FeedRadius,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,58)][int]$From=0,[ValidateRange(0,8)][int]$KillWeapon=0,[switch]$ReloadSwap,[switch]$ManualReloadSwap,[switch]$AllReloadSwaps,[switch]$PartialReloadSwap,
+    [ValidateRange(0,100)][int]$LossPct=0,[switch]$DelayReloadSwaps)
+if ($DelayReloadSwaps -and (!$AllReloadSwaps -or !$LossPct -or $PartialReloadSwap)) { throw 'Delayed swaps require all empty pairs with packet loss' }
+if ($PartialReloadSwap) {
+    $AllReloadSwaps=$true
+}
+if ($AllReloadSwaps) { $ReloadSwap=$true }
+if ($ManualReloadSwap) { $ReloadSwap=$true }
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Shadyport.uproject'
@@ -16,12 +23,19 @@ function Start-DamagePeer([string]$role,[string]$travel) {
     $options='-ShadyportDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($Vest) { $options+=" -ShadyportVestNet" }
+    if ($ReloadSwap) { $options+=' -ReloadSwapNet' }
+    if ($ManualReloadSwap) { $options+=' -ManualReloadSwap' }
+    if ($DelayReloadSwaps) { $options+=' -DelayReloadSwaps' }
+    if ($AllReloadSwaps) { $options+=' -AllReloadSwaps' }
+    if ($PartialReloadSwap) { $options+=' -PartialReloadSwap' }
     if ($From) { $options+=" -ShadyportNetFrom=$From" }
     if ($FeedRadius) { $options+=' -ShadyportFeedRadius' }
     if ($KillFeed) { $options+=" -ShadyportKillNet -KillWeapon=$KillWeapon" }
     if ($Bleed) { $options+=" -ShadyportKillBleed" }
     if ($Repair) { $options=$options.Replace('-ShadyportDamageNet','-ShadyportRepairNet') }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
+    if ($LossPct) { $options+=" -PktLoss=$LossPct" }
+    if ($LossPct -and $AllReloadSwaps -and !$PartialReloadSwap) { $options+=' -SwapLossCheck' }
     $arguments='"'+$project+'" '+$travel+' '+$options
     $jobs[$role]=& (Join-Path $PSScriptRoot '../Tools/Invoke-ShadyportEditor.ps1') -FilePath $exe -ArgumentList $arguments
 }
@@ -43,6 +57,44 @@ try {
     foreach ($role in $clients) {
         $profile=if ($role -eq 'second') {1} else {0}
         Start-DamagePeer $role ('127.0.0.1:'+$Port+'?Profile='+$profile+' -game -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=960 -ResY=540 -ExecCmds="t.MaxFPS 45"')
+    }
+    if ($ReloadSwap) {
+        $end=(Get-Date).AddSeconds(180)
+        if ($AllReloadSwaps) { $end=(Get-Date).AddSeconds(540) }
+        do {
+            Start-Sleep -Seconds 1
+            foreach ($role in $jobs.Keys) { if ($jobs[$role].HasExited) { throw "$role exited" } }
+            $events=@(Get-ChildItem -LiteralPath $dir -Filter '*.log' | Select-String 'SWAP_NET ' | ForEach-Object { $_.Line })
+            if ($events -match 'SWAP_NET FAIL' -or (Get-Date) -gt $end) { $events; throw 'Reload swap failed or timed out' }
+        } until (($events -match 'SWAP_NET PASS').Count -eq 3)
+        if ($AllReloadSwaps -and ($events -match 'SWAP_NET PASS .*pairs=28').Count -ne 3) { throw 'Incomplete weapon coverage' }
+        if ($AllReloadSwaps -and $LossPct -and ($events -match 'SWAP_NET packets .*lost=[1-9]').Count -ne 3) {
+            throw 'Missing packet loss evidence'
+        }
+        if ($PartialReloadSwap) {
+            if (($events -match 'SWAP_NET partial_key').Count -ne 28 -or
+                ($events -match 'SWAP_NET retained .*empty_only=0').Count -ne 84) { throw 'Incomplete partial magazine evidence' }
+        } elseif ($AllReloadSwaps -and $LossPct) {
+            if (($events -match 'SWAP_NET delivery').Count -ne 28 -or ($events -match 'SWAP_NET balance').Count -ne 56) {
+                throw 'Missing delivery or ammunition evidence'
+            }
+            if ($DelayReloadSwaps -and ($events -match 'SWAP_NET debited').Count -ne 28) { throw 'Missing delayed requests' }
+            if ($events -match 'SWAP_NET delivery .*late=1') { $events; throw 'Reload remained complete after switching' }
+        } elseif ($AllReloadSwaps) {
+            $auto=if ($ManualReloadSwap) {0} else {1}
+            if (($events -match "SWAP_NET restart .*auto=$auto ").Count -ne 84 -or
+                ($events -match 'SWAP_NET full case=').Count -ne 84 -or
+                ($events -match 'SWAP_NET return_key').Count -ne (28*(1-$auto))) { throw 'Incomplete return evidence' }
+        }
+        if ($ManualReloadSwap -and $PartialReloadSwap) {
+            if (($events -match 'SWAP_NET partial_return_key').Count -ne 28 -or
+                ($events -match 'SWAP_NET second_r .*empty_only=0').Count -ne 84) { throw 'Incomplete second R evidence' }
+        } elseif ($ManualReloadSwap -and $AllReloadSwaps) {
+            if (($events -match 'SWAP_NET manual case=\d+ auto=0 empty=1 key=R').Count -ne 28) { throw 'Missing manual reload requests' }
+        } elseif ($ManualReloadSwap -and (($events -match 'SWAP_NET manual_restart').Count -ne 3 -or
+            ($events -match 'SWAP_NET empty .*pressed_r=1').Count -ne 1)) { throw 'Manual reload evidence missing' }
+        $events
+        return
     }
     if ($FeedRadius) {
         $end=(Get-Date).AddSeconds(180)

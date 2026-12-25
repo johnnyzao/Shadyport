@@ -480,7 +480,8 @@ void AShadyportPlayerController::SelectFieldItem(int32 Id)
     }
     // Every supply is used at once, without a second click. The selected weapon stays selected and comes back after the use.
     if (Item && Item->Kind>ShadyportTrade::RepairKit && (Item->Kind<ShadyportTrade::Count || ShadyportTrade::TrialKit(Item->Kind)) && FieldOpen()) CloseFieldInventory();
-    ServerFieldUse(Id);
+    const auto* UserPawn=Cast<AShadyportCharacter>(GetPawn());
+    ServerFieldUse(Id,UserPawn && UserPawn->ReloadUntil>UserPawn->Clock() ? UserPawn->ReloadUntil : 0.);
 }
 
 void AShadyportPlayerController::PlayerTick(float DeltaTime)

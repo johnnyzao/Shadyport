@@ -202,7 +202,7 @@ public:
     // One press empties a shelf or a gold cart into the backpack.
     UFUNCTION(Server,Reliable) void ServerEmptyShelf(class AShadyportFieldCache* Shelf);
     UFUNCTION(Server,Reliable) void ServerFieldMove(int32 Request,int32 Item,uint8 Zone,int32 Cell);
-    UFUNCTION(Server,Reliable) void ServerFieldUse(int32 Item);
+    UFUNCTION(Server,Reliable) void ServerFieldUse(int32 Item,double ObservedReloadEnd=0.0);
     UFUNCTION(Client,Reliable) void ClientFieldAccess(int32 Request,uint8 Mode);
     ShadyportTrade::Goods Goods() const { return {Cloth,Watches}; }
     void CityReward(uint8 Job,int32 Sale=0,bool Bank=false);
@@ -271,6 +271,14 @@ private:
     bool bFieldReady=false;
     // Item whose rounds are in the primary pool and in the pistol pool of the character. Server only.
     int32 MagazineItem[2]={0,0};
+    // Server-only receipt for the last detachable magazine transfer.
+    struct FReloadReceipt
+    {
+        TWeakObjectPtr<AShadyportCharacter> Owner;
+        double End=0;
+        int32 Weapon=0,Loaded=0,Taken=0;
+        TArray<FShadyportFieldItem> Pack,Pouch;
+    } ReloadReceipt;
     UPROPERTY(Replicated)
     TArray<FShadyportFieldItem> FieldPack;
     UPROPERTY(Replicated)

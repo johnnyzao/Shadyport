@@ -219,7 +219,7 @@ void AShadyportCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
     // Choosing a weapon puts the utility away, ready or recharging, and always draws the weapon.
     const bool bStow=Utility!=0;
     const bool bSeat=Ride && !Out() && !bKnocked;
-    if (Choice>=Shipyard::Count || (!ShadyportWeaponAccess::CanPrepare(*this) && !(bSeat && Ride->IsMotorcycle())) || HasCase() || (!bStow && SwapLocked())) return;
+    if (Choice>=Shipyard::Count || (!ShadyportWeaponAccess::CanPrepare(*this) && !(bSeat && Ride->IsMotorcycle())) || HasCase() || (ReloadUntil && Choice==DesignIndex()) || (!bStow && SwapLocked())) return;
     if (bStow) ServerUtility_Implementation(0);
     else TickDrawClock(0.f);
     {

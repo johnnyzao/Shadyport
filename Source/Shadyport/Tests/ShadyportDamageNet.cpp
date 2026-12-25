@@ -1,4 +1,5 @@
 #include "ShadyportDamageNet.h"
+#include "Engine/NetConnection.h"
 #include "ShadyportShipyard.h"
 #include "ShadyportBlock.h"
 #include "ShadyportConnection.h"
@@ -31,6 +32,9 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "ShadyportDropNet.inl"
+#include "ShadyportFieldInventoryUI.h"
+#include "Engine/GameViewportClient.h"
+#include "InputKeyEventArgs.h"
 
 namespace
 {
@@ -539,6 +543,582 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
     const auto Has=[&](const TCHAR* Name){ return FPaths::FileExists(Path(Name)); };
     const auto Signal=[&](const TCHAR* Name){ FFileHelper::SaveStringToFile(TEXT("1"),*Path(Name)); };
     const auto* Role=Server ? TEXT("server") : Victim ? TEXT("victim") : TEXT("attacker");
+    if (FParse::Param(FCommandLine::Get(),TEXT("ReloadSwapNet")))
+    {
+        if (Runner.IsBot() || Phase==5) return;
+        auto* PC=Cast<AShadyportPlayerController>(Runner.GetController());
+        if (!PC) return;
+        auto* Gunner=&Runner;
+        if (Victim)
+        {
+            Gunner=nullptr;
+            for (TActorIterator<AShadyportCharacter> It(World);It;++It)
+                if (!It->IsBot() && It->GetPlayerState() && !It->East()) { Gunner=*It; break; }
+            if (!Gunner) return;
+            if (!Phase) { Signal(TEXT("observer")); Phase=1; }
+        }
+        static double End=0;
+        static int32 Stock=0;
+        const double Time=Gunner->Clock();
+        static const bool Manual=FParse::Param(FCommandLine::Get(),TEXT("ManualReloadSwap"));
+        static bool ReleaseR=false;
+        const auto ReloadKey=[&](EInputEvent Event)
+        {
+            PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                EKeys::R,Event,Event==IE_Pressed ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+            ReleaseR=Event==IE_Pressed;
+        };
+        if (ReleaseR) ReloadKey(IE_Released);
+        if (FParse::Param(FCommandLine::Get(),TEXT("AllReloadSwaps")))
+        {
+            // Both directions for every legal primary/sidearm pairing, SMGs first.
+            static const auto Pairs=[]()
+            {
+                TArray<FIntPoint> Result;
+                for (int32 Primary:{5,7,0,4,6,3,2})
+                    for (int32 Pistol:{1,8})
+                    {
+                        Result.Emplace(Pistol,Primary);
+                        Result.Emplace(Primary,Pistol);
+                    }
+                return Result;
+            }();
+            const int32 From=Pairs[Index].X,To=Pairs[Index].Y;
+            const bool Local=!Server && !Victim;
+            const bool FromPistol=Shipyard::IsPistol(From);
+            const int32 TargetRounds=ShadyportFps::Magazine(To);
+            static const int32 LagMs=[]{
+                int32 Delay=0;
+                FParse::Value(FCommandLine::Get(),TEXT("PktLag="),Delay);
+                return Delay;
+            }();
+            static double RequestedAt=0.;
+            static int32 TargetStock=0;
+            // Measure actual packet gaps over the cases, excluding connection setup.
+            const UNetConnection* Link=PC->GetNetConnection();
+            if (!Link) return;
+            static const int32 ReceivedAtStart=Link->InTotalPackets;
+            static const int32 LostAtStart=Link->InTotalPacketsLost;
+            const auto StockMarker=[&]()
+            {
+                return FString::Printf(TEXT("stock-%d-%d"),PC->FieldReserve(From),PC->FieldReserve(To));
+            };
+            static const bool Partial=FParse::Param(FCommandLine::Get(),TEXT("PartialReloadSwap"));
+            const bool LossCheck=!Partial && FParse::Param(FCommandLine::Get(),TEXT("SwapLossCheck"));
+            const bool Delayed=LossCheck && FParse::Param(FCommandLine::Get(),TEXT("DelayReloadSwaps"));
+            const bool ByShell=ShadyportFps::LoadsByShell(From);
+            static int32 PendingItem=0;
+            static int32 KeptAtSwitch=0;
+            constexpr bool EmptyOnly=false; // All weapons now support partial reloads, including the AWX.
+            const int32 Retained=Partial ? ShadyportFps::Magazine(From)/2 : 0;
+            const int32 Initial=Partial ? Retained : 1;
+            const auto Fail=[&](const TCHAR* Why)
+            {
+                UE_LOG(LogTemp,Error,TEXT("SWAP_NET FAIL case=%d role=%s phase=%d reason=%s model=%d ammo=%d"),
+                    Index,Role,Phase,Why,Gunner->DesignIndex(),Gunner->Ammo());
+                Phase=5;
+            };
+            if (!Phase)
+            {
+                if (Server)
+                {
+                    if (!Has(TEXT("observer"))) return;
+                    if (!PC->EquipTestZoneItem(Runner,To) || !PC->EquipTestZoneItem(Runner,From))
+                        return Fail(TEXT("loadout"));
+                    PC->RestockFieldAmmo();
+                    Stock=Runner.Reserve();
+                    TargetStock=PC->FieldReserve(To);
+                    if (Stock<=0) return Fail(TEXT("reserve"));
+                    Runner.Charge=FromPistol ? TargetRounds : Initial;
+                    Runner.SpareCharge=FromPistol ? Initial : TargetRounds;
+                    Runner.ForceNetUpdate();
+                }
+                Phase=1;
+            }
+            // After a hitch the client's estimate of server time can lead the actual draw clock.
+            if (Phase==1 && Server && !Has(TEXT("equipped")))
+            {
+                if (Time<Runner.EquipUntil+.1 || Time<Runner.ServerReady || Runner.ReloadUntil) return;
+                Signal(*StockMarker());
+                Signal(TEXT("equipped"));
+            }
+            if (Phase==1 && Local)
+            {
+                if (!Has(TEXT("equipped")) || !Has(*StockMarker()) || Runner.DesignIndex()!=From || Runner.Ammo()!=Initial ||
+                    !PC->FieldOwnsDesign(To) || Time<Runner.EquipUntil+.35 ||
+                    Time<Runner.NextAttempt+.2 || Runner.ReloadUntil) return;
+                Runner.bAutoReload=!Manual;
+                Stock=PC->FieldReserve(From);
+                TargetStock=PC->FieldReserve(To);
+                if (Partial)
+                {
+                    Signal(TEXT("pressed-r"));
+                    ReloadKey(IE_Pressed);
+                    UE_LOG(LogTemp,Display,TEXT("SWAP_NET partial_key case=%d key=R loaded=%d"),Index,Runner.Ammo());
+                }
+                else Runner.StartFire();
+                Since=Time;
+                Phase=2;
+                return;
+            }
+            if (EmptyOnly && Phase<=2)
+            {
+                if (!Has(TEXT("pressed-r"))) return;
+                if (Gunner->ReloadUntil) return Fail(TEXT("unexpected partial AWX reload"));
+                if (Local && Time-Since<1.5) return;
+                Phase=8;
+            }
+            if (Manual && Local && Phase==2 && !Has(TEXT("pressed-r")))
+            {
+                Runner.StopFire();
+                if (Runner.bAutoReload || Runner.ReloadUntil) return Fail(TEXT("unexpected auto reload"));
+                if (Time-Since>5.) return Fail(TEXT("last shot"));
+                if (Runner.Ammo()!=0 || Time-Since<.6) return;
+                Signal(TEXT("pressed-r"));
+                ReloadKey(IE_Pressed);
+                UE_LOG(LogTemp,Display,TEXT("SWAP_NET manual case=%d auto=0 empty=1 key=R"),Index);
+                return;
+            }
+            // A simulated proxy can miss the short-lived reload state under loss.
+            if (LossCheck && Victim && Phase==1 && Gunner->DesignIndex()==To && Has(TEXT("requested")))
+            {
+                UE_LOG(LogTemp,Display,TEXT("SWAP_NET observer_missed_reload case=%d"),Index);
+                End=Time;
+                Phase=3;
+            }
+            if (Phase<=2)
+            {
+                if (Local && Time-Since>5.) return Fail(TEXT("no reload"));
+                if (Gunner->DesignIndex()!=From || !Gunner->ReloadUntil) return;
+                if ((Manual || Partial) && !Has(TEXT("pressed-r"))) return Fail(TEXT("reload before R"));
+                End=Gunner->ReloadUntil;
+                Since=Time;
+                Phase=8;
+            }
+            if (Phase==8)
+            {
+                if (Local)
+                {
+                    // Allow for replication and the return trip of the shortcut request.
+                    const double Duration=ShadyportFps::ReloadSeconds(From);
+                    const double RoundTrip=FMath::Max(.002*LagMs,.001*PS->GetPingInMilliseconds());
+                    const double Pause=LagMs>0 ? FMath::Max(0.,.5*Duration-RoundTrip-.06) : .4*Duration;
+                    if ((Manual || Partial) && !EmptyOnly && Time-Since<Pause) return;
+                    Runner.StopFire();
+                    RequestedAt=FPlatformTime::Seconds();
+                    if (LossCheck) Signal(TEXT("requested"));
+                    const auto View=PC->FieldView();
+                    for (const auto& Item:View.Hotbar)
+                        if (Item.Cell==(FromPistol ? 0 : 1))
+                        {
+                            if (Delayed)
+                            {
+                                PendingItem=Item.Id;
+                                Phase=17;
+                                return;
+                            }
+                            else PC->SelectFieldItem(Item.Id);
+                            break;
+                        }
+                }
+                Phase=3;
+                return;
+            }
+            // Hold the original shortcut until the server transfers the magazine or first shell.
+            if (Phase==17)
+            {
+                if (!Has(TEXT("debited"))) return;
+                PC->ServerFieldUse(PendingItem,End);
+                Phase=3;
+                return;
+            }
+            if (Phase==3)
+            {
+                if (Gunner->DesignIndex()!=To)
+                {
+                    if (Server && Delayed && Gunner->Ammo()>0 && !Has(TEXT("debited")))
+                    {
+                        if (Time<End || Gunner->Ammo()!=(ByShell ? 1 : ShadyportFps::Magazine(From)) ||
+                            Gunner->Ammo()+PC->FieldReserve(From)!=Stock) return Fail(TEXT("unexpected debit"));
+                        UE_LOG(LogTemp,Display,TEXT("SWAP_NET debited case=%d loaded=%d reserve=%d"),Index,Gunner->Ammo(),PC->FieldReserve(From));
+                        Signal(TEXT("debited"));
+                    }
+                    if (EmptyOnly && Gunner->ReloadUntil) return Fail(TEXT("partial AWX reload"));
+                    if (Server && !EmptyOnly && !LossCheck && Time>=End) Fail(TEXT("missed reload"));
+                    if (Server && LossCheck && Time>End+6.) Fail(TEXT("switch not delivered"));
+                    return;
+                }
+                // A replicated deadline can outlive the cycle under packet loss. Record the
+                // first frame separately and require both clients to converge before proceeding.
+                if (Delayed && !Server)
+                {
+                    static double PendingClear=-1.;
+                    if (Gunner->ReloadUntil || Gunner->bReloadChain)
+                    {
+                        if (PendingClear<0.)
+                        {
+                            PendingClear=Time;
+                            UE_LOG(LogTemp,Display,TEXT("SWAP_NET pending case=%d role=%s remaining=%.3f chain=%d"),Index,Role,Gunner->ReloadUntil-Time,int(Gunner->bReloadChain));
+                        }
+                        if (Time-PendingClear>1.) return Fail(TEXT("client reload persisted"));
+                        return;
+                    }
+                    if (PendingClear>=0.)
+                        UE_LOG(LogTemp,Display,TEXT("SWAP_NET cleared case=%d role=%s seconds=%.3f"),Index,Role,Time-PendingClear);
+                    PendingClear=-1.;
+                }
+                if (Gunner->ReloadUntil || Gunner->bReloadChain || (Server && !LossCheck && ((!EmptyOnly && Time>=End) ||
+                    PC->FieldReserve(From)!=Stock || Time>=Runner.EquipUntil))) return Fail(TEXT("cancel"));
+                if (Server && LossCheck)
+                {
+                    KeptAtSwitch=FromPistol ? Runner.SpareCharge : Runner.Charge;
+                    if (Delayed && (!Has(TEXT("debited")) || Time<=End || (ByShell ? KeptAtSwitch<1 : KeptAtSwitch!=0)))
+                        return Fail(TEXT("delayed interruption"));
+                    if (KeptAtSwitch+PC->FieldReserve(From)!=Stock) return Fail(TEXT("switch balance"));
+                    const bool Late=KeptAtSwitch==ShadyportFps::Magazine(From);
+                    UE_LOG(LogTemp,Display,TEXT("SWAP_NET delivery case=%d late=%d retained=%d first_cycle_left=%.3f"),
+                        Index,int(Late),KeptAtSwitch,End-Time);
+                }
+                const double Progress=EmptyOnly ? 0. : 1.-(End-Time)/ShadyportFps::ReloadSeconds(From);
+                if (!Server && LagMs>0)
+                    UE_LOG(LogTemp,Display,TEXT("SWAP_NET latency case=%d role=%s ping_ms=%.1f switch_ms=%.1f"),
+                        Index,Role,PS->GetPingInMilliseconds(),Local ? 1000.*(FPlatformTime::Seconds()-RequestedAt) : -1.);
+                // The unloaded baseline targets the middle. Under lag the server must still
+                // accept the request strictly inside the original reload interval.
+                if (!LossCheck && !EmptyOnly && Server && !(Progress>0. && Progress<1.)) return Fail(TEXT("outside reload"));
+                if (!LagMs && (Manual || Partial) && !EmptyOnly && Server && (Progress<.35 || Progress>.75)) return Fail(TEXT("outside mid-reload"));
+                UE_LOG(LogTemp,Display,TEXT("SWAP_NET switch case=%d role=%s from=%s to=%s remaining=%.3f progress=%.3f"),
+                    Index,Role,Shipyard::Designs[From].Name,Shipyard::Designs[To].Name,EmptyOnly ? 0. : End-Time,Progress);
+                Phase=4;
+            }
+            if (Phase==4)
+            {
+                if (Server)
+                {
+                    if (Time<Runner.EquipUntil+.05 || Time<Runner.ServerReady) return;
+                    Signal(TEXT("drawn-target"));
+                }
+                if (Local)
+                {
+                    if (!Has(TEXT("drawn-target")) || Time<Runner.EquipUntil+.15 || Time<Runner.NextAttempt+.15) return;
+                    Runner.StartFire();
+                    Since=Time;
+                }
+                Phase=6;
+                return;
+            }
+            if (Phase==6)
+            {
+                if (Local)
+                {
+                    Runner.StopFire();
+                    if (Time-Since>5.) return Fail(TEXT("no shot"));
+                }
+                if (!Victim && Gunner->Ammo()==TargetRounds) return;
+                if (LossCheck)
+                {
+                    // Allow independent weapon and inventory updates to settle past the old deadline.
+                    Since=Time;
+                    Phase=16;
+                    return;
+                }
+                if (Gunner->DesignIndex()!=To || (!Victim && (Gunner->Ammo()!=TargetRounds-1 ||
+                    (FromPistol ? Gunner->SpareCharge : Gunner->Charge)!=Retained)) ||
+                    (!Victim && (PC->FieldReserve(From)!=Stock || PC->FieldReserve(To)!=TargetStock))) return Fail(TEXT("ammo"));
+                Signal(Role);
+                Phase=7;
+            }
+            if (Phase==16)
+            {
+                if (Time-Since<2.5) return;
+                if (Gunner->DesignIndex()!=To || Gunner->ReloadUntil) return Fail(TEXT("unstable switch"));
+                if (!Victim)
+                {
+                    const int32 Kept=FromPistol ? Gunner->SpareCharge : Gunner->Charge;
+                    const int32 Spare=PC->FieldReserve(From);
+                    const int32 OtherSpare=PC->FieldReserve(To);
+                    const int32 TotalBefore=Stock+Initial+TargetStock+TargetRounds;
+                    const int32 TotalAfter=Spare+Kept+OtherSpare+Gunner->Ammo();
+                    UE_LOG(LogTemp,Display,TEXT("SWAP_NET balance case=%d role=%s before=%d after=%d shots=2 kept=%d reserve=%d other=%d other_reserve=%d"),
+                        Index,Role,TotalBefore,TotalAfter,Kept,Spare,Gunner->Ammo(),OtherSpare);
+                    if (TotalBefore-TotalAfter!=2 || (Server && Kept!=KeptAtSwitch) || Kept+Spare!=Stock ||
+                        Gunner->Ammo()!=TargetRounds-1 || OtherSpare!=TargetStock) return Fail(TEXT("loss balance"));
+                }
+                Signal(Server ? TEXT("server-full") : Victim ? TEXT("observer-full") : TEXT("owner-full"));
+                Phase=11;
+            }
+            if (Phase==7)
+            {
+                if (!Has(TEXT("server")) || !Has(TEXT("attacker")) || !Has(TEXT("victim"))) return;
+                if (Local)
+                {
+                    if (Time<Runner.NextAttempt+.2) return;
+                    const auto View=PC->FieldView();
+                    for (const auto& Item:View.Hotbar)
+                        if (Item.Cell==(FromPistol ? 1 : 0)) { PC->SelectFieldItem(Item.Id); break; }
+                }
+                Since=Time;
+                Phase=Partial ? 12 : 9;
+            }
+            if (Phase==12)
+            {
+                if (Time-Since>12.) return Fail(TEXT("partial return timeout"));
+                if (Gunner->DesignIndex()!=From) return;
+                if (Gunner->ReloadUntil || Gunner->bReloadChain || (Local && Runner.bAutoReload==Manual) ||
+                    (!Victim && Gunner->Ammo()!=Retained) || (Server && PC->FieldReserve(From)!=Stock))
+                    return Fail(TEXT("partial magazine changed"));
+                if (Time-Gunner->EquipUntil<3.5) return;
+                UE_LOG(LogTemp,Display,TEXT("SWAP_NET retained case=%d role=%s empty_only=%d before=%d after=%d stock=%d left=%d wait=%.3f"),
+                    Index,Role,int(EmptyOnly),Retained,Victim ? -1 : Gunner->Ammo(),Server ? Stock : -1,
+                    Server ? PC->FieldReserve(From) : -1,Time-Gunner->EquipUntil);
+                if (Manual)
+                {
+                    if (Server || Victim) Signal(Server ? TEXT("server-retained") : TEXT("observer-retained"));
+                    Phase=13;
+                }
+                else
+                {
+                    Signal(Server ? TEXT("server-full") : Victim ? TEXT("observer-full") : TEXT("owner-full"));
+                    Phase=11;
+                }
+            }
+            if (Phase==13)
+            {
+                if (!Has(TEXT("return-r")))
+                {
+                    if (Gunner->ReloadUntil || (!Victim && Gunner->Ammo()!=Retained) ||
+                        (Server && PC->FieldReserve(From)!=Stock)) return Fail(TEXT("changed before second R"));
+                    if (!Local || !Has(TEXT("server-retained")) || !Has(TEXT("observer-retained"))) return;
+                    Signal(TEXT("return-r"));
+                    ReloadKey(IE_Pressed);
+                    UE_LOG(LogTemp,Display,TEXT("SWAP_NET partial_return_key case=%d key=R"),Index);
+                }
+                Since=Time;
+                Phase=14;
+            }
+            if (Phase==14 || Phase==15)
+            {
+                if (Gunner->DesignIndex()!=From || (Local && Runner.bAutoReload)) return Fail(TEXT("return state"));
+                if (Time-Since>7.) return Fail(TEXT("second R timeout"));
+                if (EmptyOnly)
+                {
+                    // The AWX refuses both presses while it has rounds left.
+                    if (Gunner->ReloadUntil) return Fail(TEXT("AWX accepted partial reload"));
+                    if (Time-Since<3.5) return;
+                }
+                else if (Phase==14)
+                {
+                    if (!Gunner->ReloadUntil) return;
+                    if (Gunner->ReloadUntil<=End || (!Victim && Gunner->Ammo()!=Retained))
+                        return Fail(TEXT("invalid second reload"));
+                    Phase=15;
+                    return;
+                }
+                if (Gunner->ReloadUntil) return;
+                const int32 Added=EmptyOnly ? 0 : ShadyportFps::LoadsByShell(From) ? 1 :
+                    ShadyportFps::Magazine(From)-Retained;
+                if ((!Victim && Gunner->Ammo()!=Retained+Added) || (Server && PC->FieldReserve(From)!=Stock-Added))
+                    return Fail(TEXT("second R ammunition"));
+                UE_LOG(LogTemp,Display,TEXT("SWAP_NET second_r case=%d role=%s model=%s empty_only=%d before=%d after=%d stock=%d left=%d"),
+                    Index,Role,Shipyard::Designs[From].Name,int(EmptyOnly),Retained,Victim ? -1 : Gunner->Ammo(),
+                    Server ? Stock : -1,Server ? PC->FieldReserve(From) : -1);
+                Signal(Server ? TEXT("server-full") : Victim ? TEXT("observer-full") : TEXT("owner-full"));
+                Phase=11;
+            }
+            if (Phase==9)
+            {
+                if (Time-Since>12.) return Fail(TEXT("return timeout"));
+                if (Gunner->DesignIndex()!=From) return;
+                if (Local && Runner.bAutoReload==Manual) return Fail(TEXT("settings changed"));
+                if ((!Victim && Gunner->Ammo()!=0) || (Server && PC->FieldReserve(From)!=Stock))
+                    return Fail(TEXT("ammo before restart"));
+                // Wait longer than even the full six-shell chain, then inject R on the owner only.
+                const double DrawAge=Time-Gunner->EquipUntil;
+                if (Manual && !Has(TEXT("return-r")))
+                {
+                    if (Gunner->ReloadUntil) return Fail(TEXT("unrequested reload on return"));
+                    if (DrawAge<3.5) return;
+                    if (Server || Victim)
+                    {
+                        const TCHAR* Ready=Server ? TEXT("server-empty") : TEXT("observer-empty");
+                        if (!Has(Ready)) Signal(Ready);
+                        return;
+                    }
+                    if (!Has(TEXT("server-empty")) || !Has(TEXT("observer-empty"))) return;
+                    Signal(TEXT("return-r"));
+                    ReloadKey(IE_Pressed);
+                    UE_LOG(LogTemp,Display,TEXT("SWAP_NET return_key case=%d key=R wait=%.3f"),Index,DrawAge);
+                    return;
+                }
+                if (!Gunner->ReloadUntil) return;
+                if (Gunner->ReloadUntil<=End || (Server && DrawAge<(Manual ? 3.5 : 0.)))
+                    return Fail(TEXT("invalid reload timing"));
+                UE_LOG(LogTemp,Display,TEXT("SWAP_NET restart case=%d role=%s auto=%d model=%s after_draw=%.3f"),
+                    Index,Role,int(!Manual),Shipyard::Designs[From].Name,DrawAge);
+                Since=Time;
+                Phase=10;
+            }
+            if (Phase==10)
+            {
+                if (Time-Since>8.) return Fail(TEXT("reload completion timeout"));
+                if (Gunner->ReloadUntil) return;
+                const int32 Full=ShadyportFps::Magazine(From);
+                // Owner-only inventory and magazine updates travel on different actor channels.
+                if (Local && PC->FieldReserve(From)!=Stock-Full) return;
+                if (Gunner->DesignIndex()!=From || (!Victim && Gunner->Ammo()!=Full) ||
+                    (Server && PC->FieldReserve(From)!=Stock-Full)) return Fail(TEXT("return ammo"));
+                if (!Victim)
+                {
+                    const int32 Other=FromPistol ? Gunner->Charge : Gunner->SpareCharge;
+                    const int32 BeforeTotal=Stock+Initial+TargetStock+TargetRounds;
+                    const int32 AfterTotal=PC->FieldReserve(From)+Gunner->Ammo()+PC->FieldReserve(To)+Other;
+                    if (Other!=TargetRounds-1 || PC->FieldReserve(To)!=TargetStock || BeforeTotal-AfterTotal!=2)
+                        return Fail(TEXT("two-shot balance"));
+                    UE_LOG(LogTemp,Display,TEXT("SWAP_NET balance case=%d role=%s before=%d after=%d shots=2"),
+                        Index,Role,BeforeTotal,AfterTotal);
+                }
+                UE_LOG(LogTemp,Display,TEXT("SWAP_NET full case=%d role=%s loaded=%d stock=%d left=%d"),
+                    Index,Role,Victim ? -1 : Gunner->Ammo(),Server ? Stock : -1,Server ? PC->FieldReserve(From) : -1);
+                Signal(Server ? TEXT("server-full") : Victim ? TEXT("observer-full") : TEXT("owner-full"));
+                Phase=11;
+            }
+            if (!Has(TEXT("server-full")) || !Has(TEXT("observer-full")) || !Has(TEXT("owner-full"))) return;
+            if (++Index==Pairs.Num())
+            {
+                UE_LOG(LogTemp,Display,TEXT("SWAP_NET packets role=%s received=%d lost=%d"),Role,
+                    Link->InTotalPackets-ReceivedAtStart,Link->InTotalPacketsLost-LostAtStart);
+                UE_LOG(LogTemp,Display,TEXT("SWAP_NET PASS role=%s pairs=%d"),Role,Index);
+                Phase=5;
+            }
+            else
+            {
+                Phase=0;
+                if (Victim) { Signal(TEXT("observer")); Phase=1; }
+            }
+            return;
+        }
+        static bool FirstPress=false;
+        if (!Phase && Server)
+        {
+            if (!Has(TEXT("observer")) || !PC->EquipTestZoneItem(Runner,5)) return;
+            PC->RestockFieldAmmo();
+            Stock=Runner.Reserve();
+            Runner.Charge=3;
+            Runner.SpareCharge=8;
+            Runner.ForceNetUpdate();
+            UE_LOG(LogTemp,Display,TEXT("SWAP_NET setup reserve=%d"),Stock);
+            Phase=1;
+        }
+        if (!Phase)
+        {
+            if (Runner.DesignIndex()!=5 || Runner.Charge!=3 || !PC->FieldReady() || Time<Runner.EquipUntil+.25) return;
+            Runner.bAutoReload=!Manual;
+            Runner.StartFire();
+            Phase=1;
+        }
+        if (Phase==1)
+        {
+            if (Manual && !Server && !Victim && !FirstPress && Runner.Charge==0)
+            {
+                Runner.StopFire();
+                FirstPress=true;
+                ReloadKey(IE_Pressed);
+            }
+            if (Gunner->DesignIndex()!=5 || Gunner->ReloadUntil<=Time) return;
+            End=Gunner->ReloadUntil;
+            UE_LOG(LogTemp,Display,TEXT("SWAP_NET reload role=%s remaining=%.3f"),Role,End-Time);
+            if (!Server && !Victim) Runner.StopFire();
+            Since=Time;
+            Phase=2;
+        }
+        if (Phase==2 && !Server && !Victim && Time-Since>.25)
+        {
+            const auto View=PC->FieldView();
+            for (const auto& Item:View.Hotbar)
+                if (Item.Cell==1) { PC->SelectFieldItem(Item.Id); break; }
+            Phase=3;
+        }
+        if (Phase<=3 && Gunner->DesignIndex()==1 && !Gunner->ReloadUntil)
+        {
+            const bool Valid=Time<End && Gunner->EquipUntil>Time && (Victim || Gunner->Charge==0);
+            UE_LOG(LogTemp,Display,TEXT("SWAP_NET %s role=%s remaining=%.3f draw=%.3f"),
+                Valid ? TEXT("switch") : TEXT("FAIL"),Role,End-Time,Gunner->EquipUntil-Time);
+            Phase=Valid ? 4 : 5;
+            return;
+        }
+        if (Phase==6)
+        {
+            if (!Server && !Victim)
+            {
+                if (!Has(TEXT("server-ready")) || !Has(TEXT("observer-ready"))) return;
+                // Return with the primary shortcut, without requesting a reload.
+                const auto View=PC->FieldView();
+                for (const auto& Item:View.Hotbar)
+                    if (Item.Cell==0) { PC->SelectFieldItem(Item.Id); break; }
+            }
+            Phase=Manual ? 9 : 7;
+        }
+        if (Phase==9)
+        {
+            if (Gunner->DesignIndex()!=5) return;
+            if (Gunner->ReloadUntil || (!Victim && Gunner->Charge!=0) ||
+                (Server && PC->FieldReserve(5)!=Stock) || (!Server && !Victim && Runner.bAutoReload))
+            {
+                UE_LOG(LogTemp,Error,TEXT("SWAP_NET FAIL unexpected reload role=%s"),Role);
+                Phase=5;
+                return;
+            }
+            if (Time-Gunner->EquipUntil<2.) return;
+            if (Server || Victim) Signal(Server ? TEXT("server-empty") : TEXT("observer-empty"));
+            else
+            {
+                if (!Has(TEXT("server-empty")) || !Has(TEXT("observer-empty"))) return;
+                Signal(TEXT("pressed-r"));
+                ReloadKey(IE_Pressed);
+            }
+            UE_LOG(LogTemp,Display,TEXT("SWAP_NET empty role=%s wait=%.3f pressed_r=%d"),Role,
+                Time-Gunner->EquipUntil,int(!Server && !Victim));
+            Phase=7;
+            return;
+        }
+        if (Phase==7)
+        {
+            if (Gunner->DesignIndex()!=5 || !Gunner->ReloadUntil) return;
+            const bool Fresh=(!Manual || Has(TEXT("pressed-r"))) && Gunner->ReloadUntil>End && (Victim || Gunner->Charge==0) &&
+                (!Server || (Time>=Gunner->EquipUntil && PC->FieldReserve(5)==Stock));
+            UE_LOG(LogTemp,Display,TEXT("SWAP_NET %s role=%s after_draw=%.3f remaining=%.3f"),
+                Fresh ? (Manual ? TEXT("manual_restart") : TEXT("auto_restart")) : TEXT("FAIL"),Role,Time-Gunner->EquipUntil,Gunner->ReloadUntil-Time);
+            Phase=Fresh ? 8 : 5;
+            return;
+        }
+        if (Phase==8)
+        {
+            if (Gunner->ReloadUntil) return;
+            const int32 Rounds=Gunner->Capacity();
+            const bool Full=Gunner->DesignIndex()==5 && (Victim || (Gunner->Charge==Rounds && Gunner->SpareCharge==7)) &&
+                (!Server || PC->FieldReserve(5)==Stock-Rounds);
+            UE_LOG(LogTemp,Display,TEXT("SWAP_NET %s role=%s primary=%d pistol=%d reserve=%d"),
+                Full ? TEXT("PASS") : TEXT("FAIL"),Role,Victim ? -1 : Gunner->Charge,
+                Victim ? -1 : Gunner->SpareCharge,Server ? PC->FieldReserve(5) : -1);
+            Phase=5;
+            return;
+        }
+        if (Phase!=4 || Time<Gunner->EquipUntil+.08) return;
+        if (!Server && !Victim && Runner.SpareCharge==8 && !Has(TEXT("trigger")))
+        {
+            Runner.StartFire();
+            Signal(TEXT("trigger"));
+        }
+        if (Time<End+.3 || (!Victim && Gunner->SpareCharge!=7)) return;
+        if (!Server && !Victim) Runner.StopFire();
+        const bool Ok=Gunner->DesignIndex()==1 && !Gunner->ReloadUntil && (Victim || !Gunner->Charge) &&
+            (!Server || (Stock>0 && PC->FieldReserve(5)==Stock));
+        UE_LOG(LogTemp,Display,TEXT("SWAP_NET %s role=%s primary=%d pistol=%d"),Ok ? TEXT("pistol") : TEXT("FAIL"),
+            Role,Victim ? -1 : Gunner->Charge,Victim ? -1 : Gunner->SpareCharge);
+        if (Ok && (Server || Victim)) Signal(Server ? TEXT("server-ready") : TEXT("observer-ready"));
+        Phase=Ok ? 6 : 5;
+        return;
+    }
     if (Phase && Now-Since>12.)
     {
         if (Server) UE_LOG(LogTemp,Error,TEXT("SHADYPORT_NET timeout ammo=%d ready=%.3f shield=%.3f"),

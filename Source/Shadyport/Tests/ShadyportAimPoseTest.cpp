@@ -139,6 +139,65 @@ struct FShadyportAimPoseTest
         }
     }
 
+    // Interrupt an automatic MX7 reload, a manual one and an R-880 shell chain.
+    static void CheckReloadSwap(AShadyportCharacter& R,AShadyportPlayerController& PC,double Now)
+    {
+        static int32 Case=0,Phase=0,Reserve=0;
+        static double At=0,Deadline=0;
+        static bool Ok=true;
+        if (Case>=3 || Now<At) return;
+        const int32 Model=Case==2 ? 2 : 5;
+        const int32 Loaded=Case==1 ? 3 : 0;
+        if (Phase==0)
+        {
+            if (!PC.FieldReady() && Now<5.) return;
+            R.StopFire();
+            Ok&=PC.EquipTestZoneItem(R,Model) && R.DesignIndex()==Model;
+            R.Charge=R.Capacity();
+            R.SpareCharge=8;
+            if (R.Reserve()<2)
+                Ok&=PC.BuyTestZoneAmmo(ShadyportFieldGrid::AmmoOf(Model)-ShadyportFieldGrid::AmmoBase);
+            At=Now+1.;
+            Phase=1;
+            return;
+        }
+        if (Phase==1)
+        {
+            R.bAutoReload=Case==0;
+            R.Charge=Loaded;
+            Reserve=R.Reserve();
+            if (Case!=0) R.Reload();
+            At=Now+(Case==0 ? .15 : .7);
+            Phase=2;
+            return;
+        }
+        const int32 Shells=Case==2 ? 1 : 0;
+        if (Phase==2)
+        {
+            Deadline=R.ReloadUntil;
+            R.SelectDesign(Model,true);
+            Ok&=Deadline>Now && R.ReloadUntil==Deadline && !R.bHolstered;
+            if (Case==1) R.Swap();
+            else R.SelectDesign(1,true);
+            Ok&=R.DesignIndex()==1 && !R.ReloadUntil && !R.bReloadChain && R.EquipUntil>Now;
+            UE_LOG(LogTemp,Display,TEXT("RELOAD_SWAP case=%d remaining=%.3f draw=%.3f ok=%d"),
+                Case,Deadline-Now,R.EquipUntil-Now,int(Ok));
+            R.bAutoReload=false;
+            At=FMath::Max(Deadline,R.EquipUntil)+.2;
+            Phase=3;
+            return;
+        }
+        Ok&=R.SpareCharge==8 && R.Charge==Loaded+Shells && !R.ReloadUntil;
+        R.SelectDesign(Model);
+        Ok&=R.DesignIndex()==Model && R.Reserve()==Reserve-Shells;
+        Phase=0;
+        if (++Case==3)
+        {
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_TEST %s reload swap"),Ok ? TEXT("PASS") : TEXT("FAIL"));
+            FPlatformMisc::RequestExit(false);
+        }
+    }
+
     // -ShadyportAimPoseTest -ShellTest: the R-880 from empty, half full and interrupted, then the AWX from empty and partial.
     static void CheckShells(AShadyportCharacter& Runner,APlayerController& PC,double Now)
     {
@@ -261,6 +320,7 @@ struct FShadyportAimPoseTest
         if (!PC || Step>Count) return;
         if (FParse::Param(FCommandLine::Get(),TEXT("RedrawTest"))) return CheckRedraw(Runner,*CastChecked<AShadyportPlayerController>(PC),Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("RecoilTest"))) return CheckRecoil(Runner,*PC,Now);
+        if (FParse::Param(FCommandLine::Get(),TEXT("ReloadSwapTest"))) return CheckReloadSwap(Runner,*CastChecked<AShadyportPlayerController>(PC),Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("ShellTest"))) return CheckShells(Runner,*PC,Now);
         // -AimLeft repeats every check over the left shoulder, with the mirrored left-handed hold.
         static const bool bLeft=FParse::Param(FCommandLine::Get(),TEXT("AimLeft"));
