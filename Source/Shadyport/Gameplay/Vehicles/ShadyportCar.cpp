@@ -1,4 +1,5 @@
 #include "ShadyportCar.h"
+#include "ShadyportFieldCache.h"
 #include "ShadyportArc.h"
 #include "../../Tests/ShadyportPoleTest.h"
 #include "../ShadyportInteraction.h"
@@ -230,6 +231,40 @@ void AShadyportCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
     DOREPLIFETIME(AShadyportCar,Pits);
     DOREPLIFETIME(AShadyportCar,bBurnt);
 }
+bool AShadyportCar::RetireDelivery(AShadyportCar* Replacement)
+{
+    if (!HasAuthority() || Driver || Seats() || HasRemainingRiders()) return false;
+    auto* World=GetWorld();
+    auto* Mode=World->GetAuthGameMode<AShadyportGameMode>();
+    if (!Mode) return false;
+
+    // The mission case has its own replicated actor state. Never copy its grid placeholder.
+    auto Items=FieldStock;
+    Items.RemoveAll([](const FShadyportFieldItem& Item){ return Item.Kind==ShadyportFieldGrid::Case; });
+    AShadyportFieldCache* Drop=nullptr;
+    if (!Items.IsEmpty())
+    {
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(TrunkDrop),false,this);
+        if (Replacement) Query.AddIgnoredActor(Replacement);
+        FVector Start=Boot();
+        Start.Z=GetActorLocation().Z+60.;
+        FHitResult Floor;
+        if (!World->LineTraceSingleByChannel(Floor,Start,Start-FVector(0,0,10000),ECC_WorldStatic,Query))
+            return false;
+        Drop=AShadyportFieldCache::Create(*World,AShadyportFieldCache::VehicleCargo,Floor.ImpactPoint,
+            FleetName(),MoveTemp(Items),FRotationMatrix::MakeFromZX(Floor.ImpactNormal,GetActorForwardVector()).Rotator());
+        if (!Drop) return false;
+    }
+    Mode->ReleaseCargo(this);
+    if (!Destroy())
+    {
+        if (Drop) Drop->Destroy();
+        return false;
+    }
+    FieldStock.Reset();
+    return true;
+}
+
 int32 AShadyportCar::Seats() const
 {
     int32 Count=0;
@@ -355,8 +390,49 @@ void AShadyportCar::Park()
     ResetMotion();
     ForceNetUpdate();
 }
+bool AShadyportCar::HasRemainingRiders() const
+{
+    return RemainingRiders.ContainsByPredicate([](const auto& Rider){ return Rider.IsValid(); });
+}
+
+void AShadyportCar::PlayerLeaving(AController* Exiting)
+{
+    if (!HasAuthority() || !Exiting) return;
+    RemainingRiders.RemoveAll([Exiting](const auto& Rider){ return !Rider.IsValid() || Rider.Get()==Exiting; });
+    if (GetOwner()!=Exiting) return;
+    if (const auto* PC=Cast<AShadyportPlayerController>(Exiting)) OwnerAccount=PC->GarageAccount;
+
+    // Capture only authorised occupants before LeaveSquad dissolves a two-player party.
+    // Controllers survive a respawn, but cannot confer this access on a new party.
+    for (TActorIterator<AShadyportCharacter> It(GetWorld());It;++It)
+        if (It->Ride==this && It->GetController() && It->GetController()!=Exiting && AllowsOccupant(**It))
+            RemainingRiders.AddUnique(It->GetController());
+    ReleaseGarageOwner();
+}
+
+bool AShadyportCar::RestoreGarageOwner(APlayerController& Buyer,const FString& Account)
+{
+    if (!HasAuthority() || !AwaitingGarageOwner() || OwnerAccount!=Account || GetOwner()) return false;
+    OwnerAccount.Reset();
+    bRemoveWhenVacant=false;
+    SetOwner(&Buyer);
+    ForceNetUpdate();
+    return true;
+}
+
+bool AShadyportCar::AllowsOccupant(const AShadyportCharacter& Runner) const
+{
+    if (Runner.GetController() && RemainingRiders.Contains(Runner.GetController())) return true;
+    if (bRemoveWhenVacant) return false;
+    const auto* Buyer=Cast<APlayerController>(GetOwner());
+    if (!Buyer || Buyer==Runner.GetController()) return true;
+    const auto* OwnerState=Buyer->GetPlayerState<AShadyportPlayerState>();
+    return OwnerState && OwnerState->Squad && OwnerState->Squad==Runner.SquadId();
+}
+
 void AShadyportCar::TakeWheel(AShadyportCharacter* NewDriver)
 {
+    if (NewDriver && !AllowsOccupant(*NewDriver)) return;
     BikePitchInput=0;
     AcceptedRoad=0;
     LastRoadReply=-1;
@@ -427,8 +503,8 @@ void AShadyportCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_
         if (Glazed)
             if (auto* Shards=ShadyportSfx::Load(TEXT("GT_Glass")))
                 UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,
-                    (.27f+.48f*ImpactStrength)*FMath::Min(1.f,(4500.f-Distance)/3500.f),1.f,0.f,ShadyportSfx::Direction());
-        UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Point,Gain*(1.f-Distance/4500.f),1.f,0.f,ShadyportSfx::Direction());
+                    (.27f+.48f*ImpactStrength)*FMath::Min(1.f,(4500.f-Distance)/3500.f));
+        UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Point,Gain*(1.f-Distance/4500.f));
     }
 }
 
@@ -990,7 +1066,7 @@ void AShadyportCar::Tick(float Dt)
     for (auto It=Struck.CreateIterator();It;++It)
         if (!It.Key().IsValid() || (It.Value()-=Dt)<=0.f) It.RemoveCurrent();
     const auto* GS=GetWorld()->GetGameState<AShadyportGameState>();
-    if (HasAuthority() && bRemoveWhenVacant && (!GS || GS->Cargo!=this) && Seats()==0)
+    if (HasAuthority() && bRemoveWhenVacant && !HasRemainingRiders() && (!GS || GS->Cargo!=this) && Seats()==0)
     {
         Destroy();
         return;
@@ -1815,6 +1891,8 @@ float AShadyportCharacter::CarHoldFraction() const
 }
 void AShadyportCharacter::CarHoldTick()
 {
+    // Both the owner and the rider can leave the squad while the seat is occupied.
+    if (HasAuthority() && Ride && !Ride->AllowsOccupant(*this)) Dismount(true);
     if (!ShadyportSeats::IsOpen(*this)) ShadyportSeats::Close(*this);
     if (GUseTap.Who==this)
     {
@@ -1849,7 +1927,7 @@ void AShadyportCharacter::ServerUseVehicle_Implementation(AShadyportCar* Car,FRo
         if (Ride) Ride->ExitHold(RideSeat,false);
         return;
     }
-    if (!CanBoard(*this,Car)) return;
+    if (!CanBoard(*this,Car) || !Car->AllowsOccupant(*this)) return;
     FHitResult Check;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(EnterCar),false,this);
     if (Car->GetOwner()==GetController())
@@ -1890,6 +1968,7 @@ void AShadyportCharacter::ServerHatch_Implementation(AShadyportCar* Target)
 {
     if (Target && (Ride || !IsValid(Target) || !Target->CanAccessBoot(*this))) return;
     AShadyportCar* Car=Ride ? Ride.Get() : Target;
+    if (Car && !Car->AllowsStorage(*this)) return;
     if (!Out() && Car && (!Car->IsMotorcycle() || (!Ride && !Car->Driver)) && Car->Running() && (!Ride || Car->Driver==this) && GetWorld()->GetGameState<AShadyportGameState>()->Cargo!=Car)
     { Car->bOpen=!Car->bOpen; Car->ForceNetUpdate(); }
 }
@@ -1978,7 +2057,7 @@ void AShadyportCharacter::Dismount(bool bForce,FRotator ExitView)
 }
 void AShadyportCharacter::ServerDrive_Implementation(int8 Throttle,int8 Steer,bool bBrake,int8 PitchInput)
 {
-    if (!Ride || !Ride->Running() || Ride->Driver!=this || Out()) return;
+    if (!Ride || !Ride->Running() || Ride->Driver!=this || Out() || !Ride->AllowsOccupant(*this)) return;
     Ride->Gas=GetWorld()->TimeSeconds<Ride->DriveReadyAt ? 0 : FMath::Clamp(int32(Throttle),-1,1);
     Ride->Turn=Ride->IsAirborne() ? 0 : FMath::Clamp(int32(Steer),-1,1);
     Ride->Brake=bBrake;

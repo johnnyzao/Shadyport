@@ -26,7 +26,7 @@ class AShadyportFieldCache : public AActor
 {
     GENERATED_BODY()
 public:
-    enum EKind : uint8 { House, Locker, Crate, Safe, Person };
+    enum EKind : uint8 { House, Locker, Crate, Safe, Person, VehicleCargo };
 
     AShadyportFieldCache();
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;

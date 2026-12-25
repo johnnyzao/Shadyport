@@ -115,7 +115,7 @@ void AShadyportFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
 
 void AShadyportFieldCache::OnRep_Kind()
 {
-    if (Kind==Person)
+    if (Kind==Person || Kind==VehicleCargo)
     {
         if (UStaticMesh* DropMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Duffel/SM_Duffel_Drop.SM_Duffel_Drop")))
         {
@@ -123,7 +123,7 @@ void AShadyportFieldCache::OnRep_Kind()
             Mesh->SetStaticMesh(DropMesh);
             Mesh->SetWorldScale3D(FVector(1.f));
             // BeginPlay and RepNotify can both run on the receiving client.
-            if (GetNetMode()!=NM_DedicatedServer && !FindComponentByClass<UInstancedStaticMeshComponent>())
+            if (Kind==Person && GetNetMode()!=NM_DedicatedServer && !FindComponentByClass<UInstancedStaticMeshComponent>())
             {
                 if (auto* Stack=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Shadyport/Equipment/Cash/SM_CashStack.SM_CashStack")))
                 {
@@ -221,7 +221,7 @@ void AShadyportFieldCache::BeginSearch()
         Total+=LootRules::WaitFor(RarityOf(Stock[I]))+(Step!=Last ? LootRules::Ready : 0.);
         Last=Step;
     }
-    Clock.Pace=LootRules::Pace(Total,Kind==Person);
+    Clock.Pace=LootRules::Pace(Total,Kind==Person || Kind==VehicleCargo);
     SearchPace=float(Clock.Pace);
 }
 
@@ -1103,6 +1103,7 @@ const TCHAR* AShadyportFieldCache::Label(EKind Type)
     case Locker: return TEXT("Locker");
     case Crate: return TEXT("Crate");
     case Safe: return TEXT("Safe");
+    case VehicleCargo: return TEXT("Trunk");
     case Person: return TEXT("Personal loot");
     }
     return TEXT("Loot");
@@ -1147,6 +1148,6 @@ AShadyportFieldCache* AShadyportFieldCache::Create(UWorld& World,EKind Type,cons
     Box->Title=Name;
     Box->Stock=MoveTemp(Contents);
     Box->FinishSpawning(Transform);
-    if (Type==Person) Box->SetLifeSpan(120.f);
+    if (Type==Person || Type==VehicleCargo) Box->SetLifeSpan(120.f);
     return Box;
 }

@@ -98,6 +98,10 @@ public:
     UFUNCTION(Server,Reliable) void ServerVaultResult(int32 Operation,bool Saved);
     void DeliverReservedPicks(AShadyportCharacter& Runner);
     TWeakObjectPtr<class AShadyportCar> GarageVehicle;
+    // Pinned on the server for this connection, even if social presence expires.
+    FString GarageAccount;
+    bool bAwaitingGarage=false;
+    int32 PendingGarageModel=INDEX_NONE,PendingGarageCoat=0;
     UPROPERTY(Replicated) int32 Cloth=0;
     UPROPERTY(Replicated) int32 Watches=0;
     UPROPERTY(Replicated) double SaleStart=-1;

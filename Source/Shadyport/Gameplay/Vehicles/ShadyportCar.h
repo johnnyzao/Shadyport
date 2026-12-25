@@ -130,7 +130,14 @@ public:
     double EngineEnd() const { return BootDistance<0. ? -1. : 1.; }
     FVector Home() const { return GarageHome.IsSet() ? GarageHome.GetValue() : FVector(-13500,(bEast ? 11500 : -11500)+590,73); }
     void SetGarageHome(const FVector& Location) { GarageHome=Location; }
+    bool RetireDelivery(AShadyportCar* Replacement=nullptr);
     void ReleaseGarageOwner();
+    void PlayerLeaving(AController* Exiting);
+    bool RestoreGarageOwner(APlayerController& Buyer,const FString& Account);
+    bool AwaitingGarageOwner() const { return bRemoveWhenVacant && !OwnerAccount.IsEmpty(); }
+    bool HasRemainingRiders() const;
+    bool AllowsOccupant(const AShadyportCharacter& Runner) const;
+    bool AllowsStorage(const AShadyportCharacter& Runner) const;
     static FVector FleetExtent(int32 Variant);
     void UpdateHood(float Dt, bool Toggle=false, float Cycle=-1.f);
     UPROPERTY(Replicated) bool bRepairHood=false;
@@ -379,6 +386,8 @@ private:
     bool ApplyFleetVariant(int32 Variant);
     bool FleetReady=false;
     bool bRemoveWhenVacant=false;
+    FString OwnerAccount;
+    TArray<TWeakObjectPtr<AController>> RemainingRiders;
     TOptional<FVector> GarageHome;
     ShadyportDriving::Motion DriveMotion;
     ShadyportRoad::State RoadState;

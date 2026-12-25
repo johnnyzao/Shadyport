@@ -37,6 +37,8 @@ public:
     double BankTimeout=0;
     virtual FString InitNewPlayer(APlayerController* PC,const FUniqueNetIdRepl& UniqueId,const FString& Options,const FString& Portal) override;
     void LeavePlay(AController* Exiting);
+    virtual void PostLogin(APlayerController* NewPlayer) override;
+    void ResolveGarageVisit(class AShadyportPlayerController& PC);
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void Logout(AController* Exiting) override;

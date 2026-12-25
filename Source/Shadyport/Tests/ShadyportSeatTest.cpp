@@ -1,12 +1,15 @@
 #include "Misc/DelayedAutoRegister.h"
 #if !UE_BUILD_SHIPPING
 #include "ShadyportSeats.h"
+#include "Heists/HouseRules.h"
 #include "ShadyportBlock.h"
 #include "ShadyportInteraction.h"
 #include "ShadyportCar.h"
 #include "ShadyportCharacter.h"
 #include "ShadyportConnection.h"
 #include "ShadyportGameState.h"
+#include "ShadyportGameMode.h"
+#include "ShadyportPlayerState.h"
 #include "ShadyportTradeRules.h"
 #include "ShadyportFieldInventoryUI.h"
 #include "ShadyportKeys.h"
@@ -332,6 +335,8 @@ namespace
     void AimPair(UWorld& World,AShadyportPlayerController& PC,AShadyportCharacter& Me,double Now)
     {
         static TWeakObjectPtr<AShadyportCar> Closer;
+        const bool CityReturn=FParse::Param(FCommandLine::Get(),TEXT("GarageReturnPair"));
+        if (CityReturn && World.GetNetMode()==NM_Client) return;
         const FVector Spot=FShadyportBlock::Origin+FVector(2094,8175,73);
         const FVector Behind=Spot+FVector(-343,110,28),Beside=Spot+FVector(20,-195,28);
         const FVector RearNeighbour=Spot+FVector(0,200,0),SideNeighbour=Spot+FVector(0,-375,0);
@@ -341,11 +346,98 @@ namespace
         const double Age=Now-Since;
         if (World.GetNetMode()!=NM_Client)
         {
+            if (Stage>=6)
+            {
+                if (Stage==6)
+                {
+                    if (Closer.IsValid() && Closer->GetOwner() && Age<30.) return;
+                    if (!Closer.IsValid() || !Closer->HasRemainingRiders())
+                    {
+                        UE_LOG(LogTemp,Display,TEXT("SEAT_TEST FAIL owner_departure"));
+                        UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done"));
+                        Stage=99;
+                        return;
+                    }
+                    Next();
+                }
+                else if (Stage==7 && Age>1.)
+                {
+                    Me.ServerDrive_Implementation(0,1,false,0);
+                    Verdict(Closer.IsValid() && Me.Ride==Closer.Get() && Closer->Driver==&Me &&
+                        Closer->Turn==1 && !Me.SquadId(),TEXT("owner_departure"),Me);
+                    if (CityReturn)
+                    {
+                        Stage=9;
+                        Since=Now;
+                        return;
+                    }
+                    Me.Dismount(true);
+                    Next();
+                }
+                else if (Stage==8 && Age>2.)
+                {
+                    Verdict(Closer.IsValid() && !Me.Ride && Closer->AllowsStorage(Me) &&
+                        !Closer->RetireDelivery(),TEXT("borrowed_parked"),Me);
+                    if (Closer.IsValid())
+                    {
+                        Me.TeleportTo(SideNeighbour+FVector(0,-195,28),FRotator(0,90,0));
+                        Me.ServerUseVehicle_Implementation(Closer.Get(),FRotator::ZeroRotator);
+                    }
+                    Verdict(Closer.IsValid() && Me.Ride==Closer.Get() && Closer->Driver==&Me,TEXT("borrowed_reentry"),Me);
+                    Next();
+                }
+                else if (Stage==9)
+                {
+                    auto* Buyer=Closer.IsValid() ? Cast<AShadyportPlayerController>(Closer->GetOwner()) : nullptr;
+                    if (!Buyer && Age<300.) return;
+                    int32 Owned=0;
+                    for (TActorIterator<AShadyportCar> It(&World);It;++It)
+                        if (Buyer && It->GetOwner()==Buyer) ++Owned;
+                    Verdict(Buyer && Buyer!=&PC && Owned==1 && Buyer->GarageVehicle.Get()==Closer.Get() &&
+                        Closer->FleetIndex()==AShadyportCar::DefaultCar,
+                        TEXT("same_vehicle"),Me);
+                    Me.ServerDrive_Implementation(0,-1,false,0);
+                    Verdict(Closer.IsValid() && Me.Ride==Closer.Get() && Closer->Driver==&Me && Closer->Turn==-1,
+                        TEXT("uninterrupted_driver"),Me);
+                    if (Buyer) Buyer->ClientTravel(TEXT("/Game/Shadyport/Maps/Menu?Base"),TRAVEL_Absolute);
+                    Next();
+                }
+                else if (Stage==10 && Age>1.)
+                {
+                    if (Closer.IsValid() && Closer->GetOwner() && Age<20.) return;
+                    World.GetAuthGameMode<AShadyportGameMode>()->LeavePlay(&PC);
+                    Next();
+                }
+                else if (Stage==11 && Age>1.)
+                {
+                    Verdict(!Closer.IsValid() && !Me.Ride,TEXT("borrower_return"),Me);
+                    UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done"));
+                    Stage=99;
+                }
+                return;
+            }
             AShadyportCharacter* Guest=nullptr;
             for (TActorIterator<AShadyportCharacter> It(&World);It;++It)
                 if (*It!=&Me && !It->IsBot() && Cast<APlayerController>(It->GetController())) Guest=*It;
             if (!Guest) { Since=Now; return; }
             Guest->ShieldUntil=Guest->Clock()+60;
+            auto* HostState=Me.GetPlayerState<AShadyportPlayerState>();
+            auto* GuestState=Guest->GetPlayerState<AShadyportPlayerState>();
+            if (!HostState || !GuestState || CastChecked<AShadyportPlayerController>(Guest->GetController())->GarageAccount.IsEmpty()) return;
+            if (CityReturn)
+            {
+                auto* Buyer=CastChecked<AShadyportPlayerController>(Guest->GetController());
+                if (!Buyer->GarageVehicle.IsValid() || Age<5.) return;
+                Closer=Buyer->GarageVehicle;
+                HostState->Squad=GuestState->Squad=702;
+                Me.Ride=Closer.Get();
+                Me.RideSeat=0;
+                Closer->TakeWheel(&Me);
+                Buyer->ClientTravel(TEXT("/Game/Shadyport/Maps/Menu?Base"),TRAVEL_Absolute);
+                Stage=6;
+                Since=Now;
+                return;
+            }
             if (Stage==0)
             {
                 if (Age<6) return;
@@ -371,6 +463,28 @@ namespace
                 if (!Car.IsValid() || !Closer.IsValid()) { UE_LOG(LogTemp,Display,TEXT("SEAT_TEST FAIL spawn")); Stage=99; return; }
                 Closer->SetOwner(Guest->GetController());
                 Guest->TeleportTo(Behind,FRotator::ZeroRotator);
+                Car->SetOwner(Me.GetController());
+                for (int32 Model : AShadyportCar::GarageCars)
+                {
+                    const bool Passed=Car->SelectFleetCar(Model) && Car->AllowsOccupant(Me) &&
+                        Car->AllowsStorage(Me) && !Car->AllowsOccupant(*Guest) && !Car->AllowsStorage(*Guest);
+                    Verdict(Passed,*FString::Printf(TEXT("locked_model_%d"),Model),*Guest);
+                    HostState->Squad=GuestState->Squad=701;
+                    Verdict(Car->AllowsOccupant(*Guest) && Car->AllowsStorage(*Guest),
+                        *FString::Printf(TEXT("squad_model_%d"),Model),*Guest);
+                    HostState->Squad=GuestState->Squad=0;
+                }
+                Car->SelectFleetCar(AShadyportCar::DefaultCar);
+                HostState->Squad=GuestState->Squad=701;
+                Guest->ServerHatch_Implementation(Car.Get());
+                Verdict(Car->bOpen && !GuestPC->FieldCarries(BayHeists::PickKind),TEXT("squad_hatch"),*Guest);
+                Guest->ServerHatch_Implementation(Car.Get());
+                HostState->Squad=GuestState->Squad=0;
+                Verdict(Closer->AllowsOccupant(*Guest) && Closer->AllowsStorage(*Guest),TEXT("owner_access"),*Guest);
+                Guest->ServerHatch_Implementation(Car.Get());
+                Verdict(!Car->bOpen && Car->CanAccessBoot(*Guest),TEXT("locked_hatch"),*Guest);
+                GuestPC->ServerFieldAccess_Implementation(0,uint8(ShadyportFieldInventoryUI::EMode::Vehicle),Car.Get());
+                Verdict(!Car->bOpen && GuestPC->GrantHeistItem(BayHeists::PickKind),TEXT("locked_inventory"),*Guest);
                 Next();
             }
             else if (Age>60 || Closer->Driver || Closer->bOpen)
@@ -389,17 +503,61 @@ namespace
             }
             else if (Stage==2 && !Car->bOpen)
             {
+                Guest->TeleportTo(Beside,FRotator(0,90,0));
+                bool AllDenied=true;
+                for (int32 Model : AShadyportCar::GarageCars)
+                {
+                    const bool Selected=Car->SelectFleetCar(Model);
+                    Guest->ServerUseVehicle_Implementation(Car.Get(),FRotator::ZeroRotator);
+                    AllDenied &= Selected && Car->AllowsStorage(*Guest) && !Car->AllowsOccupant(*Guest) &&
+                        !Guest->Ride && !Car->Driver;
+                    if (Guest->Ride) break;
+                }
+                Verdict(AllDenied && Car->SelectFleetCar(AShadyportCar::DefaultCar),TEXT("pick_no_entry"),*Guest);
+                Guest->Ride=Car.Get();
+                Guest->RideSeat=1;
+                Guest->ServerChangeSeat_Implementation(0);
+                Verdict(Guest->RideSeat==1 && !Car->Driver,TEXT("private_wheel"),*Guest);
+                Guest->Ride=nullptr;
+                Guest->RideSeat=0;
+                HostState->Squad=GuestState->Squad=701;
+                Me.Ride=Car.Get();
+                Me.RideSeat=0;
+                Car->TakeWheel(&Me);
+                Guest->ServerUseVehicle_Implementation(Car.Get(),FRotator::ZeroRotator);
+                Verdict(Guest->Ride==Car.Get() && Guest->RideSeat==1 && Car->Driver==&Me,TEXT("squad_passenger"),*Guest);
+                Me.Ride=nullptr;
+                Car->ReleaseDriver(false);
+                Guest->ServerChangeSeat_Implementation(0);
+                Guest->ServerDrive_Implementation(0,1,false,0);
+                Verdict(Car->Driver==Guest && Car->Turn==1,TEXT("squad_driver"),*Guest);
+                World.GetAuthGameMode<AShadyportGameMode>()->LeaveSquad(GuestState);
+                Next();
+            }
+            else if (Stage==3 && Age>.5)
+            {
+                Verdict(!Guest->Ride && !Car->Driver && !Car->AllowsOccupant(*Guest),TEXT("squad_left"),*Guest);
                 Closer->SetGarageHome(SideNeighbour);
                 Closer->Park();
                 Guest->TeleportTo(Beside,FRotator(0,90,0));
+                Car->SetOwner(nullptr);
                 Next();
             }
-            else if (Stage==3 && Guest->Ride)
+            else if (Stage==4 && Guest->Ride)
             {
                 Verdict(Guest->Ride==Car.Get() && Car->Driver==Guest && !Car->bOpen,TEXT("far_driver"),*Guest);
                 Next();
             }
-            else if (Stage==4 && Age>3) { UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done")); Stage=99; }
+            else if (Stage==5 && Age>3)
+            {
+                HostState->Squad=GuestState->Squad=702;
+                Me.Ride=Closer.Get();
+                Me.RideSeat=0;
+                Closer->TakeWheel(&Me);
+                CastChecked<APlayerController>(Guest->GetController())->ClientTravel(
+                    TEXT("/Game/Shadyport/Maps/Menu?Base"),TRAVEL_Absolute);
+                Next();
+            }
             return;
         }
         static double LastReport=0;

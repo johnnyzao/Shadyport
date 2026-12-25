@@ -62,7 +62,7 @@ void AShadyportGameMode::Store(AShadyportCar* Car)
     }
     if (Holder.IsValid())
     {
-        if (!Rules.Drop(Rules.Owner)) return;
+        if (!Car->AllowsStorage(*Holder.Get()) || !Rules.Drop(Rules.Owner)) return;
         Holder.Reset();
     }
     else if (!GS->bFlying || !Car->bOpen || !Rules.EndFlight(FlightRevision)) return;
@@ -231,7 +231,8 @@ void AShadyportGameMode::AdvanceBag(float Dt)
     {
         auto* P=*It;
         if (!P->UseStart || P->Downed()) continue;
-        const bool InReach=GS->Cargo ? AShadyportCar::Near(P,true)==GS->Cargo && FMath::Abs(GS->Cargo->Speed)<60 :
+        const bool InReach=GS->Cargo ? AShadyportCar::Near(P,true)==GS->Cargo && FMath::Abs(GS->Cargo->Speed)<60 &&
+            GS->Cargo->AllowsStorage(*P) :
             GS->bLocked && FVector::DistSquared(P->GetActorLocation(),GS->Bag)<FMath::Square(235.0);
         if (!InReach || !P->OnFootNow() || Rules.Revision!=P->UseRevision) P->UseStart=0;
         else if (Now-P->UseStart>=P->UseLength)

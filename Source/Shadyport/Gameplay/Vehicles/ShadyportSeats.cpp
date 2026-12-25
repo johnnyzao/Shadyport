@@ -77,7 +77,7 @@ bool AShadyportCharacter::MoveSeatPointer(float DX,float DY)
 void AShadyportCharacter::ServerChangeSeat_Implementation(uint8 Seat)
 {
     auto* Car=Ride.Get();
-    if (!Car || Out() || bKnocked || Seat>=Car->SeatCount() || Car->Occupant(Seat)) return;
+    if (!Car || !Car->AllowsOccupant(*this) || Out() || bKnocked || Seat>=Car->SeatCount() || Car->Occupant(Seat)) return;
     const bool bLeavesWheel=Car->Driver==this;
     RideSeat=Seat;
     if (Seat==2) Car->bRearAccessLeft=false; // Moved from inside: the rear seat is on the right.

@@ -618,6 +618,11 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
 
     case DrivableCar:
     {
+        if (PC.bAwaitingGarage || (PC.GarageVehicle.IsValid() && PC.GarageVehicle->HasRemainingRiders()))
+        {
+            Status=TEXT("Car delivery unavailable");
+            break;
+        }
         const auto* State=World->GetGameState<AShadyportGameState>();
         if (State && State->Block && State->Block->Shop.bLab)
         {
@@ -642,6 +647,14 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
                 Status = TEXT("Could not load the car.");
                 break;
             }
+            if (auto* Previous=PC.GarageVehicle.Get(); Previous && !Previous->RetireDelivery(Car))
+            {
+                Car->Destroy();
+                Status=TEXT("Car delivery unavailable");
+                break;
+            }
+            Car->SetOwner(&PC);
+            PC.GarageVehicle=Car;
             Spawned.Add(Car);
             Status = FString::Printf(TEXT("Spawned: %s"), *Entry.Name);
         }

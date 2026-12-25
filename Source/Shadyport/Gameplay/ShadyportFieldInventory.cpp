@@ -3,6 +3,7 @@
 #include "ShadyportRules.h"
 #include "ShadyportRoles.h"
 #include "Heists/ShadyportHouse.h"
+#include "Heists/HouseRules.h"
 #include "Heists/Security/HeistSecurity.h"
 #include "Heists/Events/HeistEvents.h"
 #include "Heists/Missions/HeistMissions.h"
@@ -451,6 +452,13 @@ void AShadyportPlayerController::SyncFieldPack(AShadyportCharacter& Runner)
     SyncCase(FieldPack,Runner.HasCase());
 }
 
+bool AShadyportCar::AllowsStorage(const AShadyportCharacter& Runner) const
+{
+    if (AllowsOccupant(Runner)) return true;
+    const auto* PC=Cast<AShadyportPlayerController>(Runner.GetController());
+    return Runner.OnFootNow() && PC && PC->FieldCarries(BayHeists::PickKind);
+}
+
 bool AShadyportCar::CanAccessBoot(const AShadyportCharacter& Runner) const
 {
     return CanUseCar(Runner,*this);
@@ -477,7 +485,7 @@ bool AShadyportPlayerController::CanAccessFieldTarget(const AShadyportCharacter&
         }
         return Box->CanReach(Runner);
     }
-    if (const auto* Car=Cast<AShadyportCar>(FieldTarget.Get())) return CanUseCar(Runner,*Car);
+    if (const auto* Car=Cast<AShadyportCar>(FieldTarget.Get())) return CanUseCar(Runner,*Car) && Car->AllowsStorage(Runner);
     return false;
 }
 
@@ -707,6 +715,12 @@ void AShadyportPlayerController::ServerFieldAccess_Implementation(int32 Request,
     {
         if (auto* Car=Cast<AShadyportCar>(Target); Car && Runner->OnFootNow() && CanUseCar(*Runner,*Car))
         {
+            if (!Car->AllowsStorage(*Runner))
+            {
+                CityNotice(TEXT("Lockpick required"),true);
+                ClientFieldAccess(Request,0);
+                return;
+            }
             FieldAuthorityMode=Wanted;
             FieldTarget=Target;
             FieldTitle=Car->IsMotorcycle() ? TEXT("Underseat storage") : TEXT("Trunk");
