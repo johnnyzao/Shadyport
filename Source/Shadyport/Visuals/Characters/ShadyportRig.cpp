@@ -345,7 +345,7 @@ void AShadyportCharacter::LoadRig()
         ModelSounds.Add(Sound(Style.Id));
     }
     Click=Sound(TEXT("Latch"));
-    HurtCue=Sound(TEXT("Hurt"));
+    for (const TCHAR* Name : {TEXT("Hurt_Bone"),TEXT("Hurt_Vest"),TEXT("Hurt_Punch")}) HurtCues.Add(Sound(Name));
     Ping=Sound(TEXT("Ping"));
     if (ShadyportSfx::CanPlay(GetWorld()))
         if (auto* Bank=GetWorld()->GetSubsystem<UShadyportPanelAudio>()) Bank->Prepare();
@@ -902,12 +902,14 @@ void AShadyportCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds
     if (Click) UGameplayStatics::PlaySound2D(this,Click,.74f);
 }
 
-void AShadyportCharacter::RunnerImpact_Implementation(FVector_NetQuantize10 Point,bool bHead,uint8 Take)
+void AShadyportCharacter::RunnerImpact_Implementation(AShadyportCharacter* Victim,FVector_NetQuantize10 Point,bool bHead,uint8 Take)
 {
     if (!ShadyportSfx::CanPlay(GetWorld()) || Take>1) return;
     // The local attacker already hears the reliable 2D confirmation. Layering
     // the spatial body impact on top made nearby hits louder than distant ones.
     if (bConfirmSound && IsLocallyControlled() && !IsBot()) return;
+    // Whoever is hit hears React's own sound and nothing on top of it.
+    if (Victim && Victim->IsLocallyControlled() && !Victim->IsBot()) return;
     const int32 Slot=Take;
     if (!PulpImpacts.IsValidIndex(Slot) || !PulpImpacts[Slot]) return;
     const auto* PC=GetWorld()->GetFirstPlayerController();

@@ -248,6 +248,8 @@ namespace ShadyportSfx
             return FString::Printf(TEXT("/Game/Shadyport/Audio/Menu/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Drawer_"),7)==0)
             return FString::Printf(TEXT("/Game/Shadyport/Audio/Furniture/%s.%s"),Name,Name);
+        if (FCString::Strnicmp(Name,TEXT("Hurt_"),5)==0)
+            return FString::Printf(TEXT("/Game/Shadyport/Audio/HitTaken/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Series13_Kill_"),14)==0 || FCString::Strnicmp(Name,TEXT("Series13_Knock_"),15)==0)
             return FString::Printf(TEXT("/Game/Shadyport/Audio/KnockKill/%s.%s"),Name,Name);
         static const TSet<FName> Replacements={

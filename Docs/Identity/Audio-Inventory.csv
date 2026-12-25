@@ -85,10 +85,10 @@ Apoio V2;Contacto metálico na pista;Content/Shadyport/Audio/GT_Metal.uasset;Ass
 Arquivo anterior;Derrapagem;Content/Shadyport/Audio/GT_Skid.uasset;;;;c2585485f69256ce289f2e78881f8e901440fab1bf299a4a556f202dde3a8f5d
 Apoio V2;Destruição do veículo;Content/Shadyport/Audio/GT_Wreck.uasset;Assets/Shared/Audio/SupportV2/GT_Wreck.wav;1.9662292;Não;ad3ef9465bf94ece28d507f8452e995d5605c44e6fd18bc76bcd3a8a773cbc57
 Arquivo anterior;Ferry no fim da ronda;Content/Shadyport/Audio/Horn.uasset;;;;b0cc9f83789b48ddbcdf883915cde88857dcc67a3dee5c89122de7f7b327da2a
-Apoio V2;Reação a dano;Content/Shadyport/Audio/Hurt.uasset;Assets/Shared/Audio/SupportV2/Hurt.wav;0.3;Não;db4dee0af3a503ef938b93c8382d86146f52c74952897083114d145f6e7b2fa8
-Apoio V2;Reação a dano 2;Content/Shadyport/Audio/Hurt2.uasset;Assets/Shared/Audio/SupportV2/Hurt2.wav;0.3;Não;43fe94cc44b06e206ccdad6e3ce8e36393e9b78cfae7fdc98285104f10e10fbd
-Apoio V2;Reação a dano 3;Content/Shadyport/Audio/Hurt3.uasset;Assets/Shared/Audio/SupportV2/Hurt3.wav;0.3141875;Não;44ddd4b4739c2681c840d44bad9ae4399af5c565b5c4345ce97252f701c6b91d
-Apoio V2;Reação a dano 4;Content/Shadyport/Audio/Hurt4.uasset;Assets/Shared/Audio/SupportV2/Hurt4.wav;0.2864583;Não;a2dce0d74ec929d55d1f90873b13f8056824844f951595b1774bf4540a286905
+Arquivo V2;Reação a dano;Content/Shadyport/Audio/Hurt.uasset;Assets/Shared/Audio/SupportV2/Hurt.wav;0.3;Não;db4dee0af3a503ef938b93c8382d86146f52c74952897083114d145f6e7b2fa8
+Arquivo V2;Reação a dano 2;Content/Shadyport/Audio/Hurt2.uasset;Assets/Shared/Audio/SupportV2/Hurt2.wav;0.3;Não;43fe94cc44b06e206ccdad6e3ce8e36393e9b78cfae7fdc98285104f10e10fbd
+Arquivo V2;Reação a dano 3;Content/Shadyport/Audio/Hurt3.uasset;Assets/Shared/Audio/SupportV2/Hurt3.wav;0.3141875;Não;44ddd4b4739c2681c840d44bad9ae4399af5c565b5c4345ce97252f701c6b91d
+Arquivo V2;Reação a dano 4;Content/Shadyport/Audio/Hurt4.uasset;Assets/Shared/Audio/SupportV2/Hurt4.wav;0.2864583;Não;a2dce0d74ec929d55d1f90873b13f8056824844f951595b1774bf4540a286905
 Apoio V2;Salto;Content/Shadyport/Audio/Jump.uasset;Assets/Shared/Audio/SupportV2/Jump.wav;0.36029;Não;936aa5ab963b911d8a3099028db18f54423ffb518a47caeffe924d446bd4b7ea
 Preservado;Impacto de arma;Content/Shadyport/Audio/Lambda0_body_0.uasset;;;;68b3b70dd5ed5f76d9b2f55ffa4642f3656830b2eac02f4cdaee97478f53d753
 Preservado;Impacto de arma;Content/Shadyport/Audio/Lambda0_body_1.uasset;;;;c2274afa5f524359cd5d3984aeda6da4cef8c308f3cb41e7514d4b512204d28a
@@ -497,6 +497,9 @@ Gesto e arma;Reparação · 6,5 s · B;Content/Shadyport/Audio/WeaponGesture/Rep
 Gesto e arma;Reparação · 6,5 s · C;Content/Shadyport/Audio/WeaponGesture/RepairKit_65_C.uasset;Assets/Shared/Audio/WeaponGesture/RepairKit_65_C.wav;6,5;Não;0df2681b6bc1214083fab6915a1541cee53fab69b81d412fbd1f2ced01ef568a
 Mobiliário;Abrir a gaveta · A;Content/Shadyport/Audio/Furniture/Drawer_A.uasset;Assets/Shared/Audio/Furniture/Drawer_A.wav;0.8;Não;d0b8800865dc3020974a3fa45e147103cf4201966085acd926ae2ffb5906cdc8
 Mobiliário;Abrir a gaveta · B;Content/Shadyport/Audio/Furniture/Drawer_B.uasset;Assets/Shared/Audio/Furniture/Drawer_B.wav;0.8;Não;da449e9d5832a3e62f8bd4b357a3d426800da388f130aa63eafb338d16c978b7
+Dano recebido;Dano recebido · osso;Content/Shadyport/Audio/HitTaken/Hurt_Bone.uasset;Assets/Shared/Audio/HitTaken/Hurt_Bone.wav;0.0608125;Não;f10176ec31a8c41ec1ffab2784051efb8a6fe0de44c2047431fa5e3613d91b3c
+Dano recebido;Dano recebido · colete;Content/Shadyport/Audio/HitTaken/Hurt_Vest.uasset;Assets/Shared/Audio/HitTaken/Hurt_Vest.wav;0.0854167;Não;5ba706785ac4019c19e26c94331cfecc759a7fa37e7c61a13d66a99a7f7a4d42
+Dano recebido;Dano recebido · murro;Content/Shadyport/Audio/HitTaken/Hurt_Punch.uasset;Assets/Shared/Audio/HitTaken/Hurt_Punch.wav;0.0596250;Não;49788bd81a91d98e43bc5e402ae9d4fcb97760f440a21b0780fad984352a099f
 Kill cue;Knock · A;Content/Shadyport/Audio/KnockKill/Series13_Knock_A.uasset;Assets/Shared/Audio/KnockKill/Series13_Knock_A.wav;1.300;Não;30ccb99c6c59190a0e8597c8573625690016e55858e5816f7fde885e5dde3053
 Kill cue;Knock · B;Content/Shadyport/Audio/KnockKill/Series13_Knock_B.uasset;Assets/Shared/Audio/KnockKill/Series13_Knock_B.wav;1.300;Não;845cdfd3d6f18318eceda8a249c134c1ff67a1200afb806878dd54282cbe4722
 Kill cue;Elimination · A;Content/Shadyport/Audio/KnockKill/Series13_Kill_A.uasset;Assets/Shared/Audio/KnockKill/Series13_Kill_A.wav;1.300;Não;f4d35288e5a6ae3a959ba2ab0e5e4a127981794f96ffdd7887748c7c855af2b5

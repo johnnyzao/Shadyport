@@ -31,6 +31,7 @@ COCAINE = "-shadyportcocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-shadyportscrewdriver" in ue.SystemLibrary.get_command_line().lower()
 FURNITURE = "-shadyportfurniture" in ue.SystemLibrary.get_command_line().lower()
 KNOCK_KILL = "-shadyportknockkill" in ue.SystemLibrary.get_command_line().lower()
+HIT_TAKEN = "-shadyporthittaken" in ue.SystemLibrary.get_command_line().lower()
 FOOTSTEPS = "-shadyportfootsteps" in ue.SystemLibrary.get_command_line().lower()
 SWAP = "-shadyportweaponswap" in ue.SystemLibrary.get_command_line().lower()
 UNLOCK = "-shadyportunlock" in ue.SystemLibrary.get_command_line().lower()
@@ -68,6 +69,10 @@ elif KNOCK_KILL:
     # Same names as ShadyportHitFeedback.cpp. The only stereo bank.
     BANK = BANK.with_name("KnockKill")
     NAMES = [f"Series13_{cue}_{v}" for cue in ("Knock", "Kill") for v in "AB"]
+elif HIT_TAKEN:
+    # Same names as LoadRig in ShadyportRig.cpp.
+    BANK = BANK.with_name("HitTaken")
+    NAMES = ["Hurt_Bone", "Hurt_Vest", "Hurt_Punch"]
 elif FURNITURE:
     BANK = BANK.with_name("Furniture")
     NAMES = ["Drawer_A", "Drawer_B"]
@@ -122,6 +127,8 @@ def destination(name):
         return "/Game/Shadyport/Caldera"
     if KNOCK_KILL:
         return DEST + '/KnockKill'
+    if HIT_TAKEN:
+        return DEST + '/HitTaken'
     if FURNITURE:
         return DEST + '/Furniture'
     if GESTURE:

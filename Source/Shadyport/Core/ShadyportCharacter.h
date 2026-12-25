@@ -391,7 +391,7 @@ private:
     double AudioUseStart=-1.;
     int32 AudioUseGroup=INDEX_NONE;
     int32 LastConsumeTake[8]={};
-    UPROPERTY() TObjectPtr<USoundBase> HurtCue;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> HurtCues;
     UPROPERTY() TObjectPtr<USoundBase> Ping;
     double NextAttempt = 0;
     // The AWX's own cadence, kept while another weapon is in the hand: the server's and the owner's.
@@ -466,7 +466,7 @@ private:
     bool bKitSent=false, bKitLocked=false;
     int32 LastKit=INDEX_NONE;
     UFUNCTION(NetMulticast, Unreliable) void Impact(FVector_NetQuantize10 Point, FVector_NetQuantizeNormal Normal, uint8 Surface, bool bFixed, bool bCarPanel, bool bTyre, bool bLamp);
-    UFUNCTION(NetMulticast, Unreliable) void RunnerImpact(FVector_NetQuantize10 Point,bool bHead,uint8 Take);
+    UFUNCTION(NetMulticast, Unreliable) void RunnerImpact(AShadyportCharacter* Victim,FVector_NetQuantize10 Point,bool bHead,uint8 Take);
     UFUNCTION(Server, Reliable) void ServerPace(uint8 Mode,bool bWantsAimPose);
     void UpdatePace();
     bool bShiftHeld=false, bSlowHeld=false;

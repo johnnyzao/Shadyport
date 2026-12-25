@@ -64,8 +64,8 @@ namespace
         for (int Model=0;Model<9;++Model)
             if (Model!=2 && Model!=6)
             for (int Zone=0;Zone<5;++Zone) Out.Add(FDamageCase{Model,Zone,Values[Model][Zone]});
-        Out.Add(FDamageCase{2,1,110,200,true});
-        Out.Add(FDamageCase{6,1,56,200,true});
+        Out.Add(FDamageCase{2,1,144,200,true});
+        Out.Add(FDamageCase{6,1,80,200,true});
         Out.Add(FDamageCase{0,1,0,100,false,true});
         Out.Add(FDamageCase{0,1,7,7});
         Out.Add(FDamageCase{6,1,31,31,true});
@@ -578,7 +578,13 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
         if (!Target) return;
         if (!Phase)
         {
-            if (Target->Out()) { Target->StartLife(End,FRotator::ZeroRotator); return; }
+            if (Target->Out() || Target->Downed())
+            {
+                Target->StartLife(End,FRotator::ZeroRotator);
+                // Movement is disabled between cases, so the crawling capsule has to be stood up directly.
+                Target->GetCharacterMovement()->UnCrouch(false);
+                return;
+            }
             if (Target->bRagdoll) return;
             for (auto* P : {&Runner,Target})
             {
@@ -604,10 +610,17 @@ void FShadyportDamageNet::Tick(AShadyportCharacter& Runner)
             Target->HP=C.Life;
             if (C.Shield) Target->ShieldUntil=Target->Clock()+15;
             Before=Target->HP+Target->Armor;
-            Signal(TEXT("setup"));
             Since=Now;
             Phase=1;
             return;
+        }
+        if (!Has(TEXT("setup")))
+        {
+            // The server refuses a shot until the new weapon has been drawn.
+            if (Runner.DrawClock.Remaining(C.Model)>0. || Runner.Clock()<Runner.EquipUntil) return;
+            // The hit volumes follow the body, so a revived victim has to finish getting up.
+            if (CastChecked<UShadyportBodyMesh>(Target->GetMesh())->IsRising(Target->Clock())) return;
+            Signal(TEXT("setup"));
         }
         if (VestCases() && Phase==1 && Has(TEXT("sent")))
         {

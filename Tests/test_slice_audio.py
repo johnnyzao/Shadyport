@@ -85,6 +85,23 @@ class SliceBank(unittest.TestCase):
             self.assertIn(f'TEXT("{name}")', feedback)
         self.assertIn('Audio/KnockKill/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
 
+    def test_hit_taken(self):
+        """The three sounds of damage taken: one hit each, matching their packages and reachable from the code."""
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Dano recebido']
+        names = {'Hurt_Bone', 'Hurt_Vest', 'Hurt_Punch'}
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, names)
+        rig = (ROOT / 'Source/Shadyport/Visuals/Characters/ShadyportRig.cpp').read_text(encoding='utf-8')
+        for row in rows:
+            package = ROOT / row['Pacote Unreal']
+            self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            self.assertIn(f'TEXT("{package.stem}")', rig)
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+                self.assertLess(clip.getnframes(), 4800)
+                self.assertEqual(self.sounds(clip.readframes(clip.getnframes())), 1)
+        self.assertIn('Audio/HitTaken/', (ROOT / 'Source/Shadyport/Audio/ShadyportSfx.cpp').read_text(encoding='utf-8'))
+
     def test_glass(self):
         """The glass that cracks and the glass that breaks: one sound per take, matching their packages."""
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
