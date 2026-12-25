@@ -231,6 +231,79 @@ namespace ShadyportWalkthrough
                         return Finish(false);
                 }
                 RearWall->GetOwner()->Destroy();
+                // Rotate past a close rear wall into a side wall. A blocked
+                // shoulder must not put the lens or centre ray inside the head.
+                auto* Corner=PlaceBox(Eye-FVector(50,0,0),FVector(10,300,300));
+                FVector Previous=FVector::ZeroVector;
+                for (int32 Angle=0; Angle<=180; ++Angle)
+                {
+                    const FRotator Look(0.,Side*Angle*.5,0.);
+                    FRotator Rotation;
+                    const FVector Camera=ShadyportPerspective::Place(*World,&Runner,Eye,Look,Zoom,Rotation,0.f,Side);
+                    const FVector Local=Look.UnrotateVector(Camera-Eye);
+                    const double StepSize=Angle ? FVector::Dist(Camera,Previous) : 0.;
+                    if (!Rotation.Equals(Look) || Local.Y*Side<-.1 || Camera.X<Eye.X-26.1 ||
+                        (Local.X>-55. && FVector2D(Local.Y,Local.Z).Size()<20.) || StepSize>5.)
+                    {
+                        UE_LOG(LogTemp,Error,TEXT("SHADYPORT_PERSPECTIVE wall side=%.0f zoom=%.0f yaw=%.1f local=%s step=%.2f"),
+                            Side,Zoom,Look.Yaw,*Local.ToString(),StepSize);
+                        return Finish(false);
+                    }
+                    Previous=Camera;
+                }
+                // Strafe by millimetres as the shoulder ray grazes a wall.
+                // The old outer/inner choice amplified this into a visible jump.
+                double PeakTravel=0.;
+                for (double Angle : {85.,87.,89.,90.})
+                {
+                    const FRotator Look(0.,Side*Angle,0.);
+                    FRotator Rotation;
+                    for (int32 Sample=0; Sample<=192; ++Sample)
+                    {
+                        const double Gap=70.+.25*(96-FMath::Abs(Sample-96));
+                        const FVector MovingEye=Eye+FVector(Gap-40.,0.,0.);
+                        const FVector Camera=ShadyportPerspective::Place(*World,&Runner,MovingEye,Look,Zoom,Rotation,0.f,Side);
+                        if (Sample)
+                        {
+                            PeakTravel=FMath::Max(PeakTravel,FVector::Dist(Camera,Previous));
+                            if (FVector::Dist(Camera,Previous)>1.5)
+                                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE jump angle=%.1f gap=%.2f before=%s after=%s"),
+                                    Angle,Gap,*(Previous-Eye).ToString(),*(Camera-Eye).ToString());
+                        }
+                        if (!Rotation.Equals(Look) || Camera.X<Eye.X-26.1) return Finish(false);
+                        Previous=Camera;
+                    }
+                }
+                UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE grazing side=%.0f zoom=%.0f peak_cm=%.3f"),Side,Zoom,PeakTravel);
+                if (PeakTravel>1.5) return Finish(false);
+                Corner->GetOwner()->Destroy();
+                // Strafe past either end of a finite rear wall and immediately
+                // reverse, including the point where the diagonal first clears.
+                for (double Exit : {-1.,1.})
+                {
+                    auto* EndWall=PlaceBox(Eye-FVector(50.,Exit*200.,0.),FVector(10.,200.,150.));
+                    double Peak=0.;
+                    for (int32 Sample=0; Sample<=520; ++Sample)
+                    {
+                        const double Along=170.-FMath::Abs(Sample-260);
+                        const FVector MovingEye=Eye+FVector(0.,Exit*Along,0.);
+                        const FVector Camera=FShadyportScopeTest::Lens(Runner,MovingEye,Zoom,Side);
+                        const FVector Relative=Camera-MovingEye;
+                        if (Sample) Peak=FMath::Max(Peak,FVector::Dist(Relative,Previous));
+                        if (Peak>5. || FMath::Abs(Relative.Y-(Lens.Y-Eye.Y))>.5 ||
+                            FMath::Abs(Relative.Z-(Lens.Z-Eye.Z))>.5 ||
+                            (Sample==260 && !Relative.Equals(Lens-Eye,.1)) ||
+                            ((Sample==0 || Sample==520) && -Relative.X>26.))
+                        {
+                            UE_LOG(LogTemp,Error,TEXT("SHADYPORT_PERSPECTIVE end side=%.0f zoom=%.0f exit=%.0f along=%.1f peak=%.2f offset=%s"),
+                                Side,Zoom,Exit,Along,Peak,*Relative.ToString());
+                            return Finish(false);
+                        }
+                        Previous=Relative;
+                    }
+                    EndWall->GetOwner()->Destroy();
+                    UE_LOG(LogTemp,Display,TEXT("SHADYPORT_PERSPECTIVE end side=%.0f zoom=%.0f exit=%.0f peak=%.2f"),Side,Zoom,Exit,Peak);
+                }
                 // Offset jamb behind the player, clear of the diagonal eye-to-lens path.
                 auto* Jamb=PlaceBox(FVector(Eye.X-25.,Lens.Y,Lens.Z),FVector(4,8,90));
                 const FVector Inside=FShadyportScopeTest::Lens(Runner,Eye,Zoom,Side);
