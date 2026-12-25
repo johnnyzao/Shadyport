@@ -32,6 +32,8 @@ On the R-880 and the GR-12, the empty entry has an initial touch of its own. Use
 
 The AWX also plays `Shipyard_AWX_BoltCycle` after each shot with rounds left (24 December 2026): the bolt back at 0.79 s and closed at 1.03 s after the shot, at the gain of the reload. It is the approved `AWX_Bolt.wav` with its two contacts moved to the gesture, which the player preferred over five new ElevenLabs takes.
 
+Other players hear the standard reload take at the weapon user's position. Gain falls linearly from 0.75 to silence at 20 m, measured between pawns. Playback follows the replicated reload deadline and stops on interruption. The owner keeps the local mix and empty-magazine variants. Round counts remain private. Reloads do not add a visual sound indicator.
+
 ### Shots and dry fire
 
 On 24 December 2026 the player chose the shot and the dry fire of the nine weapons. The sources are `Assets/Equipment/Weapons/<ID>/Audio/Chosen/<ID>_Shot.wav` and `<ID>_Empty.wav`, mono PCM16 at 48 kHz.

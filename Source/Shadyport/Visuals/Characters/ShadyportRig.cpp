@@ -291,6 +291,30 @@ void AShadyportCharacter::ServerReload_Implementation()
     ReloadUntil=Clock()+ShadyportFps::ReloadSeconds(DesignIndex());
     ForceNetUpdate();
 }
+namespace
+{
+    constexpr float ReloadReachCm=2000.f;
+
+    float ReloadVolume(const AShadyportCharacter& Source)
+    {
+        const auto* PC=Source.GetWorld()->GetFirstPlayerController();
+        const APawn* Listener=PC ? PC->GetPawnOrSpectator() : nullptr;
+        if (!Listener || Listener==&Source) return 0.f;
+        const double Distance=FVector::Dist(Listener->GetActorLocation(),Source.GetActorLocation());
+        return .75f*FMath::Max(0.f,1.f-float(Distance/ReloadReachCm));
+    }
+
+    void TraceReload(const AShadyportCharacter& Source,const TCHAR* Event,float Gain)
+    {
+#if !UE_BUILD_SHIPPING
+        static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("ShadyportReloadAudioProbe"));
+        if (Probe && !Source.IsBot())
+            UE_LOG(LogTemp,Display,TEXT("SHADYPORT_RELOAD_AUDIO event=%s local=%d design=%d gain=%.6f"),
+                Event,int32(Source.IsLocallyControlled()),Source.DesignIndex(),Gain);
+#endif
+    }
+}
+
 void AShadyportCharacter::TickReload()
 {
     const double Now=Clock();
@@ -313,6 +337,23 @@ void AShadyportCharacter::TickReload()
     // The next shell starts on the shared clock, without waiting for the server's update.
     if (!HasAuthority() && bReloadChain && ReloadUntil>0 && Now>=ReloadUntil && ShadyportFps::LoadsByShell(DesignIndex()))
         ReloadUntil+=ShadyportFps::ReloadSeconds(DesignIndex());
+
+    // Both standing and seated players use the replicated end time, including each new shell.
+    if (GetNetMode()==NM_DedicatedServer || (IsLocallyControlled() && !IsBot())) return;
+    if (ReloadUntil<=Now && !ReloadAudioStart.IsValid() && !ReloadAudio.IsValid()) return;
+    const float Volume=ReloadVolume(*this);
+    if (Volume<=0.f || (ReloadUntil<=Now && Now<ReloadAudioUntil))
+    {
+        if (ReloadAudioStart.IsValid() || ReloadAudio.IsValid()) StopReloadAudio();
+        ReloadAudioUntil=0;
+        return;
+    }
+    if (ReloadUntil>Now && ReloadUntil!=ReloadAudioUntil)
+    {
+        const float Seconds=ShadyportFps::ReloadSeconds(DesignIndex());
+        PlayReloadAudio(DesignIndex(),FMath::Clamp(1.f-float(ReloadUntil-Now)/Seconds,0.f,1.f),Seconds);
+    }
+    else if (auto* Voice=ReloadAudio.Get()) Voice->SetVolumeMultiplier(Volume);
 }
 void AShadyportCharacter::SeatTick(float Dt)
 {
@@ -633,7 +674,7 @@ void AShadyportCharacter::UpdateRig(float Dt)
         LastPendant=Pendant;
     }
     if ((ReloadAudioStart.IsValid() || ReloadAudio.IsValid()) &&
-        (!Local || !bGun || (Action!=2 && Now<ReloadAudioUntil))) StopReloadAudio();
+        (!OnFootNow() || !bGun || (Action!=2 && Now<ReloadAudioUntil))) StopReloadAudio();
     if (Local)
         if (const int32 Cue=CastChecked<UShadyportBodyMesh>(GetMesh())->TakePumpCue()) PlayPumpAudio(Cue>0 && bGun ? Design : INDEX_NONE);
     if (Pose!=LastPose)
@@ -871,10 +912,14 @@ void AShadyportCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds
 {
     StopReloadAudio();
     if (!ShadyportSfx::CanPlay(GetWorld())) return;
-    const int32 Slot=ShadyportWeaponAudio::ReloadSlot(Design,Ammo()==0);
+    const bool Local=IsLocallyControlled() && !IsBot();
+    // Only the owner receives the round count. Observers use the standard take.
+    const bool Empty=Local && Ammo()==0;
+    const int32 Slot=ShadyportWeaponAudio::ReloadSlot(Design,Empty);
     auto* Cue=PulpReloads.IsValidIndex(Slot) ? PulpReloads[Slot].Get() : nullptr;
-    if (!Cue && Ammo()==0 && EmptyReloads.IsValidIndex(Design)) Cue=EmptyReloads[Design];
+    if (!Cue && Empty && EmptyReloads.IsValidIndex(Design)) Cue=EmptyReloads[Design];
     if (!Cue) Cue=SnapTake(SnapReloads,Design);
+    ReloadAudioUntil=ReloadUntil;
     if (Cue)
     {
         // Play the original take at its authored speed. Let shorter takes enter later so
@@ -884,22 +929,30 @@ void AShadyportCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds
         if (Cycle>0.f)
         {
             const float Delay=FMath::Max(0.f,Seconds-Cycle)*ShadyportWeaponAudio::ReloadAccent(Design)-Seconds*Phase;
-            ReloadAudioUntil=ReloadUntil;
+            auto Start=[this,Cue,Local](float Offset)
+            {
+                const float Gain=Local ? .75f : ReloadVolume(*this);
+                if (Gain<=0.f) return;
+                ReloadAudio=Local ? UGameplayStatics::SpawnSound2D(this,Cue,Gain,1.f,Offset) :
+                    UGameplayStatics::SpawnSoundAttached(Cue,GetRootComponent(),NAME_None,FVector::ZeroVector,
+                        EAttachLocation::KeepRelativeOffset,true,Gain,1.f,Offset,ShadyportSfx::Direction());
+                if (ReloadAudio.IsValid()) TraceReload(*this,TEXT("start"),Gain);
+            };
             if (Delay>0.f)
             {
-                GetWorldTimerManager().SetTimer(ReloadAudioStart,FTimerDelegate::CreateWeakLambda(this,[this,Cue]()
+                GetWorldTimerManager().SetTimer(ReloadAudioStart,FTimerDelegate::CreateWeakLambda(this,[this,Start]()
                 {
                     ReloadAudioStart.Invalidate();
                     if ((OnFootNow() || Ride) && ReloadUntil==ReloadAudioUntil)
-                        ReloadAudio=UGameplayStatics::SpawnSound2D(this,Cue,.75f);
+                        Start(0.f);
                 }),Delay,false);
             }
             else if (-Delay<Cue->GetDuration())
-                ReloadAudio=UGameplayStatics::SpawnSound2D(this,Cue,.75f,1.f,-Delay);
+                Start(-Delay);
             return;
         }
     }
-    if (Click) UGameplayStatics::PlaySound2D(this,Click,.74f);
+    if (Local && Click) UGameplayStatics::PlaySound2D(this,Click,.74f);
 }
 
 void AShadyportCharacter::RunnerImpact_Implementation(AShadyportCharacter* Victim,FVector_NetQuantize10 Point,bool bHead,uint8 Take)
@@ -938,7 +991,11 @@ void AShadyportCharacter::StopReloadAudio()
 {
     PlayPumpAudio(INDEX_NONE);
     if (ReloadAudioStart.IsValid()) GetWorldTimerManager().ClearTimer(ReloadAudioStart);
-    if (auto* Voice=ReloadAudio.Get()) Voice->FadeOut(.025f,0.f);
+    if (auto* Voice=ReloadAudio.Get())
+    {
+        Voice->FadeOut(.025f,0.f);
+        TraceReload(*this,TEXT("stop"),0.f);
+    }
     ReloadAudio.Reset();
 }
 
