@@ -492,6 +492,55 @@ void ShadyportFieldProbe::Run(AShadyportPlayerController& Controller,const FStri
             const auto Loose=Box->Stock.FilterByPredicate([](const FShadyportFieldItem& Item){return Item.Kind==Pills;});
             if (Loose.Num()==2) Controller.ServerFieldMove(Ticket,Loose[0].Id,uint8(EZone::External),Loose[1].Cell);
             bOk&=Expect(TEXT("joined"),Stored(Pills),{2});
+            {
+                // Stacking into the hotbar: manual merge from backpack (exact and overflow), no auto-stack on loot, and hotbar-to-hotbar merge.
+                auto& Carried=FShadyportFieldProbeAccess::Pack(Controller);
+                auto& Keys=FShadyportFieldProbeAccess::Keys(Controller);
+                const auto SavedPack=Carried;
+                const auto SavedKeys=Keys;
+                const auto SavedStock=Box->Stock;
+                Carried.RemoveAll([](const FShadyportFieldItem& Entry){ return Entry.Kind==Plate || Entry.Kind==Pills; });
+                for (int32& Slot : Keys) if (!Carried.ContainsByPredicate([Slot](const FShadyportFieldItem& Entry){ return Entry.Id==Slot; })) Slot=0;
+                FShadyportFieldItem HotOne{910001,Plate,ShadyportFieldGrid::HotbarCell,false};
+                HotOne.Count=1;
+                FShadyportFieldItem PackThree{910002,Plate,0,false};
+                PackThree.Count=3;
+                Carried.Add(HotOne);
+                Keys[2]=HotOne.Id;
+                ShadyportFieldGrid::Insert(Carried,PackThree);
+                Controller.ServerFieldMove(Ticket,PackThree.Id,uint8(EZone::Hotbar),2);
+                bOk&=Expect(TEXT("hotbar merge 1+3"),Counts(Controller.FieldView().Hotbar,Plate),{4}) &&
+                    Expect(TEXT("pack empty after 1+3"),Pack(Plate),{});
+                FShadyportFieldItem PackMore{910003,Plate,0,false};
+                PackMore.Count=3;
+                ShadyportFieldGrid::Insert(Carried,PackMore);
+                Controller.ServerFieldMove(Ticket,PackMore.Id,uint8(EZone::Hotbar),2);
+                bOk&=Expect(TEXT("hotbar merge overflow"),Counts(Controller.FieldView().Hotbar,Plate),{5}) &&
+                    Expect(TEXT("pack remainder"),Pack(Plate),{2});
+                FShadyportFieldItem HotPills{910004,Pills,ShadyportFieldGrid::HotbarCell,false};
+                HotPills.Count=1;
+                Carried.Add(HotPills);
+                Keys[3]=HotPills.Id;
+                // Taking into the backpack must NOT auto-stack into the hotbar.
+                if (const auto* BoxPills=Box->Stock.FindByPredicate([](const FShadyportFieldItem& Entry){ return Entry.Kind==Pills; }))
+                    Controller.ServerFieldMove(Ticket,BoxPills->Id,uint8(EZone::Pack),INDEX_NONE);
+                bOk&=Expect(TEXT("no auto-stack to hotbar"),Counts(Controller.FieldView().Hotbar,Pills),{1}) &&
+                    Expect(TEXT("loot stays in pack"),Pack(Pills),{2});
+                // Manual move from pack onto hotbar merges them.
+                if (const auto* PackPills=Carried.FindByPredicate([](const FShadyportFieldItem& Entry){ return Entry.Kind==Pills && Entry.Cell!=ShadyportFieldGrid::HotbarCell; }))
+                    Controller.ServerFieldMove(Ticket,PackPills->Id,uint8(EZone::Hotbar),3);
+                bOk&=Expect(TEXT("manual pack-to-hotbar pills"),Counts(Controller.FieldView().Hotbar,Pills),{3}) &&
+                    Expect(TEXT("pack empty after manual merge"),Pack(Pills),{});
+                FShadyportFieldItem HotPills2{910005,Pills,ShadyportFieldGrid::HotbarCell,false};
+                HotPills2.Count=2;
+                Carried.Add(HotPills2);
+                Keys[5]=HotPills2.Id;
+                Controller.ServerFieldMove(Ticket,HotPills2.Id,uint8(EZone::Hotbar),3);
+                bOk&=Expect(TEXT("hotbar-to-hotbar merge"),Counts(Controller.FieldView().Hotbar,Pills),{5}) && Keys[5]==0;
+                Carried=SavedPack;
+                Keys=SavedKeys;
+                Box->Stock=SavedStock;
+            }
             Controller.ServerFieldAccess(Ticket,0,nullptr);
         }
     }

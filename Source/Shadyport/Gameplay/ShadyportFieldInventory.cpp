@@ -1344,21 +1344,32 @@ int32 AShadyportPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8
     if (Zone==EZone::Hotbar)
     {
         if (Item.Kind==Case) return 0;
+        const int32 BoundId=FieldShortcuts.IsValidIndex(Cell) ? FieldShortcuts[Cell] : 0;
         if (Source==External)
         {
-            if (!CanTakeToShortcut(FieldShortcuts,FieldPack,Item,Cell)) return 0;
-            MoveFieldItem(Request,ItemId,uint8(EZone::Pack),INDEX_NONE);
-            const auto* Taken=Find(FieldPack,ItemId);
-            if (!Taken)
+            if (auto* BoundPack=BoundId ? Find(FieldPack,BoundId) : nullptr;
+                BoundPack && BoundPack->Kind==Item.Kind && !BoundPack->bPersonal && BoundPack->Count<StackLimit(Item.Kind))
             {
-                // The units joined a stack already in the backpack, which takes the key. Nothing moved: no key.
-                const auto* Left=Find(*External,ItemId);
-                if (Left && Left->Count==Item.Count) return 0;
-                Taken=FieldPack.FindByPredicate([&](const FShadyportFieldItem& Entry){return Entry.Cell!=HotbarCell && Entry.Kind==Item.Kind && !Entry.bPersonal;});
-                if (!Taken) return 0;
+                const auto* Box=Cast<AShadyportFieldCache>(FieldTarget.Get());
+                const bool FromHouse=Box && Box->FurnitureIndex!=INDEX_NONE;
+                const int32 Added=FMath::Min<int32>(Item.Count,StackLimit(Item.Kind)-BoundPack->Count);
+                BoundPack->Count+=Added;
+                Item.Count-=Added;
+                Transferred(Added,BoundPack->Id,FromHouse || IsValuable(Item.Kind));
+                if (Item.Count) Find(*External,ItemId)->Count=Item.Count;
+                else Remove(*External,ItemId);
+                SyncFieldTarget(*Runner);
+                ForceNetUpdate();
+                return BoundPack->Id;
             }
+            if (!CanTakeToShortcut(FieldShortcuts,FieldPack,Item,Cell)) return 0;
+            const int32 TakenId=MoveFieldItem(Request,ItemId,uint8(EZone::Pack),INDEX_NONE);
+            const auto* Taken=TakenId ? Find(FieldPack,TakenId) : nullptr;
+            if (!Taken) return 0;
+            if (FieldShortcuts.IndexOfByKey(TakenId)==Cell) return TakenId;
             Item=*Taken;
             ItemId=Item.Id;
+            Source=&FieldPack;
         }
         const int32 Previous=FieldShortcuts.IndexOfByKey(ItemId);
         if (Cell==INDEX_NONE)
@@ -1375,6 +1386,32 @@ int32 AShadyportPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8
         else
         {
             if (!CanBindShortcut(FieldShortcuts,FieldCarried(),FieldEquipment,Item,Cell)) return 0;
+            if (BoundId && BoundId!=ItemId)
+            {
+                if (auto* BoundPack=Find(FieldPack,BoundId);
+                    BoundPack && BoundPack->Kind==Item.Kind && BoundPack->Count<StackLimit(Item.Kind) &&
+                    ((Source==&FieldPack && BoundPack->bPersonal==Item.bPersonal) || (Source==&FieldPouch && !BoundPack->bPersonal)))
+                {
+                    const int32 Added=FMath::Min<int32>(Item.Count,StackLimit(Item.Kind)-BoundPack->Count);
+                    BoundPack->Count+=Added;
+                    Item.Count-=Added;
+                    Transferred(Added,BoundPack->Id,false);
+                    if (Item.Count) Find(*Source,ItemId)->Count=Item.Count;
+                    else
+                    {
+                        if (Previous!=INDEX_NONE) FieldShortcuts[Previous]=0;
+                        Remove(*Source,ItemId);
+                    }
+                    ForceNetUpdate();
+                    return BoundPack->Id;
+                }
+                if (auto* BoundPouch=Find(FieldPouch,BoundId);
+                    BoundPouch && BoundPouch->Kind==Item.Kind && BoundPouch->Count<StackLimit(Item.Kind))
+                {
+                    if (const int32 Joined=MoveToFieldPouch(*Runner,*Source,Item,BoundPouch->Cell)) return Joined;
+                    return 0;
+                }
+            }
             if (Previous!=INDEX_NONE) Swap(FieldShortcuts[Previous],FieldShortcuts[Cell]);
             else
             {

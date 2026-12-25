@@ -489,6 +489,10 @@ bool ShadyportFieldGrid::CanBindShortcut(const TArray<int32>& Keys,const TArray<
 bool ShadyportFieldGrid::CanTakeToShortcut(const TArray<int32>& Keys,const TArray<FShadyportFieldItem>& Pack,
     const FShadyportFieldItem& Item,int32 Cell)
 {
-    return Keys.IsValidIndex(Cell) && !IsWeapon(Item.Kind) && AcceptsShortcut(Cell,Item.Kind) &&
-        (FindStack(Pack,Item)!=INDEX_NONE || FirstFit(Pack,Item)!=INDEX_NONE);
+    if (!Keys.IsValidIndex(Cell) || IsWeapon(Item.Kind) || !AcceptsShortcut(Cell,Item.Kind)) return false;
+    if (const int32 BoundId=Keys[Cell])
+        if (const auto* Bound=Pack.FindByPredicate([BoundId](const FShadyportFieldItem& Entry){ return Entry.Id==BoundId; });
+            Bound && Bound->Kind==Item.Kind && !Bound->bPersonal && Bound->Count<StackLimit(Item.Kind))
+            return true;
+    return FindStack(Pack,Item)!=INDEX_NONE || FirstFit(Pack,Item)!=INDEX_NONE;
 }
