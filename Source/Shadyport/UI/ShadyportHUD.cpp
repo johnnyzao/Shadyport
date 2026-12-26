@@ -463,8 +463,7 @@ void AShadyportHUD::DrawHUD()
         if (bMap || Menu->Trading() || Menu->FieldOpen() || (!bOrbitActive && Now<OrbitEnd) || Now>=OrbitEnd+.25)
             OrbitName.Reset();
         if (!OrbitName.IsEmpty())
-            ShadyportOrbit::Draw(Board,CX,Height*5.f/6.f,OrbitName,Now-OrbitStart,OrbitEnd-OrbitStart,
-                OrbitTint,OrbitItem ? SupplyIcon(OrbitItem) : nullptr,bOrbitTimer);
+            ShadyportOrbit::DrawRing(Board,CX,CY,Now-OrbitStart,OrbitEnd-OrbitStart,OrbitTint);
     };
     if (!bMap)
     {
@@ -481,8 +480,8 @@ void AShadyportHUD::DrawHUD()
             else
             {
                 if (!P->Consuming && P->ConsumeStart==0 && P->ConsumeEnd>Now && P->CarriesSyringe())
-                    ShadyportOrbit::Draw(Board,CX,Height*5.f/6.f,TEXT("Injecting"),P->ConsumeEnd-Now,
-                        ShadyportDown::SyringeSeconds,Muted,SupplyIcon(ShadyportTrade::Syringe),false,1.f,true);
+                    ShadyportOrbit::DrawRing(Board,CX,CY,P->ConsumeEnd-Now,
+                        ShadyportDown::SyringeSeconds,Muted,1.f,true);
             }
         }
         else if (const auto* Down=P->Patient.Get())
@@ -513,9 +512,8 @@ void AShadyportHUD::DrawHUD()
                     Nearest->GetPlayerState() ? *Nearest->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
                     FMath::RoundToInt32(ShadyportDown::ReviveSeconds));
                 if (Nearest->RescueEnd>Now)
-                    ShadyportOrbit::Draw(Board,CX,Height*5.f/6.f,
-                        FString::Printf(TEXT("Reviving %s"),Nearest->GetPlayerState() ? *Nearest->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
-                        Nearest->RescueEnd-Now,ShadyportDown::ReviveSeconds,Muted,nullptr,false,1.f,true);
+                    ShadyportOrbit::DrawRing(Board,CX,CY,
+                        Nearest->RescueEnd-Now,ShadyportDown::ReviveSeconds,Muted,1.f,true);
             }
         }
         const double HoldSeconds=ShadyportRules::CaseState::Hold*.001;
