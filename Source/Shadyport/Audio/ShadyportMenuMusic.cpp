@@ -6,8 +6,8 @@ namespace
 {
     // The files are at -20 LUFS. Both have bars of four beats: 4 in the opening, 20 in the theme.
     constexpr float Gain=.126f, PageGain=.63f, HitGain=.708f, FadeAway=1.2f, Ring=.9f;
-    // A click during the first pass of the opening cuts it short, so the two cross over a whole bar at the same tempo.
-    constexpr float FirstPass=12.632f, SoftIn=1.8f, SoftOut=3.2f;
+    // A click in the middle of the opening cuts it short, so the two cross over a whole bar at the same tempo.
+    constexpr float Pass=12.632f, SoftIn=Pass/4, SoftOut=3.2f, Whisper=.02f;
     constexpr float OpeningBeats=60*16/12.632f, ThemeBeats=60*80/63.148f;
     double HitAt=-10;
 
@@ -38,7 +38,7 @@ void FShadyportMenuMusic::Begin(const UObject* Owner,bool bOpening)
     Handle->SetBeatsPerMinute(Owner,FQuartzQuantizationBoundary(),FOnQuartzCommandEventBP(),Handle,bOpening ? OpeningBeats : ThemeBeats);
     auto& First=bOpening ? Loop : Tune;
     First.Reset(Make(Owner,bOpening ? TEXT("Music_MenuOpening") : TEXT("Music_MenuTheme")));
-    bDue=false;
+    bDue=bSoft=false;
     RingOut=-1;
     Heard=0;
     Page=Room=1;
@@ -79,24 +79,34 @@ void FShadyportMenuMusic::Tick(const UObject* Owner,float Dt,bool bNear)
             bDue=false;
             RingOut=Wait;
             Tune.Reset(Make(Owner,TEXT("Music_MenuTheme")));
-            bSoft=Heard+Wait<FirstPass;
-            Play(Owner,Tune.Get(),bSoft ? SoftIn : 0.f);
+            // Only at the end of a pass does the opening close by itself.
+            const float At=FMath::Fmod(Heard+Wait,Pass);
+            bSoft=At>.3f && At<Pass-.3f;
+            // A fade given to the engine runs out while the sound waits for its bar line, so the rise is made below.
+            Play(Owner,Tune.Get(),0.f);
             UQuartzClockHandle* Handle=Clock.Get();
             Handle->SetBeatsPerMinute(Owner,FQuartzQuantizationBoundary(EQuartzCommandQuantization::Bar),FOnQuartzCommandEventBP(),Handle,ThemeBeats);
             UE_LOG(LogTemp,Display,TEXT("SHADYPORT_MUSIC theme in=%.2f soft=%d"),Wait,bSoft);
         }
     }
-    else if (RingOut>=0 && (RingOut-=Dt)<0 && Loop.IsValid())
+    else if (RingOut>=0 || bSoft)
     {
-        if (Tune.IsValid()) { Loop->FadeOut(bSoft ? SoftOut : Ring,0.f); Loop->bAutoDestroy=true; Loop.Reset(); }
+        // Below zero it is the time since the bar line.
+        const bool bBefore=RingOut>=0;
+        RingOut-=Dt;
+        if (bBefore && RingOut<0 && Loop.IsValid() && Tune.IsValid()) { Loop->FadeOut(bSoft ? SoftOut : Ring,0.f); Loop->bAutoDestroy=true; Loop.Reset(); }
+        if (RingOut<=-SoftIn) bSoft=false;
     }
     Page=Toward(Page,bNear ? 1.f : PageGain,Dt,.4f);
     const bool bHit=FPlatformTime::Seconds()-HitAt<.3;
     Room=Toward(Room,bHit ? HitGain : 1.f,Dt,bHit ? .03f : .25f);
     const float Next=Gain*Page*Room;
-    if (FMath::Abs(Next-Level)<.0003f) return;
+    if (!bSoft && FMath::Abs(Next-Level)<.0003f) return;
     Level=Next;
-    for (auto* Sound : {Loop.Get(),Tune.Get()}) if (Sound) Sound->SetVolumeMultiplier(Level);
+    // Never quite silent, or the engine could drop the sound before its bar line.
+    const float Rise=bSoft ? FMath::Max(Whisper,FMath::Sin(HALF_PI*FMath::Clamp(-RingOut/SoftIn,0.f,1.f))) : 1.f;
+    if (Loop.IsValid()) Loop->SetVolumeMultiplier(Level);
+    if (Tune.IsValid()) Tune->SetVolumeMultiplier(Level*Rise);
 }
 
 void FShadyportMenuMusic::Stop()
