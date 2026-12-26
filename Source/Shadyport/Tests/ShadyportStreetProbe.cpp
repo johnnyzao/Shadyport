@@ -428,6 +428,8 @@ void AShadyportGallery::StreetProbe()
                     });
                 }
                 Acts.Add([this,Expect]{
+                    // Undertow takes colours. The full-colour paints do not.
+                    WearStreet(RavenPaint::Select(Street,8));
                     const auto Before=Street;
                     ChooseStreet(Shadow,3);
                     ChooseStreet(Lips,2);

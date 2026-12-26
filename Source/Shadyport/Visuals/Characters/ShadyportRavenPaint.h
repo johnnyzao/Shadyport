@@ -13,9 +13,10 @@ namespace RavenPaint
     // A full-colour paint brings its own colours and takes no eyeshadow or lipstick.
     struct FStyle { const TCHAR* Name; uint8 ShadowGrey; const TCHAR* Colour=nullptr; };
     inline constexpr FStyle Styles[]={
-        {TEXT("None"),0}, {TEXT("Clown"),0,TEXT("Clown")}, {TEXT("Hood"),0,TEXT("Hood")},
+        {TEXT("None"),0}, {TEXT("Clown"),0,TEXT("Clown")}, {TEXT("Crowbar"),0,TEXT("Crowbar")},
         {TEXT("Breakwater"),33}, {TEXT("Grease"),0,TEXT("Grease")}, {TEXT("Masquerade"),24},
-        {TEXT("Half skull"),0,TEXT("HalfSkull")}, {TEXT("Undertow"),29}
+        {TEXT("Half skull"),0,TEXT("HalfSkull")}, {TEXT("Undertow"),29},
+        {TEXT("Censor bar"),0,TEXT("CensorBar")}, {TEXT("Fingerprint"),0,TEXT("Fingerprint")}
     };
     inline constexpr int32 StyleCount=UE_ARRAY_COUNT(Styles);
     inline constexpr int32 Choices=StyleCount+1;
