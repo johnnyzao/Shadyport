@@ -12,6 +12,8 @@ if ($EngineRoot) {
     if (!(Test-Path -LiteralPath $icon -PathType Leaf)) { throw "Missing UnrealEditor.exe at $EngineRoot." }
     $engineOption = ' -EngineRoot "{0}"' -f $EngineRoot
 }
+$brand = Join-Path $root 'Build/Windows/Application.ico'
+if (Test-Path -LiteralPath $brand -PathType Leaf) { $icon = $brand }
 $shell = New-Object -ComObject WScript.Shell
 function New-ShadyportShortcut([string]$Folder, [string]$Name, [string]$Script, [string]$Mode) {
     $launcher = Join-Path $PSScriptRoot $Script
