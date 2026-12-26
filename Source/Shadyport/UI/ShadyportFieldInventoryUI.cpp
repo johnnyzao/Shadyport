@@ -533,14 +533,21 @@ namespace
         const auto Slot=[&](const FArea& A,const FItem* I,int32 N,bool Open)
         {
             const bool Active=I && V.ActiveSlot==N;
+            const bool Consuming=I && I->UseProgress>=0.f;
             // Keep selection separate from the rarity tint.
             Box(A,Paint(0x171514,I ? .50f : .40f));
             if (I) FadePanel(B,A,Shade(*I,0.f),Shade(*I,.20f),3*U);
-            if (Active) Outline(B,A,BarAccent,2*U,3*U);
+            if (Consuming)
+            {
+                const float FillH=FMath::Clamp(I->UseProgress,0.f,1.f)*A.H;
+                if (FillH>0.f) B.Panel(A.X,A.Y+A.H-FillH,A.W,FillH,Shade(*I,.62f),3*U);
+            }
+            if (Consuming) Outline(B,A,Shade(*I,1.f),2*U,3*U);
+            else if (Active) Outline(B,A,BarAccent,2*U,3*U);
             if (I)
             {
                 const bool Weapon=I->Ammo.Capacity>0 || N==-1 && I->Cutout;
-                const float Alpha=Active ? 1.f : I->Cutout ? .90f : .55f;
+                const float Alpha=Active || Consuming ? 1.f : I->Cutout ? .90f : .55f;
                 if (I->Cutout)
                     FitWeapon(B,I->Cutout,WeaponRoom(A,I->bPistol),FLinearColor(1,1,1,Alpha));
                 else
@@ -551,6 +558,12 @@ namespace
                     const auto Color=Ammo.Reload>=0 ? Paint(0xa8bdd0) : Ammo.Low() ? Paint(0xff6b3d) : White;
                     B.DrawLabel(FString::Printf(TEXT("%d|%d"),Ammo.Loaded,Ammo.Behind()),A.X+A.W-5*U,A.Y+A.H-11*U,13.5f*U,Color,
                         A.W-10*U,2,EFace::Label,0,Paint(0x000000,.85f));
+                }
+                if (Consuming)
+                {
+                    const float Secs=FMath::CeilToFloat(FMath::Max(0.f,I->UseRemaining)*10.f)/10.f;
+                    B.DrawLabel(FString::Printf(TEXT("%.1fs"),Secs),A.CX(),A.Y+9*U,12.5f*U,White,
+                        A.W-4*U,1,EFace::Label,0,Paint(0x000000,.90f));
                 }
                 if (I->Wait>0) Cooldown(B,A,*I);
                 if (I->Count>1)
@@ -569,11 +582,24 @@ namespace
                 B.Line(A.CX()-5*U,A.CY()-5*U,A.CX()+5*U,A.CY()+5*U,C,1.7f*U);
                 B.Line(A.CX()+5*U,A.CY()-5*U,A.CX()-5*U,A.CY()+5*U,C,1.7f*U);
             }
-            if (N>=0) Key(A.CX(),A.Y+A.H+6*U,ShadyportKeys::Name(ShadyportKeys::Slot(N)),Active ? BarAccent : White,Open ? 1.f : .45f);
+            if (N>=0) Key(A.CX(),A.Y+A.H+6*U,ShadyportKeys::Name(ShadyportKeys::Slot(N)),
+                Consuming ? Shade(*I,1.f) : Active ? BarAccent : White,Open ? 1.f : .45f);
         };
 
         // A weapon picked up with both weapon slots full waits to the left of the bar.
-        if (V.Unbound.Id) Slot({L.Keys[0].X-128*U,L.Keys[0].Y,122*U,52*U},&V.Unbound,-1,true);
+        float LeftEdge=L.Keys[0].X;
+        if (V.Unbound.Id)
+        {
+            LeftEdge-=128*U;
+            Slot({LeftEdge,L.Keys[0].Y,122*U,52*U},&V.Unbound,-1,true);
+        }
+        // A consumable used directly from the backpack or pouch shows its progress in a temporary slot to the left.
+        if (V.UnboundUse.UseProgress>=0.f)
+        {
+            const FArea Temp{LeftEdge-58*U,L.Keys[0].Y,52*U,52*U};
+            Slot(Temp,&V.UnboundUse,-1,true);
+            Key(Temp.CX(),Temp.Y+Temp.H+6*U,ShadyportKeys::Name(EShadyportAction::Inventory),Shade(V.UnboundUse,1.f),1.f);
+        }
         for (int32 N=0;N<MaxKeys;++N) Slot(L.Keys[N],N<V.SlotCount ? AtSlot(V.Hotbar,N) : nullptr,N,N<V.SlotCount);
         const auto& Last=L.Keys[MaxKeys-1];
         const float Divider=Last.X+Last.W+12*U;

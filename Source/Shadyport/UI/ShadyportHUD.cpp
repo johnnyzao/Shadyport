@@ -492,9 +492,7 @@ void AShadyportHUD::DrawHUD()
         }
         else if (bUsing)
         {
-            const int32 Id=P->Consuming;
-            Progress(ShadyportTrade::ItemName(Id),P->ConsumeStart,P->ConsumeEnd,
-                Id==ShadyportTrade::Plate ? Shield : Sand,Id);
+            // Consumables and armor plates show their progress directly in the hotbar slot (DrawClosedBar).
         }
         // The server waits two seconds at the vault and one at a boot (AShadyportGameMode::Interact).
         else if (bTaking) Progress(TEXT("Taking the bag"),P->UseStart,P->UseStart+(GS->bLocked ? 2. : 1.),Sand,0,false);

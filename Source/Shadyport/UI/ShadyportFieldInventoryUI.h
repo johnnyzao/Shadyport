@@ -65,6 +65,8 @@ namespace ShadyportFieldInventoryUI
         int32 UtilityIndex=INDEX_NONE;
         // Seconds until the next dose of this item. Zero hides the countdown.
         float Wait=0, WaitDuration=0;
+        // Active consumption progress on this hotbar slot: [0, 1] (-1 when idle) and remaining seconds.
+        float UseProgress=-1.f, UseRemaining=0.f;
         // Vests only: protection left, 0 to 100. -1 for anything else.
         int32 Armor=-1;
         // Units in the stack.
@@ -115,6 +117,8 @@ namespace ShadyportFieldInventoryUI
         FItem PackItem;
         FString PackName;
         FItem Unbound;
+        // Consumable being used directly from the backpack or pouch without a hotbar shortcut.
+        FItem UnboundUse;
         int32 SlotCount=2, UsedCells=0, UtilityCount=0, UtilityCapacity=0;
         int32 PendingDelete=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;

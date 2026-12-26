@@ -172,6 +172,11 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     const bool ShowWeapon=Runner && (!Runner->Ride || Runner->Ride->IsMotorcycle() ||
         (!Runner->bHolstered && ShadyportWeaponAccess::CanPrepare(*Runner)));
     const int32 Active=ShowWeapon ? Runner->DesignIndex() : INDEX_NONE;
+    const bool bUsing=Runner && !Runner->Downed() && Runner->Consuming && Runner->ConsumeEnd>Runner->ConsumeStart;
+    const double UseNow=bUsing ? Runner->Clock() : 0.;
+    const float UseFrac=bUsing ? FMath::Clamp(float((UseNow-Runner->ConsumeStart)/(Runner->ConsumeEnd-Runner->ConsumeStart)),0.f,1.f) : -1.f;
+    const float UseLeft=bUsing ? FMath::Max(0.f,float(Runner->ConsumeEnd-UseNow)) : 0.f;
+    bool bUseBound=false;
     for (int32 I=0;I<FieldShortcuts.Num();++I)
     {
         const FShadyportFieldItem* Item=FindCarried(FieldShortcuts[I]);
@@ -186,6 +191,12 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
         }
         else if (State && Runner)
             Shortcut.Wait=float(Runner->RecoveryWait(Item->Kind,Now,Shortcut.WaitDuration));
+        if (bUsing && !bUseBound && Item->Kind==Runner->Consuming)
+        {
+            Shortcut.UseProgress=UseFrac;
+            Shortcut.UseRemaining=UseLeft;
+            bUseBound=true;
+        }
         if (IsUtility(Item->Kind))
         {
             ++V.UtilityCount;
@@ -199,6 +210,12 @@ ShadyportFieldInventoryUI::FView AShadyportPlayerController::FieldView() const
     }
     if (!FieldOpen())
     {
+        if (bUsing && !bUseBound)
+        {
+            V.UnboundUse=Card({0,Runner->Consuming});
+            V.UnboundUse.UseProgress=UseFrac;
+            V.UnboundUse.UseRemaining=UseLeft;
+        }
         // An equipped model can have its shortcut removed or replaced.
         if (Runner && V.ActiveSlot==INDEX_NONE && (!Runner->Utility || Runner->Ride) &&
             !Runner->HasCase() && Active>=0 && Active<Shipyard::Count)
