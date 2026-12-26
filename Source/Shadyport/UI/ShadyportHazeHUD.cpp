@@ -399,18 +399,38 @@ namespace ShadyportHUDCanvas
             }
             if (P.Ride)
             {
-                // Approved Minimal driving HUD (proposal 05, 25 December 2026): single clean row directly over the
-                // scene, right-aligned with the hotbar, no dark band and no revolver cylinder.
+                // Approved Driving HUD (01 · Arco Fino, 26 December 2026):
+                // minimalist 270-degree speed arc with centered speed and km/h on the right, and the vehicle label
+                // over the rounded integrity bar to its left, right-aligned with the hotbar and no dark band.
                 const float Hud=ShadyportVideo::HudScale();
-                const float Kmh=FMath::Abs(P.Ride->DriverSpeed())*.036f;
+                const float RawSpeed=FMath::Abs(P.Ride->DriverSpeed());
+                const float Kmh=RawSpeed*.036f;
+                const float TopSpeed=FMath::Max(1.f,P.Ride->DriveTune().ForwardSpeed);
+                const float SpeedShare=FMath::Clamp(RawSpeed/TopSpeed,0.f,1.f);
                 const float Right=W-32.f/Hud, Base=H-98.f/Hud-14.f;
-                const FDrum T{B};
-                const float UnitW=T.Wide(TEXT("km/h"),18);
-                B.Say(TEXT("km/h"),Right,Base-9.f,18,Haze,0,2);
-                B.SayTitle(FString::Printf(TEXT("%.0f"),Kmh),Right-UnitW-6.f,Base-19.f,46,Paper,0,2);
-                // Fixed speed column so the vehicle label and integrity bar stay steady from 0 to 299 km/h.
-                const float InfoRight=Right-FMath::Max(128.f,UnitW+96.f)-16.f;
-                const float BarW=164.f, BarX=InfoRight-BarW, BarY=Base-8.f;
+                constexpr float DialR=39.f;
+                const float DialX=Right-DialR-2.f, DialY=Base-DialR+8.f;
+                auto DrawArc=[&](float Share,FLinearColor Color,float Stroke)
+                {
+                    if (Share<=0.f) return;
+                    constexpr int Sides=42;
+                    constexpr float Start=-0.75f*UE_PI, Sweep=1.5f*UE_PI;
+                    float U=DialX+DialR*FMath::Sin(Start), V=DialY-DialR*FMath::Cos(Start);
+                    for (int I=0;I<Sides && I<Share*Sides;++I)
+                    {
+                        const float Angle=Start+Sweep*FMath::Min(Share,(I+1.f)/Sides);
+                        const float A=DialX+DialR*FMath::Sin(Angle), D=DialY-DialR*FMath::Cos(Angle);
+                        B.Line(U,V,A,D,Color,Stroke);
+                        U=A; V=D;
+                    }
+                };
+                DrawArc(1.f,Paint(0x081324,.78f),7.5f);
+                DrawArc(1.f,Paint(0x102031,.92f),4.5f);
+                if (SpeedShare>0.f) DrawArc(SpeedShare,SpeedShare>.85f ? Sand : Paper,4.5f);
+                B.SayTitle(FString::Printf(TEXT("%.0f"),Kmh),DialX,DialY-4.f,29,Paper,0,1);
+                B.Say(TEXT("km/h"),DialX,DialY+18.f,13,Haze,0,1);
+                const float InfoRight=DialX-DialR-16.f;
+                const float BarW=156.f, BarX=InfoRight-BarW, BarY=Base-12.f;
                 const bool bBag=GS.Cargo==P.Ride;
                 const FString Label=bBag ? TEXT("Bag on board") : P.Ride->bOpen ? TEXT("Trunk open") :
                     P.Ride->Driver!=&P ? TEXT("Passenger") : P.Ride->FleetName();
@@ -421,7 +441,7 @@ namespace ShadyportHUDCanvas
                 B.Panel(BarX,BarY,BarW,8,Paint(0x102031),4);
                 if (Share>0.f) B.Panel(BarX,BarY,BarW*Share,8,BarColor,4);
                 // Leaves the row of effect icons free.
-                const float Top=Base-42.f;
+                const float Top=DialY-DialR-10.f;
                 if (ShadyportSeats::IsOpen(P))
                     SeatPicker(B,P,Right-ShadyportSeats::Width,Top-62-ShadyportSeats::Height(P.Ride->SeatCount()));
             }
