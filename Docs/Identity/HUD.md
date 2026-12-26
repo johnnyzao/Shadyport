@@ -150,6 +150,10 @@ Compile ShadyportEditor Win64 DebugGame. Run `Tests/HUD.ps1 -DebugGame -City -Ca
 - **Compass.** Hotbar boxes under the compass, at the bearing of the sound. The line fills as the sound gets closer. Sounds from behind wait at the shorter end, two per side. Messages under the compass move down while this style is on.
 - **Icons.** The icon and an arrow, larger when the sound is close.
 
+Vehicle range, 25 December 2026. All three styles use absolute speed for moving cars and motorcycles. The icon appears inside 30 m plus 0.25 m per km/h, capped at 60 m. This gives 35 m at 20 km/h and 50 m at 80 km/h. A visible icon keeps updating for an extra 2 m, still capped at 60 m, then fades over 0.32 s at its last reported position. Throttle changes alone cannot trigger the icon. The local player's own vehicle remains hidden.
+
+Standing footsteps still use two thirds of the audio range (8 m below 540 cm/s, 12 m from 540 cm/s). Crouched steps stay hidden. The cutoff is exclusive. Audio and one-shot cues keep their original ranges.
+
 The icons are always white, in the style of the empty hotbar slots. Coloured icons were refused because they distract. Only the line and the arrow use orange for shots and red for explosions. `Tools/build_sound_icons.py` makes the strip from the cutouts in `Assets/Interface/HUD/Sound`. The study is in `.runtime/previews/shadyport-surdez-02`.
 
 ## Inventory and fitting room
