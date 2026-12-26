@@ -39,10 +39,9 @@ namespace
     const auto Deep=Paint(0x0c1726,.94f);
     // ShadyportFieldGrid::ERarity, worst to best: grey, green, blue, purple, red, gold (closed hotbar fallback).
     const FLinearColor Tints[]={Paint(0xbac9cf),Paint(0x85dcac),Paint(0x80c8ff),Paint(0xdcacff),Paint(0xff6b74),Paint(0xffcd62)};
-    const TCHAR* const Levels[]={TEXT("Common"),TEXT("Uncommon"),TEXT("Rare"),TEXT("Epic"),TEXT("Covert"),TEXT("Legendary")};
     // Rarity colours of inventory study 01, in the same order.
     const uint32 Rarities[]={0xa8bdd0,0xb8f25a,0x4ad8e8,0xa47cff,0xff4f6e,0xffc01a};
-    static_assert(UE_ARRAY_COUNT(Tints)==ShadyportFieldGrid::RarityCount && UE_ARRAY_COUNT(Levels)==ShadyportFieldGrid::RarityCount);
+    static_assert(UE_ARRAY_COUNT(Tints)==ShadyportFieldGrid::RarityCount);
     static_assert(UE_ARRAY_COUNT(Rarities)==ShadyportFieldGrid::RarityCount);
 
     // Inventory study 01 (.runtime/previews/shadyport-inventario-01), approved on 18 December 2026. Every size is
@@ -51,7 +50,7 @@ namespace
     {
         constexpr float Zoom=.82f, Left=22, Pad=14, Head=56, TabH=40, TabGap=10, Foot=54, Space=10;
         constexpr float EquipW=330, GridW=480, Cell=72, CellGap=4, Mount=130, MountGap=8, SubH=45, QuickGap=8;
-        constexpr float TipW=262, Top=53, PanelTop=70, PanelH=794;
+        constexpr float TipW=316, Top=53, PanelTop=70, PanelH=794;
         // Keys 1 and 2 belong to the weapon mounts; the Quick row shows keys 3 to 6.
         constexpr int32 QuickFirst=2, QuickCount=MaxKeys-QuickFirst;
         // The pouch under the Quick row: its mount, then three columns of two spaces.
@@ -174,8 +173,8 @@ namespace
             if (!Personal)
             {
                 External={Pack.X+(GridW+Space)*S,Y,GridW*S,H};
-                Tabs={External.X+Pad*S,Y+Head*S,GridSide*S,TabH*S};
-                ExternalGrid={External.X+Pad*S,Tabs.Y+(TabH+TabGap)*S,GridSide*S,GridTall*S};
+                Tabs={};
+                ExternalGrid={External.X+Pad*S,Y+Head*S,GridSide*S,GridTall*S};
                 const float Take=(26+9)*S+Measure(Caps(TEXT("Take all")),16*S);
                 Actions[0]={External.X+External.W-Pad*S-Take,FootY,Take,Foot*S};
             }
@@ -649,34 +648,11 @@ namespace
         Sweep(B,{Width*.82f,0,Width*.18f,Height},Ink(.20f),Ink(0));
     }
 
-    // Panel heading: the title in capitals and, on the right, the value in credits.
-    void Heading(const FClay& B,const FLayout& L,const FArea& A,const FString& Title,int32 Value,bool bValue,bool bHelp,
-        FVector2D Cursor=FVector2D(-1,-1))
+    // Panel heading: the title in capitals.
+    void Heading(const FClay& B,const FLayout& L,const FArea& A,const FString& Title)
     {
         const float S=L.S, MidY=A.Y+28*S;
-        B.DrawLabel(Caps(Title),A.X+Study::Pad*S,MidY,22*S,White,A.W*.62f,0,EFace::Title,0,Paint(0x060d18,.5f));
-        if (!bValue) return;
-        float Right=A.X+A.W-Study::Pad*S;
-        if (bHelp)
-        {
-            const FArea Ring{Right-19*S,MidY-9.5f*S,19*S,19*S};
-            const bool bAsk=Ring.Contains(Cursor);
-            Outline(B,Ring,bAsk ? Gold : Paint(0xa8bdd0,.6f),1.2f*S,9.5f*S);
-            B.Label(TEXT("?"),Ring.CX(),Ring.CY(),13*S,bAsk ? Gold : Pale,0,true);
-            if (bAsk)
-            {
-                // The study's help mark: what this figure means.
-                const FString Text=ShadyportText::Show(TEXT("Value at the dock"));
-                const float W=Measure(Text,14*S)+20*S;
-                const FArea Tip{Ring.X+Ring.W-W,Ring.Y+Ring.H+6*S,W,26*S};
-                B.Panel(Tip.X,Tip.Y,Tip.W,Tip.H,Paint(0x060d18,.92f),4*S);
-                Outline(B,Tip,Paint(0xffffff,.14f),1,4*S);
-                B.DrawLabel(Text,Tip.CX(),Tip.CY(),14*S,White,Tip.W,1,EFace::Label,20);
-            }
-            Right-=25*S;
-        }
-        B.DrawLabel(TEXT("cr"),Right,MidY,19*S,Pale,0,2,EFace::Label,0);
-        B.DrawLabel(Thousands(Value),Right-25*S,MidY,19*S,White,0,2,EFace::Label,0);
+        B.DrawLabel(Caps(Title),A.X+Study::Pad*S,MidY,22*S,White,A.W-2*Study::Pad*S,0,EFace::Title,0,Paint(0x060d18,.5f));
     }
 
     // A key cap and its caption in a panel footer. Returns the caption's right edge.
@@ -879,31 +855,11 @@ namespace
         if (bCounts && R.Price>0) DrawPrice(B,A,S,R.Price,1+.3f*(1-R.Ease),0,1);
     }
 
-    int32 Worth(const TArray<FItem>& Items)
-    {
-        int32 Total=0;
-        for (const auto& I:Items) if (I.Id) Total+=I.Value*I.Count;
-        return Total;
-    }
-
     int32 Occupied(const TArray<FItem>& Items,bool bCells=false)
     {
         int32 Count=0;
         for (const auto& I:Items) if (I.Id) Count+=bCells ? I.Width*I.Height : 1;
         return Count;
-    }
-
-    // The compartment tab above the container grid: gold while open, with the number of objects inside.
-    void DrawTabs(const FClay& B,const FView& V,const FLayout& L)
-    {
-        const float S=L.S;
-        const auto& A=L.Tabs;
-        const float Cut=9*S;
-        const FVector2D Corners[]={{A.X+Cut,A.Y},{A.X+A.W,A.Y},{A.X+A.W-Cut,A.Y+A.H},{A.X,A.Y+A.H}};
-        Polygon(B,Corners,Gold);
-        const FString Name=V.Mode==EMode::Vehicle ? V.SourceName : V.SourceDetail;
-        B.DrawLabel(Caps(Name.IsEmpty() ? FString(TEXT("Trunk")) : Name),A.X+18*S,A.CY(),20*S,Night,A.W*.7f,0,EFace::Label,40);
-        B.DrawLabel(FString::FromInt(Occupied(V.External)),A.X+A.W-16*S,A.CY(),22*S,Night,0,2,EFace::Label,0);
     }
 
     void DrawGrid(const FClay& B,const FView& V,const FLayout& L,EZone Zone,const FHit& Over)
@@ -920,8 +876,7 @@ namespace
             Title=V.Mode==EMode::Vehicle ? V.SourceDetail : V.SourceName;
             if (Title.IsEmpty()) Title=V.Mode==EMode::Vehicle ? TEXT("Trunk") : TEXT("Loot");
         }
-        Heading(B,L,Panel,Title,Worth(Items),true,Personal,V.Cursor);
-        if (!Personal) DrawTabs(B,V,L);
+        Heading(B,L,Panel,Title);
 
         const int32 VisibleRows=!Personal && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") ? 1 : Rows;
         for (int32 N=0;N<Columns*VisibleRows;++N)
@@ -993,7 +948,7 @@ namespace
         using namespace Study;
         const float S=L.S;
         Veil(B,L,L.Equipment);
-        Heading(B,L,L.Equipment,TEXT("Equipment"),0,false,false);
+        Heading(B,L,L.Equipment,TEXT("Equipment"));
         static const TCHAR* const Names[]={TEXT("Primary"),TEXT("Secondary##weapon"),TEXT("Vest"),TEXT("Backpack")};
         const auto Plain=[&](const FArea& A,bool bHover)
         {
@@ -1101,39 +1056,44 @@ namespace
 
         const float S=L.S, W=Study::TipW*S, Inner=W-32*S;
         const bool HasDetail=!I->Detail.IsEmpty() && I->Detail!=I->Name;
-        const float H=(14+24+6+14+10+(HasDetail ? 29 : 0)+25+9+13+13)*S;
+        const float HeadH=44*S;
+        const float H=HeadH+(12+(HasDetail ? 34 : 0)+26+14)*S;
         const FArea At=L.Place(V,*I);
         float X=At.X+At.W+10*S;
         if (X+W>Width-6*S) X=At.X-W-10*S;
         const float Y=FMath::Clamp(At.Y,6.f,Height-H-6*S)+4*S*(1.f-Fade);
         const FArea A{X,Y,W,H};
-        const auto C=Shade(*I);
-        B.Panel(A.X,A.Y,A.W,A.H,F(Paint(0x060d18,.91f)),5*S);
-        Outline(B,A,F(C),1,5*S);
+        const uint32 Tone=Rarities[Rank(*I)];
+        const auto C=Paint(Tone);
+        // Proposal 01 (Rob Run Limpo): matte charcoal body, rarity-tinted header gradient, optional ~$ price.
+        B.Panel(A.X,A.Y,A.W,A.H,F(Paint(0x262624,.96f)),6*S);
+        FadePanel(B,{A.X,A.Y,A.W,HeadH},F(Blend(Tone,0x1e201e,.34f).CopyWithNewOpacity(.96f)),F(Paint(0x262624,.96f)),6*S);
+        B.Panel(A.X,A.Y+HeadH-1,A.W,1,F(C.CopyWithNewOpacity(.24f)),0);
+        Outline(B,A,F(Paint(0xffffff,.08f)),1,6*S);
 
-        float Row=A.Y+14*S+12*S;
-        B.DrawLabel(Caps(I->Name),A.X+16*S,Row,24*S,F(White),Inner,0,EFace::Label,20);
-        Row+=12*S+6*S+7*S;
-        B.DrawLabel(Caps(Levels[Rank(*I)]),A.X+16*S,Row,14*S,F(C),Inner,0,EFace::Label,100);
-        Row+=7*S+10*S;
+        B.DrawLabel(Caps(I->Name),A.X+16*S,A.Y+HeadH*.5f,22*S,F(C),Inner,0,EFace::Label,30);
+
+        float Row=A.Y+HeadH+12*S;
         if (HasDetail)
         {
-            B.Note(I->Detail,A.X+16*S,Row+9.5f*S,14*S,F(Paint(0xd9e3ec)),Inner);
-            Row+=29*S;
+            B.Note(I->Detail,A.X+16*S,Row+10*S,14*S,F(Paint(0xe6e8ea)),Inner);
+            Row+=34*S;
         }
-        B.Panel(A.X+16*S,Row,Inner,1,F(Paint(0xffffff,.08f)),0);
-        Row+=9*S+8*S;
+        const float FootMid=Row+13*S;
         FString Figure;
         if (I->Ammo.Capacity>0) Figure=FString::Printf(TEXT("%s %d / %d"),*ShadyportText::Show(TEXT("Mag")),I->Ammo.Loaded,I->Ammo.Capacity);
         else if (I->Armor>=0) Figure=FString::Printf(TEXT("%s %d / 100"),*ShadyportText::Show(TEXT("Armor")),I->Armor);
         else Figure=FString::Printf(TEXT("%s %d × %d"),*ShadyportText::Show(TEXT("Size")),int32(I->Width),int32(I->Height));
-        B.DrawLabel(Figure,A.X+16*S,Row,16*S,F(Pale),Inner*.6f,0,EFace::Label,30);
-        B.DrawLabel(TEXT("cr"),A.X+A.W-16*S,Row,16*S,F(Pale),0,2,EFace::Label,0);
-        B.DrawLabel(Thousands(I->Value*I->Count),A.X+A.W-16*S-22*S,Row,16*S,F(White),0,2,EFace::Label,0);
-        Row+=8*S+9*S+6.5f*S;
-        FString Hint=Caps(TEXT("Click transfer"));
-        if (I->Ammo.Capacity>0 || I->Armor>=0 || I->Cutout) Hint+=TEXT(" · ")+Caps(TEXT("Drag to equip"));
-        B.DrawLabel(Hint,A.X+16*S,Row,13*S,F(Paint(0xa8bdd0,.73f)),Inner,0,EFace::Label,50);
+        const auto Muted=Paint(0x9da5ab);
+        const int32 TotalValue=!I->bCash && I->Value>0 ? I->Value*I->Count : 0;
+        B.DrawLabel(Caps(Figure),A.X+16*S,FootMid,15*S,F(Muted),TotalValue>0 ? Inner*.52f : Inner,0,EFace::Label,40);
+        if (TotalValue>0)
+        {
+            const FString Amount=FString::Printf(TEXT("$%s"),*Thousands(TotalValue));
+            const float AmountW=Measure(Amount,18*S);
+            B.DrawLabel(Amount,A.X+A.W-16*S,FootMid,18*S,F(Paint(0xf0f2f4)),0,2,EFace::Label,20);
+            B.DrawLabel(Caps(TEXT("Price"))+TEXT(" ~"),A.X+A.W-16*S-AmountW-5*S,FootMid,16*S,F(Muted),0,2,EFace::Label,30);
+        }
     }
 
     void Highlight(const FClay& B,const FLayout& L,const FArea& A,bool bOk)

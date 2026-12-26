@@ -536,8 +536,6 @@
 {TEXT("Quick"),TEXT("Acesso rápido")},
 {TEXT("Click transfer"),TEXT("Clique transfere")},
 {TEXT("Take all"),TEXT("Levar tudo")},
-{TEXT("Value at the dock"),TEXT("Valor no cais")},
-{TEXT("Drag to equip"),TEXT("Arrasta para equipar")},
 {TEXT("Mag"),TEXT("Carregador")},
 {TEXT("Armor"),TEXT("Proteção")},
 {TEXT("Primary"),TEXT("Principal")},
