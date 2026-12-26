@@ -476,6 +476,7 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                             Passed&=Grid::Units(PC->SeizablePack(),uint8(Grid::UtilityBase+Type))==5;
                         const auto& Pack=PC->SeizablePack();
                         int32 PlateStacks=0;
+                        bool bHotbarOrvex=false,bHotbarGrenade=false;
                         TSet<int32> Ids;
                         for (const auto& Item:Pack)
                         {
@@ -484,12 +485,18 @@ void FShadyportBlock::Step(AShadyportGameMode& GM)
                                 ++PlateStacks;
                                 Passed&=Item.Count==5;
                             }
+                            if (Item.Cell==Grid::HotbarCell)
+                            {
+                                bHotbarOrvex|=Item.Kind==ShadyportTrade::Regenerator;
+                                bHotbarGrenade|=Item.Kind==uint8(Grid::UtilityBase+Caldera::Shock);
+                            }
+                            else Passed&=Item.Cell<18;
                             Passed&=!Ids.Contains(Item.Id) && !Grid::IsWeapon(Item.Kind) && Item.Count>0 &&
                                 Item.Count<=Grid::StackLimit(Item.Kind) &&
                                 (Item.Cell==Grid::HotbarCell || Grid::CanPlace(Pack,Item,Item.Cell,Item.Id));
                             Ids.Add(Item.Id);
                         }
-                        Passed&=PlateStacks==4;
+                        Passed&=PlateStacks==4 && bHotbarOrvex && bHotbarGrenade;
                         UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT choice=%d primary=%d sidearm=%d reserves=%d/%d plates=%d stacks=%d cells=%d/%d ok=%d"),
                             Pick,int32(P->DesignIndex()),int32(P->SidearmDesign),PC->FieldReserve(Pair.Primary),PC->FieldReserve(Pair.Sidearm),
                             Grid::Units(Pack,ShadyportTrade::Plate),PlateStacks,

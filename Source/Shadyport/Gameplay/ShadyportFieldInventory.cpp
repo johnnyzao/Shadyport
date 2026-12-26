@@ -87,6 +87,47 @@ namespace
         }
     }
 
+    int32 TestZonePackOrder(uint8 Kind,uint8 PrimaryAmmo)
+    {
+        using namespace ShadyportTrade;
+        if (IsUtility(Kind))
+        {
+            for (int32 I=0;I<UE_ARRAY_COUNT(Caldera::Active);++I)
+                if (Kind==uint8(UtilityBase+Caldera::Active[I])) return I;
+            return 9;
+        }
+        if (Kind==Plate) return 10;
+        if (Kind==Adrenaline) return 20;
+        if (Kind==Regenerator) return 21;
+        if (Kind==Pills) return 22;
+        if (Kind==MedicKit) return 23;
+        if (Kind==Syringe) return 24;
+        if (Kind==RepairKit) return 25;
+        if (Kind==Cocaine) return 30;
+        if (IsAmmo(Kind)) return Kind==PrimaryAmmo ? 40 : 41 + int32(Kind-AmmoBase);
+        return 100 + int32(Kind);
+    }
+
+    void SortTestZonePack(TArray<FShadyportFieldItem>& Pack,int32 PrimaryDesign)
+    {
+        const uint8 PrimaryAmmo=AmmoOf(PrimaryDesign);
+        TArray<FShadyportFieldItem> Sorted,Bag;
+        Sorted.Reserve(Pack.Num());
+        Bag.Reserve(Pack.Num());
+        for (const auto& Item : Pack)
+            if (Item.Cell==HotbarCell) Sorted.Add(Item);
+            else Bag.Add(Item);
+        Bag.StableSort([PrimaryAmmo](const FShadyportFieldItem& A,const FShadyportFieldItem& B)
+        {
+            const int32 OA=TestZonePackOrder(A.Kind,PrimaryAmmo),OB=TestZonePackOrder(B.Kind,PrimaryAmmo);
+            if (OA!=OB) return OA<OB;
+            return A.Count>B.Count;
+        });
+        for (auto& Item : Bag)
+            if (!Insert(Sorted,Item)) return;
+        Pack=MoveTemp(Sorted);
+    }
+
     bool Bay(const UWorld* World)
     {
         const auto* State=World ? World->GetGameState<AShadyportGameState>() : nullptr;
@@ -259,6 +300,24 @@ bool AShadyportPlayerController::ApplyCombatKit(AShadyportCharacter& Runner,int3
     Runner.SelectDesign(Pair.Primary);
     SyncMagazines(Runner);
     SyncFieldPack(Runner);
+    for (const uint8 Kind : {uint8(ShadyportTrade::Plate),uint8(ShadyportTrade::MedicKit),
+        uint8(ShadyportTrade::Regenerator),uint8(UtilityBase+Caldera::Shock)})
+    {
+        const bool bUtility=IsUtility(Kind);
+        const auto Bound=[&](const FShadyportFieldItem& Item)
+        {
+            return (bUtility ? IsUtility(Item.Kind) : Item.Kind==Kind) && FieldShortcuts.Contains(Item.Id);
+        };
+        const auto Carried=FieldCarried();
+        const auto* Item=Carried.FindByPredicate([Kind](const FShadyportFieldItem& Entry){ return Entry.Kind==Kind; });
+        const int32 Free=FreeShortcut(FieldShortcuts,Kind);
+        if (Item && Free!=INDEX_NONE && !Carried.ContainsByPredicate(Bound))
+        {
+            FieldShortcuts[Free]=Item->Id;
+            for (auto& Entry : FieldPack) if (Entry.Id==Item->Id) Entry.Cell=HotbarCell;
+        }
+    }
+    SortTestZonePack(FieldPack,Pair.Primary);
     Runner.ForceNetUpdate();
     ForceNetUpdate();
     return true;

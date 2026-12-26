@@ -215,9 +215,13 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
                 Held->Count=FMath::Max<int32>(Held->Count,FMath::Min<int32>(Amount(Wallet.Carry,uint8(Supply.Key)),ShadyportFieldGrid::StackLimit(uint8(Supply.Key))));
     SyncFieldPack(Runner);
     // Bind the kit's supplies to their keys, but never move a shortcut the player chose.
-    for (const uint8 Kind : {uint8(Plate),uint8(MedicKit)})
+    for (const uint8 Kind : {uint8(Plate),uint8(MedicKit),uint8(Regenerator),uint8(ShadyportFieldGrid::UtilityBase+Caldera::Shock)})
     {
-        const auto Bound=[&](const FShadyportFieldItem& Item){ return Item.Kind==Kind && FieldShortcuts.Contains(Item.Id); };
+        const bool bUtility=ShadyportFieldGrid::IsUtility(Kind);
+        const auto Bound=[&](const FShadyportFieldItem& Item)
+        {
+            return (bUtility ? ShadyportFieldGrid::IsUtility(Item.Kind) : Item.Kind==Kind) && FieldShortcuts.Contains(Item.Id);
+        };
         const auto Carried=FieldCarried();
         const auto* Item=Carried.FindByPredicate([Kind](const FShadyportFieldItem& Entry){ return Entry.Kind==Kind; });
         const int32 Free=ShadyportFieldGrid::FreeShortcut(FieldShortcuts,Kind);
@@ -226,6 +230,16 @@ void AShadyportPlayerController::EquipAlpha(AShadyportCharacter& Runner)
             FieldShortcuts[Free]=Item->Id;
             for (auto& Entry : FieldPack) if (Entry.Id==Item->Id) Entry.Cell=ShadyportFieldGrid::HotbarCell;
         }
+    }
+    if (bFill)
+    {
+        TArray<FShadyportFieldItem> Sorted,Bag;
+        for (const auto& Entry : FieldPack)
+            if (Entry.Cell==ShadyportFieldGrid::HotbarCell) Sorted.Add(Entry);
+            else Bag.Add(Entry);
+        bool bFit=true;
+        for (auto& Entry : Bag) if (!ShadyportFieldGrid::Insert(Sorted,Entry)) { bFit=false; break; }
+        if (bFit) FieldPack=MoveTemp(Sorted);
     }
     FieldDefaultWeapon(Runner);
     if (bFirstKit && !ApplyCombatKit(Runner,RoomKit))
