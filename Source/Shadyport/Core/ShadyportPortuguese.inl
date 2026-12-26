@@ -1200,7 +1200,6 @@
 {TEXT("No free test bot."),TEXT("Não há nenhum bot de teste livre.")},
 {TEXT("Squad bot joined. It revives you when you are knocked."),TEXT("O bot entrou na esquadra. Levanta-te quando caíres.")},
 {TEXT("Not available right now."),TEXT("Indisponível de momento.")},
-{TEXT("Get out of the car first."),TEXT("Sai primeiro do carro.")},
 {TEXT("Finished."),TEXT("Finalizado.")},
 {TEXT("Hit while knocked."),TEXT("Atingido no chão.")},
 {TEXT("Eliminated. No squad mate standing and no syringe."),TEXT("Eliminado. Sem colegas de pé e sem seringa.")},

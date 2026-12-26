@@ -1111,6 +1111,8 @@ void AShadyportCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVec
     const uint8 Ammo=ShadyportFieldGrid::AmmoOf(DesignIndex());
     if (bFixed && Ammo!=ShadyportFieldGrid::AmmoBase+ShadyportFieldGrid::ShotgunShells)
         ShadyportBulletMarks::Add(GetWorld(),Point,Normal,Point-ShotOrigin(),Visual,Ammo);
-    if (!IsLocallyControlled()) return;
-    UShadyportPanelAudio::Play(this,Surface,bTyre,bLamp,bCarPanel);
+    if (IsLocallyControlled())
+        UShadyportPanelAudio::Play(this,Surface,bTyre,bLamp,bCarPanel);
+    else
+        UShadyportPanelAudio::PlayAt(this,Point,Surface,bTyre,bLamp,bCarPanel);
 }

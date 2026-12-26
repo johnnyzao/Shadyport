@@ -199,14 +199,17 @@ FString FShadyportAdminMenu::TakeHit(AShadyportCharacter& Runner)
 {
     auto* GM = Runner.GetWorld() ? Runner.GetWorld()->GetAuthGameMode<AShadyportGameMode>() : nullptr;
     if (!GM || Runner.Out()) return TEXT("Not available right now.");
-    if (Runner.Ride) return TEXT("Get out of the car first.");
     if (Runner.Downed())
     {
         Runner.DownHP = ShadyportDown::AfterHit(Runner.DownHP, 60);
+        Runner.React(-Runner.GetActorForwardVector());
         if (Runner.DownHP <= 0) GM->Eliminate(&Runner);
+        Runner.ForceNetUpdate();
         return Runner.Out() ? TEXT("Finished.") : TEXT("Hit while knocked.");
     }
     Runner.ApplyEffectiveDamage(FMath::Max(0, Runner.EffectiveHealth() - 60), Runner.Armor);
+    Runner.UseStart = 0;
+    Runner.React(-Runner.GetActorForwardVector());
     if (Runner.HP <= 0) GM->Fall(&Runner);
     Runner.ForceNetUpdate();
     return Runner.Out() ? TEXT("Eliminated. No squad mate standing and no syringe.") :
@@ -701,7 +704,6 @@ void FShadyportAdminMenu::Apply(AShadyportPlayerController& PC, AShadyportCharac
         else if (Entry.Index == 2)
         {
             if (!Runner.HasAuthority() || Runner.Out() || Runner.Downed()) Status = TEXT("Not available right now.");
-            else if (Runner.Ride) Status = TEXT("Get out of the car first.");
             else if (Runner.Armor <= 0) Status = TEXT("No armor left. Add a plate first.");
             else
             {
